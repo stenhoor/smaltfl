@@ -68,7 +68,7 @@
   },
   {
     "name": "map-file",
-    "what": "Access reviews: its state on the day the map shows, its rows that day against the 28 days before (the days a smooth shape, its usual part darker, the day a red line at 0 far from them), the outputs that wait on it and what readers see meanwhile, what one row is and the control it is evidence for; Decide opens the day's decision sheet",
+    "what": "Access reviews: its state on the day the map shows (named under where you are), its rows that day against the 28 days before and where the judge tells a day's rows (a normal band with the zones where a day pauses beyond it, the day a red line at 0 far below), what is built from it and that all of it is held while readers see Tue Mar 26, what its rows look up and the control it is evidence for; Decide opens the day's decision sheet",
     "day": "Wed 7",
     "view": "ontology",
     "viewFirst": true,
@@ -79,26 +79,32 @@
       "textIn": {
         "#dm-map #trail": [
           "Data model",
-          "Control",
-          "Access reviews"
+          "Control evidence",
+          "Access reviews",
+          "Shown for Wed Mar 27, the first day still waiting for a decision"
         ],
         "#dm-map .stage": [
-          "Paused on Wed 27",
-          "0 rows Wed 27",
-          "lower than all of the last 28 days",
-          "usual 1,433–1,437",
+          "Paused on Wed Mar 27",
+          "0 rows Wed Mar 27",
+          "no rows, where 1,437 were expected",
+          "normal 1,365–1,509",
+          "A day under 1,365 rows pauses until someone decides",
           "See Tue Mar 26’s rows",
           "Decide ›",
-          "11 waiting",
-          "Readers see Tue Mar 26 until you decide",
+          "5 data products",
+          "All held: readers see Tue Mar 26 until you decide",
+          "Looks up",
           "Each row is one application in scope",
-          "Evidence for the control",
+          "by app_id",
+          "Evidence for",
           "Quarterly access review"
         ]
       },
       "count": {
         "#dm-map .node[data-id=\"d:access_reviews\"] .dqdist .dqline.bad": 1,
-        "#dm-map .node[data-id=\"d:access_reviews\"] .dqdist .dqtd.bad": 1
+        "#dm-map .node[data-id=\"d:access_reviews\"] .dqdist .dqtd.bad": 1,
+        "#dm-map .node[data-id=\"d:access_reviews\"] .dqdist .dqzone.n": 1,
+        "#dm-map .node[data-id=\"d:access_reviews\"] .dqdist .dqzone.w": 2
       }
     }
   },
@@ -116,7 +122,7 @@
         "#dm-map .panel": [
           "Access reviews",
           "Open in the pipeline ›",
-          "No rows arrived on Wed 27",
+          "No rows arrived on Wed Mar 27",
           "Tue Mar 26’s, the rows readers see",
           "1,438 rows in Tue Mar 26’s file",
           "app_id",
@@ -130,7 +136,7 @@
   },
   {
     "name": "map-links",
-    "what": "The CMDB, the applications' register: what each application links to and what points to it, each a sentence about one row the same at either end, the controls' evidence one card; its rows against the days before (normal, higher than 27 of them); what it feeds counted once on the other side",
+    "what": "The CMDB, the applications' register: what its rows look up and what looks them up, each a sentence about one row the same at either end with the key it goes by, the controls' evidence one card; its rows inside the normal band (within 5% of the expected), the zones beyond it where a day pauses; the data products built from it on the other side, each held or published",
     "day": "Wed 7",
     "view": "ontology",
     "viewFirst": true,
@@ -145,30 +151,97 @@
           "CMDB"
         ],
         "#dm-map .stage": [
+          "Looks up",
           "Each application is owned by a unit",
           "Org units",
+          "by owner_team_id",
           "Each application runs on a platform",
           "Platform list",
-          "13 controls check applications",
+          "Looked up by",
+          "13 evidence files name an application",
           "Each tag names an application",
           "Cloud assets",
+          "by app_tag",
           "Each exception names an application",
-          "Feeds 15 outputs",
+          "Used by",
+          "6 data products",
           "Normal",
-          "higher than 27 of the last 28 days",
-          "usual 2,408–2,414",
-          "2,407"
+          "within 5% of the expected 2,414",
+          "2,293",
+          "2,535"
         ]
       },
       "noTextIn": {
         "#dm-map .stage": [
           "datasets point to it",
-          "Used by"
+          "Feeds 15 outputs",
+          "controls check applications"
         ]
       },
       "count": {
         "#dm-map .node[data-id=\"d:cmdb_apps\"] .dqdist .dqline": 1,
-        "#dm-map .node[data-id=\"d:cmdb_apps\"] .dqdist .dqok": 1
+        "#dm-map .node[data-id=\"d:cmdb_apps\"] .dqdist .dqok": 1,
+        "#dm-map .node[data-id=\"d:cmdb_apps\"] .dqdist .dqzone.w": 2
+      }
+    }
+  },
+  {
+    "name": "map-product",
+    "what": "A data product opened in place, not in a panel: held while Access reviews waits, what readers see meanwhile, what it is for, which of the CMDB's columns it takes (read from the steps by the SQL parser), the pipeline a tap further",
+    "day": "Wed 7",
+    "view": "ontology",
+    "viewFirst": true,
+    "clicks": [
+      "#dm-map .node.outs .prods li:nth-child(1) > button"
+    ],
+    "expect": {
+      "textIn": {
+        "#dm-map .node.outs .pdet": [
+          "Held on Wed Mar 27",
+          "readers see Tue Mar 26 until",
+          "Access reviews",
+          "Open in the pipeline ›"
+        ]
+      },
+      "count": {
+        "#dm-map .node.outs .prods li.open": 1
+      }
+    }
+  },
+  {
+    "name": "map-column",
+    "what": "The CMDB's columns, every one in the card with its rules marked by what breaking each does; app_id opened in place: unique and never blank, each pausing the day if broken, and its values in the day's rows; its rows a tap further",
+    "day": "Wed 7",
+    "view": "ontology",
+    "viewFirst": true,
+    "clicks": [
+      "#dm-map .node.focus .fcols",
+      "#dm-map .node.focus li.col[data-col=\"app_id\"] .cl1"
+    ],
+    "expect": {
+      "textIn": {
+        "#dm-map .node.focus": [
+          "15 columns · 5 rules",
+          "If a rule is broken:",
+          "the day pauses",
+          "the row is left out",
+          "The whole file",
+          "at most 5% of rows left out",
+          "one of build, active, retiring, retired"
+        ],
+        "#dm-map .node.focus li.col.open": [
+          "app_id",
+          "key · text",
+          "unique",
+          "if broken, the day pauses",
+          "never blank",
+          "2,416 values · 0 blank",
+          "Explore rows ›"
+        ]
+      },
+      "count": {
+        "#dm-map .node.focus li.col": 16,
+        "#dm-map .node.focus li.col.open": 1
       }
     }
   },

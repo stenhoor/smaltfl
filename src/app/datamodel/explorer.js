@@ -10,6 +10,9 @@ export function mountExplorer(root, host) {
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString('en-US'));
   const P = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  // a file, drawn the same wherever one is: its card, the links to it (the owner's second look: a file of evidence isn't
+  // a control)
+  const FILE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2"/><path d="M3.5 9.6h17M9.6 9.6v9.9"/></svg>';
   const ICON = {
     app: P('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18"/>'),
     org: P('<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/>'),
@@ -666,7 +669,68 @@ export function mountExplorer(root, host) {
     const ask = askedSaid(d), ws = [...(ask ? [tw(ask, '400 12px Geist') + 40] : []), ...fileActs(d).map(([t]) => tw(t, '500 13px Geist') + 28)]; if (!ws.length) return 0;
     let rows = 1, x = 0; for (const w of ws) { if (x && x + 6 + w > fw - 28 - 6) { rows++; x = w; } else x += (x ? 6 : 0) + w; } return rows;
   };
-  const headH = (d, fw) => { const L = descLines(d, fw), ar = actsRows(d, fw); return 12 + 28 + (chipLow(d, fw) ? 4 + 24 : 0) + (L ? 4 + L * 16 : 0) + (hasNum(d) ? 4 + (barsOn(d) ? distH(d, fw - 28) : 18) : 0) + (ar ? 10 + ar * 32 + (ar - 1) * 6 : 0) + 12; };
+  const evLines = (d, fw) => (d.control ? Math.min(2, wrapLines(`Evidence for ${d.controlName || d.control} ›`, '600 13px Geist', fw - 28 - 28).length) : 0);
+  const headH = (d, fw) => { const L = descLines(d, fw), ar = actsRows(d, fw), ev = evLines(d, fw); return 12 + 28 + (chipLow(d, fw) ? 4 + 24 : 0) + (ev ? 4 + (ev === 1 ? 22 : 38) : 0) + (L ? 4 + L * 16 : 0) + (hasNum(d) ? 4 + (barsOn(d) ? distH(d, fw - 28) : 18) : 0) + (ar ? 10 + ar * 32 + (ar - 1) * 6 : 0) + 12; };
+  // A column's rules as chips, each with what breaking it does (the owner: "app ID needs to be unique, severity must be
+  // certain values"), and where a column names another file's rows, that file; the whole file's own rules first. Laid
+  // out here as the browser wraps them, so the card is as tall as its columns.
+  const RULE_MARK = { holds: PAUSE, drops: '<svg class="rm rmd" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6"/><path d="M2.9 9.1 9.1 2.9"/></svg>', warns: '<svg class="rm rmw" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.2 10.8 6 6 10.8 1.2 6z"/></svg>' };
+  const RULE_THEN = { holds: 'the day pauses', drops: 'the row is left out', warns: 'a warning' };
+  const ruleW = (c) => tw(c.t, '400 12px Geist') + 14 + (c.m ? 16 : 0) + 2;
+  const chipRows = (chips, w) => { if (!chips.length) return 0; let rows = 1, x = 0; for (const c of chips) { const cw = Math.min(w, ruleW(c)); if (x && x + 4 + cw > w) { rows++; x = cw; } else x += (x ? 4 : 0) + cw; } return rows; };
+  const ruleChip = (r) => ({ t: r.says, m: r.mode, tip: `${r.detail} If broken: ${RULE_THEN[r.mode]}. Written ${r.from === 'check' ? 'in the check step that reads the file' : r.from === 'gate' ? 'in the file’s gate' : 'in the ontology'}.` });
+  const colChips = (d, c) => (c.rules || []).map(ruleChip);
+  const rowOfChips = (n) => (n ? 4 + n * 22 + (n - 1) * 4 : 0);
+  const colRowH = (chips, fw) => 10 + 20 + rowOfChips(chipRows(chips, fw - 28));
+  // the file's own key: the column its rules say is unique (one that only holds another file's key is no key of its own)
+  const ownKeys = (d) => new Set(d.columns.filter((c) => (c.rules || []).some((r) => r.says === 'unique')).map((c) => c.name));
+  const tyShown = (d, c) => { const st = TYW[c.type] || 'text'; return ownKeys(d).has(c.name) ? `key · ${st}` : c.role === 'key' ? st : tyFull(c); };
+  // A column opened in place (the owner: "it could all be in one"): what it means, its rules in words with what breaking
+  // each does, and its values in the day's rows, read once a file (host.rows); the table a tap further.
+  const dayRowsCache = new Map();
+  const rowsDay = (d) => ((d.state === 'waiting' || d.rowsToday === 0) && M.dayCtx && M.dayCtx.prevIso ? M.dayCtx.prevIso : M.day || null);
+  const dayRows = (d) => {
+    const day = rowsDay(d), k = d.id + '|' + day;
+    if (!dayRowsCache.has(k)) {
+      dayRowsCache.set(k, 'loading');
+      const done = (r) => { dayRowsCache.set(k, r || null); arrived++; if (S.level === 'dataset' && S.ds === d.id && S.colOpen) render(false, true); };
+      host.rows(d.id, day).then(done).catch(() => done(null));
+    }
+    return dayRowsCache.get(k);
+  };
+  const colValues = (d, c) => {
+    const data = dayRows(d); if (data === 'loading' || !data) return data;
+    const i = data.columns.indexOf(c.name); if (i < 0) return null;
+    const counts = new Map(); let blank = 0;
+    for (const r of data.rows) { const v = r[i]; if (v == null || v === '') blank++; else counts.set(v, (counts.get(v) || 0) + 1); }
+    const allowed = (c.rules || []).find((r) => r.values)?.values || [];
+    const lower = (v) => String(v).toLowerCase(), rank = (v) => { const j = allowed.findIndex((a) => lower(a) === lower(v)); return j < 0 ? allowed.length : j; };
+    const list = [...counts.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]);
+    return { n: data.rows.length, total: data.total, blank, distinct: counts.size, list, few: counts.size <= 12 && !ownKeys(d).has(c.name), day: data.day };
+  };
+  // the meaning cut short on its row (beside the name and the kind) is said whole in the detail
+  const meaningCut = (d, c, fw) => !!c.meaning && tw(c.meaning, '400 12px Geist') > fw - 28 - 20 - tw(c.name, '400 13px "Geist Mono"') - tw(tyShown(d, c), '400 12px Geist') - 20;
+  const colDetailLines = (d, c, fw) => {
+    const w = fw - 28 - 14, mean = meaningCut(d, c, fw) ? Math.min(3, wrapLines(c.meaning, '400 12px Geist', w).length) : 0;
+    const rules = (c.rules || []).reduce((a, r) => a + wrapLines(`${r.says}: if broken, ${RULE_THEN[r.mode]}`, '400 12px Geist', w - 18).length, 0);
+    const v = colValues(d, c), bars = v === 'loading' ? 1 : v && v.few ? Math.min(8, v.list.length) + (v.list.length > 8 ? 1 : 0) : 0;
+    return { mean, rules, bars, v };
+  };
+  const colDetailH = (d, c, fw) => { const L = colDetailLines(d, c, fw); return 6 + L.mean * 16 + (L.mean ? 6 : 0) + L.rules * 16 + ((c.rules || []).length ? 8 : 0) + L.bars * 20 + (L.bars ? 6 : 0) + 28 + 8; };
+  function colDetail(d, c, fw) {
+    const L = colDetailLines(d, c, fw), v = L.v, whose = (day) => (day && day !== M.day ? `${isoSaid(day)}’s` : dW() === 'today' ? 'today’s' : `${DC().d}’s`);
+    const rules = (c.rules || []).map((r) => `<li class="${r.mode}" title="${esc(r.detail)}">${RULE_MARK[r.mode]}<span><b>${esc(r.says)}</b>: if broken, ${RULE_THEN[r.mode]}</span></li>`).join('');
+    const bars = v === 'loading' ? `<p class="cdl">Reading ${whose(rowsDay(d))} rows…</p>`
+      : v && v.few ? `<div class="cdv">${v.list.slice(0, 8).map(([x, k]) => { const lab = (c.labels || {})[x]; const p = (100 * k) / Math.max(1, v.n); return `<div class="cdb"><span class="cdk"><code>${esc(x)}</code>${lab && cvNorm(lab) !== cvNorm(x) ? `<i>${esc(lab)}</i>` : ''}</span><span class="dtrack"><span class="dfill" style="width:${p.toFixed(1)}%"></span></span><span class="num">${p < 10 ? p.toFixed(1) : Math.round(p)}%</span></div>`; }).join('')}${v.list.length > 8 ? `<p class="cdl">and ${v.list.length - 8} more values</p>` : ''}</div>` : '';
+    const count = v && v !== 'loading' ? `${fmt(v.distinct)} value${v.distinct === 1 ? '' : 's'} · ${fmt(v.blank)} blank${v.n < v.total ? ` · in the first ${fmt(v.n)} of ${fmt(v.total)} rows` : ''}${v.day && v.day !== M.day ? ` · ${whose(v.day)} rows, the ones readers see` : ''}` : v === null ? 'Its values can’t be read here' : '';
+    return `<div class="cdet">${c.meaning && L.mean ? `<p class="cdm">${esc(c.meaning)}</p>` : ''}${rules ? `<ul class="cdr">${rules}</ul>` : ''}${bars}<p class="cdn"><span>${esc(count)}</span><button type="button" class="link" data-rows-col="${esc(c.name)}">Explore rows ›</button></p></div>`;
+  }
+  const modesIn = (d) => { const m = new Set([...(d.fileRules || []), ...d.columns.flatMap((c) => c.rules || [])].map((r) => r.mode)); return ['holds', 'drops', 'warns'].filter((x) => m.has(x)); };
+  // the legend's lines, as the browser wraps them: "If a rule is broken:" and each mark with its words
+  const legendRows = (d, fw) => { const ws = ['If a rule is broken:', ...modesIn(d).map((m) => RULE_THEN[m])].map((t, i) => tw(t, '400 12px Geist') + (i ? 16 : 0)); let rows = 1, x = 0; for (const w of ws) { if (x && x + 12 + w > fw - 28) { rows++; x = w; } else x += (x ? 12 : 0) + w; } return rows; };
+  const colsH = (d, fw) => (modesIn(d).length ? 12 + legendRows(d, fw) * 18 - 2 : 8) + ((d.fileRules || []).length ? colRowH(d.fileRules.map(ruleChip), fw) : 0) + d.columns.reduce((a, c) => a + (S.colOpen === c.name ? 10 + 20 + colDetailH(d, c, fw) : colRowH(colChips(d, c), fw)), 0) + 8;
+  const rulesCount = (d) => (d.fileRules || []).length + d.columns.reduce((a, c) => a + (c.rules || []).length, 0);
+  const chipHtml = (c) => `<span class="rc${c.m ? ' ' + c.m : ' lk'}" title="${esc(c.tip)}">${c.m ? RULE_MARK[c.m] : ''}<span>${esc(c.t)}</span></span>`;
   // a link, said by what it means: its words, its number, and the whole sentence for hover
   const prevIso = (iso) => new Date(Date.parse(iso + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
   const isoSaid = (iso) => (!iso ? '' : iso === DC().iso ? 'today' : iso === prevIso(DC().iso) ? DC().prev : new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).replace(',', ''));
@@ -686,10 +750,10 @@ export function mountExplorer(root, host) {
       const tip = `${eb}${per ? ` of ${T.short}` : ` in ${T.short}`}, matched on ${j.col}${j.toCol && j.toCol !== j.col ? ' → ' + j.toCol : ''}${pct ? `: ${fmt(m.hit)} of ${fmt(m.rows)} rows ${when ? 'on ' + when : 'today'}` : ''}.${scope ? ` Only ${PL(tk)} ${scope}.` : ''}`;
       return { eb, pct, when, tip };
     });
-    return { eb: said.map((x) => x.eb).join(' · '), nm: said[0].pct ? `${said[0].pct} match` : '', nd: said[0].pct && said[0].when ? said[0].when : '', tip: said.map((x) => x.tip).join(' '), icon: kindOf(tk).icon };
+    return { eb: said.map((x) => x.eb).join(' · '), nm: said[0].pct ? `${said[0].pct} match` : '', nd: said[0].pct && said[0].when ? said[0].when : '', tip: said.map((x) => x.tip).join(' '), icon: kindOf(tk).icon, key: [...new Set(js.map((j) => j.col).filter(Boolean))].join(', ') };
   }
   // a file's rows that point to other rows of the same file: another unit, another person
-  const selfOf = (d, js) => { const rn = rowNounOf(d), pct = pctSaid(js[0].match); return { eb: js.map((j) => `Each ${rn} ${rowVerb(j.rel)} another ${rn}`).join(' · '), title: `${d.short} · this file`, nm: pct ? `${pct} match` : '', nd: '', tip: js.map((j) => `Each ${rn} ${rowVerb(j.rel)} another ${rn} in ${d.short}, on ${j.col}${j.match && j.match.rows ? `: ${fmt(j.match.hit)} of ${fmt(j.match.rows)} rows` : ''}.`).join(' '), icon: kindOf(d.kind).icon }; };
+  const selfOf = (d, js) => { const rn = rowNounOf(d), pct = pctSaid(js[0].match); return { key: [...new Set(js.map((j) => j.col).filter(Boolean))].join(', '), eb: js.map((j) => `Each ${rn} ${rowVerb(j.rel)} another ${rn}`).join(' · '), title: `${d.short} · this file`, nm: pct ? `${pct} match` : '', nd: '', tip: js.map((j) => `Each ${rn} ${rowVerb(j.rel)} another ${rn} in ${d.short}, on ${j.col}${j.match && j.match.rows ? `: ${fmt(j.match.hit)} of ${fmt(j.match.rows)} rows` : ''}.`).join(' '), icon: kindOf(d.kind).icon }; };
   const evidenceOf = (d, ev) => { const name = d.controlName || ev.value || dsOf(ev.to).short; return { eb: 'Evidence for the control', title: name, nm: '', tip: `${d.short} is the evidence for the control ${name}: whether each ${rowNounOf(d)} it applies to passes.`, icon: 'control' }; };
   // the files whose rows point to this one, each said as its own view says it ("Each tag names an application"); a
   // control's evidence together, one card for them all ("13 controls check applications")
@@ -698,83 +762,151 @@ export function mountExplorer(root, host) {
     const ev = inc.filter((j) => dsOf(j.from).control), rest = inc.filter((j) => !dsOf(j.from).control);
     if (ev.length) {
       const files = [...new Set(ev.map((j) => j.from))], names = files.map((x) => dsOf(x).short), n = files.length, one = ev.every((j) => j.col == null); // the catalogue's: each file the evidence for one control
-      const eb = one ? `${n} file${n === 1 ? ' is' : 's are'} the evidence for ${n === 1 ? 'a control' : PL(d.kind)}` : `${n} control${n === 1 ? ' checks' : 's check'} ${PL(d.kind)}`;
-      out.push({ key: 'evidence', eb, title: names.slice(0, 3).join(', ') + (n > 3 ? ` +${n - 3}` : ''), nm: '', nd: '', icon: 'control', list: files, col: (ev.find((j) => j.toCol) || {}).toCol || null, go: { level: 'kind', kind: dsOf(files[0]).kind }, tip: `${eb}: ${names.join(', ')}.` });
+      const eb = one ? `${n} file${n === 1 ? ' is' : 's are'} the evidence for ${n === 1 ? 'a control' : PL(d.kind)}` : `${n} evidence file${n === 1 ? ' names' : 's name'} ${article(rn)}`;
+      out.push({ key: 'evidence', lk: (ev.find((j) => j.col) || {}).col || '', eb, title: names.slice(0, 3).join(', ') + (n > 3 ? ` +${n - 3}` : ''), nm: '', nd: '', icon: 'control', list: files, col: (ev.find((j) => j.toCol) || {}).toCol || null, go: { level: 'kind', kind: dsOf(files[0]).kind }, tip: `${eb}: ${names.join(', ')}.` });
     }
     const byFrom = new Map(); for (const j of rest) { if (!byFrom.has(j.from)) byFrom.set(j.from, []); byFrom.get(j.from).push(j); }
     for (const [from, js] of byFrom) {
       const F = dsOf(from), fn = rowNounOf(F), eb = js.map((j) => `Each ${fn} ${rowVerb(j.rel)} ${article(rn)}`).join(' · ');
-      out.push({ key: from, eb, title: F.short, nm: '', nd: '', icon: kindOf(F.kind).icon, list: [from], col: js[0].toCol, go: { level: 'dataset', ds: from, kind: F.kind }, tip: `${eb}: ${F.short}, matched on ${js[0].col}${js[0].toCol && js[0].toCol !== js[0].col ? ' → ' + js[0].toCol : ''}.` });
+      out.push({ key: from, lk: js[0].col || '', eb, title: F.short, nm: '', nd: '', icon: kindOf(F.kind).icon, list: [from], col: js[0].toCol, go: { level: 'dataset', ds: from, kind: F.kind }, tip: `${eb}: ${F.short}, matched on ${js[0].col}${js[0].toCol && js[0].toCol !== js[0].col ? ' → ' + js[0].toCol : ''}.` });
     }
     return out;
   }
   // a link card's height: its sentence on one or two lines, then the file it names
   const LINK_W = 264, cardH = (r, w) => 40 + 16 * Math.min(2, wrapLines(r.eb || '', '400 12px Geist', w - 26).length);
-  // what uses the file: one count and what it means, said once; the list a tap away
-  function outsSaid(d, list) {
-    const n = list.length, w = list.filter((o) => o.waiting).length, wd = waitingDs(), here = !!(wd && wd.id === d.id), pl = (k) => (k === 1 ? '' : 's');
-    const rel = list.filter((o) => o.released).length, how = (list.find((o) => o.released) || {}).released, reb = list.filter((o) => o.rebuilt).length, I = issueOf(issueDs() || d);
-    const value = 'If this file is wrong, these show wrong numbers';
-    if (w && here) return { title: `<span class="oc">${HOURGLASS} ${w === n ? '' : `${w} of `}${n}</span> waiting`, sub: `Readers see ${esc(DC().prev)} until you decide`, more: '', tip: `${w === n ? 'All' : w} of the ${n} output${pl(n)} built from ${d.short} wait for your decision: readers see ${DC().prev} until you decide.` }; // r1: held, not wrong; the banner's words
-    if (w) return { title: `Feeds <span class="oc">${n}</span> output${pl(n)}`, sub: `${HOURGLASS} ${w === n ? 'All' : w} held ${dW()} by ${esc(wd ? wd.short : 'another file')}`, more: value, tip: `${n} output${pl(n)} built from ${d.short}. ${value}. Today ${w === n ? 'they wait' : `${w} wait`} on ${wd ? wd.short : 'another file'}.` };
-    if (rel && how === 'keep') return { title: `<span class="oc">${HALF} ${rel}</span> output${pl(rel)} stay on ${esc(DC().prev)}`, sub: 'until the corrected file', more: value, tip: `${value}.` };
-    if (rel) return { title: `<span class="oc ok">✓ ${rel}</span> output${pl(rel)} published`, sub: how === 'asis' ? (I.kind === 'empty' ? `with no ${esc(I.noun)}` : 'as it arrived') : how === 'accept' ? 'at the new level' : `with ${esc(I.fillFrom)}’s rows, marked filled`, more: value, tip: `${value}.` };
-    if (reb) return { title: `<span class="oc ok">✓ ${reb}</span> output${pl(reb)} rebuilt`, sub: `with ${esc(DC().wd)}’s file`, more: value, tip: `${value}.` };
-    return { title: `Feeds <span class="oc">${n}</span> output${pl(n)}`, sub: value, more: '', tip: `${n} output${pl(n)} built from ${d.short}. ${value}.` };
+  // What is built from the file, as its readers know it (the owner's second look: "what am I supposed to understand if I
+  // click on one?"): the data products readers use, each with today's state, its steps between said once beneath;
+  // where nothing built from it is a product, the outputs themselves. Each opens beside the map: what it is, the way
+  // from this file to it, its contract.
+  const prodName = (o) => plain(o.id);
+  const usedOf = (outs) => { const prods = outs.filter((o) => o.product); return prods.length ? { list: prods, work: outs.filter((o) => !o.product), prods: true } : { list: outs, work: [], prods: false }; };
+  function usedSaid(d, outs) {
+    const { list, work, prods } = usedOf(outs), n = list.length, pl = (k) => (k === 1 ? '' : 's');
+    const w = list.filter((o) => o.waiting).length, wd = waitingDs(), here = !!(wd && wd.id === d.id);
+    const title = `<span class="oc">${n}</span> ${prods ? `data product${pl(n)}` : `output${pl(n)}`}`;
+    const held = w === n ? (n === 1 ? 'Held' : 'All held') : `${w} held`;
+    const by = wd ? `<button type="button" class="olink" data-ds="${esc(wd.id)}">${esc(wd.short)} ›</button>` : 'another file';
+    const sub = w && here ? `${HOURGLASS} ${held}: readers see ${esc(DC().prev)} until you decide`
+      : w ? `${HOURGLASS} ${held} ${dW()} by ${by}`
+        : prods ? `What readers use, built from ${esc(d.short)}` : `Built from ${esc(d.short)}`;
+    const between = work.length ? `and ${work.length} step${pl(work.length)} in between` : '';
+    const tip = `${n} ${prods ? `data product${pl(n)}, published under a contract readers rely on,` : `output${pl(n)}`} built from ${d.short}${between ? `, ${between}: ${work.map((o) => plain(o.id)).join(', ')}` : ''}. If ${d.short} is wrong or late, ${n === 1 ? 'it shows' : 'they show'} it.`;
+    return { title, sub, list, work, between, tip, prods };
   }
   const subLines = (html, w) => wrapLines(plainOf(html), '400 12px Geist', w - 24 - (/<svg/.test(html) ? 18 : 2)).length;
-  function outsBox(d, list, w, open) {
-    const s = outsSaid(d, list), head = 10 + 20 + 2 + subLines(s.sub, w) * 16 + (open && s.more ? 2 + subLines(s.more, w) * 16 : 0) + 8;
-    return { s, h: (open ? head + outGroups(list).length * 26 + list.length * 26 + 8 : head) + 2 }; // and its border
+  // A product opened in place (the owner: "what am I supposed to understand if I click on one?"): whether readers have it
+  // today, what it is for, which of the file's columns it takes, and the pipeline a tap further. Which columns it takes
+  // is worked out by the page (host.uses), once a file.
+  let arrived = 0; // what the page has handed over since (a file's rows, which columns a product takes): drawn again
+  const usesOf = new Map();
+  const usesFor = (d) => {
+    if (!host.uses) return null;
+    if (!usesOf.has(d.id)) { usesOf.set(d.id, 'loading'); host.uses(d.id).then((by) => { usesOf.set(d.id, by || null); arrived++; if (S.level === 'dataset' && S.ds === d.id && S.prodOpen) render(false, true); }).catch(() => usesOf.set(d.id, null)); }
+    return usesOf.get(d.id);
+  };
+  function prodDetail(d, o) {
+    const on = dW() === 'today' ? 'today' : `on ${DC().d}`, wd = waitingDs();
+    const state = o.waiting ? `${HOURGLASS}<span><b class="hold">Held ${esc(on)}</b>: readers see ${esc(DC().prev)} until ${wd ? `<button type="button" class="olink" data-ds="${esc(wd.id)}">${esc(wd.short)} ›</button>` : 'the file that holds it'} is decided.</span>`
+      : o.rows != null ? `<b class="pub">✓</b><span><b class="pub">Published ${esc(on)}</b> · ${fmt(o.rows)} rows</span>` : '';
+    const what = (o.product && o.product.purpose) || o.about || '';
+    const u = usesFor(d), cols = u && u !== 'loading' ? u[o.id] || [] : null;
+    const via = (o.via && o.via[d.id]) || [];
+    const takes = u === 'loading' ? `<span class="pdk">Which of its columns it takes…</span>`
+      : cols && cols.length ? (cols.length >= d.columns.length ? `<span class="pdk">Takes every column of ${esc(d.short)}</span>` : `<span class="pdk" title="${esc(cols.join(', '))}">Takes from ${esc(d.short)}:</span> ${cols.slice(0, 6).map((c) => `<code>${esc(c)}</code>`).join(' ')}${cols.length > 6 ? ` <span class="pdk">and ${cols.length - 6} more</span>` : ''}`)
+        : `<span class="pdk">Built from ${esc(d.short)}${via.length ? ` through ${via.length} step${via.length === 1 ? '' : 's'}` : ' directly'}</span>`;
+    return { state, what, takes };
   }
+  const prodDetailH = (d, o, w) => {
+    const p = prodDetail(d, o), iw = w - 12 - 30;
+    return 6 + (p.state ? wrapLines(plainOf(p.state), '400 12px Geist', iw - 18).length * 16 + 4 : 0) + (p.what ? Math.min(2, wrapLines(p.what, '400 12px Geist', iw).length) * 16 + 4 : 0) + wrapLines(plainOf(p.takes), '400 12px Geist', iw - 40).length * 18 + 4 + 28 + 10; // the column names are chips, a little wider than their words
+  };
+  // its height, and with no product open (where it sits: a product opening lengthens it downward, nothing moves)
+  function usedBox(d, outs, w, shut) {
+    const s = usedSaid(d, outs), open = shut ? null : s.list.find((o) => o.id === S.prodOpen);
+    return { s, h: 10 + 20 + 2 + subLines(s.sub, w) * 16 + 8 + s.list.length * 30 + (open ? prodDetailH(d, open, w) : 0) + (s.between ? 26 : 4) + 4 + 2 };
+  }
+  // the regions of a file's view, each named above its cards: what its rows point to, what points to it, what is built
+  // from it
+  const REGION = { out: 'Looks up', in: 'Looked up by', used: 'Used by' };
+  const REGION_TIP = {
+    out: 'The files this file’s rows name by a key: each row’s match is looked up there.',
+    in: 'The files whose rows name this file’s rows by its key.',
+    used: 'What is built from this file: if it is wrong or late, these show it.',
+  };
+  const REGION_GAP = 26; // a region's name and the gap under it
   function layoutDataset(W, H) {
     const { d, out, inc, outs } = neighbourhood(S.ds), L = new Map();
-    const open = !!S.colsOpen, fw0 = narrow() ? W - 32 : 460, hh = headH(d, fw0);
-    const colsShown = open ? d.columns.slice(0, 12) : [], row1 = open ? firstRowOf(d) : null; // peer:newcomer
-    const rowH = colsShown.map((c, i) => (colTwo(c, fw0, row1 ? cvW(cvSaid(c, row1[i])) : undefined) ? 46 : 30));
-    const rowY = {}; let acc = hh + FOLD_H + (row1 ? CVH : 0) + 4; colsShown.forEach((c, i) => { rowY[c.name] = acc; acc += rowH[i]; });
-    const fh = (open ? acc + 4 + (d.columns.length > 12 ? 30 : 0) : hh + FOLD_H) + 2; // and the card's border
-    const byTo = new Map(); for (const j of out) { if (!byTo.has(j.to)) byTo.set(j.to, []); byTo.get(j.to).push(j); }
+    const phone = narrow(), mid = !phone && W < 1180, fw = phone ? W - 32 : mid ? 460 : 480;
+    const hh = headH(d, fw), open = !!S.colsOpen, fhShut = hh + FOLD_H + 2, fh = open ? hh + FOLD_H + colsH(d, fw) + 2 : fhShut;
+    const byTo = new Map(); for (const j of out) { if (j.rel === 'evidence for') continue; if (!byTo.has(j.to)) byTo.set(j.to, []); byTo.get(j.to).push(j); }
     const links = [...byTo.values()], self = M.joins.filter((j) => j.from === d.id && j.to === d.id);
-    if (narrow()) return stackDataset(W, d, links, inc, outs, fh, self);
-    const mid = W < 1180, fw = 460, ev = (links.find((js) => js[0].rel === 'evidence for') || [])[0], lw = mid ? 264 : LINK_W;
-    const targets = [...links.filter((js) => js[0].rel !== 'evidence for').map((js) => ({ id: 'd:' + js[0].to, col: js[0].col, k: linkOf(d, js) })), ...(self.length ? [{ id: 'sf:' + d.id, col: self[0].col, k: selfOf(d, self) }] : [])].map((t) => ({ ...t, h: cardH(t.k, lw) }));
-    const incs = inc.map((g) => ({ id: 'in:' + d.id + ':' + g.key, col: g.col, k: g, h: cardH(g, lw) }));
-    const leftN = targets.length + incs.length + (mid && ev ? 1 : 0), oOpen = S.outsOpen === d.id, ob = outs.length ? outsBox(d, outs, mid ? fw : 300, oOpen) : null;
-    let total = Math.max(H, fh + 140);
-    const evH = ev ? cardH(evidenceOf(d, ev), 260) : 0, groupH = fh + (ev ? 56 + evH : 0); // the card and the control under it, a little above the middle
-    const F = mid ? { x: leftN ? Math.max(16, Math.min(W - fw - 16, lw + 48)) : Math.max(16, Math.round((W - fw) / 2)), y: 40, w: fw, h: fh } : { x: Math.max(lw + 76, Math.round(W * 0.5 - fw / 2 - (outs.length ? 60 : 0))), y: Math.max(32, Math.round((total - groupH) / 2) - 32), w: fw, h: fh };
-    L.set('d:' + d.id, { ...F, s: 1, v: 'focus', o: 1, cols: open, hh });
-    const left = mid ? 16 : F.x - lw - 60, mid0 = Math.round(hh / 2), at = (c) => (open && rowY[c] != null ? rowY[c] + 15 : mid0);
-    // what it links to, each card level with its column where the columns show, the cards never on top of each other;
-    // with the columns shut, the whole column of cards centred on the card's head
-    const stackH = [...targets, ...incs].reduce((a, t) => a + t.h + 10, -10);
-    let below = mid ? F.y : open ? 12 : Math.max(12, F.y + mid0 - stackH / 2);
-    const placed = targets.map((t) => ({ ...t, want: open ? F.y + at(t.col) - t.h / 2 : below })).sort((x, y) => x.want - y.want);
-    for (const it of placed) { it.y = Math.max(below, it.want); below = it.y + it.h + 10; }
-    for (const it of incs) { it.y = Math.max(below, open || mid ? F.y + (targets.length ? 0 : mid0 - it.h / 2) : below); below = it.y + it.h + 10; }
-    const over = below - 10 - (Math.max(H, fh + 140) - 12); if (over > 0 && !mid && open) for (const it of [...placed, ...incs]) it.y -= Math.min(over, it.y - 12);
-    for (const it of placed) L.set(it.id, { x: Math.max(16, left), y: Math.max(12, it.y), w: lw, h: it.h, s: 1, v: 'nb', o: 1, ...it.k });
-    for (const it of incs) L.set(it.id, { x: Math.max(16, left), y: Math.max(12, it.y), w: lw, h: it.h, s: 1, v: 'inc', o: 1, ...it.k });
-    total = Math.max(total, below + 24);
-    if (ev) {
-      const ey = mid ? Math.max(below, F.y + Math.min(fh, hh + FOLD_H) - evH) : F.y + fh + 56;
-      L.set('d:' + ev.to, mid ? { x: 16, y: ey, w: lw, h: evH, s: 1, v: 'nb', o: 1, ...evidenceOf(d, ev) } : { x: F.x + fw / 2 - 130, y: ey, w: 260, h: evH, s: 1, v: 'nb', o: 1, ...evidenceOf(d, ev) });
-      if (mid) below = ey + evH + 12; else total = Math.max(total, ey + evH + 24);
+    const lw = phone ? fw : LINK_W;
+    const outCards = [...links.map((js) => ({ id: 'd:' + js[0].to, v: 'nb', k: linkOf(d, js) })), ...(self.length ? [{ id: 'sf:' + d.id, v: 'nb', k: selfOf(d, self) }] : [])].map((t) => ({ ...t, h: cardH(t.k, lw) }));
+    const inCards = inc.map((g) => ({ id: 'in:' + d.id + ':' + g.key, v: 'inc', k: g, h: cardH(g, lw) }));
+    const groups = [{ key: 'out', cards: outCards }, { key: 'in', cards: inCards }].filter((g) => g.cards.length);
+    const groupH = (g) => REGION_GAP + g.cards.reduce((a, c) => a + c.h + 10, -10);
+    const leftH = groups.reduce((a, g, i) => a + (i ? 20 : 0) + groupH(g), 0);
+    const mid0 = Math.round(hh / 2), edges = [];
+    const putGroup = (g, x, y, w) => {
+      L.set('g:dsv:' + g.key, { x, y, w, h: 18, s: 1, v: 'group', o: 1, text: REGION[g.key], tip: REGION_TIP[g.key] }); y += REGION_GAP;
+      for (const c of g.cards) { L.set(c.id, { x, y, w, h: c.h, s: 1, v: c.v, o: 1, ...c.k }); y += c.h + 10; }
+      return y - 10;
+    };
+    // a lookup is no flow of data: a plain dashed line, the key on its card; what it looks up and what looks it up leave
+    // the card apart. Only what is built from the file is drawn as an arrow.
+    const linkEdges = () => {
+      const both = outCards.length && inCards.length;
+      for (const c of outCards) edges.push({ a: 'd:' + d.id, b: c.id, aY: mid0 - (both ? 12 : 0), aSide: 'left', label: null, arrow: false, dash: true });
+      for (const c of inCards) edges.push({ a: c.id, b: 'd:' + d.id, bY: mid0 + (both ? 12 : 0), bSide: 'left', label: null, arrow: false, dash: true });
+    };
+    if (phone) {
+      // one card under another: the file, what is built from it, then what its rows point to and what points to it
+      let y = 16; const x = 16;
+      L.set('d:' + d.id, { x, y, w: fw, h: fh, s: 1, v: 'focus', o: 1, cols: open, hh }); y += fh + 20;
+      if (outs.length) { const ub = usedBox(d, outs, fw); L.set('g:dsv:used', { x, y, w: fw, h: 18, s: 1, v: 'group', o: 1, text: REGION.used, tip: REGION_TIP.used }); y += REGION_GAP; L.set('o:' + d.id, { x, y, w: fw, h: ub.h, s: 1, v: 'outs', o: 1, list: outs }); y += ub.h + 20; }
+      for (const g of groups) y = putGroup(g, x, y, fw) + 20;
+      return { nodes: L, edges: [], scroll: y + 12 };
     }
-    if (ob) {
-      const gap = Math.max(40, Math.min(90, W - 16 - 300 - F.x - fw)); // as far out as the window lets it, its edge inside the window
-      const r = mid ? { x: F.x, y: F.y + fh + 52, w: fw, h: ob.h } : { x: F.x + fw + gap, y: Math.max(12, oOpen ? F.y + (fh - ob.h) / 2 : F.y + mid0 - ob.h / 2), w: 300, h: ob.h };
-      L.set('o:' + d.id, { ...r, s: 1, v: 'outs', o: 1, list: outs, open: oOpen });
-      total = Math.max(total, r.y + r.h + 32);
+    let total = Math.max(H, fh + 120);
+    // the card near the top of the map (the owner's second look: open columns ran off the bottom while the top stood
+    // empty), lowered only as far as the regions centred on its head need; open or shut, opening them only lengthens it
+    const ubH = outs.length ? REGION_GAP + usedBox(d, outs, mid ? fw : 300, true).h : 0;
+    const Fy = Math.max(32, Math.round((mid ? leftH : Math.max(leftH, ubH)) / 2 - mid0 + 16));
+    if (mid) {
+      // the file's links in a column at the left, the card beside them; what is built from it under the card
+      const Fx = groups.length ? 16 + lw + 48 : Math.max(16, Math.round((W - fw) / 2));
+      L.set('d:' + d.id, { x: Fx, y: Fy, w: fw, h: fh, s: 1, v: 'focus', o: 1, cols: open, hh });
+      let y = Math.max(16, Fy + mid0 - leftH / 2);
+      for (const [i, g] of groups.entries()) y = putGroup(g, 16, y + (i ? 20 : 0), lw) + 10;
+      total = Math.max(total, y + 24);
+      linkEdges();
+      if (outs.length) {
+        const ub = usedBox(d, outs, fw), uy = Fy + fh + 40;
+        L.set('g:dsv:used', { x: Fx, y: uy, w: fw, h: 18, s: 1, v: 'group', o: 1, text: REGION.used, tip: REGION_TIP.used });
+        L.set('o:' + d.id, { x: Fx, y: uy + REGION_GAP, w: fw, h: ub.h, s: 1, v: 'outs', o: 1, list: outs });
+        edges.push({ a: 'd:' + d.id, b: 'o:' + d.id, label: null, arrow: true, bad: outs.some((o) => o.waiting) && d.state === 'waiting' });
+        total = Math.max(total, uy + REGION_GAP + ub.h + 32);
+      }
+      return { nodes: L, edges, scroll: total };
     }
-    if (mid) total = Math.max(total, below + 24, F.y + fh + 40);
-    const edges = [];
-    for (const it of placed) edges.push({ a: 'd:' + d.id, b: it.id, aY: at(it.col), aCol: it.col, aSide: 'left', label: null, arrow: false });
-    if (ev) edges.push({ a: 'd:' + d.id, b: 'd:' + ev.to, label: null, arrow: false });
-    const kc = (d.columns.find((c) => c.role === 'key') || d.columns[0] || {}).name;
-    for (const it of incs) { const c = it.col && rowY[it.col] != null ? it.col : kc; edges.push({ a: it.id, b: 'd:' + d.id, bY: at(c), bCol: c, bSide: 'left', label: null, arrow: false }); }
-    if (ob) edges.push({ a: 'd:' + d.id, b: 'o:' + d.id, label: null, bad: outs.some((o) => o.waiting) && d.state === 'waiting', arrow: true });
+    // the card in the middle; what its rows point to and what points to it at the left, what is built from it at the right
+    let Fx = Math.round(W / 2 - fw / 2 - (outs.length ? 40 : 0));
+    if (groups.length) Fx = Math.max(Fx, 16 + lw + 56);
+    const rw = outs.length ? Math.max(240, Math.min(300, W - 16 - (Fx + fw + 48))) : 0;
+    if (outs.length && Fx + fw + 48 + rw > W - 16) Fx = Math.max(groups.length ? 16 + lw + 40 : 16, W - 16 - rw - 48 - fw);
+    L.set('d:' + d.id, { x: Fx, y: Fy, w: fw, h: fh, s: 1, v: 'focus', o: 1, cols: open, hh });
+    const lx = Math.max(16, Fx - lw - 56);
+    let y = Math.max(16, Fy + mid0 - leftH / 2);
+    for (const [i, g] of groups.entries()) y = putGroup(g, lx, y + (i ? 20 : 0), lw) + 10;
+    total = Math.max(total, y + 24, Fy + fh + 40);
+    linkEdges();
+    if (outs.length) {
+      const ub = usedBox(d, outs, rw), rx = Fx + fw + 48, uy = Math.max(16, Fy + mid0 - (REGION_GAP + usedBox(d, outs, rw, true).h) / 2);
+      L.set('g:dsv:used', { x: rx, y: uy, w: rw, h: 18, s: 1, v: 'group', o: 1, text: REGION.used, tip: REGION_TIP.used });
+      L.set('o:' + d.id, { x: rx, y: uy + REGION_GAP, w: rw, h: ub.h, s: 1, v: 'outs', o: 1, list: outs });
+      edges.push({ a: 'd:' + d.id, b: 'o:' + d.id, aY: mid0, aSide: 'right', label: null, arrow: true, bad: outs.some((o) => o.waiting) && d.state === 'waiting' });
+      total = Math.max(total, uy + REGION_GAP + ub.h + 32);
+    }
     return { nodes: L, edges, scroll: total };
   }
   // a column's meaning takes a second line where it doesn't fit beside its name and its kind
@@ -800,26 +932,15 @@ export function mountExplorer(root, host) {
   const tyOf = (c) => (c.role === 'key' ? 'key' : c.role === 'date' ? 'date' : c.role === 'number' ? 'number' : c.role === 'category' ? 'code' : 'text');
   function colTwo(c, fw, vw) { const right = vw !== undefined ? Math.min(cvMax(fw), vw) : tw(tyOf(c), '400 12px Geist') + (c.role === 'key' ? 12 : 0); /* peer:newcomer: vw, the day's value's width, as the row's grid lays it out */ const room = fw - 28 - 20 - tw(c.name, '400 13px "Geist Mono"') - right - (vw !== undefined ? 2 : 20); return tw(c.meaning || '', '400 12px Geist') > room; }
   const outsH = (outs, one) => (one ? 42 : 58) + outs.reduce((a, o) => a + (one || !o.about ? 26 : tw(o.about, '400 11px Geist') > 250 ? 54 : 40), 0) + new Set(outs.map((o) => outKind(o.id) || 'other')).size * 26 + 12; // peer:newcomer: one, a line each
-  // peer:builder — on a phone, one card under another: the file, what uses it, then what it links to, each saying how
-  function stackDataset(W, d, links, inc, outs, fh, self) {
-    const L = new Map(); let y = 16; const x = 16, w = W - 32;
-    L.set('d:' + d.id, { x, y, w, h: fh, s: 1, v: 'focus', o: 1, cols: !!S.colsOpen, hh: headH(d, w) }); y += fh + 14;
-    if (outs.length) { const op = S.outsOpen === d.id, ob = outsBox(d, outs, w, op); L.set('o:' + d.id, { x, y, w, h: ob.h, s: 1, v: 'outs', o: 1, list: outs, open: op }); y += ob.h + 10; }
-    const card = (id, v, k) => { const h = cardH(k, w); L.set(id, { x, y, w, h, s: 1, v, o: 1, ...k }); y += h + 10; };
-    for (const js of links) card('d:' + js[0].to, 'nb', js[0].rel === 'evidence for' ? evidenceOf(d, js[0]) : linkOf(d, js));
-    if (self.length) card('sf:' + d.id, 'nb', selfOf(d, self));
-    for (const g of inc) card('in:' + d.id + ':' + g.key, 'inc', g);
-    return { nodes: L, edges: [], scroll: y + 30 };
-  }
   function layout() {
     const W = canvas.clientWidth, H = canvas.clientHeight;
     return S.level === 'estate' ? layoutEstate(W, H) : S.level === 'kind' ? layoutKind(W, H) : layoutDataset(W, H);
   }
 
   // ------------------------------------------------------------------ painting a node for its role at this level
-  const linkHtml = (r, name) => `<span class="eb">${esc(r.eb)}</span><span class="nl"><span class="ki" aria-hidden="true">${ICON[r.icon] || ICON.app}</span><span class="dn">${esc(name)}</span>${r.nm ? `<span class="nm">${esc(r.nm)}${r.nd ? `<span class="nd"> · ${esc(r.nd)}</span>` : ''}</span>` : ''}</span>`; // peer:builder
+  const linkHtml = (r, name) => { const key = r.lk !== undefined ? r.lk : r.key; return `<span class="eb">${esc(r.eb)}</span><span class="nl"><span class="ki" aria-hidden="true">${FILE_ICON}</span><span class="dn">${esc(name)}</span>${key ? `<code class="lkk">by ${esc(key)}</code>` : ''}${r.nm ? `<span class="nm">${esc(r.nm)}${r.nd ? `<span class="nd"> · ${esc(r.nd)}</span>` : ''}</span>` : ''}</span>`; }; // peer:builder: the key a lookup goes by (the owner's second look)
   function paint(el, id, r) {
-    const sig = r.v + (r.sub || '') + (r.text || '') + (r.rel ? r.rel.join() : '') + (r.says ? JSON.stringify(r.says) : '') + (r.eb || '') + (r.nm || '') + (r.nd || '') + (r.title || '') + (r.cols ? '|c' : '') + (r.open ? '|o' : '') + (r.hh || '') + '#' + S.ver; // peer:builder
+    const sig = r.v + (r.sub || '') + (r.text || '') + (r.rel ? r.rel.join() : '') + (r.says ? JSON.stringify(r.says) : '') + (r.eb || '') + (r.nm || '') + (r.nd || '') + (r.title || '') + (r.cols ? '|c' : '') + (r.open ? '|o' : '') + (r.hh || '') + '#' + S.ver + (r.v === 'outs' || r.v === 'focus' ? `|${S.prodOpen || ''}|${S.colOpen || ''}|${arrived}` : ''); // peer:builder; what opens in place, and what arrived since
     if (el.dataset.v === sig) return;
     el.dataset.v = sig;
     const [type, key] = [id.split(':')[0], id.slice(id.indexOf(':') + 1)];
@@ -865,10 +986,12 @@ export function mountExplorer(root, host) {
         const cvTitle = (c, p) => `${c.name} · ${tyFull(c)} · today’s first row: ${p.raw}${p.label ? ` (${p.label})` : ''}`; // the kind of column it replaced, on hover (builder)
         const stateHtml = st === 'waiting' ? `<span class="fs">${PAUSE} Paused ${dW()}</span>` : st === 'decided' ? `<span class="fs owed">${HALF} ${esc(HOW[d.how]?.pill || 'Decided')} · file owed</span>` : d.replaced ? '<span class="fs done">✓ Corrected file in</span>' : st === 'warn' ? `<span class="fs warn">◆ Unusual ${dW()}</span>` : d.awaited ? `<span class="fs aw">◌ ${d.awaited && d.awaited.length === 10 ? `First file ${smDay.date(d.awaited)}` : 'No file yet'}</span>` : '';
         const BTN = { rows: 'btn sm" data-rows', decide: 'btn primary sm" data-decide', undo: 'btn sm" data-undo', replace: 'btn primary sm" data-replace' };
-        const L2 = descLines(d, r.w), ar = actsRows(d, r.w), ask = askedSaid(d), n = d.columns.length;
-        el.innerHTML = `<div class="fhead" style="height:${r.hh || headH(d, r.w)}px"><div class="ft"><span class="kicon" style="width:28px;height:28px">${ICON[kindOf(d.kind).icon]}</span><span class="fn">${esc(d.short)}</span>${chipLow(d, r.w) ? '' : stateHtml}</div>${chipLow(d, r.w) ? `<div class="fst">${stateHtml}</div>` : ''}${L2 ? `<div class="fd" style="height:${L2 * 16}px;-webkit-line-clamp:${L2}" title="${esc(d.description)}">${esc(whatOf(d))}</div>` : ''}${hasNum(d) ? `<div class="fm${barsOn(d) ? ' fbars' : ''}">${barsOn(d) ? nowBars(d, { w: r.w - 28 }) /* peer:design r4 */ : d.rowsToday != null ? `<b>${fmt(d.rowsToday)}</b> rows ${dW()}${distOf(d)?.same ? ` · the same on all ${distOf(d).n} days before` : ''}` : 'Described ahead of its first file'}</div>` : ''}${ar ? `<div class="fa" style="height:${ar * 32 + (ar - 1) * 6}px">${ask ? `<span class="askd">${esc(ask)}</span>` : ''}<span class="sp"></span>${fileActs(d).map(([t, k]) => `<button class="${BTN[k]}>${esc(t)}</button>`).join('')}</div>` : ''}</div>`
-          + `<button type="button" class="fcols" data-cols aria-expanded="${open}"><span>${n} column${n === 1 ? '' : 's'}${open && !row1 ? '<span class="fch"> · tap one for its values</span>' : ''}</span><span class="chev" aria-hidden="true">›</span></button>`
-          + (open ? `${row1 ? `<div class="cvhead"><span>Tap a column for all its values</span><span>Today’s first row</span></div>` : ''}<ul class="cols">${shown.map((c, i) => `<li class="col${joinCols.has(c.name) ? ' join' : ''}${colTwo(c, r.w, row1 ? cvW(cvOf(c, i)) : undefined) ? ' two' : ''}" data-col="${esc(c.name)}"><span class="cn">${esc(c.name)}</span><span class="cm">${esc(c.meaning || (c.title && c.title.toLowerCase() !== c.name.replace(/_/g, ' ') ? c.title : ''))}</span>${row1 ? `<span class="cv${c.role === 'key' ? ' k' : ''}${row1[i] == null || row1[i] === '' ? ' blank' : ''}" style="max-width:${cvMax(r.w)}px" title="${esc(cvTitle(c, cvOf(c, i)))}">${esc(cvOf(c, i).raw)}${cvOf(c, i).label ? `<span class="cvl"> · ${esc(cvOf(c, i).label)}</span>` : ''}</span>` : `<span class="ty${c.role === 'key' ? ' kb' : ''}">${ty(c)}</span>`}</li>`).join('')}</ul>${n > 12 ? `<div class="more">and ${n - 12} more columns</div>` : ''}` : '');
+        const L2 = descLines(d, r.w), ar = actsRows(d, r.w), ask = askedSaid(d), n = d.columns.length, nr = rulesCount(d), modes = modesIn(d);
+        const evLine = d.control ? `<button type="button" class="fev${evLines(d, r.w) > 1 ? ' two' : ''}" data-control title="What the control is, what it applies to and what it maps to"><span class="kicon sm">${ICON.control}</span><span class="fevk">Evidence for</span><b>${esc(d.controlName || d.control)}</b><span class="chev" aria-hidden="true">›</span></button>` : '';
+        const own = ownKeys(d), colRow = (c) => { const chips = colChips(d, c), on = S.colOpen === c.name; return `<li class="col${chips.length ? '' : ' bare'}${on ? ' open' : ''}" data-col="${esc(c.name)}" aria-expanded="${on}"><div class="cl1"><span class="cn">${esc(c.name)}</span><span class="cm">${esc(c.meaning || (c.title && c.title.toLowerCase() !== c.name.replace(/_/g, ' ') ? c.title : ''))}</span><span class="ty${own.has(c.name) ? ' kb' : ''}">${tyShown(d, c)}</span></div>${chips.length && !on ? `<div class="crules">${chips.map(chipHtml).join('')}</div>` : ''}${on ? colDetail(d, c, r.w) : ''}</li>`; };
+        el.innerHTML = `<div class="fhead" style="height:${r.hh || headH(d, r.w)}px"><div class="ft"><span class="kicon" style="width:28px;height:28px">${FILE_ICON}</span><span class="fn">${esc(d.short)}</span>${chipLow(d, r.w) ? '' : stateHtml}</div>${chipLow(d, r.w) ? `<div class="fst">${stateHtml}</div>` : ''}${evLine}${L2 ? `<div class="fd" style="height:${L2 * 16}px;-webkit-line-clamp:${L2}" title="${esc(d.description)}">${esc(whatOf(d))}</div>` : ''}${hasNum(d) ? `<div class="fm${barsOn(d) ? ' fbars' : ''}">${barsOn(d) ? nowBars(d, { w: r.w - 28 }) /* peer:design r4 */ : d.rowsToday != null ? `<b>${fmt(d.rowsToday)}</b> rows ${dW()}${distOf(d)?.same ? ` · the same on all ${distOf(d).n} days before` : ''}` : 'Described ahead of its first file'}</div>` : ''}${ar ? `<div class="fa" style="height:${ar * 32 + (ar - 1) * 6}px">${ask ? `<span class="askd">${esc(ask)}</span>` : ''}<span class="sp"></span>${fileActs(d).map(([t, k]) => `<button class="${BTN[k]}>${esc(t)}</button>`).join('')}</div>` : ''}</div>`
+          + `<button type="button" class="fcols" data-cols aria-expanded="${open}"><span>${n} column${n === 1 ? '' : 's'}${nr ? ` · ${nr} rule${nr === 1 ? '' : 's'}` : ''}${open ? '<span class="fch"> · tap one for its values</span>' : ''}</span><span class="chev dn" aria-hidden="true"></span></button>`
+          + (open ? `<div class="colsw">${modes.length ? `<p class="colleg">If a rule is broken: ${modes.map((m) => `<span class="${m}">${RULE_MARK[m]}${RULE_THEN[m]}</span>`).join('')}</p>` : ''}<ul class="cols">${(d.fileRules || []).length ? `<li class="col whole"><div class="cl1"><span class="cn">The whole file</span></div><div class="crules">${d.fileRules.map(ruleChip).map(chipHtml).join('')}</div></li>` : ''}${d.columns.map(colRow).join('')}</ul></div>` : '');
         el.removeAttribute('role'); el.tabIndex = -1;
       }
     } else if (type === 'g') { el.className = 'node gname'; el.textContent = r.text; if (r.tip) el.title = r.tip; else el.removeAttribute('title'); /* peer:newcomer (r4) */ }
@@ -877,11 +1000,19 @@ export function mountExplorer(root, host) {
     else if (type === 'r') { const d = dsOf(key); el.className = 'node reach'; el.setAttribute('role', 'button'); el.tabIndex = 0; el.innerHTML = `<span class="ri">${HOURGLASS}</span><b>${outputsWait((d.builds || []).length)}</b><span>built from ${esc(d.short)}</span><u>See which ›</u>`; }
     else if (type === 'm') { el.className = 'node more'; el.setAttribute('role', 'button'); el.tabIndex = 0; el.innerHTML = `<b>${esc(r.text)}</b>`; el.setAttribute('aria-label', `${r.text}: ${r.sub}`); }
     else if (type === 'o') {
-      // peer:builder — one count and what it means, said once; tapped, the list: each output by name, its line on hover
-      const d0 = dsOf(key), s = outsSaid(d0, r.list), allHeld = r.list.every((o) => o.waiting);
-      el.className = 'node outs ' + (r.open ? 'open' : 'shut');
-      el.innerHTML = `<header><button type="button" class="ohd" data-outs aria-expanded="${!!r.open}" data-tip="say:${esc(id)}" data-tipgo>${sayTips.set(id, esc(s.tip)) && ''}<span class="ot">${s.title}</span><span class="chev" aria-hidden="true">›</span></button><span class="osub">${s.sub}</span>${r.open && s.more ? `<span class="osub then">${s.more}</span>` : ''}</header>`
-        + (r.open ? outGroups(r.list).map(([g, l]) => `<div class="og">${esc(groupName(g))}</div><ul>${l.map((o) => `<li class="${o.waiting ? 'w' : o.released === 'keep' ? 'kept' : o.released || o.rebuilt ? 'rel' : ''}"><button type="button" data-out="${esc(o.id)}" title="${esc(o.about || o.id)}${o.waiting ? ` · held ${dW()}` : o.released === 'keep' ? ` · readers stay on ${esc(DC().prev)}` : ''}"><i>${o.waiting && !allHeld ? HOURGLASS : ''}</i><span class="on">${esc(plain(o.id))}</span><span class="go">›</span></button></li>`).join('')}</ul>`).join('') : '');
+      // what is built from the file as its readers know it: the data products, each with today's state, one opened in
+      // place; the steps between them said once beneath
+      const d0 = dsOf(key), u = usedSaid(d0, r.list);
+      el.className = 'node outs open';
+      const row = (o) => {
+        const open = S.prodOpen === o.id, mark = o.waiting ? `${HOURGLASS}<span class="pw">Held</span>` : o.rows != null || o.released ? '<b class="pub" aria-label="published">✓</b>' : '';
+        const p = open ? prodDetail(d0, o) : null;
+        return `<li class="${o.waiting ? 'w' : o.rows != null || o.released ? 'ok' : ''}${open ? ' open' : ''}"><button type="button" data-out="${esc(o.id)}" aria-expanded="${open}" title="${esc(o.about || plain(o.id))}"><span class="on">${esc(u.prods ? prodName(o) : plain(o.id))}</span><span class="pst">${mark}</span><span class="chev" aria-hidden="true"></span></button>`
+          + (p ? `<div class="pdet">${p.state ? `<p class="pds">${p.state}</p>` : ''}${p.what ? `<p class="pdw">${esc(p.what)}</p>` : ''}<p class="pdt">${p.takes}</p><p class="pda"><button type="button" class="btn sm" data-pipe-out="${esc(o.id)}">Open in the pipeline ›</button></p></div>` : '') + '</li>';
+      };
+      el.innerHTML = `<header><span class="ohd" data-tip="say:${esc(id)}" data-tipgo>${sayTips.set(id, esc(u.tip)) && ''}<span class="ot">${u.title}</span></span><span class="osub">${u.sub}</span></header>`
+        + `<ul class="prods">${u.list.map(row).join('')}</ul>`
+        + (u.between ? `<p class="obetween" title="${esc(u.work.map((o) => plain(o.id)).join(', '))}">${esc(u.between)}</p>` : '');
     } else if (type === 'sf') { el.className = 'node ds nb lk'; sayTip(el, id, r.tip); /* peer:design r4 */ el.innerHTML = linkHtml(r, r.title); // peer:builder: rows that point to rows of the same file
     } else if (type === 'in') {
       // what points to the file, said as the file that points says it; a control's evidence one card for them all
@@ -1202,7 +1333,9 @@ export function mountExplorer(root, host) {
   const ease = bez(0.4, 0, 0.2, 1);
   const parentOf = (id) => { const [t, k] = [id.split(':')[0], id.slice(id.indexOf(':') + 1)]; if (t === 'd') return 'k:' + dsOf(k)?.kind; if (t === 'g' || t === 'm') return 'k:' + k.split(':')[0]; if (t === 'o' || t === 'in' || t === 'r' || t === 'sf') return 'd:' + k; /* peer:builder: sf */ return null; };
   let anim = 0, moving = false;
-  function render(instant) {
+  // calm: a card lengthening in place (its columns opened or shut): nothing else moves, so the lines stay drawn and
+  // follow it, with no drawing-in
+  function render(instant, calm) {
     const T = layout();
     stage.dataset.level = S.level;
     stage.style.height = T.scroll + 'px';
@@ -1229,10 +1362,10 @@ export function mountExplorer(root, host) {
     const end = new Map(to);
     for (const id of gone) { const p = parentOf(id), pr = p && to.get(p), r = from.get(id); if (id.startsWith('d:') && pr?.v === 'kind-compact' && squareOf(id.slice(2), pr)) { end.set(id, squareOf(id.slice(2), pr)); start.set(id, r); els.get(id)?.classList.add('tosq'); continue; } end.set(id, pr ? { x: pr.x + (pr.w * pr.s) / 2 - (r.w * r.s) / 2, y: pr.y + (pr.h * pr.s) / 2 - (r.h * r.s) / 2, w: r.w, h: r.h, s: r.s * 0.6, o: 0 } : { ...r, o: 0 }); start.set(id, r); }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    svg.classList.add('off'); for (const l of labels) l.remove(); labels = [];
+    if (!calm) { svg.classList.add('off'); for (const l of labels) l.remove(); labels = []; }
     // what belongs to the view being left fades out, rather than vanishing
     root.querySelectorAll('.alert, .mini, .hint, .mini-x, .eschint').forEach((x) => { if (instant || reduce) return x.remove(); x.classList.add('leaving'); setTimeout(() => x.remove(), 200); });
-    const my = ++anim, dur = instant || reduce ? 0 : 540, t0 = performance.now(); moving = true;
+    const my = ++anim, dur = instant || reduce ? 0 : calm ? 300 : 540, t0 = performance.now(); moving = !calm;
     const frame = (now) => {
       if (my !== anim) return;
       const t = dur ? Math.min(1, (now - t0) / dur) : 1, k = ease(t);
@@ -1241,8 +1374,9 @@ export function mountExplorer(root, host) {
         const r = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k, s: a.s + (b.s - a.s) * k, o: (a.o ?? 1) + ((b.o ?? 1) - (a.o ?? 1)) * k };
         place(el, r); R.set(id, r);
       }
+      if (calm && t < 1) drawEdges(false);
       if (t < 1) requestAnimationFrame(frame);
-      else { moving = false; for (const id of gone) { els.get(id)?.remove(); els.delete(id); R.delete(id); } for (const [id, r] of to) R.set(id, r); stage.querySelectorAll('.fromsq').forEach((x) => x.classList.remove('fromsq')); drawEdges(!reduce && (dur > 0 || arriving)); svg.classList.remove('off'); renderChrome(); }
+      else { moving = false; for (const id of gone) { els.get(id)?.remove(); els.delete(id); R.delete(id); } for (const [id, r] of to) R.set(id, r); stage.querySelectorAll('.fromsq').forEach((x) => x.classList.remove('fromsq')); drawEdges(!calm && !reduce && (dur > 0 || arriving)); svg.classList.remove('off'); renderChrome(); }
     };
     requestAnimationFrame(frame);
     renderTrail();
@@ -1253,9 +1387,11 @@ export function mountExplorer(root, host) {
     const t = $('#trail'); const k = S.kind && kindOf(S.kind), d = S.ds && dsOf(S.ds);
     const parts = [];
     if (S.level === 'estate') parts.push(false ? `<span class="viewwrap"><button type="button" class="viewsw" id="viewsw" aria-haspopup="menu" aria-expanded="false"><h1>Data model</h1><span class="vcar" aria-hidden="true">▾</span></button><span class="viewmenu" id="viewmenu" role="menu" hidden><span class="emh">Views</span>${['Overview', 'Pipeline', 'Data model', 'Outputs', 'Access', 'Audit log'].map((v) => `<a href="#" role="menuitem"${v === 'Data model' ? ' class="on" aria-current="page"' : ''}>${v}</a>`).join('')}</span></span>` : '<h1>Data model</h1>');
-    else { parts.push('<button data-to="estate">Data model</button>'); if (S.level === 'dataset') parts.push(`<span class="sep">›</span><button data-to="kind" data-k="${d.kind}">${esc(kindOf(d.kind).name)}</button>`); }
+    else { parts.push('<button data-to="estate">Data model</button>'); if (S.level === 'dataset') parts.push(`<span class="sep">›</span><button data-to="kind" data-k="${d.kind}">${esc(kindOf(d.kind).name)}${d.control ? ' evidence' : ''}</button>`); }
     if (S.level === 'kind') parts.push(`<span class="sep">›</span><span class="here">${esc(k.name)}</span>`);
     if (S.level === 'dataset') parts.push(`<span class="sep">›</span><span class="here">${esc(d.short)}</span>`);
+    // which day the map shows, and why that one (the owner's second look: the page's header names another)
+    if (M.dayCtx) parts.push(`<span class="trday">Shown for ${esc(M.dayCtx.today)}${M.dayWhy ? `, ${esc(M.dayWhy)}` : ''}</span>`);
     t.innerHTML = parts.join('');
     t.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => (b.dataset.to === 'estate' ? go({ level: 'estate' }) : go({ level: 'kind', kind: b.dataset.k }))));
     const vs = t.querySelector('#viewsw'), vm = t.querySelector('#viewmenu');
@@ -1320,14 +1456,17 @@ export function mountExplorer(root, host) {
     el.addEventListener('click', (ev) => {
       ev.stopPropagation();
       const col = ev.target.closest('[data-col]');
-      if (t === 'd' && ev.target.closest('[data-cols]')) { S.colsOpen = !S.colsOpen; return render(); } // peer:builder: the columns, a tap away
-      if (t === 'o' && (ev.target.closest('[data-outs]') || (!ev.target.closest('[data-out]') && S.outsOpen !== key))) { S.outsOpen = S.outsOpen === key ? null : key; return render(); } // peer:builder: the list, a tap away
+      if (t === 'd' && ev.target.closest('[data-cols]')) { S.colsOpen = !S.colsOpen; return render(false, true); } // the columns, a tap away: the card lengthens in place, nothing else moves
+      if (t === 'd' && ev.target.closest('[data-control]')) return openControl(key);
       if (t === 'd' && ev.target.closest('[data-decide]')) return openPanel(key, null, true);
       if (t === 'd' && ev.target.closest('[data-undo]')) return undo();
       if (t === 'd' && ev.target.closest('[data-replace]')) return openReplace(key);
       if (t === 'd' && ev.target.closest('[data-rows]')) return openRows(key, S.colSeen && S.colSeen.id === key ? S.colSeen.col : undefined); // peer:newcomer: on the column you tapped
-      if (t === 'o' && ev.target.closest('[data-out]')) return openOutput(ev.target.closest('[data-out]').dataset.out, key);
-      if (t === 'd' && col) return openPanel(key, col.dataset.col);
+      if (t === 'o' && ev.target.closest('[data-pipe-out]')) return host.openCard(ev.target.closest('[data-pipe-out]').dataset.pipeOut, 'summary');
+      if (t === 'o' && ev.target.closest('[data-ds]')) { const x = ev.target.closest('[data-ds]').dataset.ds; return go({ level: 'dataset', ds: x, kind: dsOf(x).kind }); }
+      if (t === 'o' && ev.target.closest('[data-out]')) { const oid = ev.target.closest('[data-out]').dataset.out; S.prodOpen = S.prodOpen === oid ? null : oid; return render(false, true); } // a product opens in place
+      if (t === 'd' && ev.target.closest('[data-rows-col]')) return openRows(key, ev.target.closest('[data-rows-col]').dataset.rowsCol);
+      if (t === 'd' && col && !col.classList.contains('whole')) { S.colOpen = S.colOpen === col.dataset.col ? null : col.dataset.col; return render(false, true); } // a column opens in place
       if (t === 'd') { const r = R.get(id); if (r && (r.v === 'focus')) return openPanel(key); return go({ level: 'dataset', ds: key, kind: dsOf(key).kind }); }
       if (t === 'k' && ev.target.closest('[data-carry]')) { S.pin = S.pin === id ? null : id; els.forEach((x) => x.querySelectorAll('[data-carry]').forEach((b) => b.setAttribute('aria-pressed', String(S.pin && x.dataset.id === S.pin)))); lightUp(); return; }
       if (t === 'k') { if (S.level === 'kind' && S.kind === key) return; return go({ level: 'kind', kind: key }); }
@@ -1385,7 +1524,7 @@ export function mountExplorer(root, host) {
   function go(next) {
     const ds0 = S.ds; // peer:builder
     Object.assign(S, next);
-    if (S.ds !== ds0 || S.level !== 'dataset') S.outsOpen = null; // peer:builder
+    if (S.ds !== ds0 || S.level !== 'dataset') { S.outsOpen = null; S.prodOpen = null; S.colOpen = null; } // peer:builder
     if (S.colSeen && S.colSeen.id !== S.ds) S.colSeen = null; // peer:newcomer
     if (S.level === 'estate') { S.kind = null; S.ds = null; }
     if (S.level === 'kind') S.ds = null;
@@ -1720,7 +1859,7 @@ export function mountExplorer(root, host) {
     closeToasts(); const d = dsOf(id); S.panel = { rows: id };
     const readers = (d.state === 'waiting' || d.rowsToday === 0) && M.dayCtx && M.dayCtx.prevIso ? M.dayCtx.prevIso : null, day = readers || M.day || null;
     const L = layer();
-    L.innerHTML = `<div class="scrim" data-close></div><aside class="panel wide rowsp" aria-label="Rows"><div class="ph"><div class="ctx">${esc(kindOf(d.kind).name)} · ${esc(d.short)} · rows</div><div class="t"><h2>${esc(d.short)}</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="pacts"><button type="button" class="btn sm" data-pipe>Open in the pipeline ›</button><span>its checks, its history and what is built from it</span></div></div><div class="pb"><div class="rowbar"><p class="rcount" aria-live="polite">Reading the file…</p><input type="search" id="rows-q" placeholder="Filter the rows" aria-label="Filter the rows"></div><div class="rpicks"></div><div class="tablewrap"><table class="rows"><thead></thead><tbody></tbody></table></div><div class="rmore"></div><h3>Columns</h3><ul class="colsum">${d.columns.map((c) => `<li><button data-col="${esc(c.name)}"><code>${esc(c.name)}</code><span>${esc(c.meaning || c.title || '')}</span><span class="go">›</span></button></li>`).join('')}</ul></div></aside>`;
+    L.innerHTML = `<div class="scrim" data-close></div><aside class="panel wide rowsp" aria-label="Rows"><div class="ph"><div class="ctx">${esc(kindOf(d.kind).name)} · ${esc(d.short)} · rows</div><div class="t"><h2>${esc(d.short)}</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="pacts"><button type="button" class="btn sm" data-pipe>Open in the pipeline ›</button><span>its checks, its history and what is built from it</span></div></div><div class="pb"><div class="rcol" hidden></div><div class="rowbar"><p class="rcount" aria-live="polite">Reading the file…</p><input type="search" id="rows-q" placeholder="Filter the rows" aria-label="Filter the rows"></div><div class="rpicks"></div><div class="tablewrap"><table class="rows"><thead></thead><tbody></tbody></table></div><div class="rmore"></div><h3>Columns</h3><ul class="colsum">${d.columns.map((c) => `<li><button data-col="${esc(c.name)}"><code>${esc(c.name)}</code><span>${esc(c.meaning || c.title || '')}</span><span class="go">›</span></button></li>`).join('')}</ul></div></aside>`;
     L.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => closePanel()));
     L.querySelectorAll('[data-col]').forEach((b) => (b.onclick = () => openPanel(id, b.dataset.col)));
     L.querySelector('[data-pipe]').onclick = () => { closePanel(true); host.openCard(id, 'data', readers); };
@@ -1730,6 +1869,18 @@ export function mountExplorer(root, host) {
       const order = ti < 0 ? data.columns.map((_, i) => i) : [...data.columns.map((c, i) => (keyCols.has(c) && i !== ti ? i : -1)).filter((i) => i >= 0), ti, ...data.columns.map((c, i) => (!keyCols.has(c) && i !== ti ? i : -1)).filter((i) => i >= 0)];
       const cols = order.map((i) => data.columns[i]), all = data.rows.map((r) => order.map((i) => r[i]));
       const head = L.querySelector('thead'), body = L.querySelector('tbody'), count = L.querySelector('.rcount'), more = L.querySelector('.rmore');
+      // the column tapped: its rules as its card says them, and its values in these rows
+      const rc = L.querySelector('.rcol'), tc0 = tapped ? d.columns.find((c) => c.name === tapped) : null;
+      if (rc && tc0 && ti >= 0) {
+        const vals = new Map(); let blank = 0;
+        for (const r of data.rows) { const v = r[ti]; if (v == null || v === '') blank++; else vals.set(v, (vals.get(v) || 0) + 1); }
+        const n = data.rows.length, top = [...vals.entries()].sort((a, b) => b[1] - a[1]), few = vals.size <= 12 && tc0.role !== 'key';
+        const chips = colChips(d, tc0);
+        rc.innerHTML = `<div class="rch"><code>${esc(tc0.name)}</code><span>${esc(tyFull(tc0))}${tc0.meaning ? ` · ${esc(tc0.meaning)}` : ''}</span></div>${chips.length ? `<div class="crules">${chips.map(chipHtml).join('')}</div>` : ''}`
+          + (few && top.length ? `<div class="dist">${top.slice(0, 8).map(([v, k]) => `<div class="drow"><span>${esc((tc0.labels || {})[v] || v)}</span><span class="dtrack"><span class="dfill" style="width:${((100 * k) / n).toFixed(1)}%"></span></span><span class="num">${((100 * k) / n).toFixed(k / n < 0.1 ? 1 : 0)}%</span></div>`).join('')}</div>` : '')
+          + `<p class="rcn">${fmt(vals.size)} distinct value${vals.size === 1 ? '' : 's'} · ${fmt(blank)} blank, in ${n < data.total ? `the first ${fmt(n)} of ` : ''}${fmt(data.total)} rows</p>`;
+        rc.hidden = false;
+      }
       let sortBy = -1, dir = 1, q = '', limit = 50, pick = null;
       const draw = () => {
         head.innerHTML = `<tr>${cols.map((c, i) => `<th scope="col" class="${keyCols.has(c) ? 'k' : ''}${c === tapped ? ' tap' : ''}" aria-sort="${sortBy === i ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button data-sort="${i}">${esc(c)}<span class="sa">${sortBy === i ? (dir > 0 ? '▲' : '▼') : ''}</span></button></th>`).join('')}</tr>`;
@@ -1756,21 +1907,57 @@ export function mountExplorer(root, host) {
     const none = (why) => { if (S.panel?.rows !== id) return; L.querySelector('.rcount').textContent = why || `This file’s rows can’t be read here. Open it in the pipeline to run the day and read them.`; L.querySelector('#rows-q').hidden = true; };
     host.rows(id, day).then((data) => (data ? show(data) : none())).catch((e) => none(e && /sha256|hash|integrity/i.test(String(e.message)) ? `The file didn’t match the hash the record keeps for it, so its rows aren’t shown.` : `The file couldn’t be read: ${String((e && e.message) || e)}`));
   }
-  // an output beside the map, as the record has it on the day: held or published, its rows, what it says it is and the
-  // files it is built from (each a tap to that file's view); the pipeline a tap further
-  function openOutput(oid, from) {
-    closeToasts();
-    const o = M.outputs.find((x) => x.id === oid) || { id: oid, reads: [], from: [] }, src = dsOf(from), wd = waitingDs();
-    S.panel = { out: oid };
-    const files = [...new Set([...(o.from || []), ...(o.reads || []).filter((r) => dsOf(r))])].filter((r) => dsOf(r));
-    const reads = files.map((r) => `<li><button data-ds="${esc(r)}">${esc(dsOf(r).short)}<span class="go">›</span></button></li>`).join('');
-    const on = dW() === 'today' ? 'today' : `on ${DC().d}`;
-    const state = o.waiting ? `<p><b style="color:var(--bad)">${HOURGLASS} Held ${on}.</b> Readers see ${esc(DC().prev)} until ${esc(wd ? wd.short : 'the file that holds it')} is decided.</p>` : `<p>Published ${on}.</p>`;
+  // The control a file is the evidence for, beside the map (the owner: "what's the difference between the CMDB and
+  // evidence for the control?"): a link names another file's rows; evidence is what the file is for. What the control
+  // is, read from the catalogue's row for it on the day; what it applies to; the frameworks it maps to; the other files
+  // about it.
+  function openControl(id) {
+    closeToasts(); const d = dsOf(id); if (!d || !d.control) return;
+    S.panel = { control: id };
+    const name = d.controlName || d.control, rn = rowNounOf(d), scope = scopeOf(d);
+    const catalogue = M.datasets.find((x) => x.kind === d.kind && kindOf(d.kind).dataset === x.id) || null;
     const Lr = layer();
-    Lr.innerHTML = `<div class="scrim" data-close></div><aside class="panel" aria-label="Output"><div class="ph"><div class="ctx">Output${src ? ` · built from ${esc(src.short)}` : ''}</div><div class="t"><h2>${esc(plain(oid))}</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="pacts"><button type="button" class="btn sm" data-pipe>Open in the pipeline ›</button><span>its checks, its rows and its contract</span></div></div><div class="pb">${o.about ? `<p>${esc(o.about)}</p>` : ''}${state}${o.rows != null ? `<h3>Rows</h3><p>${fmt(o.rows)} ${o.waiting ? `when it was held` : on}</p>` : ''}${reads ? `<h3>Built from ${files.length === 1 ? 'one file' : `${files.length} files`}</h3><ul class="reads">${reads}</ul>` : ''}</div></aside>`;
+    Lr.innerHTML = `<div class="scrim" data-close></div><aside class="panel" aria-label="Control"><div class="ph"><div class="ctx">Control · its evidence is ${esc(d.short)}</div><div class="t"><h2>${esc(name)}</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="pacts"><button type="button" class="btn sm" data-kind>See the controls on the map ›</button></div></div><div class="pb">`
+      + `<p class="plead"><b>${esc(d.short)}</b> is the evidence for this control: it is judged from its rows, one ${esc(rn)} each${scope ? `, for each ${esc(rn)} ${esc(scope)}` : ''}.</p>`
+      + `<div class="pctl" aria-live="polite"><p class="pnote">Reading the day’s rows and the catalogue…</p></div>`
+      + `</div></aside>`;
     Lr.querySelectorAll('[data-close]').forEach((x) => (x.onclick = () => closePanel()));
-    Lr.querySelector('[data-pipe]').onclick = () => { closePanel(true); host.openCard(oid, 'summary'); };
-    Lr.querySelectorAll('[data-ds]').forEach((x) => (x.onclick = () => { closePanel(); go({ level: 'dataset', ds: x.dataset.ds, kind: dsOf(x.dataset.ds).kind }); }));
+    Lr.querySelector('[data-kind]').onclick = () => { closePanel(); go({ level: 'kind', kind: d.kind }); };
+    const box = Lr.querySelector('.pctl');
+    const listed = (v) => String(v).split(';').map((x) => x.trim()).filter(Boolean);
+    const at = (data, col) => (data ? data.columns.indexOf(col) : -1);
+    const fill = async () => {
+      // what the file says of the control on the day: its rows by their outcome, where a column of it says pass or fail
+      const outcome = d.columns.find((c) => (c.rules || []).some((r) => (r.values || []).some((v) => /^(pass|fail)$/i.test(v))));
+      const day = rowsDay(d), mine = outcome ? await host.rows(d.id, day).catch(() => null) : null;
+      const cat = catalogue ? await host.rows(catalogue.id, M.day).catch(() => null) : null;
+      const req = M.datasets.find((x) => x.kind === d.kind && x.columns.some((c) => c.name === 'requirement'));
+      const rq = req ? await host.rows(req.id, M.day).catch(() => null) : null;
+      if (S.panel?.control !== id) return;
+      let today = '';
+      if (mine && outcome) {
+        const i = at(mine, outcome.name), n = new Map();
+        for (const r of mine.rows) { const v = String(r[i] ?? ''); n.set(v, (n.get(v) || 0) + 1); }
+        const order = ((outcome.rules || []).find((r) => r.values) || {}).values || [...n.keys()];
+        const parts = order.filter((v) => n.get(v)).map((v) => `<b>${fmt(n.get(v))}</b> ${esc((outcome.labels || {})[v] ? String(outcome.labels[v]).toLowerCase() : v.replace(/_/g, ' '))}`);
+        const whose = day && day !== M.day ? `${isoSaid(day)}, the day readers see` : (dW() === 'today' ? 'Today' : DC().d);
+        if (parts.length) today = `<h3>${esc(whose)}</h3><p class="ptoday">${parts.join(' · ')}${mine.rows.length < mine.total ? ` <small>(the first ${fmt(mine.rows.length)} of ${fmt(mine.total)} rows)</small>` : ''}</p>`;
+      }
+      const ci = at(cat, 'control_id'), row = ci >= 0 ? cat.rows.find((r) => r[ci] === d.control) : null;
+      let control = '';
+      if (row) {
+        const v = (k) => { const i = at(cat, k); return i < 0 ? null : row[i]; };
+        const wi = at(cat, 'weight'), most = wi >= 0 ? Math.max(...cat.rows.map((r) => Number(r[wi]) || 0)) : 0;
+        const facts = [[v('weight') && (most ? `${v('weight')} of ${most}` : v('weight')), 'its weight in the score'], [v('cadence'), 'how often it is checked']].filter(([x]) => x);
+        const rel = [['depends_on', 'Depends on'], ['compensated_by', 'Compensated by'], ['provided_by', 'Provided by']].filter(([k]) => v(k)).map(([k, w]) => `<li><span>${w}</span> <b>${esc(listed(v(k)).join(', '))}</b></li>`).join('');
+        control = `<h3>The control <small>· ${esc(catalogue.short)}</small></h3>${facts.length ? `<div class="facts two">${facts.map(([x, l]) => `<div><b>${esc(x)}</b><span>${esc(l)}</span></div>`).join('')}</div>` : ''}${rel ? `<ul class="prel">${rel}</ul>` : ''}`;
+      }
+      const qi = at(rq, 'control_id'), fi = at(rq, 'framework'), ri = at(rq, 'requirement'), li = at(rq, 'relationship');
+      const maps = qi >= 0 ? rq.rows.filter((r) => r[qi] === d.control) : [];
+      const mapsHtml = maps.length ? `<h3>Maps to ${maps.length} requirement${maps.length === 1 ? '' : 's'} <small>· ${esc(req.short)}</small></h3><ul class="pmaps">${maps.slice(0, 12).map((r) => `<li><b>${esc(r[fi] || '')}</b> <code>${esc(r[ri] || '')}</code>${li >= 0 && r[li] ? `<small>${esc(r[li])}</small>` : ''}</li>`).join('')}${maps.length > 12 ? `<li class="pnote">and ${maps.length - 12} more</li>` : ''}</ul>` : '';
+      box.innerHTML = today + control + mapsHtml || '<p class="pnote">The catalogue’s row for this control can’t be read here.</p>';
+    };
+    fill();
   }
   // the relations between two areas, each a sentence, each opening the kind it starts from
   function openRelations(a, b) {
@@ -2215,53 +2402,128 @@ export function mountExplorer(root, host) {
   // it in its state's colour, named above it; a day the shape is too thin to show (one empty day among full ones) is a
   // dot on the line. Its words say first whether the day is normal, then where it sits among the days before. A file the
   // same on every day says so in words; too few days for a range, the number alone
+  // The day's rows against the days before, and where the judge tells a day's rows (d.bounds, core/datamodel.ts
+  // rowBounds): the days a smooth shape (each day a soft bump, its width from the days' own spread by Silverman's rule,
+  // cut at the lowest and highest day), the band under it what the checks call normal, unusual past it and, where the
+  // rows' check holds, a day that pauses further out; the day a line through both, its number on it. The verdict says
+  // why in the judge's own terms ("within 5% of the expected 8,158"); a day outside the band says where it pauses.
+  // Without bounds (a file nothing watches) the shape's middle eight in ten is darker, its usual range.
   const distOf = (d) => {
-    const t = d.rowsToday, u = d.rowsUsual, past = (d.past || []).filter((x) => x != null);
-    if (t == null || !u || past.length < 3) return null;
-    const n = past.length, lo0 = Math.min(t, ...past), hi0 = Math.max(t, ...past);
-    if (lo0 === hi0) return { same: true, n };
-    // each day a bump as wide as the days' own spread asks (Silverman's rule), never so narrow that whole counts a row
-    // apart stand alone, nor narrower than a thirtieth of the line
+    const t = d.rowsToday, u = d.rowsUsual, B = d.bounds || null, past = (d.past || []).filter((x) => x != null);
+    if (t == null || past.length < 3 || (!B && !u)) return null;
+    const n = past.length, dlo = Math.min(...past), dhi = Math.max(...past);
+    if (!B && dlo === dhi && t === dlo) return { same: true, n };
+    let lo = Math.min(t, dlo), hi = Math.max(t, dhi);
+    if (B) { const bw = Math.max(1, B.high - B.low), m = Math.max(0.3 * bw, 0.06 * (hi - lo)); lo = Math.max(0, Math.min(lo, B.low - m)); hi = Math.max(hi, B.high + m); }
+    else { const pad = Math.max(1, (hi - lo) * 0.08); lo -= pad; hi += pad; }
+    const span = hi - lo || 1, x = (v) => (100 * (v - lo)) / span;
     const s = [...past].sort((a, b) => a - b), q = (p) => { const k = (n - 1) * p, f = Math.floor(k), c = Math.min(f + 1, n - 1); return s[f] + (s[c] - s[f]) * (k - f); };
     const mean = past.reduce((a, v) => a + v, 0) / n, sd = Math.sqrt(past.reduce((a, v) => a + (v - mean) ** 2, 0) / n), iqr = q(0.75) - q(0.25);
-    const h = Math.max(0.9 * Math.min(sd, iqr / 1.34 || sd) * Math.pow(n, -0.2), past.every(Number.isInteger) ? 0.75 : 0, (hi0 - lo0) / 30);
-    const lo = lo0 - 2.2 * h, hi = hi0 + 2.2 * h, x = (v) => (100 * (v - lo)) / (hi - lo);
+    // never so narrow that whole counts a row apart stand alone, nor narrower than a thirtieth of the days' own spread, nor
+    // than a pixel or two of the line
+    const h = Math.max(0.9 * Math.min(sd, iqr / 1.34 || sd) * Math.pow(n, -0.2), past.every(Number.isInteger) ? 0.75 : 0, (dhi - dlo) / 30, span / 240);
     const k = (at) => past.reduce((a, v) => a + Math.exp(-0.5 * ((at - v) / h) ** 2), 0);
-    const xs = Array.from({ length: 96 }, (_, i) => lo + ((hi - lo) * i) / 95), ys = xs.map(k), top = Math.max(...ys);
-    const pad = u[0] === u[1] ? Math.max(0.5, h / 2) : 0, z0 = Math.max(lo, u[0] - pad), z1 = Math.min(hi, u[1] + pad);
-    const zs = Array.from({ length: 33 }, (_, i) => z0 + ((z1 - z0) * i) / 32);
+    // the shape where the days are: from the lowest day to the highest (a day alone too narrow to see keeps a sliver)
+    const a0 = dlo === dhi ? dlo - 1.5 * h : dlo, a1 = dlo === dhi ? dhi + 1.5 * h : dhi;
+    const xs = Array.from({ length: 120 }, (_, i) => a0 + ((a1 - a0) * i) / 119), ys = xs.map(k), top = Math.max(...ys);
     const lone = [...new Set(past)].filter((v) => k(v) / top < 0.12); // days too few where they stand for the shape to show
-    const below = past.filter((v) => v < t).length, above = past.filter((v) => v > t).length, within = t >= u[0] && t <= u[1];
-    const where = within ? `like most of the last ${n} days` : t > u[1] ? `higher than ${below === n ? 'all' : below} of the last ${n} days` : `lower than ${above === n ? 'all' : above} of the last ${n} days`;
-    return { same: false, n, lo0, hi0, x, xs, ys, top, zs, k, lone, where, within };
+    const below = past.filter((v) => v < t).length, above = past.filter((v) => v > t).length, days = `the last ${n} days`;
+    if (B) {
+      const place = t < B.wrongBelow && B.pauses ? 'wrongLow' : t < B.low ? 'low' : B.wrongAbove != null && t > B.wrongAbove && B.pauses ? 'wrongHigh' : t > B.high ? 'high' : 'in';
+      const e = Math.round(B.expected), pLo = (B.expected - B.low) / Math.max(1, B.expected), pHi = (B.high - B.expected) / Math.max(1, B.expected);
+      const off = (v, edge) => `${Math.max(1, Math.round((100 * Math.abs(v - edge)) / Math.max(1, edge)))}%`;
+      const where = place === 'in' ? (Math.abs(pLo - pHi) <= 0.01 ? `within ${Math.round(100 * pHi)}% of the expected ${fmt(e)}` : `inside the normal range, ${fmt(Math.round(B.low))}–${fmt(Math.round(B.high))}`)
+        : place === 'wrongLow' && t === 0 ? `no rows, where ${fmt(e)} were expected`
+          : place === 'low' || place === 'wrongLow' ? `${off(t, B.low)} below the normal range` : `${off(t, B.high)} above the normal range`;
+      return { same: false, n, lo, hi, x, xs, ys, top, k, lone, where, within: place === 'in', place, B, dlo, dhi };
+    }
+    const pad = u[0] === u[1] ? Math.max(0.5, h / 2) : 0, z0 = Math.max(lo, u[0] - pad), z1 = Math.min(hi, u[1] + pad);
+    const zs = Array.from({ length: 33 }, (_, i) => z0 + ((z1 - z0) * i) / 32), within = t >= u[0] && t <= u[1];
+    const where = within ? `like most of ${days}` : t > u[1] ? `higher than ${below === n ? 'all' : below} of ${days}` : `lower than ${above === n ? 'all' : above} of ${days}`;
+    return { same: false, n, lo, hi, x, xs, ys, top, zs, k, lone, where, within, place: null, B: null, dlo, dhi };
   };
-  const normalOf = (d) => d.state === 'ok' || d.state === 'note'; // the checks let the day through: "✓ Normal"
+  const normalOf = (d) => d.state === 'ok' || d.state === 'note'; // the checks let the day through
   const SHAPE_H = 32;
-  // the picture's height in a file's card: its words (two lines where they don't fit on one), the day's name, the shape
-  // and the line, its labels
-  const distH = (d, w) => { const D = distOf(d), t = d.rowsToday; if (!D || D.same) return 18; const one = tw(`${fmt(t)} rows ${dW() === 'today' ? 'today' : DC().d}`, '500 13px Geist') + 12 + tw(`${normalOf(d) ? '✓ Normal · ' : ''}${D.where}`, '400 12px Geist') <= w; return (one ? 16 : 32) + 6 + 16 + SHAPE_H + 6 + 16; };
+  // the words under the line, on a day outside the normal range: where normal ends, and where a day pauses
+  const boundsNote = (d, D) => {
+    const B = D.B; if (!B || D.place === 'in') return '';
+    const range = `${fmt(Math.round(B.low))} to ${fmt(Math.round(B.high))}`;
+    if (D.place === 'wrongLow' || D.place === 'wrongHigh') return `A day ${D.place === 'wrongHigh' ? `over ${fmt(Math.round(B.wrongAbove))}` : `under ${fmt(Math.round(B.wrongBelow))}`} rows pauses until someone decides. Normal is ${range}.`;
+    return `Normal is ${range}: a day outside it is unusual${B.pauses ? `, and one ${D.place === 'high' && B.wrongAbove != null ? `over ${fmt(Math.round(B.wrongAbove))}` : `under ${fmt(Math.round(B.wrongBelow))}`} rows pauses` : ''}.`;
+  };
+  const verdictOf = (d, D) => (D.B ? (D.place === 'in' ? '<span class="dqok">✓ Normal</span> · ' : D.place === 'low' || D.place === 'high' ? '<span class="dqwn">◆ Unusual</span> · ' : '') : normalOf(d) ? '<span class="dqok">✓ Normal</span> · ' : '');
+  // the picture's height in a file's card: its words (two lines where they don't fit on one), the zones' words and the
+  // day's number, the shape and the line, the edges' numbers, and the note under them
+  const distH = (d, w) => {
+    const D = distOf(d), t = d.rowsToday; if (!D || D.same) return 18;
+    const one = tw(`${fmt(t)} rows ${dW() === 'today' ? 'today' : DC().d}`, '500 13px Geist') + 12 + tw(`${plainOf(verdictOf(d, D))}${D.where}`, '400 12px Geist') <= w;
+    const note = boundsNote(d, D), nl = note ? wrapLines(note, '400 12px Geist', w).length : 0;
+    return (one ? 16 : 32) + 6 + 16 + SHAPE_H + 6 + 16 + (nl ? 4 + nl * 16 : 0);
+  };
   const nowBars = (d, o = {}) => { // peer:design r4: the one today-against-usual picture; o.label names the day (rows Mon 26), o.tone the pause's severity (amber when mild), o.w its width
-    const t = d.rowsToday, u = d.rowsUsual, lab = o.label || (dW() === 'today' ? 'rows today' : `rows ${DC().d}`), day = lab.replace(/^rows /, ''), w = o.w || 360;
+    const t = d.rowsToday, u = d.rowsUsual, lab = o.label || (dW() === 'today' ? 'rows today' : `rows ${DC().d}`), w = o.w || 360;
     if (t == null) return '';
     const D = distOf(d);
     if (!D) return `<div class="pvn"><b>${fmt(t)}</b> ${esc(lab)}</div>`;
     if (D.same) return `<div class="pvn"><b>${fmt(t)}</b> ${esc(lab)} · the same on all ${D.n} days before</div>`;
-    const tone = o.tone !== undefined ? (o.tone ? ' ' + o.tone : '') : d.state === 'waiting' ? ' bad' : d.state === 'warn' ? ' warn' : '';
-    const H = SHAPE_H, y = (v) => (H - (v / D.top) * (H - 3)).toFixed(2), px = (v) => D.x(v).toFixed(2);
-    const area = `M0,${H} ${D.xs.map((v, i) => `L${px(v)},${y(D.ys[i])}`).join(' ')} L100,${H} Z`;
-    const zone = `M${px(D.zs[0])},${H} ${D.zs.map((v) => `L${px(v)},${y(D.k(v))}`).join(' ')} L${px(D.zs[D.zs.length - 1])},${H} Z`;
-    const range = u[0] === u[1] ? fmt(u[0]) : `${fmt(u[0])}–${fmt(u[1])}`, at = D.x(t), verdict = normalOf(d) && o.verdict !== false ? '<span class="dqok">✓ Normal</span> · ' : '';
-    const said = `${fmt(t)} ${lab}${normalOf(d) ? ', normal' : ''}: ${D.where}. Usually ${range}. The shape is the ${D.n} days before, its darker part the usual range.`;
-    // under the line: the least and the most at their places, the usual range under its part; an end that would touch the
-    // usual range's words is left out
-    const ut = `usual ${range}`, uw = tw(ut, '400 12px Geist'), uc = Math.min(Math.max(((D.x(D.zs[0]) + D.x(D.zs[D.zs.length - 1])) / 200) * w, uw / 2), w - uw / 2);
-    const lx = (D.x(D.lo0) / 100) * w, rx = (D.x(D.hi0) / 100) * w, lw = tw(fmt(D.lo0), '400 12px Geist'), rw = tw(fmt(D.hi0), '400 12px Geist');
-    const ends = `${lx + lw / 2 + 10 < uc - uw / 2 ? `<span class="dqe" style="left:${D.x(D.lo0).toFixed(2)}%;transform:translateX(${lx < lw / 2 ? '0' : '-50%'})">${fmt(D.lo0)}</span>` : ''}${rx - rw / 2 - 10 > uc + uw / 2 ? `<span class="dqe" style="left:${D.x(D.hi0).toFixed(2)}%;transform:translateX(${w - rx < rw / 2 ? '-100%' : '-50%'})">${fmt(D.hi0)}</span>` : ''}`;
-    const align = at < 8 ? 'translateX(0)' : at > 92 ? 'translateX(-100%)' : 'translateX(-50%)';
-    return `<div class="dqdist" role="img" aria-label="${esc(said)}" title="${esc(said)}"><div class="dqh"><span class="dqn"><b>${fmt(t)}</b> ${esc(lab)}</span><span class="dqr">${verdict}${esc(D.where)}</span></div>`
-      + `<div class="dqplot" aria-hidden="true"><span class="dqday" style="left:${at.toFixed(2)}%;transform:${align}">${esc(day)}</span><svg class="dqsvg" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path class="dqa" d="${area}"/><path class="dqz" d="${zone}"/></svg>`
+    const B = D.B, tone = o.tone !== undefined ? (o.tone ? ' ' + o.tone : '') : d.state === 'waiting' || D.place === 'wrongLow' || D.place === 'wrongHigh' ? ' bad' : d.state === 'warn' || D.place === 'low' || D.place === 'high' ? ' warn' : '';
+    const H = SHAPE_H, y = (v) => (H - (v / D.top) * (H - 3)).toFixed(2), px = (v) => D.x(v).toFixed(2), at = D.x(t), atPx = (at / 100) * w;
+    const area = `M${px(D.xs[0])},${H} ${D.xs.map((v, i) => `L${px(v)},${y(D.ys[i])}`).join(' ')} L${px(D.xs[D.xs.length - 1])},${H} Z`;
+    const verdict = o.verdict !== false ? verdictOf(d, D) : '';
+    const fmtR = (a, b) => (Math.round(a) === Math.round(b) ? fmt(Math.round(a)) : `${fmt(Math.round(a))}–${fmt(Math.round(b))}`);
+    const F12 = '400 12px Geist', placed = [], free = (l, r) => l >= 0 && r <= w && placed.every(([a, b]) => r + 8 < a || l - 8 > b);
+    // the day's number on its line, first: the words keep clear of it
+    const tv = fmt(t), tvw = tw(tv, '600 12px Geist') * 1.08 + 2, tvl = Math.min(Math.max(atPx - tvw / 2, 0), w - tvw);
+    placed.push([tvl, tvl + tvw]);
+    let zones = '', words = `<span class="dqtv${tone}" style="left:${((tvl / w) * 100).toFixed(2)}%">${tv}</span>`, ticks = '', said;
+    if (B) {
+      // the zones, each where it lies on the line: normal, unusual past it, and where a day pauses, past that
+      const cl = (v) => Math.max(0, Math.min(100, D.x(v)));
+      const parts = [];
+      if (B.pauses && B.wrongBelow > D.lo) parts.push(['w', D.lo, B.wrongBelow, 'pauses']);
+      parts.push(['u', B.pauses ? Math.max(D.lo, B.wrongBelow) : D.lo, B.low, 'unusual']);
+      parts.push(['n', B.low, B.high, 'normal']);
+      const ua = B.pauses && B.wrongAbove != null ? Math.min(D.hi, B.wrongAbove) : D.hi;
+      parts.push(['u', B.high, ua, 'unusual']);
+      if (B.pauses && B.wrongAbove != null && B.wrongAbove < D.hi) parts.push(['w', B.wrongAbove, D.hi, 'pauses']);
+      const seen = parts.filter(([, a, b]) => cl(b) - cl(a) > 0.2);
+      zones = seen.map(([c, a, b]) => `<i class="dqzone ${c}" style="left:${cl(a).toFixed(2)}%;width:${(cl(b) - cl(a)).toFixed(2)}%"></i>`).join('')
+        + `<i class="dqexp" style="left:${cl(B.expected).toFixed(2)}%"></i>`;
+      // what lies outside the band, named inside its zone where the word fits, nearest the day first
+      const outside = seen.filter(([c]) => c !== 'n').sort((p1, p2) => Math.abs((cl(p1[1]) + cl(p1[2])) / 2 - at) - Math.abs((cl(p2[1]) + cl(p2[2])) / 2 - at));
+      for (const [c, a, b, word] of outside) {
+        const ww = tw(word, F12), zw = ((cl(b) - cl(a)) / 100) * w, cx = (((cl(a) + cl(b)) / 2) / 100) * w;
+        if (zw < ww + 8 || !free(cx - ww / 2, cx + ww / 2)) continue;
+        placed.push([cx - ww / 2, cx + ww / 2]);
+        words += `<span class="dqzw ${c}" style="left:${((cx / w) * 100).toFixed(2)}%">${word}</span>`;
+      }
+      // under the band: its edges numbered, "normal" between them where it fits; one range where the edges are close
+      const lx = (cl(B.low) / 100) * w, rx = (cl(B.high) / 100) * w, lt = fmt(Math.round(B.low)), rt = fmt(Math.round(B.high)), lw = tw(lt, F12), rw = tw(rt, F12), nw = tw('normal', F12);
+      const ll = Math.min(Math.max(lx - lw / 2, 0), w - lw), rl = Math.min(Math.max(rx - rw / 2, 0), w - rw);
+      if (rl - (ll + lw) >= 24) {
+        ticks = `<span class="dqe" style="left:${((ll / w) * 100).toFixed(2)}%">${lt}</span><span class="dqe" style="left:${((rl / w) * 100).toFixed(2)}%">${rt}</span>`;
+        if (rl - (ll + lw) >= nw + 16) ticks += `<span class="dqzw n dqnm" style="left:${(((ll + lw + rl) / 2 / w) * 100).toFixed(2)}%">normal</span>`;
+      } else {
+        const txt = `normal ${fmtR(B.low, B.high)}`, ww = tw(txt, F12) * 1.08 + 4, cx = Math.min(Math.max((lx + rx) / 2, ww / 2), w - ww / 2); // measured a little wide: the canvas may measure before the font has loaded
+        ticks = `<span class="dqu n" style="left:${((cx / w) * 100).toFixed(2)}%">${txt}</span>`;
+      }
+      said = `${fmt(t)} ${lab}: ${D.where}. Normal is ${fmtR(B.low, B.high)}, around the expected ${fmt(Math.round(B.expected))}${B.pauses ? `; a day under ${fmt(Math.round(B.wrongBelow))}${B.wrongAbove != null ? ` or over ${fmt(Math.round(B.wrongAbove))}` : ''} pauses` : ''}. The shape is the ${D.n} days before.`;
+    } else {
+      const zone = `M${px(D.zs[0])},${H} ${D.zs.map((v) => `L${px(v)},${y(D.k(v))}`).join(' ')} L${px(D.zs[D.zs.length - 1])},${H} Z`;
+      zones = `<svg class="dqsvg z" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path class="dqz" d="${zone}"/></svg>`;
+      const range = fmtR(u[0], u[1]), ut = `usual ${range}`, uw = tw(ut, F12), uc = Math.min(Math.max(((D.x(D.zs[0]) + D.x(D.zs[D.zs.length - 1])) / 200) * w, uw / 2), w - uw / 2);
+      ticks = `<span class="dqu" style="left:${((uc / w) * 100).toFixed(2)}%">${esc(ut)}</span>`;
+      said = `${fmt(t)} ${lab}${normalOf(d) ? ', normal' : ''}: ${D.where}. Usually ${range}. The shape is the ${D.n} days before, its darker part the usual range.`;
+    }
+    // the shape named once, where the line beneath has room at its left or its right
+    const leg = `${D.n} days before`, legw = tw(leg, F12) + 14, axisUsed = [...ticks.matchAll(/left:([\d.]+)%/g)].map((m) => (Number(m[1]) / 100) * w);
+    const legAt = !axisUsed.length || Math.min(...axisUsed) > legw + 16 ? 'l' : Math.max(...axisUsed) < w - legw - 70 ? 'r' : null;
+    const legend = legAt ? `<span class="dqleg ${legAt}"><i aria-hidden="true"></i>${leg}</span>` : '';
+    const note = o.note === false ? '' : boundsNote(d, D);
+    return `<div class="dqdist${B ? ' bands' : ''}" role="img" aria-label="${esc(said)}" title="${esc(said)}"><div class="dqh"><span class="dqn"><b>${fmt(t)}</b> ${esc(lab)}</span><span class="dqr">${verdict}${esc(D.where)}</span></div>`
+      + `<div class="dqplot" aria-hidden="true"><div class="dqzws">${words}</div><div class="dqzones">${B ? zones : ''}</div>${B ? '' : zones}<svg class="dqsvg" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path class="dqa" d="${area}"/></svg>`
       + `${D.lone.map((v) => `<i class="dqlone" style="left:${px(v)}%"></i>`).join('')}<i class="dqline${tone}" style="left:${at.toFixed(2)}%"></i><i class="dqtd${tone}" style="left:${at.toFixed(2)}%"></i></div>`
-      + `<div class="dqx" aria-hidden="true">${ends}<span class="dqu" style="left:${((uc / w) * 100).toFixed(2)}%">${esc(ut)}</span></div></div>`;
+      + `<div class="dqx" aria-hidden="true">${legend}${ticks}</div>${note ? `<p class="dqnote">${esc(note)}</p>` : ''}</div>`;
   };
   // the three things, in the order the eye takes them: whether it is fine, the number that says so, what it is
   const nowOf = (d) => `<div class="dqstate">${stateChip(d)}${waitCount(d)}</div>${nowBars(d, { w: 300, verdict: false })}${d.description ? `<p class="pvd dqwhat" title="${esc(descOf(d))}">${esc(descOf(d))}</p>` : ''}`;
