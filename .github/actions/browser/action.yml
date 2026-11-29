@@ -23,12 +23,19 @@ runs:
         echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
         kept=~/.cache/smaltfl-browser-packages
         if ls "$kept"/*.deb > /dev/null 2>&1; then
-          if sudo dpkg -i "$kept"/*.deb && playwright install chromium; then
+          # As one set: what was kept may update a library the runner already has together with its data package
+          # (libasound2t64 and libasound2-data on 2026-11-29), and the new data package breaks the old library until
+          # both are in, so dpkg must be let to deconfigure the old one meanwhile. One at a time, the library was left
+          # half-installed and the mirror, a snapshot behind, had nothing to finish it with.
+          if sudo dpkg -i --auto-deconfigure "$kept"/*.deb && playwright install chromium; then
             echo "Chromium installed with the $(ls "$kept"/*.deb | wc -l) packages kept for this image: the mirror wasn't asked."
             exit 0
           fi
           echo "::warning::The packages kept for this image didn't install: fetched from the mirror instead"
+          # Whatever the kept packages left unfinished is finished, or put back as the mirror has it, before the
+          # mirror is asked: apt refuses every install while a package is broken.
           sudo dpkg --configure -a || true
+          sudo apt-get install -y -f || true
         fi
         # From the mirror, tried three times, a little longer apart each time. What it fetches is kept for the next job:
         # only what this install fetched, by a mark made before it (by when a file came to be here: apt gives what it
