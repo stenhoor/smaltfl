@@ -1,0 +1,81 @@
+// site.cjs: put together what is published: the page that presents the prototype and its walkthroughs, the
+// prototype itself beside it, the videos, their posters and the screenshots the page shows.
+//
+//   node scripts/site.cjs [--out out/site] [--videos out]
+//
+// It reads site/index.html (the page, with {{changes}}, {{jobs}}, {{scenarios}}, {{real}}, {{acted}}, {{asks}} to fill),
+// site/content.json (the words for those) and site/videos.json (one entry a walkthrough: id, job, variation, title,
+// sub, scenario, steps), and writes OUT/index.html, OUT/app/ (a copy of app/), OUT/videos/<id>.mp4,
+// OUT/posters/<id>.jpg and OUT/shots/. A video over 14 MB is encoded again a little smaller, since a host may refuse
+// a larger file. It also writes OUT/prototype.html: app/index.html without its outer tags, for a host that wraps a
+// page in a document of its own. Its last line is the list of files, as JSON.
+const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
+
+const a = process.argv.slice(2);
+const take = (k, d) => { const i = a.indexOf(k); return i < 0 ? d : a[i + 1]; };
+const here = path.join(__dirname, '..');
+const out = path.resolve(take('--out', path.join(here, 'out/site'))), vids = path.resolve(take('--videos', path.join(here, 'out')));
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const read = (f) => fs.readFileSync(path.join(here, f), 'utf8');
+const copyDir = (from, to, skip = () => false) => {
+  fs.mkdirSync(to, { recursive: true });
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    const f = path.join(from, e.name), t = path.join(to, e.name);
+    if (skip(f)) continue;
+    if (e.isDirectory()) copyDir(f, t, skip); else fs.copyFileSync(f, t);
+  }
+};
+const clock = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const seconds = (f) => { try { return +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim(); } catch (e) { return 0; } };
+
+fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+const content = JSON.parse(read('site/content.json')), videos = JSON.parse(read('site/videos.json'));
+
+// The prototype, as it is; and the same page without its outer tags.
+copyDir(path.join(here, 'app'), path.join(out, 'app'), (f) => /package\.json$/.test(f));
+const page = read('app/index.html');
+const head = (page.match(/<head>([\s\S]*?)<\/head>/) || [, ''])[1].replace(/<meta charset[^>]*>\s*/i, '').replace(/<meta name="viewport"[^>]*>\s*/i, '');
+const body = (page.match(/<body[^>]*>([\s\S]*?)<\/body>/) || [, ''])[1];
+fs.writeFileSync(path.join(out, 'prototype.html'), head.trim() + '\n' + body.trim() + '\n');
+
+// Videos and posters.
+fs.mkdirSync(path.join(out, 'videos')); fs.mkdirSync(path.join(out, 'posters'));
+for (const v of videos) {
+  const src = path.join(vids, v.id + '.mp4'), to = path.join(out, 'videos', v.id + '.mp4');
+  if (!fs.existsSync(src)) { v.missing = true; continue; }
+  if (fs.statSync(src).size > 14e6) execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', src, '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', to]);
+  else fs.copyFileSync(src, to);
+  v.seconds = seconds(to); v.mb = fs.statSync(to).size / 1e6;
+  const poster = path.join(vids, v.id + '.jpg'); if (fs.existsSync(poster)) fs.copyFileSync(poster, path.join(out, 'posters', v.id + '.jpg'));
+}
+if (fs.existsSync(path.join(here, 'site/shots'))) copyDir(path.join(here, 'site/shots'), path.join(out, 'shots'));
+
+// The page.
+const pic = (name, alt) => `<img class="only-light" src="shots/${name}-light.png" alt="${esc(alt)}" loading="lazy"><img class="only-dark" src="shots/${name}-dark.png" alt="" loading="lazy">`;
+const changes = content.changes.map((c) => `<article class="change"><figure>${pic(c.shot, c.alt)}</figure><blockquote>${esc(c.said)}</blockquote><p>${esc(c.now)}</p></article>`).join('\n    ');
+const card = (v) => `<article class="vid" id="${v.id}">
+        <div class="vid-frame">${v.missing ? '' : `<video controls preload="none" playsinline muted poster="posters/${v.id}.jpg" src="videos/${v.id}.mp4"></video>`}</div>
+        <div class="vid-top"><span class="chip">${esc(v.variation)}</span><span class="num">${v.seconds ? clock(v.seconds) : ''}</span></div>
+        <h4>${esc(v.title)}</h4>
+        <p>${esc(v.sub)}</p>
+        <details><summary>The steps</summary><ol>${v.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></details>
+        <a class="try" href="app/index.html#${v.scenario}">Try this scenario</a>
+      </article>`;
+const jobs = content.jobs.map((j) => `<div class="job" id="job-${j.id}">
+    <div class="job-h"><span class="tag">${j.id.toUpperCase()}</span><h3>${esc(j.title)}</h3><p>${esc(j.said)}</p></div>
+    <div class="vids">
+      ${videos.filter((v) => v.job === j.id).map(card).join('\n      ')}
+    </div>
+  </div>`).join('\n  ');
+const scenarios = content.scenarios.map((s) => `<tr><td><a href="app/index.html#${s.id}">${esc(s.title)}</a></td><td class="mono">${esc(s.today)}</td><td>${esc(s.find)}</td><td class="mono">${esc(s.walks)}</td></tr>`).join('\n        ');
+const li = (list) => list.map((t) => `<li>${esc(t)}</li>`).join('\n        ');
+const asks = content.asks.map((q) => `<li><b>${esc(q.ask)}</b><span>${esc(q.why)}</span></li>`).join('\n    ');
+const html = read('site/index.html').replace('{{changes}}', changes).replace('{{jobs}}', jobs).replace('{{scenarios}}', scenarios)
+  .replace('{{real}}', li(content.real)).replace('{{acted}}', li(content.acted)).replace('{{asks}}', asks);
+fs.writeFileSync(path.join(out, 'index.html'), html);
+
+const files = []; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files.push(path.relative(out, f)); } };
+walk(out);
+const size = files.reduce((n, f) => n + fs.statSync(path.join(out, f)).size, 0);
+console.error(`${files.length} files, ${(size / 1e6).toFixed(1)} MB in ${out}; ` + videos.map((v) => v.id + (v.missing ? ' MISSING' : ' ' + clock(v.seconds) + ' ' + v.mb.toFixed(1) + 'MB')).join(', '));
+console.log(JSON.stringify(files.filter((f) => f !== 'index.html')));

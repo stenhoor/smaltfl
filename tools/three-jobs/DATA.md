@@ -1,0 +1,361 @@
+# The prototype's data: what `app/js/data.js` holds
+
+`app/js/data.js` is one statement, `window.DATA = {…};`, made by
+`node tools/three-jobs/scripts/make-data.mjs <built app data dir>` from a built demo of the app (Larkspur's tour, Thu
+Feb 1 to Sun Mar 31, 2024: `dist/site/app/data`, or `dist/app-tour/data` after `npm run build:app -- --variant tour`).
+It is the prototype's only source of numbers ([BRIEF.md](BRIEF.md) §5, §8). This page is its contract: every field, what
+it means and where it comes from, then what it does not hold.
+
+- **Nothing is invented or estimated.** A field is the record's own value, the app's own answer (its functions,
+  bundled and called), or arithmetic on recorded counts that this page spells out.
+- **The same folder gives the same bytes.** No clock, no network. 407,076 bytes from the build of 2026-11-29 (the limit is
+  450,000; the script stops over it and says which part grew).
+- **It takes half a minute**, most of it four runs of the flow in the engine for `published` (below). `--no-engine`
+  leaves that part out and takes three seconds. It needs what `npm ci && npm run deps` installs (esbuild, and the
+  engine for `published`), and writes nothing but the data file.
+
+## 1. Where the answers come from
+
+| Kind | What it is | In this page |
+|---|---|---|
+| **Record** | A value copied from the folder: `month.json` (the 91 record entries, each run's manifest, the score marks), `loads.json` (the data list), `flow.json` (the flow as kept, with its dated change sets), the CSV files in `loads/`. Names, times (UTC) and reasons are verbatim. | *record* |
+| **App** | The app's own function, bundled from `src/core` as the script starts and called: `monthOf`, `outcomeOf`, `summaryOf`, `headlineOf`, `againstSaid`, `findingsOf`, `healthOf`, `flowRows`, `scoreRead`, `moversOf` (month.ts, overview.ts, tiers.ts), `pausesOf`, `dayState`, `latestGot`, `flowStory`, `claimRanges` (hold.ts), `toldOf` (told.ts), `dataModelOf`, `usualOf` (datamodel.ts), `ontologyPage` (ontologypage.ts), `levelDoc` (levels.ts), `gateChecksOf` (gates.ts), `donorChoices`, `offersOf` (fill.ts), `fixOf` (brief.ts), `postureTree` (posture.ts). | *app* |
+| **Page** | What the page works out in `src/app/main.ts`, which is no module to call: a day as the calendar says it (`calendarDayOf`), a day's findings and timeline (`dayFindings`, `dayTimeline`), its versions (`versionFacts`, `wentWith`). Written again in the script on the core's functions, each under the name it follows. | *page* |
+| **Run again** | A table only a run makes. The script runs the day again in the engine on the folder's own files, and takes a table only where its content hash equals the recorded run's. | *run again* |
+| **Counted** | Arithmetic on recorded counts or on the folder's CSV files, said where it is used. | *counted* |
+| **Worded** | The script's own short wording of a recorded fact (one field: `human`). | *worded* |
+
+How it was held to the app when it was written (2026-11-29): the built demo was opened in a browser and its own month
+screen read for every day. Each of the 60 days' calendar line and day panel (what held it, what was unusual, what it
+held back, what happened and when, the score line), both months' sentence, counts, card and comparison, the score
+panel's sentences and movers, the flows' lines, the list of days that needed a look and the waiting line came out
+**the same, with no difference**. So did 140 more against the Outputs list (every output's rows on three days), the
+posture dashboard (the group and its five segments on Sun Mar 31) and the decision sheet of Wed Mar 27. 1,775 of the
+record's 1,792 verdicts told again from the record say what the record says; a finding's `numbers` are given only
+where its own verdict does.
+
+## 2. Conventions
+
+- **A day** is `YYYY-MM-DD`. `meta.days` lists the 60 in order; **a series is an array of 60, one a day, in that
+  order** (`files[].rows`, `score.score`, `outputs[].rows`…). A sparse series is an object keyed by the day's place
+  (`0`…`59`).
+- **A moment** is ISO 8601, UTC, as recorded.
+- **A person** is an id (`owner`, `ciso`): `flow.people` has the name. Text the app words (`timeline[].text`) has the
+  name already.
+- **A dataset** is its id as the flow writes it (`access_reviews`, `org_posture`). A file's name for people is
+  `files[].name` ("Access reviews"). The app's own sentences use the ids.
+- **A strip of days** (`files[].days`, `flows[].days`, `outputs[].days`) is one character a day, 60 long:
+  `.` fine, `u` unusual, `h` held the day, `r` its file refused, `n` not judged yet, `-` not built, `w` (a flow) waited
+  on another flow, a space for no run. `words.cell` says each.
+- **`said`** is always the app's words, verbatim. A number in a sentence is rounded as the app rounds it; the number
+  beside it is not rounded.
+- A field that would be empty is left out.
+
+## 3. The fields
+
+### `meta`
+
+| Field | Meaning | From |
+|---|---|---|
+| `format` | `smaltfl-three-jobs-data/1` | |
+| `from.flow`, `from.built` | The flow's folder and when the demo was built | record (`loads.json`) |
+| `from.recorded` | The recorded month's format, the commit that recorded it, the file's sha256 | record |
+| `days` | The 60 days, in order: what every series is indexed by | record |
+| `published` | How `published` was made, or that it was left out | |
+| `contract` | This page | |
+
+### `flow`: the estate
+
+| Field | Meaning | From |
+|---|---|---|
+| `id`, `name`, `about` | Larkspur estate, and its own description | record (`flow.json`) |
+| `product.title`, `.about`, `.tables` | Control Posture v1, what the score is in two sentences, and the published tables the dashboard reads | record (`loads.json` `posture`) |
+| `people[]` | `id`, `name`, `role`, `owner`; `may`: the decisions this person may take on a paused day (`asis`, `dont`, `fill`, `complete`, `accept`) | app (`checkDecision`) |
+| `owners[]` | Who owns each part: the estate's data model (`estate:Larkspur estate`), each flow by id, the estate's own flow (`''`) | app (`partsIn`, `ownersOf`) |
+| `now` | The record's now: Mon Apr 1, 08:00 UTC. Nothing arrived that day | record |
+| `first`, `last`, `months` | Thu Feb 1, Sun Mar 31; `2024-02`, `2024-03` | record |
+| `judged` | The dataset a day's count is of (`effective`, "results") | record |
+| `hold`, `reach` | What pauses the flow (`checks`, `wrong`) and how far a hold reaches (`downstream`) | record |
+| `counts` | Flows read, files, daily files, steps, outputs, watched datasets, days, record entries | counted |
+| `named[]` | The days the flow's calendar names: `d`, `name`, `holiday` | app (`namedOf`) |
+
+### `words`, `checks`: the app's vocabulary
+
+`words.outcome`, `words.how`: the word for each outcome and each way a paused day went out. `words.mode`,
+`words.layer`: what hold, warn, off and bronze, silver, gold mean. `words.cell`: the strips' characters.
+`checks[id]`: each of the 16 checks, `plain` (its plain name: "about as many rows as usual"), `says` (what it judges),
+and `written` or `learned`. All from the app (overview.ts, explain.ts, gates.ts).
+
+### `months[]`
+
+| Field | Meaning | From |
+|---|---|---|
+| `month`, `name`, `first`, `last` | `2024-03`, "March 2024", its first and last day | |
+| `counts` | `days`, `arrived`, `normal`, `unusual`, `unjudged`, `waiting`, `decided`, `kept`, `failed`; `auto` (went out on their own), `paused` (waiting, decided or kept), `attention` (needed a look) | app (`summaryOf`) |
+| `how` | The decided days by how they went out: `asis`, `fill`, `complete`, `accepted`, `corrected`, `restated` | app |
+| `waits[]` | The days still waiting | app |
+| `headline` | The month in a sentence, the app's | app (`headlineOf`) |
+| `against`, `way` | The line beside the month before, and `better`, `worse` or `same` | app (`againstSaid`, `againstWay`) |
+| `card` | The app's month card: `said`, `more`, `waits`, `score` | page |
+| `looked[]` | The days that needed a look, the waiting first, then the latest first | page |
+
+### `waiting[]`: what waits for a decision now
+
+`d`, `since` (when it was held), `waitedMinutes` and `waited` ("Waiting 5 days", to the record's now), and the lead
+hold: `flow`, `file`, `said`, `human`. From the page (`renderMonth`'s waiting panel, `waitedLabel`).
+
+### `days[]`: the 60 days
+
+| Field | Meaning | From |
+|---|---|---|
+| `d`, `wd`, `label` | `2024-03-27`, `Wed`, "Wed Mar 27" | |
+| `named` | The calendar's name for the day ("Presidents' Day", "Patch Tuesday") | app |
+| `outcome` | What the day came to: `normal`, `unusual`, `waiting` (paused, waits for a decision), `decided` (paused, then published by a decision), `kept` (paused, then kept back), `unjudged`, `failed` | page + app (`outcomeOf`) |
+| `how` | For a decided day: `asis`, `fill`, `complete`, `accepted`, `corrected`, `restated` | app |
+| `word` | The word beside the day's mark ("Paused", "Filled", "New level", "Corrected", "Restated", "Unusual"); none on a normal day | page (`dayWord`) |
+| `said` | The outcome in a sentence ("Paused, then published filled from another day.") | app (`outcomeSaid`) |
+| `line` | The day's line on the app's calendar, whole | page |
+| `arrived` | When the day's files had arrived and its first run was recorded | record |
+| `results` | Rows of `flow.judged` in the day's latest run | record (manifest) |
+| `cause` | The finding that leads the day: `of` (dataset), `file` (the file it is about), `flow`, `said` (the app's words), `human` (shorter: the file's name and what was wrong), `more` (how many other findings) | page; `human` worded (§4) |
+| `headline` | The record's words for a day no finding leads | page |
+| `held[]` | What held it, a file's finding before a step's. Each: `of`, `kind` (`file` or `step`), `on` (the file a step judges alone), `flow`, `said`, `by` (`story`: a verdict against its history or a written band; `checks`: a step's rule or a reconciliation), `undeclared`, `numbers` | page; `numbers` app |
+| `unusual[]` | What else was unusual, same shape, no `by` | page |
+| `unjudged` | How many datasets had no earlier day like it to be judged by | app |
+| `expected[]`, `declared[]` | What an event explains, and what a declared change's own step accounts for: no findings | app |
+| `waited` | What the day kept back when it was first held: `n`, `of` (all outputs), `names[]` | record |
+| `readers` | The day readers saw meanwhile: the last day they had got before it was held | app (`latestGot`) |
+| `sheet` | What the decision sheet offered (below) | app |
+| `timeline[]` | What happened, in order (below) | page + record |
+| `got`, `versions[]` | For a day with more than one version: the version readers got, and each version (below) | page |
+| `states[]` | For a day that came to more than one outcome: each as the record grew, `at`, `outcome`, `how`, `word` (§4) | page |
+| `score` | Where the roll-up was published: `value`; `from` and `change` against the day published before ("−0.2"); `movers[]` where it moved a quarter point or more | record + app |
+
+**`numbers`** on a finding, where its verdict can be told again from the record and says what the record says:
+
+| Field | Meaning |
+|---|---|
+| `rows` | The dataset's rows that day: `value`, `usual` `[low, high]`, `expected`. The judge's own range for a day like it |
+| `cause` | The finding the head is about: `kind` (`volume`, `share`, `scope`, `new`, `gone`, `pair`, `combo`, `key`…), `check`, `said`, `detail`, `columns`, `values`, `value`, `scale` (`count` or `share`, 0 to 1), `usual`, `expected`, `rows`, `band`, `overwhelming` |
+| `part` | A part that moved by itself: `column`, `value`, `did` (`surged`, `vanished`, `held`), `today`, `usual`, and `rest` |
+| `also[]` | Up to four other findings of the same verdict, same shape as `cause` |
+
+**`timeline[]`**: `at`, `kind`, `tone` (`ok`, `bad`, `wait` or none), `text` (the app's sentence), `why` (the reason
+someone gave, or why a file was sent again, verbatim). By `kind`:
+
+| `kind` | More |
+|---|---|
+| `published` | `unusualIn[]` |
+| `held` | `heldBy[]` |
+| `sent` (a file sent again) | `files[]` |
+| `decided` | `by`, `option`, `flow` (whose decision it was), `afterMinutes` (after it was held), `sentAgain`, `fill` (`file`, `from`, `rule`, `direction`, `rows`), `level` (`file`, `from`), `released` (the outputs it let out, of those that waited behind the run it decided; for a fill, behind the held run it was made from. A file sent again can hold more than the day first did: on Fri Feb 16 the first run held 6 outputs, `waited.n`, and the corrected file 16, all released) |
+| `ranAgain`, `restated` | `changes[]`, `by` |
+
+**`versions[]`**: `v`, `is` (`first`, `sent`, `restated`), `at` (its first run), `published` (readers got this version:
+a run of it went out, or a fill made from it was released, as `decided.option` says: Mon Mar 11's first version went
+out filled for two days before the corrected file replaced it); a file sent again has
+`file`, `path`, `rows`, `arrived`, `why`; `decided` (`at`, `by`, `option`, `why`, `from`); a restated one `changes`,
+`passes`.
+
+**`sheet`**, for a day one file's verdict held: `file`, `at` (the moment it is told for: the record's now for the day
+that waits, the moment of the decision for a day decided), `noun`, `options[]` (`option`, `label`, `rows` readers would
+get of the file, `day`, `whole` for a fill that carries in the whole day, `off`), `proposed` and `why` (what the app
+recommends, in its words), `donors[]` (every day a fill could take: `day`, `fix` (`forward`, `backward`, `impute`),
+`does`, `rows`). For Wed Mar 27 it is the app's sheet, word for word. For a decided day it is what the same rules
+give as known when it was decided: the record keeps what was chosen, not what was offered.
+
+### `changes[]`, `events[]`
+
+`changes[]`, the dated changes to the rules (from `flow.json`, told by the app's `toldOf`):
+
+| Field | Meaning |
+|---|---|
+| `id`, `from`, `until` | Its id, the day it holds from |
+| `kind`, `kindSaid` | `business`: "The business changed" |
+| `what[]` | What it did, a sentence an edit, the app's |
+| `why` | Its author's reason, verbatim |
+| `recorded`, `by`, `byName`, `how`, `lead` | When and by whom it was written down; `ahead`, `on` or `back`; days ahead |
+| `decided` | Who chose it, and when |
+| `agreed[]`, `agreeing` | Who agreed (`by`, `at`); `agreed`, `same` (its author owns what it touches), `waiting`, `none` |
+| `note` | The author's note: `saw`, `chose`, `turnedDown`, `expect`, `lookAgain` |
+| `about[]`, `downstream`, `reaches` | The datasets it is about, how many are built from them, in a sentence |
+| `estate` | The estate whose data model the change is to, where it isn't the flow's own |
+| `edits[]` | The kinds of edit (`setLink`, `acceptBand`, `declareEntry`, `describeAhead`) |
+| `step` | Its own step, its first day run both ways: `day`, `measured`, `moved[]` (`measure`, `without`, `with`), `said`, `told`, `leftOut` |
+| `cuts[]` | Where it cuts a line of the score: `series`, `day`, `step`, `said` |
+| `bands[]` | A band it sets: `file`, `column`, `value`, `share`, `was`; `tried` (§4) |
+| `text[]` | The whole telling, the app's lines |
+
+`events[]`, what was going on: `id`, `name`, `from`, `until`, `kind`, `kindSaid`, `note`, `recorded`, `by`, `byName`,
+`how`, `lead`, `about[]`, `downstream`, `reaches`, `label`, `text[]`.
+
+### `flows[]`, `canvas`
+
+`flows[]`: the estate's own flow first (`id` `''`), then the four it reads.
+
+| Field | Meaning | From |
+|---|---|---|
+| `id`, `name`, `about`, `has` | "13 files, 25 steps" | record + app |
+| `files[]`, `steps[]`, `gives[]` | Its own files and steps, and the datasets it publishes | app (`nodesOf`, `givesOf`) |
+| `reads[]`, `readBy[]` | The flows it reads itself, and those that read it (`''` the estate) | app |
+| `days` | Its strip: the worst of its own files and steps each day; `w` where it only waited | app (`flowRows`) |
+| `held[]`, `unusual[]`, `own[]` | The days it held, was unusual, and those on its own account | app |
+| `waited[]`, `waitedOn[]`, `followedOn[]` | The days a hold elsewhere kept back what it gives, and whose | app |
+| `said` | Its month in the app's words, by month | app (`flowRowSaid`) |
+
+`canvas.top` is the estate's own level; `canvas.hr`, `.inventory`, `.feeds`, `.applications` each read flow's (app:
+`levelDoc`). Each: `flow`, `name`, `nodes[]`, `edges[]` (`[from, to]`), `sections[]` (`id`, `name`, `nodes[]`: a
+notebook; `Flows` the cards of the flows read). A node: `id`, `kind` (`file`, `step`, `output`, `flow`), `name`,
+`does` (`sql`, `expectations`, `fill`), `layer` (`bronze`, `silver`, `gold`), `watched` (a watch judges it: it can
+hold or warn), `on` (the file it judges alone), `reads[]`; a flow's card has `flow` and `has`.
+
+### `files[]`: the 20 daily files, the 2 fixed ones, and one described ahead
+
+| Field | Meaning | From |
+|---|---|---|
+| `id`, `name`, `about`, `flow` | `backup_jobs`, "Backups", its description, its flow | record + app (`dataModelOf`) |
+| `kind` | The kind of thing it is drawn with (`control`) | app |
+| `one`, `noun` | What one row is, in words, and the row's noun (`app`, `apps`) | app, record |
+| `key[]` | Its key | record (gate, rows entry, kind) |
+| `control`, `controlName` | The control it is evidence for | record (display file) |
+| `fixed`, `path`, `unread` | One fixed file; `unread` where no run reads it | record |
+| `awaited` | Described ahead of its data, from that day (SBOM inventory): no rows, no checks | record |
+| `layer`, `checks` | Where a watch judges it: its layer and each check's mode (`hold`, `warn`); the off ones left out | app (`gateChecksOf`) |
+| `exported` | The time its system exports it each day, where it is the same every day | record |
+| `fills` | It has a fill step: a paused day of it can be filled from another day | record |
+| `columns[]` | `name`, `title`, `means`, `type`, `role` (`key`, `category`, `number`, `date`, `text`), `labels` (a coded value's word), `bad` (values marked bad). `role` is the app's, held to the file: a column the app reads as a date by its name alone, whose values are no dates, is `text` (the control catalogue's `depends_on`, `compensated_by`, `provided_by`). `key` marks a column that is the key of a kind of thing (a file's own key is `key[]`) | app, record (ontology), counted |
+| `rules[]` | Its written rules, in the Data model's words: `id`, `kind` (`rows`, `covers`, `key`, `values`, `bad`, `band`, `due`, `set`…), `says`, `column`, `numbers` (a band's `low` and `high` as shares; `days`), `values`, `against`, `written` (`ontology` or `notebook`), `unchecked` (why nothing judges it), `from` and `was` where a change set brought or replaced it | app (`ontologyPage`) |
+| `step` | Its check step: `id`, `rules[]` (`name`, `check`, `onFail`) | record |
+| `builds` | How many outputs are built from it | app |
+| `rows[]` | Its rows each day **as it first arrived** (a fixed file: one number) | record |
+| `got` | By day place: its rows as the day stands, where a file sent again has another count | record |
+| `usual.low[]`, `.high[]` | The rows usual before each day, as the Data model's map reads them: the tenth and ninetieth percentiles of the 28 days before; null with fewer than three | app (`usualOf`) |
+| `days` | Its strip, with the steps that read it alone | app (`healthOf`) |
+| `found` | By day: what was said of it (`level`, `said`, `of` when a step of its own said it) | page |
+| `values` | `values[column][value]`: how many rows had the value, each day, as it first arrived; `(blank)` for none. A share is the count over the day's `rows` | record (measures) |
+| `scope` | For a file held to a list (the applications in scope): `inScope[]`, and by day place `missing` (in scope, no row) and `out` (a row, not in scope) | record |
+| `sent[]` | Each time it was sent again: `d`, `n`, `arrived`, `why`, `rows`, `path`, `values` | record |
+| `filled[]` | Each fill: `d`, `from`, `rule`, `direction`, `rows`, `at`, `by` | record |
+| `levels[]` | Each new level accepted: `from`, `at`, `by`, `metrics` | record |
+
+### `outputs[]`: the 40 published tables
+
+`id`, `flow`, `section` (its notebook), `layer`, `about`, `noun`, `does`, `watched`, `context` (a context table),
+`reads[]` (what it reads directly), `from[]` (every file it is built from, through every step), `contract` (where
+declared: `id`, `version`, `status`, `purpose`, `limitations`, `usage`, `sla`, `columns[]` with `name`, `type`,
+`means`, `key`, `required`, `values`), `rows[]` (its rows each day as the day stands: in the day's latest run, or,
+on a day filled and still standing filled, in the filled run readers got: Sat Mar 23, where the held run had 0 rows of
+`edr_coverage_checked` and 1,065 of `failing_by_unit` and the filled run 1,992 and 1,207; on a day that still waits,
+the outputs in `waited[]` have the held run's rows, which nobody was given), `days` (what its own
+checks said), `waited[]` (the day places it was kept back). Record and app (`dataModelOf`, `gateLayerOf`).
+
+### `model`: the data model
+
+`day`: the day the app's map opens on (the first that still waits). `kinds[]`: `id`, `name`, `one`, `many`, `icon`,
+`file` (its own file), `key`, `about`, `files[]`, `count` (its own file's rows on `model.day`), `countLast` (on the
+last day). `relations[]`: `from`, `to` (kinds), `name`, `label` (a few words), `joins`, `since`, `via[]` (`file`,
+`column`). `joins[]`: `from`, `column`, `to`, `toColumn`, `rel`, `since`. App (`dataModelOf`).
+
+### `score`
+
+| Field | Meaning | From |
+|---|---|---|
+| `title`, `about` | The product, and what the score is | record |
+| `score[]`, `coverage[]` | The group's score and coverage each day published; null where the roll-up wasn't | record (`month.json` `posture`) |
+| `applying[]`, `evidence[]`, `failing[]` | The control checks behind it: that apply, with evidence, failing | record |
+| `controls`, `byControl` | Each control's name; applications failing each control, each day | record |
+| `first` | By day: what was first published, where a later version published another score | record |
+| `read.all`, `read['2024-03']`… | `first`, `last`, `change`, `low`, `high`, `days`, `verdict`, `biggest`; `head`, `said`, `checks` (with `said`), `movers[]`, `noScore[]`: the app's score panel | app (`scoreRead`, `readSaid`, `moversOf`) |
+| `cuts[]` | Where a change of the business cut a line | app (`cutsOf`) |
+| `adjusted` | The cut line with the change's own step taken out. Nobody published these numbers | app (`adjusted`) |
+
+### `rows`, `compared`: the files themselves
+
+`rows['<file>@<day>']`, and `…#2` for the file sent again: `file`, `d`, `v`, `path`, `exported`, `total`, `columns[]`,
+`rows[]` (the first 8, as text). Carried: the file a held day is about (as it arrived, as readers kept it, as it was
+sent again, and the day a fill took), the file a change is about on the day it was written down, and the
+applications' list on `model.day` and the last day. An empty file has `total` 0.
+
+`compared[]`: the two versions of a file sent again, by its key: `rows`, `keys`, `repeated` (rows repeating a key),
+`onlyFirst`, `onlySecond`, `changed` (keys whose row differs), `byColumn`, `examples[]` (the first 8: `key`,
+`column`, `was`, `now`). Counted from the two files.
+
+### `catalogue[]`, `scenes[]`
+
+`catalogue[]`: the flows made already: `id`, `name`, `about`, `reads[]`, `gives[]` (`id`, `about`), `files`,
+`steps[]`, `inputs[]`, `settings[]`, `adds` (it can be added as it is) and `why` (it is added as a use, with a dataset
+mapped onto each input). Record, and app (`addProblems`). `scenes[]`: the demo's own list, as shipped.
+
+### `published`: the tables only a run makes
+
+`smaltdb`: the engine's version. `days['2024-03-31']` (and the first day of the last month, and the record's first
+day), each `checked` (`outputs`, `sameContent`: how many have the recorded run's content hash; `samePlan`), then:
+
+| Field | Meaning |
+|---|---|
+| `group` | The group's roll-up: `id`, `name`, `leader`, `led`, `applications`, `critical`, `score`, `coverage`, `grade`, `failingCritical`, `overdue`, `expiring`, `said`, `counts` (the app's words) |
+| `segments[]` | The five segments, the lowest score first, same shape; on the last day each with `units[]`, its business units |
+| `unassigned` | The applications whose owner chain doesn't resolve, where there are any (none on these days) |
+| `controls[]` (last day) | `id`, `name`, `weight`, `cadence`, `allocation`, `file` (its evidence) |
+| `failing[segment][control]` (last day) | `failing`: applications of the segment failing the control; `apps[]`: the first 4, tier 1 first, then the lowest score: `app`, `name`, `tier`, `unit`, `score`, `grade`, `failing` (controls it fails), `reason`, `severity`, `due`, `overdue`, and `evidence`: the rows of the control's own file it is told from (`file`, up to 2 `rows[]` in the order of `files[].columns`, `more`). In a file with a row an application that is its row; in the findings ledger, its open critical and high findings, the oldest first |
+| `failingRows` | Rows of `failing_by_unit` that day |
+
+`catalogue`: the two flows that can be added as they are, added and run on the last day: `d`, `checked`, and
+`flows[id][output]` with `rows`, `columns[]`, `first[]` (8 rows), `held`. The estate's own 37 outputs came out the same
+(`sameContent`); its three context tables say the rules in force, the added flows among them, and aren't compared
+(`contextLeftOut`).
+
+The by-segment counts add up to the record's own marks for every control (49, 45, 8, 111, 164…), and to its 1,139
+failing checks.
+
+## 4. Recipes
+
+- **A value's share on a day**: `files[f].values[column][value][i] / files[f].rows[i]`. The app says shares as the
+  finding's `said` has them.
+- **Would a band have held a day?** A band `[low, high]` holds a day whose share is outside it. Count the days from
+  the series above. `changes[].bands[].tried` does it for the band a change set: `days` (the 14 recorded before the
+  change was written down, as the app tries a change), `n`, `of`, and the days `outside` the new band and
+  `outsideWas` the old. The app's own trial runs each day again as a what-if; that isn't recorded.
+- **The usual, twice.** `files[].usual` is the Data model map's (the middle of the last 28 days: Access reviews on Wed
+  Mar 27, 1,433 to 1,437). `numbers.rows.usual` is the judge's range for a day like it (1,433 to 1,441). Say which.
+- **As known at a moment.** A day with `states` came to each in turn: take the last whose `at` is not after the
+  moment. Any other day has its one outcome from `arrived`. Each state is the app's answer for the record cut at that
+  moment. (The app's own *as known on* reads the runs alone, and shows a decided day as paused.)
+- **The hold's path.** `days[].held[0]` is the cause; `days[].waited.names` what waits; `outputs[].reads` and
+  `canvas.*.edges` the way between.
+- **`human`** restates `said` and adds nothing: "Almost no apps: 0" on an empty file is "… arrived empty";
+  "Column VALUE: 64% (usually 94–97%)" is "…: column VALUE on 64% of rows, usually 94–97%"; a step's failed rule,
+  a value the data model doesn't have and a day unlike any before each have a pattern; anything else is the file's
+  name, a colon and the app's words.
+
+## 5. Not in the record
+
+What the prototype may want and the folder does not hold. Leave it out, or label it an illustration.
+
+- **Segment and unit scores on any other day.** `published` has three days (Thu Feb 1, Fri Mar 1, Sun Mar 31). Any
+  other day is a run away (8 seconds each), and none is carried: no trend a day for a segment. The brief's segment
+  figures are Thu Mar 7's; they are right for that day and are not in the file.
+- **Every failing application.** Four a segment and control, of 1,139. No department or team roll-up, no
+  application's history.
+- **What the app would propose for a new file** (what a row is, its key, values and bands to declare): the page makes
+  it from a file dropped in, with the engine. Journeys A2 and A3 have no recorded source. Real files, their columns,
+  rules and daily counts are here to script them with.
+- **A file whose key column has another name** (`AppID` for `app_id`). No file of the tour has one.
+- **A join's match** between any two files. Only each feed against the applications in scope is counted
+  (`files[].scope`).
+- **The trial of a change** as the app runs it (what-if runs of 14 days), and any what-if. `tried` is arithmetic.
+- **What the sheet offered on a day since decided.** `sheet` is told by the app's rules; only Wed Mar 27's can be
+  seen in the app.
+- **The brief** (the app's cause-first text for a day) and its copy as an image.
+- **How long a run took**, and when each file arrived. A day has one arrival time (05:25 on every day); a file has the
+  time its system exported it.
+- **Who looked, and when.** Two people are named (the Owner, Sloane Marsden); "the build" recorded every run. No
+  readers, no views, no notifications.
+- **Who may read what.** The flow has one policy rule (the security lead may decide) and no reading rules.
+- **Rows that differ between two versions of an output.** `compared` is of the files, by key.
+- **Anything after Sun Mar 31.** Nothing arrived on Mon Apr 1, the record's now.
+- **Whether a day met a contract's time** ("available by 07:00 UTC" is written; nothing judges it).
+
+Carried by the folder and left out for size: file sizes and hashes; each run's manifest; due-date counts; pairs of
+values; quantiles; the watched steps' own daily counts (`effective`, `posture_wide`, `dim_app`…); the kept samples of
+rows; the six months of history before Feb 1.

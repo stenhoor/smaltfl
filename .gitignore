@@ -4,3 +4,6 @@ dist/
 *.tgz
 docs/.vitepress/dist/
 docs/.vitepress/cache/
+
+# The three-jobs prototype: recorded walkthroughs and what is assembled for publishing
+tools/three-jobs/out/

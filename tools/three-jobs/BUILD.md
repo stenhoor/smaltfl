@@ -1,0 +1,126 @@
+# Building the prototype: who writes what, and how the pieces meet
+
+Many hands build this at once. Nobody edits a file that is not theirs; pieces meet only through the names below.
+
+Read first, in this order: [BRIEF.md](BRIEF.md) (what and why; its §2 rules are fixed), [DIRECTION.md](DIRECTION.md)
+(the look and the screens; binding), [STATE.md](STATE.md) (the runtime `App` and every fact, `State`), then `KIT.md`
+and `CHARTS.md` once they exist. [DATA.md](DATA.md) only if a selector lacks something.
+
+## 1. The files, and whose they are
+
+`app/` is the prototype: plain files, no framework, no build step, opened as `index.html#<scenario>`.
+
+| File | Owner | Holds |
+|---|---|---|
+| `index.html` | shell | The only page. Loads everything below, in the order of §2 |
+| `css/tokens.css` | frozen | Colour by role, type, space, radii, shadows, motion, layers |
+| `css/kit.css`, `js/kit.js`, `gallery.html`, `../KIT.md` | kit | `window.Kit`: every shared control and surface |
+| `css/charts.css`, `js/charts.js`, `charts.html`, `../CHARTS.md` | charts | `window.Charts`: every shared drawing |
+| `css/shell.css`, `js/shell.js`, `../scripts/smoke.cjs` | shell | `window.Shell`: the frame (rail, bar, hosts, keys, theme); calls `App.start` |
+| `css/home.css`, `js/views/home.js` | home | `App.view('overview')`. Prefix `.ov-` |
+| `css/pipeline.css`, `js/views/pipeline.js` | pipeline | `App.view('pipeline')`. Prefix `.pl-` |
+| `css/panel.css`, `js/panels/panel.js` | panel | `App.panel` for `file`, `step`, `output`, `flow`, `day`. Prefix `.pn-` |
+| `css/sheets.css`, `js/sheets/decide.js`, `js/sheets/rule.js` | sheets | `App.sheet` `decide`, `accept`, `compare` (and `window.Decide.embed`), `rule`. Prefixes `.dc-`, `.rl-` |
+| `css/outputs.css`, `js/views/outputs.js`, `js/views/status.js` | outputs | `App.view('outputs')`, `App.view('status')`, `App.sheet('share')`. Prefixes `.out-`, `.sp-` |
+| `css/ask.css`, `js/ask.js` | ask | The command bar: `App.command('ask')` and every `App.answer`. Prefix `.ask-` |
+| `css/new.css`, `js/views/new.js` | new | `App.view('new')`. Prefix `.nw-` |
+| `css/more.css`, `js/views/model.js`, `js/views/audit.js`, `js/views/access.js` | more | `App.view` `model`, `audit`, `access`. Prefixes `.dm-`, `.al-`, `.ac-` |
+| `js/data.js`, `js/icons.js`, `js/core.js`, `js/state.js` | done | Do not edit. A defect goes in your report, with the call and what it returned |
+
+A file that is not written yet exists as an empty placeholder, so the page loads at every stage.
+
+## 2. Load order (`index.html`)
+
+Geist and Geist Mono (400, 500, 600) from Google Fonts. Then the stylesheets: `tokens`, `kit`, `charts`, `shell`,
+`home`, `pipeline`, `panel`, `sheets`, `outputs`, `ask`, `new`, `more`. Then the scripts: `data`, `icons`, `core`, `state`, `kit`,
+`charts`, `views/home`, `views/pipeline`, `panels/panel`, `sheets/decide`, `views/outputs`, `views/status`, `ask`,
+`views/new`, `views/model`, `views/audit`, `views/access`, `sheets/rule`, and last `shell`, which calls `App.start`.
+
+## 3. The seams: exact names
+
+**Views**, `App.go(name, params)`:
+
+| View | Params (all optional) |
+|---|---|
+| `overview` | `{ ym, day, mode: 'calendar' or 'timeline' }`. `day` selects a day: its story is told in place |
+| `pipeline` | `{ date, level, focus, mode: 'hold' or 'all' }`. `focus` is a node's id |
+| `outputs` | `{ date, output, segment, unit, control }`: each one step further into the data |
+| `status` | `{ ym }` |
+| `model` | `{ kind, file }` |
+| `audit` | `{ day, entry }` |
+| `access` | `{}` |
+| `new` | `{ mode: 'catalogue' or 'files' }` |
+
+**The panel**, `App.openPanel(subject)`: `{ kind: 'file' | 'step' | 'output' | 'flow' | 'day', id, date?, tab? }`, `tab`
+one of `summary`, `data`, `checks`, `history`, `details`.
+
+**Sheets**, `App.openSheet(name, params)`, each a promise of its result:
+
+| Sheet | Params | Does |
+|---|---|---|
+| `decide` | `{ date, choice? }` | The choices of a paused day, a reason, Decide. `State.decide` |
+| `accept` | `{ file, date }` | Accept a file's new level, so it stops pausing. `State.acceptLevel` |
+| `compare` | `{ file, date }` | The two versions of a file sent again; publish the corrected one. `State.compare`, `State.publishCorrected` |
+| `rule` | `{ file, rule }` | Change a band: try it on the days recorded, then record it from a day. `State.tryRule`, `State.changeRule` |
+| `share` | `{ what: 'status' | 'brief', ym?, date? }` | Copy as text, as a link, as an image |
+
+`window.Decide.embed(el, { date })` (the sheets' builder) draws the same choices, reason and button in place, for the
+panel's summary; whoever calls it checks that it exists at the time of the call.
+
+**Commands**, `App.run(id)`: `ask` (the command bar; `App.emit('ask:open', { text })` opens it with a question typed),
+`new`, `decide` (the day that waits), `theme`, and `go.<view>` for each view.
+
+**The page's own state**, `App.set` and `App.watch`: `hover:day` (a day or null), `hover:file` (a file's id or null),
+`theme` (`light`, `dark`, `auto`). Two pieces that light each other up meet here and nowhere else.
+
+**The frame**, `window.Shell` (the shell's; its exact API is in `KIT.md`): `Shell.bar({ title, sub, actions })` sets the
+pane's bar for the view on screen (`actions` are elements; the frame adds *Status page* and *New* after them);
+`Shell.panelMode('side' | 'float')` says where the panel sits (Pipeline floats it over its canvas).
+
+**Controls every stylesheet may rely on** (the kit keeps these names): `.btn` with `.btn-primary`, `.btn-line`,
+`.btn-ghost`, `.btn-icon`, `.btn-sm`; `.link`; `kbd` and `.keys`; `.num` (tabular figures) and `.mono`; `.sr` (for
+screen readers only). Icons: `icon(name, { size, stroke, cls })` from `icons.js` returns markup; `Kit.icon(name, opts)`
+returns an element.
+
+**Drawings**: `Charts.<name>(data, opts)` returns an element that fills its container's width. The first that others
+may call before `CHARTS.md` exists: `Charts.strip(days, { height, gap, today })`, `days` being a `strip` of `State`
+(`[{ d, dom, state, word, tone, isToday }]`): a mark a day, quiet unless the day has a tone.
+
+## 4. Rules for every builder
+
+1. **Every number, name and sentence of fact comes from `State`.** Never typed into a view, never from memory. A part
+   carrying `illustration: true` shows the kit's small *Illustration* mark, with its `why` on hover.
+2. **Words:** plain (BRIEF §2), and few: at most 200 visible words in a 1440×900 first screen (250 where someone
+   decides). `walk.cjs` counts them. Detail opens on hover, focus or a tap.
+3. **Style:** tokens only. No colour, font size, weight, radius or shadow of your own; no `!important`. Your classes
+   carry your prefix. Phone rules are the base; wider layouts come with `min-width` queries (720 px, 960 px, 1280 px).
+   Nothing scrolls sideways at 390, 820, 1180 or 1440.
+4. **One mark for one thing; rose only on what waits now; the action blue only on actions** (DIRECTION §5).
+5. **Every state is designed:** hover, focus, pressed, selected, disabled, loading, empty, error, and the moment after
+   an act (a toast with Undo, the screen redrawn in place).
+6. **Keyboard:** every control reachable and operable; a visible focus ring; `aria-label` on a control that is only an
+   icon; `Esc` closes. Hooks for the walkthroughs: put `data-act="<what it does>"` on every control a journey presses
+   and list them at the head of your script.
+7. **Motion:** only the five uses of BRIEF §6, on the tokens' durations and ease; `transform` and `opacity` only;
+   nothing loops; `prefers-reduced-motion` gets a fade or nothing.
+8. **Check before you return**, on every scenario your piece shows (`today-empty`, `today-mislabel`, `today-shift`,
+   `today-rule`, `month-end`, `new-catalogue`, `new-files`, `new-mismatch`), light and dark, 1440×900 and 390×844:
+   `node scripts/walk.cjs --scenario today-empty --out <your scratch>/shots shot:home "click:[data-act=decide]" shot:decide`
+   then **look at the screenshots** and fix what a designer would. `node scripts/smoke.cjs` must pass once it exists.
+9. Scratch files go in the scratchpad, never in the repository. No git, no npm install, no edits outside your files.
+
+## 5. Scenes the journeys need (BRIEF §7), and whose they are
+
+| Journey | Scenario | Path, by owner |
+|---|---|---|
+| A1 quick, a flow made already | `new-catalogue` | home → **new** (catalogue, where it would sit, its first run, Add) → pipeline shows its card → outputs has its two |
+| A2 detailed, from files | `new-files` | home → **new** (drop three files, confirm what a row is, the uncertain one asked once, checks tried on 55 days, a join with its match, an output with its contract, first day run, the folder saved) |
+| A3 something is off while building | `new-mismatch` | **new** (AppID read as app_id, said once; a check too tight caught by its trial, loosened, run again) |
+| B1 quick | `today-empty` | **home** (headline, Decide) → **sheets**' `decide` (Keep Tue 26, recommended) → toast with Undo → home redrawn |
+| B2 detailed | `today-mislabel` | home → **pipeline** (the hold, replay) → **panel** (file: the mix against its usual, rows) → `decide` (fill from Sun Mar 10) → later: the file sent again → `compare` (477 rows differ) → publish |
+| B3 the data is fine | `today-shift` | home (what was going on is on the calendar) → panel (two bars: log-east up) → `decide` (publish as is) → next day pauses again → `accept` (the new level) → it stops pausing |
+| B4 the rule should change | `today-rule` | home (a quiet day) → **ask** or panel (WAF, Checks) → **sheets**' `rule` (14 days tried at a tenth, recorded from Mon Mar 25) → the calendar shows it coming |
+| C1 quick, "Can I quote March's number?" | `month-end` | home → **outputs**' Status page (the answer, the quote with its caveats) → `share` (copy the link) |
+| C2 detailed, "Why did coverage fall on the 28th?" | `month-end` | **ask** (Ctrl K, the question; the answer leads with the line and its step) → the change that made it → the day |
+| C3 into the data, "Which unit drags the score, and which applications?" | `month-end` | **outputs** (segments, the lowest first → its failing controls → its applications → the evidence row) → panel |
+| C4 "Access reviews shows nothing. Did everyone fail?" | `today-empty` | **ask** (the file) → panel (0 rows; nobody failed; what readers still see) → the brief, copied |

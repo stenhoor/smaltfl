@@ -1,0 +1,238 @@
+<title>Three jobs prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one calm column, 1,120 px at most; pictures and videos carry the page, words stay short. */
+:root {
+  --sans: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --bg: #f4f5f8; --surface: #ffffff; --sunk: #eceff5; --ink: #151922; --ink-2: #3f4656; --muted: #5c6375;
+  --hair: rgb(21 25 34 / .09); --hair-2: rgb(21 25 34 / .14);
+  --action: #003399; --action-wash: #e0e6f3; --on-action: #ffffff;
+  --bad: #a3195b; --bad-wash: #f8e3ec;
+  --raise: 0 0 0 1px rgb(21 25 34 / .08), 0 1px 2px rgb(21 25 34 / .05), 0 8px 24px -10px rgb(21 25 34 / .16);
+  --float: 0 0 0 1px rgb(21 25 34 / .09), 0 2px 4px rgb(21 25 34 / .05), 0 24px 60px -16px rgb(21 25 34 / .28);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f131a; --surface: #171c25; --sunk: #1e2430; --ink: #e8ebf1; --ink-2: #c3c9d6; --muted: #98a1b3;
+    --hair: rgb(232 235 241 / .09); --hair-2: rgb(232 235 241 / .15);
+    --action: #8fa8ff; --action-wash: #1d2742; --on-action: #0f131a;
+    --bad: #ff86b5; --bad-wash: #3a1828;
+    --raise: 0 0 0 1px rgb(232 235 241 / .1), 0 1px 2px rgb(0 0 0 / .3), 0 10px 26px -10px rgb(0 0 0 / .5);
+    --float: 0 0 0 1px rgb(232 235 241 / .14), 0 2px 4px rgb(0 0 0 / .3), 0 28px 64px -16px rgb(0 0 0 / .7);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f131a; --surface: #171c25; --sunk: #1e2430; --ink: #e8ebf1; --ink-2: #c3c9d6; --muted: #98a1b3;
+  --hair: rgb(232 235 241 / .09); --hair-2: rgb(232 235 241 / .15);
+  --action: #8fa8ff; --action-wash: #1d2742; --on-action: #0f131a;
+  --bad: #ff86b5; --bad-wash: #3a1828;
+  --raise: 0 0 0 1px rgb(232 235 241 / .1), 0 1px 2px rgb(0 0 0 / .3), 0 10px 26px -10px rgb(0 0 0 / .5);
+  --float: 0 0 0 1px rgb(232 235 241 / .14), 0 2px 4px rgb(0 0 0 / .3), 0 28px 64px -16px rgb(0 0 0 / .7);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, h4, p, ol, ul, figure, blockquote { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+a { color: var(--action); text-decoration: none; text-underline-offset: 3px; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 6px; }
+img, video { display: block; max-width: 100%; }
+.wrap { max-width: 1120px; margin-inline: auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 13px; }
+
+/* A picture of the product per theme: the page shows the one that fits. */
+.only-dark { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .only-light { display: none; } :root:not([data-theme="light"]) .only-dark { display: block; } }
+:root[data-theme="dark"] .only-light { display: none; }
+:root[data-theme="dark"] .only-dark { display: block; }
+
+/* Top */
+.top { padding-block: 56px 28px; }
+.eyebrow { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.mark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--action); color: var(--on-action); }
+.top h1 { margin-top: 18px; font-size: clamp(32px, 5.2vw, 52px); line-height: 1.05; letter-spacing: -.03em; font-weight: 600; text-wrap: balance; max-width: 16ch; }
+.top h1 span { color: var(--muted); }
+.lead { margin-top: 18px; max-width: 62ch; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 26px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; font-weight: 500; font-size: 15px; background: var(--action); color: var(--on-action); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 1px 2px rgb(21 25 34 / .28); transition: transform .1s var(--ease); }
+.btn:hover { text-decoration: none; filter: brightness(1.08); }
+.btn:active { transform: translateY(1px); }
+.btn svg, .more svg { width: 16px; height: 16px; flex: none; }
+.more { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.hero { margin-top: 40px; border-radius: 14px; overflow: hidden; box-shadow: var(--float); background: var(--surface); }
+.hero img { width: 100%; height: auto; }
+.cap { margin-top: 12px; font-size: 13px; color: var(--muted); }
+
+/* Sections */
+section { padding-block: 56px 8px; }
+.sect-h { display: grid; gap: 8px; max-width: 64ch; }
+.sect-h h2 { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }
+.sect-h p { color: var(--ink-2); }
+
+/* What changed: your words, then the picture */
+.changes { display: grid; gap: 28px 24px; margin-top: 28px; }
+@media (min-width: 760px) { .changes { grid-template-columns: 1fr 1fr; } }
+.change { display: grid; gap: 14px; align-content: start; }
+.change figure { border-radius: 12px; overflow: hidden; box-shadow: var(--raise); background: var(--surface); }
+.change blockquote { font-size: 20px; line-height: 1.25; letter-spacing: -.015em; font-weight: 600; text-wrap: balance; }
+.change blockquote::before { content: "\201C"; color: var(--muted); }
+.change blockquote::after { content: "\201D"; color: var(--muted); }
+.change p { color: var(--ink-2); max-width: 54ch; }
+
+/* The walkthroughs */
+.jobs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.jobs a { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink); font-size: 13px; font-weight: 500; }
+.jobs a b { font: 500 12px/1 var(--mono); color: var(--muted); }
+.jobs a:hover { text-decoration: none; background: var(--sunk); }
+.job { margin-top: 44px; }
+.job-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.job-h .tag { font: 500 13px/1 var(--mono); color: var(--muted); }
+.job-h h3 { font-size: 20px; letter-spacing: -.015em; font-weight: 600; }
+.job-h p { flex-basis: 100%; color: var(--ink-2); max-width: 70ch; }
+.vids { display: grid; gap: 28px 24px; margin-top: 20px; }
+@media (min-width: 760px) { .vids { grid-template-columns: 1fr 1fr; } }
+.vid { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.vid-frame { border-radius: 12px; overflow: hidden; background: #0b0e13; box-shadow: var(--raise); aspect-ratio: 16 / 10; }
+.vid-frame video { width: 100%; height: 100%; object-fit: contain; background: #0b0e13; }
+.vid-top { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--sunk); color: var(--ink-2); font-size: 12px; font-weight: 500; }
+.vid h4 { font-size: 17px; line-height: 1.3; letter-spacing: -.01em; font-weight: 600; text-wrap: balance; }
+.vid p { color: var(--ink-2); font-size: 14px; }
+.vid details { font-size: 14px; color: var(--ink-2); }
+.vid summary { cursor: pointer; width: fit-content; color: var(--muted); font-size: 13px; font-weight: 500; border-radius: 6px; }
+.vid summary:hover { color: var(--ink); }
+.vid ol { counter-reset: s; display: grid; gap: 6px; margin-top: 10px; }
+.vid ol li { counter-increment: s; display: grid; grid-template-columns: 22px 1fr; gap: 8px; }
+.vid ol li::before { content: counter(s); font: 500 12px/22px var(--mono); color: var(--muted); text-align: right; }
+.vid .try { font-size: 14px; font-weight: 500; }
+
+/* Try it: the scenarios */
+.table { margin-top: 24px; border-radius: 12px; background: var(--surface); box-shadow: var(--raise); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+th, td { text-align: left; padding: 12px 16px; vertical-align: top; }
+th { font-size: 12px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--hair); }
+tr + tr td { border-top: 1px solid var(--hair); }
+td:first-child { white-space: nowrap; font-weight: 500; }
+td.mono { color: var(--ink-2); white-space: nowrap; }
+.keys { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 18px; font-size: 14px; color: var(--ink-2); }
+kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-right: 6px; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair-2); font: 500 12px/1 var(--mono); color: var(--ink-2); }
+
+/* Real and acted; your call */
+.cols { display: grid; gap: 24px; margin-top: 24px; }
+@media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr; } }
+.cols h3 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.cols ul { display: grid; gap: 8px; margin-top: 10px; color: var(--ink-2); }
+.cols li { padding-left: 16px; position: relative; }
+.cols li::before { content: ""; position: absolute; left: 2px; top: .7em; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+.asks { counter-reset: q; display: grid; gap: 0; margin-top: 24px; border-radius: 12px; background: var(--surface); box-shadow: var(--raise); }
+.asks li { counter-increment: q; display: grid; grid-template-columns: 34px 1fr; gap: 6px 10px; padding: 16px 18px; }
+.asks li + li { border-top: 1px solid var(--hair); }
+.asks li::before { content: counter(q); grid-row: span 2; font: 500 13px/24px var(--mono); color: var(--muted); }
+.asks b { font-weight: 600; }
+.asks span { color: var(--ink-2); font-size: 14px; }
+footer { padding-block: 48px 64px; color: var(--muted); font-size: 13px; }
+footer code { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header class="wrap top">
+  <div class="eyebrow"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 15a5.5 5.5 0 0 1 7 0 5.5 5.5 0 0 0 7 0M5 9a5.5 5.5 0 0 1 7 0 5.5 5.5 0 0 0 7 0"/></svg></span>smaltfl · the app by the job · second pass</div>
+  <h1>Fewer words was right. <span>This pass adds the craft.</span></h1>
+  <p class="lead">A working prototype of the next interface, on Larkspur’s recorded February and March, and eleven short walkthroughs of three engineers using it. Each walkthrough starts on the landing page and ends at an outcome.</p>
+  <div class="acts">
+    <a class="btn" href="app/index.html#today-empty">Open the prototype <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="more" href="#walkthroughs">Watch the walkthroughs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+  </div>
+  <figure class="hero">
+    <img class="only-light" src="shots/home-light.png" width="2880" height="1800" alt="The landing page on Wed Mar 27: today is paused because Access reviews arrived empty; March as an annotated calendar; the posture score beside it.">
+    <img class="only-dark" src="shots/home-dark.png" width="2880" height="1800" alt="The same landing page in the dark scheme.">
+  </figure>
+  <p class="cap">The landing page as the engineer on call finds it on Wed Mar 27. Every figure is from the record.</p>
+</header>
+
+<section class="wrap" id="changed">
+  <div class="sect-h">
+    <h2>What changed, against what you said</h2>
+    <p>Four designers each built a direction, four reviewers judged them, and the build combines what they chose. These are the four things you asked for.</p>
+  </div>
+  <div class="changes">
+    {{changes}}
+  </div>
+</section>
+
+<section class="wrap" id="walkthroughs">
+  <div class="sect-h">
+    <h2>Eleven walkthroughs, by the engineer’s job</h2>
+    <p>Each job comes in the variations you named: quick, detailed, the data is fine, the rule should change. The captions are in the videos; there is no sound.</p>
+  </div>
+  <nav class="jobs" aria-label="Jobs">
+    <a href="#job-a"><b>A</b>Creating a new flow</a>
+    <a href="#job-b"><b>B</b>Finding what went wrong and correcting it</a>
+    <a href="#job-c"><b>C</b>Answering a question from leadership</a>
+  </nav>
+  {{jobs}}
+</section>
+
+<section class="wrap" id="try">
+  <div class="sect-h">
+    <h2>Try it yourself</h2>
+    <p>The prototype sets “today” by scenario, so a problem shows up today. Decisions change what the pages show from then on, with Undo. A small Demo control at the foot of the rail moves time on to the next thing the record holds.</p>
+  </div>
+  <div class="table">
+    <table>
+      <thead><tr><th>Scenario</th><th>Today</th><th>What you find</th><th>Walkthroughs</th></tr></thead>
+      <tbody>
+        {{scenarios}}
+      </tbody>
+    </table>
+  </div>
+  <div class="keys">
+    <span><kbd>Ctrl</kbd><kbd>K</kbd>Search or ask</span>
+    <span><kbd>D</kbd>Decide the day that waits</span>
+    <span><kbd>N</kbd>New flow</span>
+    <span><kbd>R</kbd>Replay a day</span>
+    <span><kbd>←</kbd><kbd>→</kbd>Move through the calendar</span>
+    <span><kbd>Esc</kbd>Close, or go back</span>
+    <span><kbd>T</kbd>Light or dark</span>
+  </div>
+</section>
+
+<section class="wrap" id="real">
+  <div class="sect-h">
+    <h2>What is real, and what is acted</h2>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>From the record</h3>
+      <ul>
+        {{real}}
+      </ul>
+    </div>
+    <div>
+      <h3>Acted, and marked “Illustration” on screen</h3>
+      <ul>
+        {{acted}}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="call">
+  <div class="sect-h">
+    <h2>Where I would like your call</h2>
+    <p>These are the choices I made that you may see differently. The six questions from the first review are still open too.</p>
+  </div>
+  <ol class="asks">
+    {{asks}}
+  </ol>
+</section>
+
+<footer class="wrap">
+  <p>Sources are in the repository under <code>tools/three-jobs/</code>: the brief, the chosen direction, the data’s contract, the prototype (<code>app/</code>) and the walkthrough scripts. The first review is in <code>docs/research/ui-three-jobs.md</code>.</p>
+</footer>

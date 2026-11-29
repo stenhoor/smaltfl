@@ -1,0 +1,362 @@
+/* shell.css: the frame (prefix .sh-). js/shell.js fills it; SHELL.md says how a view uses it.
+
+   What is here: the page's own layout, the rail, the pane and its bar, the phone's two bars, where the four hosts
+   sit (view, panel, sheet, toasts) with their surfaces and arrivals, the two states of the view host (not built,
+   could not be drawn), and the frame's own small sheets (shortcuts, More).
+   What is not: buttons, keys, chips, menus and what is inside a panel, a sheet or a toast. Those are the kit's.
+
+   Phone rules are the base. From 720 px a sheet is a centred dialog; from 960 px the rail shows, the window stops
+   scrolling and the panel sits beside or over the view. Tokens only (css/tokens.css). */
+
+/* ------------------------------------------------------------------------------------------------- the page ---- */
+
+.sh-app { display: flex; flex-direction: column; min-height: 100dvh; }
+
+/* The frame's own bare controls: a button that looks like nothing until its own class says what it is. */
+.sh-b {
+  box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.sh-b:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+.sh-b[disabled] { cursor: default; }
+
+.sh-mark {
+  display: grid; place-items: center; flex: none; width: 24px; height: 24px;
+  border-radius: var(--r-1); background: var(--action); color: var(--on-action);
+}
+.sh-avatar {
+  display: grid; place-items: center; flex: none; width: 24px; height: 24px;
+  border-radius: var(--r-full); background: var(--tint-3); color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------------------------- the phone's top bar ---- */
+
+.sh-top {
+  position: sticky; top: 0; z-index: var(--z-bar);
+  display: flex; align-items: center; gap: var(--s-1); height: 52px; padding: 0 var(--s-2) 0 var(--s-4);
+  background: var(--glass); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--hair);
+}
+.sh-top-flow { display: flex; align-items: center; gap: var(--s-3); min-width: 0; padding: var(--s-1) var(--s-2) var(--s-1) 0; border-radius: var(--r-1); }
+.sh-top-flow > .ico { color: var(--muted); flex: none; }
+.sh-top-names { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.sh-top-name { font-size: var(--t-13); font-weight: 600; letter-spacing: -.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-top-date { font-size: var(--t-12); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sh-top-space { flex: 1; }
+.sh-top-btn { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--r-1); color: var(--ink-2); }
+.sh-top-btn:active, .sh-top-flow:active { background: var(--tint-2); }
+
+/* ---------------------------------------------------------------------------------------- the phone's tabs ---- */
+
+.sh-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar);
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: calc(60px + env(safe-area-inset-bottom)); padding: 0 var(--s-1) env(safe-area-inset-bottom);
+  background: var(--glass); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+  border-top: 1px solid var(--hair);
+}
+.sh-tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1);
+  font-size: var(--t-12); font-weight: 500; color: var(--muted); border-radius: var(--r-2);
+  transition: color var(--d-1) var(--ease);
+}
+.sh-tab[aria-current] { color: var(--ink); }
+.sh-tab[aria-current]::before { content: ""; position: absolute; top: 0; width: 20px; height: 2px; border-radius: 0 0 2px 2px; background: var(--ink); }
+.sh-tab:active { background: var(--tint-1); }
+.sh-tab-ico { position: relative; display: grid; }
+.sh-tab-dot { position: absolute; top: -2px; right: -5px; width: 8px; height: 8px; border-radius: var(--r-full); background: var(--bad); box-shadow: 0 0 0 2px var(--surface); }
+.sh-tab-dot[hidden] { display: none; }
+
+/* ------------------------------------------------------------------------------------------------ the pane ---- */
+
+.sh-pane {
+  flex: 1; min-width: 0; display: flex; flex-direction: column;
+  background: var(--surface); padding-bottom: calc(60px + env(safe-area-inset-bottom));
+}
+
+/* The bar. On a phone it is a row under the top bar, shown only when the view has something to say there. */
+.sh-bar { display: none; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); min-height: 44px; padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); border-bottom: 1px solid var(--hair); }
+.sh-bar[data-row] { display: flex; }
+.sh-bar-title { margin: 0; font-size: var(--t-15); font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+.sh-bar[data-tabbed] > .sh-bar-title, .sh-bar[data-tabbed] > .sh-bar-sep { display: none; }
+.sh-bar-sep { flex: none; width: 1px; height: 16px; background: var(--hair-2); }
+.sh-bar-sub { display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sh-bar:not([data-sub]) > .sh-bar-sub, .sh-bar:not([data-sub]) > .sh-bar-sep { display: none; }
+.sh-bar-space { flex: 1; }
+.sh-bar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-1); }
+.sh-bar-rule, .sh-bar-own { display: none; }
+
+.sh-body { position: relative; flex: 1; min-height: 0; display: flex; }
+
+/* The view host. 'page': a column with room around it, which the view fills. 'canvas': edge to edge. */
+.sh-view { position: relative; flex: 1; min-width: 0; padding: var(--s-4) var(--s-4) var(--s-6); }
+.sh-view[data-mode="canvas"] { padding: 0; }
+.sh-view[data-missing], .sh-view[data-error] { display: none; }
+
+/* A view nobody built yet, and a view that could not be drawn. */
+.sh-state { display: none; flex: 1; min-width: 0; place-items: center; padding: var(--s-7) var(--s-5); }
+.sh-view[data-missing] ~ .sh-state, .sh-view[data-error] ~ .sh-state { display: grid; }
+.sh-state-in { display: grid; justify-items: center; gap: var(--s-2); max-width: 360px; text-align: center; }
+.sh-state-tile {
+  position: relative; display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: var(--s-2);
+  border-radius: var(--r-3); color: var(--muted); background: var(--tint-1);
+}
+.sh-state-tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px dashed var(--hair-2); }
+.sh-state[data-is="error"] .sh-state-tile::before { border-style: solid; }
+.sh-state-title { margin: 0; font-size: var(--t-17); font-weight: 600; letter-spacing: -.015em; }
+.sh-state-said { margin: 0; color: var(--muted); }
+.sh-state-why {
+  max-width: 100%; margin: var(--s-1) 0 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-1);
+  background: var(--well); box-shadow: inset 0 0 0 1px var(--hair);
+  font-family: var(--mono); font-size: var(--t-12); color: var(--ink-2); text-align: left; overflow-wrap: anywhere;
+}
+.sh-state-acts { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
+
+/* ----------------------------------------------------------------------------------------------- the panel ---- */
+
+/* Below 960 px the panel is a sheet from the bottom, on a veil. */
+.sh-veil {
+  position: fixed; inset: 0; z-index: var(--z-panel); background: var(--scrim);
+  opacity: 0; visibility: hidden; transition: opacity var(--d-2) var(--ease), visibility 0s linear var(--d-2);
+}
+.sh-body:has(> .sh-dock > .sh-panel[data-open]) > .sh-veil { opacity: 1; visibility: visible; transition: opacity var(--d-3) var(--ease), visibility 0s; }
+
+.sh-dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-panel);
+  display: flex; flex-direction: column; max-height: 86dvh; overflow: hidden;
+  border-radius: var(--r-3) var(--r-3) 0 0; background: var(--float-bg); box-shadow: var(--float);
+  /* Closed: it fades where it stands (150 ms), then steps back to where it will arrive from. */
+  opacity: 0; visibility: hidden; transform: translateY(24px);
+  transition: opacity var(--d-2) var(--ease), visibility 0s linear var(--d-2), transform 0s linear var(--d-2);
+}
+.sh-dock:has(> .sh-panel[data-open]) {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity var(--d-3) var(--ease), transform var(--d-3) var(--ease), visibility 0s;
+}
+.sh-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--tint-3) transparent; }
+.sh-panel:empty::before, .sh-sheet:empty::before { content: "Not built yet"; display: grid; place-items: center; min-height: 160px; color: var(--muted); }
+
+/* The handle of a sheet from the bottom: it closes on a tap. */
+.sh-grab { display: grid; place-items: center; flex: none; width: 100%; height: 20px; }
+.sh-grab::before { content: ""; width: 36px; height: 4px; border-radius: var(--r-full); background: var(--tint-3); transition: background-color var(--d-1) var(--ease); }
+.sh-grab:hover::before, .sh-grab:focus-visible::before { background: var(--muted); }
+
+/* ----------------------------------------------------------------------------------------------- the sheet ---- */
+
+.sh-overlay {
+  position: fixed; inset: 0; z-index: var(--z-sheet); display: flex; align-items: flex-end; justify-content: center;
+  background: var(--scrim);
+  opacity: 0; visibility: hidden; transition: opacity var(--d-2) var(--ease), visibility 0s linear var(--d-2);
+}
+.sh-overlay:has(.sh-sheet[data-open]) { opacity: 1; visibility: visible; transition: opacity var(--d-3) var(--ease), visibility 0s; }
+.sh-dialog {
+  display: flex; flex-direction: column; width: 100%; max-height: 86dvh; overflow: hidden;
+  border-radius: var(--r-3) var(--r-3) 0 0; background: var(--float-bg); box-shadow: var(--float);
+  transform: translateY(8px); transition: transform 0s linear var(--d-2);
+}
+.sh-dialog:has(> .sh-sheet[data-open]) { transform: none; transition: transform var(--d-3) var(--ease); }
+.sh-sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--tint-3) transparent; }
+.sh-sheet:focus { outline: none; }
+
+/* ---------------------------------------------------------------------------------------------- the toasts ---- */
+
+/* Bottom centre, above the tabs. The newest lands on top of the stack, so nothing already there moves. */
+.sh-toasts {
+  position: fixed; left: 0; right: 0; bottom: calc(60px + var(--s-3) + env(safe-area-inset-bottom)); z-index: var(--z-toast);
+  display: flex; flex-direction: column-reverse; align-items: center; gap: var(--s-2); padding: 0 var(--s-3);
+  pointer-events: none;
+}
+.sh-toasts > * { pointer-events: auto; animation: sh-rise var(--d-3) var(--ease) both; transition: opacity var(--d-2) var(--ease); }
+.sh-toasts > [data-leaving] { opacity: 0; }
+
+@keyframes sh-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes sh-fade { from { opacity: 0; } }
+
+/* -------------------------------------------------------------------------- the frame's own lists and sheets ---- */
+
+/* A row of the rail, of the More sheet and of a menu: a mark, a name, something at its end. */
+.sh-row {
+  display: flex; align-items: center; gap: var(--s-2); width: 100%; height: 28px; padding: 0 var(--s-2);
+  border-radius: var(--r-1); font-size: var(--t-13); font-weight: 500; color: var(--ink-2); white-space: nowrap;
+  transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
+}
+.sh-row > .ico { flex: none; color: var(--muted); transition: color var(--d-1) var(--ease); }
+.sh-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sh-row:hover, .sh-row[data-lit] { background: var(--tint-2); color: var(--ink); }
+.sh-row:active { background: var(--tint-3); }
+.sh-row[aria-current] { background: var(--tint-3); color: var(--ink); }
+.sh-row[aria-current] > .ico { color: var(--ink); }
+
+/* The frame's own sheets (shortcuts, More): a head, then rows. */
+.sh-own { display: flex; flex-direction: column; min-height: 0; }
+.sh-own-head { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-5); }
+.sh-own-title { flex: 1; margin: 0; font-size: var(--t-15); font-weight: 600; letter-spacing: -.01em; }
+.sh-own-body { min-height: 0; overflow-y: auto; padding: 0 var(--s-3) var(--s-4); }
+.sh-own-h { margin: 0; padding: var(--s-3) var(--s-3) var(--s-1); font-size: var(--t-12); font-weight: 500; color: var(--muted); }
+.sh-own-rule { height: 1px; margin: var(--s-2) var(--s-3); background: var(--hair); }
+
+.sh-keys-list { margin: 0; padding: 0; list-style: none; }
+.sh-keys-row { display: flex; align-items: center; gap: var(--s-3); min-height: 36px; padding: 0 var(--s-3); border-radius: var(--r-1); }
+.sh-keys-row + .sh-keys-row { box-shadow: 0 -1px 0 var(--hair); }
+.sh-keys-what { flex: 1; min-width: 0; }
+.sh-keys-hint { color: var(--muted); }
+
+.sh-more-list { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
+.sh-more-list .sh-row { height: 44px; padding: 0 var(--s-3); gap: var(--s-3); font-size: var(--t-15); }
+.sh-more-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; padding: 0 var(--s-3); font-size: var(--t-15); font-weight: 500; color: var(--ink-2); }
+
+/* Light, Dark, Auto: three in a row, one chosen. */
+.sh-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-1); background: var(--tint-2); }
+.sh-seg-opt { display: inline-flex; align-items: center; gap: var(--s-2); height: 28px; padding: 0 var(--s-3); border-radius: var(--s-1); font-size: var(--t-13); font-weight: 500; color: var(--ink-2); }
+.sh-seg-opt > .ico { color: var(--muted); }
+.sh-seg-opt:hover { color: var(--ink); }
+.sh-seg-opt[aria-checked="true"] { background: var(--raise-bg); color: var(--ink); box-shadow: var(--raise); }
+.sh-seg-opt[aria-checked="true"] > .ico { color: var(--ink); }
+
+/* The prototype's own control: quiet, and set apart from the product by a dashed rule. */
+.sh-demo { display: grid; gap: 2px; padding-top: var(--s-2); border-top: 1px dashed var(--hair-2); }
+.sh-demo-line { display: flex; align-items: center; gap: var(--s-1); padding-left: var(--s-2); }
+.sh-demo-h { flex: none; font-size: var(--t-12); color: var(--muted); }
+.sh-demo-pick, .sh-demo-next {
+  display: flex; align-items: center; gap: var(--s-2); min-width: 0; height: 28px; padding: 0 var(--s-2);
+  border-radius: var(--r-1); font-size: var(--t-12); color: var(--muted); white-space: nowrap;
+  transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
+}
+.sh-demo-pick { flex: 1; font-weight: 500; color: var(--ink-2); }
+.sh-demo-next { width: 100%; }
+.sh-demo-pick > span, .sh-demo-next > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sh-demo-pick > .ico, .sh-demo-next > .ico { flex: none; color: var(--muted); }
+.sh-demo-pick:hover, .sh-demo-next:hover, .sh-demo-pick[aria-expanded="true"] { background: var(--tint-2); color: var(--ink); }
+.sh-demo-pick:active, .sh-demo-next:active { background: var(--tint-3); }
+.sh-demo-next[hidden] { display: none; }
+
+/* ------------------------------------------------------------------------------------- from 720 px: a dialog ---- */
+
+@media (min-width: 720px) {
+  .sh-view { padding: var(--s-5) var(--s-5) var(--s-7); }
+  .sh-view[data-mode="canvas"] { padding: 0; }
+
+  .sh-overlay { align-items: center; padding: var(--s-5); }
+  .sh-dialog { width: min(560px, 100%); max-height: min(720px, 100%); border-radius: var(--r-3); }
+  .sh-dialog:has(> .sh-sheet > [data-size="wide"]) { width: min(880px, 100%); }
+  .sh-dialog > .sh-grab { display: none; }
+}
+
+/* ------------------------------------------------------------- from 960 px: the rail, and a window that stays ---- */
+
+@media (min-width: 960px) {
+  html, body { height: 100%; overflow: hidden; }
+
+  .sh-app { display: grid; grid-template-columns: 232px minmax(0, 1fr); height: 100dvh; min-height: 0; }
+  .sh-top, .sh-tabs { display: none; }
+
+  /* The rail: on the page's own tone. */
+  .sh-rail { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: var(--s-3) var(--s-2) var(--s-2) var(--s-3); }
+  .sh-flow { display: flex; align-items: center; gap: var(--s-3); height: 40px; padding: 0 var(--s-2); border-radius: var(--r-1); transition: background-color var(--d-1) var(--ease); }
+  .sh-flow-name { flex: 1; min-width: 0; font-size: var(--t-13); font-weight: 600; letter-spacing: -.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sh-flow > .ico, .sh-who > .ico { flex: none; color: var(--muted); }
+  .sh-flow:hover, .sh-who:hover, .sh-flow[aria-expanded="true"], .sh-who[aria-expanded="true"] { background: var(--tint-2); }
+  .sh-flow:active, .sh-who:active { background: var(--tint-3); }
+
+  .sh-search {
+    display: flex; align-items: center; gap: var(--s-2); flex: none; height: 32px; margin: var(--s-2) 0 var(--s-3); padding: 0 6px 0 var(--s-2);
+    border-radius: var(--r-1); background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge-control);
+    font-size: var(--t-13); color: var(--muted); transition: color var(--d-1) var(--ease), background-color var(--d-1) var(--ease);
+  }
+  .sh-search > .ico { flex: none; }
+  .sh-search > span:first-of-type { flex: 1; white-space: nowrap; }
+  .sh-search:hover { color: var(--ink-2); }
+  .sh-search:active { background: var(--well); }
+  .sh-search:focus-visible { outline-offset: 2px; }
+
+  .sh-rail-mid { flex: 1; min-height: 0; margin: 0 calc(var(--s-1) * -1); padding: 0 var(--s-1); overflow-y: auto; scrollbar-width: none; }
+  .sh-nav, .sh-flows { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
+  .sh-nav-item { position: relative; }
+  .sh-nav-item:has(> .sh-count:not([hidden])) > .sh-row { padding-right: 52px; }
+
+  /* The days that wait: the one rose mark of the rail. It opens the day's pipeline. */
+  .sh-count {
+    position: absolute; top: 5px; right: 6px; display: inline-flex; align-items: center; gap: var(--s-1); height: 18px; padding: 0 6px 0 5px;
+    border-radius: var(--r-full); background: var(--bad-wash); color: var(--bad);
+    font-family: var(--mono); font-size: var(--t-12); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums;
+    transition: box-shadow var(--d-1) var(--ease);
+  }
+  .sh-count[hidden] { display: none; }
+  .sh-count:hover { box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .45); }
+  .sh-count:active { box-shadow: inset 0 0 0 1px var(--bad); }
+  .sh-count:focus-visible { outline-color: var(--bad); outline-offset: 1px; }
+
+  .sh-rail-h { margin: 0; padding: var(--s-5) var(--s-2) var(--s-2); font-size: var(--t-12); font-weight: 500; color: var(--muted); }
+
+  /* A flow it reads: its state mark, its name, its month as a strip. */
+  .sh-row[data-state="held"] > .ico { color: var(--bad); }
+  .sh-row[data-state="unusual"] > .ico { color: var(--warn); }
+  .sh-strip { flex: none; width: 62px; height: 12px; opacity: .9; }
+  .sh-strip:empty { display: none; }
+
+  .sh-rail-foot { flex: none; display: grid; gap: var(--s-2); padding-top: var(--s-2); }
+  .sh-who { display: flex; align-items: center; gap: var(--s-3); width: 100%; height: 44px; padding: 0 var(--s-2); border-radius: var(--r-1); transition: background-color var(--d-1) var(--ease); }
+  .sh-who-names { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+  .sh-who-name { font-size: var(--t-13); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sh-who-role { font-size: var(--t-12); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* The pane: one raised surface, inset from the window. */
+  .sh-pane {
+    margin: var(--s-2) var(--s-2) var(--s-2) 0; padding-bottom: 0; min-height: 0; overflow: hidden;
+    border-radius: var(--r-3); box-shadow: 0 0 0 1px var(--hair-2);
+  }
+  .sh-bar, .sh-bar[data-row] { display: flex; flex: none; flex-wrap: nowrap; height: 48px; min-height: 0; padding: 0 var(--s-3) 0 20px; gap: var(--s-3); }
+  .sh-bar[data-tabbed] > .sh-bar-title { display: block; }
+  .sh-bar > .sh-bar-sub, .sh-bar:not([data-sub]) > .sh-bar-sub { display: inline-flex; }
+  .sh-bar > .sh-bar-sep, .sh-bar[data-tabbed] > .sh-bar-sep, .sh-bar:not([data-sub]) > .sh-bar-sep { display: block; }
+  .sh-bar[data-sub="none"] > .sh-bar-sub, .sh-bar[data-sub="none"] > .sh-bar-sep { display: none; }
+  .sh-bar-actions { flex-wrap: nowrap; }
+  .sh-bar-rule { display: block; flex: none; width: 1px; height: 16px; background: var(--hair-2); }
+  .sh-bar-actions:empty + .sh-bar-rule { display: none; }
+  .sh-bar-own { display: flex; align-items: center; gap: var(--s-1); }
+
+  /* The view scrolls by itself. */
+  .sh-view { overflow-y: auto; padding: var(--s-5) var(--s-6) var(--s-7); scrollbar-width: thin; scrollbar-color: var(--tint-3) transparent; scrollbar-gutter: stable; }
+  .sh-view[data-mode="canvas"] { overflow: hidden; padding: 0; scrollbar-gutter: auto; }
+
+  /* The panel. 'side': a column the view makes room for. 'float': over the view, clear of the pane's edges. */
+  .sh-veil, .sh-dock > .sh-grab { display: none; }
+  .sh-dock {
+    position: absolute; top: 0; right: 0; bottom: 0; left: auto; width: 400px; max-height: none;
+    border-radius: 0; background: var(--surface); box-shadow: -1px 0 0 var(--hair);
+    transform: translateX(12px);
+  }
+  .sh-body[data-panel-mode="side"]:has(> .sh-dock > .sh-panel[data-open]) > .sh-view,
+  .sh-body[data-panel-mode="side"]:has(> .sh-dock > .sh-panel[data-open]) > .sh-state { margin-right: 400px; }
+  .sh-body[data-panel-mode="float"] > .sh-dock {
+    top: var(--s-3); right: var(--s-3); bottom: var(--s-3);
+    border-radius: var(--r-3); background: var(--float-bg); box-shadow: var(--float);
+  }
+
+  .sh-toasts { left: 232px; right: var(--s-2); bottom: var(--s-5); }
+
+  .sh-more-list .sh-row { height: 36px; font-size: var(--t-13); }
+  .sh-more-line { min-height: 36px; font-size: var(--t-13); }
+}
+
+/* ---------------------------------------------------------------------------- the menu, until the kit has one ---- */
+
+.sh-menu {
+  position: fixed; z-index: var(--z-pop); min-width: 208px; max-width: min(320px, calc(100vw - 16px)); padding: var(--s-1);
+  border-radius: var(--r-2); background: var(--float-bg); box-shadow: var(--float);
+  animation: sh-rise var(--d-2) var(--ease);
+}
+.sh-menu:focus { outline: none; }
+.sh-menu-h { padding: var(--s-2) var(--s-2) var(--s-1); font-size: var(--t-12); font-weight: 500; color: var(--muted); }
+.sh-menu-rule { height: 1px; margin: var(--s-1) calc(var(--s-1) * -1); background: var(--hair); }
+.sh-menu .sh-row { height: 32px; font-weight: 400; color: var(--ink); }
+.sh-menu .sh-row:hover, .sh-menu .sh-row:focus-visible { background: var(--tint-2); outline: none; }
+.sh-menu-check { flex: none; width: 16px; height: 16px; color: var(--ink); }
+.sh-menu-hint { flex: none; font-size: var(--t-12); color: var(--muted); }
+
+/* ------------------------------------------------------------------------------------------- reduced motion ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-dock, .sh-dock:has(> .sh-panel[data-open]), .sh-dialog, .sh-dialog:has(> .sh-sheet[data-open]) { transform: none; }
+  .sh-toasts > *, .sh-menu { animation-name: sh-fade; }
+}
