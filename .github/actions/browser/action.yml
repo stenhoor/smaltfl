@@ -26,7 +26,7 @@ runs:
           # As one set: what was kept may update a library the runner already has together with its data package
           # (libasound2t64 and libasound2-data on 2026-11-29), and the new data package breaks the old library until
           # both are in, so dpkg must be let to deconfigure the old one meanwhile. One at a time, the library was left
-          # half-installed and the mirror, a snapshot behind, had nothing to finish it with.
+          # unpacked and unconfigured, and apt, offering only the old data package, had nothing to finish it with.
           if sudo dpkg -i --auto-deconfigure "$kept"/*.deb && playwright install chromium; then
             echo "Chromium installed with the $(ls "$kept"/*.deb | wc -l) packages kept for this image: the mirror wasn't asked."
             exit 0
