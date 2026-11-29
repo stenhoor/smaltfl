@@ -1,9 +1,9 @@
 {
-  "smaltdb": {"repo": "stenhoor/smaltdb", "ref": "f383dd46d3bf2745667dd64098ba645a3fb8a12b"},
-  "@smaltworks/smaltql": {"repo": "stenhoor/smaltql", "ref": "3a66a74abb95484f43ad1653a204e4b66621f6cf"},
-  "@smaltdb/io": {"repo": "stenhoor/smaltdb-io", "ref": "70a9394e2bb4d5f6830115794e3b731dbe560fa8"},
-  "@smaltdb/external": {"repo": "stenhoor/smaltdb-external", "ref": "8e925405ac6160872f6df1ee4c52b560dab842d9"},
-  "@smaltdb/parquet": {"repo": "stenhoor/smaltdb-parquet", "ref": "b9b8ba809a3d58bdfbfff8aaa728bbd885fe5598"},
-  "smaltnb": {"repo": "stenhoor/smaltnb", "ref": "4ec32439a574f60b9a7247823df094e75c8ce313"},
-  "smaltkit": {"repo": "stenhoor/smaltkit", "ref": "a90b57ae84db2b193ed6750c6433ee0a3040e6e0"}
+  "smaltdb": {"repo": "stenhoor/smaltdb", "ref": "1a995ea01fafee6b346b9ee8aa074ac2efe5c5c7"},
+  "@smaltworks/smaltql": {"repo": "stenhoor/smaltql", "ref": "6aa16323b4712ca4837178aa6c7d68fa8de3f80e"},
+  "@smaltdb/io": {"repo": "stenhoor/smaltdb-io", "ref": "1110d652797d26270654b53c776e29c8d8b04e65"},
+  "@smaltdb/external": {"repo": "stenhoor/smaltdb-external", "ref": "40c0bd9fde039814bc8c9733fb44990418acccae"},
+  "@smaltdb/parquet": {"repo": "stenhoor/smaltdb-parquet", "ref": "025ae9eed97e5cb24ccdf98bbe64dacaa7a754d9"},
+  "smaltnb": {"repo": "stenhoor/smaltnb", "ref": "3f426813405465b3d04d03b07e24b85244f7066c"},
+  "smaltkit": {"repo": "stenhoor/smaltkit", "ref": "4c9256710a089d71937f5c2a03f53b41002b568e"}
 }
