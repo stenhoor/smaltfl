@@ -155,7 +155,8 @@ journey('B2', 'today-mislabel', 'detailed, fixed in two steps', () => {
   const top = State.canvas('top'), feeds = State.canvas('feeds');
   assert.ok(top.hold.open && top.hold.cause === 'flow:feeds' && top.hold.waits.length === 10 && top.hold.elsewhere === 1, 'the hold is drawn on the estate’s level');
   assert.ok(top.hold.path.every((e) => top.hold.nodes.indexOf(e[0]) >= 0 && top.hold.nodes.indexOf(e[1]) >= 0));
-  same(feeds.hold.path, [['backup_jobs_filled', 'backup_jobs_checked'], ['backup_jobs', 'backup_jobs_filled']]);
+  // The path reads from the cause outward, so a view can draw it in order.
+  same(feeds.hold.path, [['backup_jobs', 'backup_jobs_filled'], ['backup_jobs_filled', 'backup_jobs_checked']]);
   assert.equal(feeds.focus, 'backup_jobs', 'the flow entered opens on what holds it');
   const f = State.file('backup_jobs');
   const done = f.values.find((c) => c.column === 'last_state').values.find((x) => x.value === 'COMPLETED');

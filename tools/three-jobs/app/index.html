@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/pipeline.css">
 <link rel="stylesheet" href="css/panel.css">
+<link rel="stylesheet" href="css/sheets.css">
 <link rel="stylesheet" href="css/outputs.css">
 <link rel="stylesheet" href="css/ask.css">
 <link rel="stylesheet" href="css/new.css">
@@ -50,7 +51,7 @@
       <div class="sh-state" id="sh-state" role="status"></div>
       <div class="sh-veil" id="sh-veil"></div>
       <aside class="sh-dock" id="sh-dock" aria-label="Details">
-        <button class="sh-grab" id="sh-grab" type="button" aria-label="Close"></button>
+        <button class="sh-b sh-grab" id="sh-grab" type="button" aria-label="Close"></button>
         <div class="sh-panel" id="sh-panel"></div>
       </aside>
     </div>
@@ -62,7 +63,10 @@
 
 <!-- A sheet: a dialog over everything, on a scrim. -->
 <div class="sh-overlay" id="sh-overlay">
-  <div class="sh-sheet" id="sh-sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
+  <div class="sh-dialog" id="sh-dialog">
+    <button class="sh-b sh-grab" id="sh-sheet-grab" type="button" aria-label="Close"></button>
+    <div class="sh-sheet" id="sh-sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
+  </div>
 </div>
 
 <!-- Toasts: bottom centre, the newest lowest. -->

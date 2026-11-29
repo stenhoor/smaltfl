@@ -7,16 +7,16 @@ the engineer chose Quiet instrument as the base; the executive and the owner cho
 to take from each. This file is that combination, and it is binding on every builder. [BRIEF.md](BRIEF.md) still holds.
 
 **Where the sources are** (lift markup and CSS from them; they are self-contained pages with real figures):
-`D = /tmp/claude-0/-home-user-smaltfl/4773b4ee-0b05-5637-abcb-83b91f988087/scratchpad/proto/directions`
+`D = tools/three-jobs/process/directions` (kept in the repository as the design record)
 
 | Direction | Files | Take from it |
 |---|---|---|
-| a-quiet | `D/a-quiet/home.html`, `day.html`, sources in `_work/src/` | **The system and the frame.** The rail, the inset pane, key hints, the calendar's weights, the day told as a timeline, the diagnose headline and spine, radio choices, the phone's spine |
+| a-quiet | `D/a-quiet/home.html`, `day.html`, sources in `src/` | **The system and the frame.** The rail, the inset pane, key hints, the calendar's weights, the day told as a timeline, the diagnose headline and spine, radio choices, the phone's spine |
 | b-story | `D/b-story/home.html`, `day.html` | **The landing page's centre.** The two-tone headline, the annotated month, the score panel with a real axis, the hover card that leads with a picture, feeds as rows with their 28-day strips |
-| c-console | `D/c-console/home.html`, `day.html`, `extras/home-timeline.png` | The panel's five tabs, the decision footer, *The hold / Everything*, the stop mark, the replay bar, Calendar / Timeline, a month strip beside each flow, the focus tooltip |
+| c-console | `D/c-console/home.html`, `day.html`, `shots/home-timeline.png` | The panel's five tabs, the decision footer, *The hold / Everything*, the stop mark, the replay bar, Calendar / Timeline, a month strip beside each flow, the focus tooltip |
 | d-canvas | `D/d-canvas/home.html`, `day.html` | The full-bleed canvas with floating panels, the rose path ending in named outputs, the rail of days with events written on it, notes set against their week, two bars for a change of mix |
 
-Screenshots of each are in `D/<id>/shots/`. The judges' full text is `D/../judges.md`.
+Screenshots of each are in `D/<id>/shots/`. The judges' full text is `process/judges.md`.
 
 ## 1. The frame
 
@@ -138,7 +138,7 @@ The judges' one shared complaint about all four: thirty-one rounded tiles are st
 
 ## 6. The look
 
-Lift a-quiet's base (`D/a-quiet/_work/src/base.css`) and keep to BRIEF §2. Radii 6, 10 and 14. Hairlines are ink at 8
+Lift a-quiet's base (`D/a-quiet/src/base.css`) and keep to BRIEF §2. Radii 6, 10 and 14. Hairlines are ink at 8
 to 10% alpha. Two shadows only: raised (a tile, a card on the pane) and floating (a panel, a popover, the command
 bar). Space on 4, 8, 12, 16, 24, 32, 48. Tabular figures everywhere a number can change. Mono only for identifiers
 and times. Motion as BRIEF §6: about 100, 150, 250 and 400 ms on `cubic-bezier(.22, 1, .36, 1)`.

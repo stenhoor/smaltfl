@@ -9,6 +9,13 @@ A prototype of the Data model screen on Larkspur's tour data: the estate map, Ct
 building Larkspur from its files. It has its walkthrough videos and checks, and the peer-review process that iterated on
 it. See [explorer/README.md](explorer/README.md); the plan for its next round is `explorer/peer/plan-tomorrow.md`.
 
+## three-jobs/
+
+The app's next interface as a working prototype, by the engineer's job (building a flow, finding what went wrong and
+correcting it, answering leadership), on Larkspur's tour data, with its walkthrough videos to come. It follows the
+review in `docs/research/ui-three-jobs.md`. It is unfinished: [three-jobs/HANDOFF.md](three-jobs/HANDOFF.md) says
+what is built, what was stopped part-way and what comes next.
+
 ## browser/
 
 They need Playwright with Chromium (`require('playwright')`), and Python 3 with Pillow for the two image scripts.
