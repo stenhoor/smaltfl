@@ -301,8 +301,9 @@ header and the main page are a good moment to give each view a file of its own.
 ## Sources
 
 The report made from the six threads' notes is [ui-three-jobs/report.md](ui-three-jobs/report.md): 13,400 words and
-223 sources, each claim marked by how firmly it stands, with a table of the rules that are folklore. The notes
-themselves (about 680 KB) were written in the session's working folder and are not committed. The sources the findings
+223 sources, each claim marked by how firmly it stands, with a table of the rules that are folklore. The six
+threads' notes it was made from are in [ui-three-jobs/notes/](ui-three-jobs/notes/) (about 680 KB), each section with
+its findings, their sources, what is inferred and what was never searched. The sources the findings
 above lean on most:
 
 NN/g: [progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/),
