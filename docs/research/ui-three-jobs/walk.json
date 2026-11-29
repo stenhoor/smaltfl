@@ -1,0 +1,446 @@
+[
+ {
+  "name": "a01-overview",
+  "view": "month",
+  "viewFirst": true,
+  "what": "The main page as it opens"
+ },
+ {
+  "name": "a02-overview-full",
+  "view": "month",
+  "viewFirst": true,
+  "element": "#view-month",
+  "full": true
+ },
+ {
+  "name": "a03-overview-scenes",
+  "view": "month",
+  "viewFirst": true,
+  "click": "#view-month .mo-scenes > summary"
+ },
+ {
+  "name": "a04-overview-day-mar11",
+  "view": "month",
+  "viewFirst": true,
+  "clicks": [
+   "#view-month .mo-scenes > summary",
+   "#view-month .mo-d[data-day=\"2024-03-11\"]"
+  ]
+ },
+ {
+  "name": "a05-overview-rows",
+  "view": "month",
+  "viewFirst": true,
+  "element": "#view-month .mo-health"
+ },
+ {
+  "name": "a06-overview-rows-open",
+  "view": "month",
+  "viewFirst": true,
+  "click": "#view-month .mh-row[data-row=\"flow:feeds\"] .mh-flow-name",
+  "element": "#view-month .mo-health"
+ },
+ {
+  "name": "a07-overview-score",
+  "view": "month",
+  "viewFirst": true,
+  "element": "#view-month .mo-trend"
+ },
+ {
+  "name": "a08-overview-feb",
+  "view": "month/2024-02",
+  "viewFirst": true
+ },
+ {
+  "name": "a09-decide-from-overview",
+  "view": "month/2024-03",
+  "viewFirst": true,
+  "clicks": [
+   "#view-month .mo-wait-row .mo-decide"
+  ],
+  "waitFor": ".vf-detail"
+ },
+ {
+  "name": "b01-day-wed27",
+  "day": "Wed 27",
+  "in": "",
+  "what": "The paused day, top level"
+ },
+ {
+  "name": "b02-day-wed27-story",
+  "day": "Wed 27",
+  "in": "",
+  "click": "#loads .dh-story summary"
+ },
+ {
+  "name": "b03-news-brief",
+  "day": "Wed 27",
+  "in": "",
+  "click": "#loads .dh-acts button:has-text(\"The news\")"
+ },
+ {
+  "name": "b03b-news-brief-full",
+  "day": "Wed 27",
+  "in": "",
+  "click": "#loads .dh-acts button:has-text(\"The news\")",
+  "full": true
+ },
+ {
+  "name": "b04-flow-sheet",
+  "day": "Wed 27",
+  "in": "",
+  "flow": "feeds"
+ },
+ {
+  "name": "b05-flow-sheet-full",
+  "day": "Wed 27",
+  "in": "",
+  "flow": "feeds",
+  "full": true
+ },
+ {
+  "name": "b06-inside-feeds",
+  "day": "Wed 27",
+  "in": "feeds"
+ },
+ {
+  "name": "b07-held-quality",
+  "day": "Wed 27",
+  "card": "access_reviews",
+  "tab": "Quality"
+ },
+ {
+  "name": "b08-held-quality-full",
+  "day": "Wed 27",
+  "card": "access_reviews",
+  "tab": "Quality",
+  "full": true
+ },
+ {
+  "name": "b09-held-data",
+  "day": "Wed 27",
+  "card": "access_reviews",
+  "tab": "Data"
+ },
+ {
+  "name": "b10-held-explore",
+  "day": "Wed 27",
+  "card": "access_reviews",
+  "tab": "Explore"
+ },
+ {
+  "name": "b11-held-notebook",
+  "day": "Wed 27",
+  "card": "access_reviews",
+  "tab": "Notebook",
+  "full": true
+ },
+ {
+  "name": "b12-decision-sheet",
+  "day": "Wed 27",
+  "in": "",
+  "click": "#loads .vf-decide-day",
+  "waitFor": ".vf-detail .vf-whose"
+ },
+ {
+  "name": "b13-decision-sheet-full",
+  "day": "Wed 27",
+  "in": "",
+  "click": "#loads .vf-decide-day",
+  "waitFor": ".vf-detail .vf-whose",
+  "element": ".vf-detail"
+ },
+ {
+  "name": "b14-whatif-sheet",
+  "day": "Wed 27",
+  "in": "",
+  "clicks": [
+   "#loads .wi-open"
+  ]
+ },
+ {
+  "name": "b15-output-waiting",
+  "day": "Wed 27",
+  "in": "",
+  "card": "app_scorecard",
+  "unfold": [
+   "nb-product"
+  ]
+ },
+ {
+  "name": "b16-datamodel-paused",
+  "day": "Wed 27",
+  "view": "ontology",
+  "what": "The Data model map on the day that waits"
+ },
+ {
+  "name": "b16b-map-kind",
+  "day": "Wed 27",
+  "view": "ontology",
+  "viewFirst": true,
+  "clicks": [
+   "#dm-map .node.kind[data-id=\"k:control\"]"
+  ]
+ },
+ {
+  "name": "b17-map-file",
+  "day": "Wed 27",
+  "view": "ontology",
+  "viewFirst": true,
+  "clicks": [
+   "#dm-map .node.ds[data-id=\"d:access_reviews\"]"
+  ]
+ },
+ {
+  "name": "b18-map-rows",
+  "day": "Wed 27",
+  "view": "ontology",
+  "viewFirst": true,
+  "clicks": [
+   "#dm-map .node.focus button[data-rows]"
+  ]
+ },
+ {
+  "name": "b19-results-paused",
+  "day": "Wed 27",
+  "view": "results"
+ },
+ {
+  "name": "c01-day-normal",
+  "day": "Thu 7",
+  "in": "",
+  "what": "A normal day, top level"
+ },
+ {
+  "name": "c02-tls-quality",
+  "day": "Thu 7",
+  "card": "tls",
+  "tab": "Quality"
+ },
+ {
+  "name": "c03-tls-quality-full",
+  "day": "Thu 7",
+  "card": "tls",
+  "tab": "Quality",
+  "full": true
+ },
+ {
+  "name": "c04-tls-data",
+  "day": "Thu 7",
+  "card": "tls",
+  "tab": "Data"
+ },
+ {
+  "name": "c05-tls-explore",
+  "day": "Thu 7",
+  "card": "tls",
+  "tab": "Explore"
+ },
+ {
+  "name": "c06-tls-notebook",
+  "day": "Thu 7",
+  "card": "tls",
+  "tab": "Notebook"
+ },
+ {
+  "name": "c07-tls-integrity",
+  "day": "Thu 7",
+  "card": "tls",
+  "tab": "Integrity"
+ },
+ {
+  "name": "c08-notebook-box",
+  "day": "Thu 7",
+  "in": "",
+  "box": "nb-posture"
+ },
+ {
+  "name": "c09-notebook-box-full",
+  "day": "Thu 7",
+  "in": "",
+  "box": "nb-posture",
+  "full": true
+ },
+ {
+  "name": "c10-output-card",
+  "day": "Thu 7",
+  "in": "",
+  "card": "app_scorecard",
+  "unfold": [
+   "nb-product"
+  ]
+ },
+ {
+  "name": "c11-output-checks",
+  "day": "Thu 7",
+  "in": "",
+  "card": "app_scorecard",
+  "tab": "Checks",
+  "unfold": [
+   "nb-product"
+  ]
+ },
+ {
+  "name": "c12-output-contract",
+  "day": "Thu 7",
+  "in": "",
+  "card": "app_scorecard",
+  "tab": "Contract",
+  "unfold": [
+   "nb-product"
+  ]
+ },
+ {
+  "name": "c13-canvas-unfolded",
+  "day": "Thu 7",
+  "in": "",
+  "unfold": [
+   "nb-product",
+   "nb-posture"
+  ]
+ },
+ {
+  "name": "c14-catalogue",
+  "day": "Thu 7",
+  "in": "",
+  "click": "#build-bar .build-add",
+  "waitFor": ".vf-detail .cat-add"
+ },
+ {
+  "name": "c15-add-source",
+  "day": "Thu 7",
+  "in": "",
+  "clicks": [
+   "#build-bar .build-source"
+  ],
+  "waitFor": ".vf-detail .src-doors"
+ },
+ {
+  "name": "c16-use-form",
+  "day": "Thu 7",
+  "in": "",
+  "clicks": [
+   "#build-bar .build-add",
+   ".cat-kit .cat-use"
+  ],
+  "waitFor": ".vf-detail .uf-form"
+ },
+ {
+  "name": "c17-join-form",
+  "day": "Thu 7",
+  "in": "",
+  "flow": "applications",
+  "clicks": [
+   "#sheet .fl-given[data-inside=\"apps\"] .fl-explore",
+   "#sheet .vf-pick-chip[data-part=\"joins\"]",
+   "#sheet .xp-join-form"
+  ],
+  "waitFor": ".vf-detail .jf-right"
+ },
+ {
+  "name": "c18-datamodel-map",
+  "day": "Thu 7",
+  "view": "ontology"
+ },
+ {
+  "name": "c20-map-search",
+  "day": "Thu 7",
+  "view": "ontology",
+  "viewFirst": true,
+  "clicks": [
+   "#dm-map .search"
+  ]
+ },
+ {
+  "name": "c21-rules-first",
+  "day": "Thu 7",
+  "view": "ontology/rules",
+  "viewFirst": true
+ },
+ {
+  "name": "c22-rules-full",
+  "day": "Thu 7",
+  "view": "ontology/rules",
+  "viewFirst": true,
+  "element": "#view-ontology",
+  "full": true
+ },
+ {
+  "name": "c23-rules-file-open",
+  "day": "Thu 7",
+  "view": "ontology/rules",
+  "viewFirst": true,
+  "click": ".of-item[data-file=\"backup_jobs\"] .of-row",
+  "waitFor": ".of-item.open"
+ },
+ {
+  "name": "c24-results",
+  "day": "Thu 7",
+  "view": "results"
+ },
+ {
+  "name": "c25-results-full",
+  "day": "Thu 7",
+  "view": "results",
+  "element": "#view-results",
+  "full": true
+ },
+ {
+  "name": "c26-policies",
+  "day": "Thu 7",
+  "view": "policies"
+ },
+ {
+  "name": "c27-record",
+  "day": "Thu 7",
+  "view": "runs"
+ },
+ {
+  "name": "c28-record-full",
+  "day": "Thu 7",
+  "view": "runs",
+  "element": "#view-runs",
+  "full": true
+ },
+ {
+  "name": "d01-day-corrected",
+  "day": "Mon 11",
+  "in": "",
+  "what": "A day held, filled, then corrected"
+ },
+ {
+  "name": "d02-day-corrected-v1",
+  "day": "Mon 11",
+  "version": 1,
+  "in": ""
+ },
+ {
+  "name": "d03-compare",
+  "day": "Mon 11",
+  "in": "",
+  "click": ".dv[data-version=\"1\"] .dv-compare",
+  "element": "#loads"
+ },
+ {
+  "name": "d04-day-accepted",
+  "day": "Tue 5",
+  "in": "",
+  "what": "A learned check held it; it was real; the level accepted"
+ },
+ {
+  "name": "d05-scene-warning",
+  "view": "month/2024-02",
+  "viewFirst": true,
+  "clicks": [
+   "#view-month .mo-scenes > summary",
+   ".sc-look[data-look=\"2/1\"]"
+  ],
+  "waitFor": "#sheet:not([hidden]) .tab-panel:not([aria-busy])"
+ },
+ {
+  "name": "z01-about",
+  "day": "Wed 27",
+  "in": "",
+  "click": ".about-flow summary"
+ }
+]

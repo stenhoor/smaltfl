@@ -30,6 +30,25 @@ research behind the proposals is in [research/ecosystem-survey.md](research/ecos
 | Q-41 | How do row rules pass through aggregates? | An aggregated row is visible only when every row behind it is. A dataset whose rows mix what a viewer may and may not see is closed to that viewer, and the app says why and offers the fix (group it by the rule's column): A7 shows this for `airport_times`. v1 applies rules by column name and closes a dataset without the rule's column; exact inheritance waits for bound plans | open |
 | Q-34 | Verified runs and speed: parallel execution can change a floating-point sum in its last digit | Verification is bit-exact: runs pin the engine settings that affect results (no parallel aggregation of floating-point values), and the cost is measured. Revisit if it is large. A fold that changes the order of a floating-point sum is a new result (ADR 0004); order-independent sums in smaltdb would make it free, to discuss with stenhoor | open |
 
+## The app by the job: the maintainer's request of 2026-11-29, and what is open
+
+The maintainer asked for every page critiqued as three data engineers (one creating a new flow, one diagnosing a
+problem, one reporting to leadership) and a plan, with research on UI practice, data engineering tools, explaining
+data engineering to leadership, animation that tells the story, colour that highlights and detail on demand. The
+review is [research/ui-three-jobs.md](research/ui-three-jobs.md) (the full version with screenshots, drawings and a
+replay of the paused day is a private claude.ai page, https://claude.ai/artifact/Uw3SBPRTMAER3ZVuUy6bkd). Nothing was
+built. ADR 0028 stands; these six choices order what is left of it and decide four additions, and an ADR follows the
+maintainers' answers.
+
+| ID | Question | Proposal | Status |
+| --- | --- | --- | --- |
+| Q-355 | Where does a new flow start: in the app from files, with the app saving the folder; in the editor, with the app as its preview; or the editor for now? | **In the app, from files, saving the folder:** New in the header (from files, from the catalogue, from a folder), the explorer prototype's build journey brought in, a look at each step's result on a sample, and *Save to folder* so the folder stays the one source. The largest piece of the plan | open |
+| Q-356 | Who opens a flow's status page: only the engineer, who sends a brief; leadership too, by a read-only link; or leadership as a person in Access? | **Leadership too, by a link:** the page is made from the record, so a link costs little, and every word on it must then be a leader's word | open |
+| Q-357 | The month page: one tap behind a new first screen (a verdict line, three figures, the month as a strip, what needed a look), or replaced? | **One tap behind,** as *Rules and files* sits behind the Data model map: nothing is lost and the stop sets go on passing while the new screen is judged | open |
+| Q-358 | How much motion: feedback and continuity only; those and two that explain (the path from the cause to what waits drawn once, and *Replay the day* at the reader's pace); or more (lines moving while a day runs, a month that plays)? | **Those and the two that explain,** on one scale (about 100, 150, 250 and 400 ms on the map's curve), never a loop, and a fade or an instant change with reduced motion | open |
+| Q-359 | What first: the shell and the main page; the diagnose path (the day and the panel); or the new flow? | **The shell and the main page** (ADR 0028 phase 2, redrawn), then the hold drawn on the canvas, one panel, the status page and the brief, a new flow, and the words | open |
+| Q-360 | How should each phase be reviewed: in the app, with three before-and-after screenshots to the owner a phase and judges on the seven tests between; peer rounds as for the map; or a prototype first? | **In the app, with screenshots to the owner,** each first screen held to 200 visible words and one filled button by the regression | open |
+
 ## UX beyond the visuals: the maintainer's answers of 2026-11-21 (ADR 0028 amendment 1)
 
 The maintainer then asked for a deep dive on UX as a whole (docs/research/ux-deep-dive.md). The app was measured against
