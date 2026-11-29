@@ -786,12 +786,18 @@ release (smaltty ADR 0030).
   the day's decision sheet, `openDecision`; a file's rows open beside the map from the file the day's recorded run read,
   fetched and checked against its hash and read as CSV, `mapRows`, `recordedRunOn`; an output opens beside it too; each
   card on its day a tap further, `openCard`, `pendingLook`), `renderDataModelMap`; Ctrl K and "/" open the map's search
-  from any view. A file's view says each link as a sentence about one row, the same at either end (`linkOf`, `incOf`,
-  `rowNounOf`: "Each application is owned by a unit"; a control's evidence one card, "13 controls check applications"),
-  what it feeds counted once ("Feeds 15 outputs"), and its rows against the days before (`nowBars`, `distOf`, `distH`:
-  the days a smooth shape, each a soft bump, its usual part darker, the day a line through it in its state's colour,
-  "✓ Normal" and where it sits counted in words, a lone day a dot; a file the same every day said in words; the model's
-  `past`; docs/research/ui-rows-distribution.md). Larkspur's display file draws a control's evidence
+  from any view. A file's view names its regions (`REGION`: Looks up, Looked up by, Used by): a lookup is a dashed line,
+  its card a sentence about one row the same at either end with its key (`linkOf`, `incOf`, `rowNounOf`; "13 evidence
+  files name an application"); what is built from it its data products (`DmOutput.product`, `via`), each held or
+  published, opened in place (`usedSaid`, `prodDetail`, the columns it takes from `host.uses`); the control it is
+  evidence for under its name (`openControl`: what the file says of it on the day, the catalogue's row, what it maps
+  to); every column with its rules as chips marked by what breaking each does (`DmColumn.rules`, `DmDataset.fileRules`,
+  `checkShape`; `colChips`, `RULE_MARK`), a column opened in place with its values in the day's rows (`colDetail`,
+  `dayRows`); and its rows against the days before and where the judge tells them (`nowBars`, `distOf`, `distH`; the
+  days a smooth shape from the lowest to the highest, the judge's normal band under it with the zones where a day is
+  unusual or pauses, `rowBounds` and the page's `rowBoundsOn`; "✓ Normal · within 5% of the expected 8,158"; without
+  bounds the usual part darker; docs/research/ui-rows-distribution.md). Opening the columns, a column or a product
+  lengthens its box in place (`render(false, true)`); the map says which day it shows (`dayWhy`). Larkspur's display file draws a control's evidence
   among the controls (a feed `checks` the kind its rows entry names, a file of findings or exceptions only names it). A link into the rules and files (a check, a
   change, the register) opens that view (`toRulesView`); the Data model tab opens the map. `tour.cjs` reads text inside
   a shown shadow root (`deep`: `__deepAll`, a selector starting at the host matched inside; `__deepText`), and a stop's

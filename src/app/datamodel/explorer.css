@@ -346,7 +346,8 @@ ul.reads { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ph h2 { margin: 0; font-size: 20px; font-weight: 600; }
 .ph .x { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
 .pb { padding: 16px 20px 32px; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
-.pb h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.pb h3 { margin: 10px 0 -6px; font-size: 13px; font-weight: 600; color: var(--ink); } /* 24 px above a heading, 8 px below it, with the body's gap */
+.pb > h3:first-child { margin-top: 0; }
 .pb p { margin: 0; color: var(--ink-2); }
 .dist { display: grid; gap: 4px; }
 /* deciding: each choice says what follows; the button says what it will do */
@@ -1724,6 +1725,32 @@ table.rows th.tap { box-shadow: inset 0 -2px 0 var(--action); }
 .dqdist .dqx { position: relative; height: 16px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dqdist .dqe { position: absolute; top: 0; }
 .dqdist .dqu { position: absolute; top: 0; transform: translateX(-50%); color: var(--text-secondary); }
+/* where the judge tells a day's rows (rowBounds): the zones under the days' shape, each named inside it where its word
+   fits; never colour alone, the words and the note under the line say it */
+.dqdist .dqzws { position: absolute; left: 0; right: 0; top: 0; height: 16px; }
+.dqdist .dqzw { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; color: var(--text-muted); }
+.dqdist .dqzw.n { color: var(--ok); }
+.dqdist .dqzw.u { color: var(--warn); }
+.dqdist .dqzw.w { color: var(--bad); }
+.dqdist .dqzones { position: absolute; left: 0; right: 0; top: 16px; height: 32px; }
+.dqdist .dqzone { position: absolute; top: 0; bottom: 0; }
+.dqdist .dqzone.n { background: color-mix(in srgb, var(--ok) 14%, transparent); box-shadow: inset 2px 0 0 var(--ok), inset -2px 0 0 var(--ok); }
+.dqdist .dqzone.u { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--warn) 55%, transparent) 0 1.5px, transparent 1.5px 6px), color-mix(in srgb, var(--warn) 6%, transparent); }
+.dqdist .dqzone.w { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bad) 60%, transparent) 0 1.5px, transparent 1.5px 5px), color-mix(in srgb, var(--bad) 9%, transparent); }
+.dqdist .dqexp { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed color-mix(in srgb, var(--ok) 70%, transparent); }
+.dqdist .dqtv { position: absolute; top: 0; font-weight: 600; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dqdist .dqtv.warn { color: var(--warn); }
+.dqdist .dqtv.bad { color: var(--bad); }
+.dqdist .dqzw.dqnm { top: 0; }
+.dqdist .dqu.n { color: var(--ok); }
+.dqdist .dqleg { position: absolute; top: 0; display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); white-space: nowrap; }
+.dqdist .dqleg.l { left: 0; }
+.dqdist .dqleg.r { right: 0; }
+.dqdist .dqleg i { width: 9px; height: 7px; background: var(--edge-control); opacity: .62; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
+.dqdist.bands .dqa { fill: var(--edge-control); opacity: .62; }
+.dqdist .dqsvg.z { pointer-events: none; }
+.dqdist .dqwn { color: var(--warn); font-weight: 600; }
+.dqdist .dqnote { margin: 0; color: var(--text-muted); }
 /* today against usual: dq's two labelled bars (dq r3, .dqnow), copied as they are so the merge keeps one set */
 /* peer:dq start */
 /* r3, the look-inside (Ctrl K, Tab on a file): what it is and whether it is fine today, and no more (the owner: “I like
@@ -1842,7 +1869,132 @@ table.rows th.tap { box-shadow: inset 0 -2px 0 var(--action); }
 .fcols:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
 .fcols .chev { color: var(--action); font-size: var(--fs-4); transition: transform .2s var(--ease-out); }
 .fcols[aria-expanded="true"] .chev { transform: rotate(90deg); }
+/* down when shut, up when open: a list opening in place, not a link elsewhere */
+.fcols .chev.dn { width: 10px; height: 10px; margin: 0 4px 4px 0; border-right: 2px solid var(--action); border-bottom: 2px solid var(--action); transform: rotate(45deg); }
+.fcols[aria-expanded="true"] .chev.dn { transform: rotate(225deg); margin-bottom: -4px; }
 .fcols[aria-expanded="true"] { border-bottom: 1px solid var(--border-subtle); }
+/* the owner's second look: the control a file is evidence for, under its name; every column with its rules as chips,
+   each marked with what breaking it does, the marks said once above them; the list fades in as the card lengthens */
+.node.focus .fhead .fev { all: unset; box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 6px; height: 22px; max-width: 100%; cursor: pointer; font-size: var(--fs-3); line-height: 22px; color: var(--action); }
+.node.focus .fhead .fev .kicon.sm { width: 22px; height: 22px; }
+.node.focus .fhead .fev .kicon.sm svg { width: 13px; height: 13px; stroke: var(--action); }
+.node.focus .fhead .fev .fevk { color: var(--text-secondary); white-space: nowrap; }
+.node.focus .fhead .fev b { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node.focus .fhead .fev.two { height: 38px; align-items: flex-start; flex-wrap: wrap; line-height: 16px; column-gap: 6px; padding-top: 3px; }
+.node.focus .fhead .fev.two b { white-space: normal; }
+.node.focus .fhead .fev.two .kicon.sm { margin-top: -3px; }
+.node.focus .fhead .fev:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.node.focus .fhead .fev:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 4px; }
+.node.focus .colsw { animation: colsin .3s var(--ease-out) both; }
+@keyframes colsin { from { opacity: 0; transform: translateY(-6px); } }
+.node.focus .colleg { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; padding: 8px 14px 4px; font-size: var(--fs-2); line-height: 16px; color: var(--text-muted); white-space: nowrap; }
+.node.focus .colleg > span { display: inline-flex; align-items: center; gap: 4px; }
+.node.focus .cols { padding: 0 0 8px; }
+.node.focus .col { display: block; height: auto; padding: 5px 14px; }
+.node.focus .col .cl1 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; height: 20px; }
+.node.focus .col .cm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node.focus .col.whole { cursor: default; }
+.node.focus .col.whole:hover { background: none; }
+.node.focus .col.whole .cn { font-family: var(--font); font-size: var(--fs-2); font-weight: 600; color: var(--text-secondary); }
+.node.focus .crules { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.node.focus .col.open { background: var(--surface-sunk); }
+.node.focus .col.open:hover { background: var(--surface-sunk); }
+.node.focus .cdet { display: grid; gap: 6px; padding: 6px 0 8px 14px; cursor: default; font-size: var(--fs-2); line-height: 16px; color: var(--text-secondary); animation: colsin .3s var(--ease-out) both; }
+.node.focus .cdet p { margin: 0; }
+.node.focus .cdet .cdr { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.node.focus .cdet .cdr li { display: flex; align-items: flex-start; gap: 6px; }
+.node.focus .cdet .cdr li > svg { flex: none; width: 12px; height: 12px; margin-top: 2px; }
+.node.focus .cdet .cdr li.drops .rm { color: var(--text-secondary); }
+.node.focus .cdet .cdr li.warns .rm { color: var(--warn); }
+.node.focus .cdet .cdr b { font-weight: 600; color: var(--ink); }
+.node.focus .cdet .cdv { display: grid; gap: 4px; }
+.node.focus .cdet .cdb { display: grid; grid-template-columns: minmax(0, 150px) minmax(40px, 1fr) 40px; gap: 8px; align-items: center; height: 16px; }
+.node.focus .cdet .cdk { display: flex; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node.focus .cdet .cdk code { font-family: var(--mono); font-size: var(--fs-2); color: var(--ink); }
+.node.focus .cdet .cdk i { font-style: normal; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
+.node.focus .cdet .num { text-align: right; font-variant-numeric: tabular-nums; }
+.node.focus .cdet .cdl { color: var(--text-muted); }
+.node.focus .cdet .cdn { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; color: var(--text-muted); }
+.node.focus .cdet .cdn .link { all: unset; cursor: pointer; color: var(--action); font-size: var(--fs-3); white-space: nowrap; }
+.node.focus .cdet .cdn .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.node.focus .cdet .cdn .link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
+.rc { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 22px; padding: 0 7px; border: 1px solid var(--border-subtle); border-radius: 999px; background: var(--surface-raised); font-size: var(--fs-2); line-height: 20px; color: var(--text-secondary); white-space: nowrap; }
+.rc > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rc.lk { border-style: dashed; color: var(--text-muted); }
+.rm { flex: none; width: 12px; height: 12px; }
+.rm.rmd { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.rm.rmw { fill: currentColor; }
+.rc svg.pz, .colleg svg.pz { width: 12px; height: 12px; }
+.rc.drops .rm, .colleg .drops .rm { color: var(--text-secondary); }
+.rc.warns .rm, .colleg .warns .rm { color: var(--warn); }
+/* what is built from a file, as its readers know it: each data product with today's state, one opened in place */
+.node.outs .ohd { cursor: default; }
+.node.outs .osub .olink, .node.outs .pdet .olink { all: unset; cursor: pointer; color: var(--action); white-space: nowrap; }
+.node.outs .osub .olink:hover, .node.outs .pdet .olink:hover { text-decoration: underline; text-underline-offset: 3px; }
+.node.outs .olink:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
+.node.outs .prods { list-style: none; margin: 0; padding: 0 6px 2px; }
+.node.outs .prods li > button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 6px; border-radius: var(--r-1); cursor: pointer; font-size: var(--fs-3); color: var(--text-primary); }
+.node.outs .prods li > button:hover { background: var(--surface-sunk); }
+.node.outs .prods li > button:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+.node.outs .prods .on { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node.outs .prods .pst { flex: none; display: inline-flex; align-items: center; gap: 4px; background: none; font-size: var(--fs-2); }
+.node.outs .prods .pst svg.pz { width: 14px; height: 14px; }
+.node.outs .prods .pw { color: var(--bad); font-weight: 600; }
+.node.outs .pub { color: var(--ok); font-weight: 600; }
+.node.outs .hold { color: var(--bad); font-weight: 600; }
+.node.outs .prods .chev { flex: none; width: 8px; height: 8px; margin: 0 2px 3px 4px; border-right: 1.5px solid var(--action); border-bottom: 1.5px solid var(--action); transform: rotate(45deg); transition: transform .2s var(--ease-out); }
+.node.outs .prods li.open > button .chev { transform: rotate(225deg); margin-bottom: -3px; }
+.node.outs .prods li.open > button { background: var(--surface-sunk); }
+.node.outs .pdet { display: grid; gap: 4px; padding: 6px 6px 10px 12px; font-size: var(--fs-2); line-height: 16px; color: var(--text-secondary); animation: colsin .3s var(--ease-out) both; }
+.node.outs .pdet p { margin: 0; }
+.node.outs .pdet .pds { display: flex; gap: 6px; align-items: flex-start; }
+.node.outs .pdet .pds svg.pz { flex: none; width: 13px; height: 13px; margin-top: 1px; }
+.node.outs .pdet .pdw { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.node.outs .pdet .pdt { line-height: 18px; }
+.node.outs .pdet .pdt code { font-family: var(--mono); font-size: var(--fs-2); color: var(--ink); background: var(--row-alt); border-radius: 4px; padding: 0 4px; }
+.node.outs .pdet .pdk { color: var(--text-muted); }
+.node.outs .pdet .pda { margin-top: 2px; }
+.node.outs .pdet .pda .btn { all: unset; cursor: pointer; color: var(--action); font-size: var(--fs-3); }
+.node.outs .pdet .pda .btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.node.outs .pdet .pda .btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
+.node.outs .obetween { margin: 0; height: 26px; padding: 4px 12px 6px; font-size: var(--fs-2); line-height: 16px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the control panel: what the file proves on the day, the control, what it maps to */
+.pb .plead { color: var(--ink); }
+.pb .pnote { font-size: var(--fs-2); line-height: 16px; color: var(--muted); }
+.pb .pstate { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pb .pstate.ok b { color: var(--ok); }
+.pb .pstate.w b { color: var(--bad); }
+.pb .pstate svg.pz { width: 16px; height: 16px; }
+.pb h3 small { font-weight: 400; }
+.pb .prel, .pb .pmaps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pb .prel li, .pb .pmaps li { font-size: var(--fs-3); color: var(--ink-2); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.pb .prel li span, .pb .pmaps li small { color: var(--muted); font-size: var(--fs-2); }
+.pb .pid { font-size: var(--fs-2); color: var(--muted); }
+.pb .pctl { display: grid; gap: 10px; }
+.pb .ptoday { font-size: var(--fs-4); color: var(--ink-2); }
+.pb .ptoday small { font-size: var(--fs-2); color: var(--muted); }
+.facts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* search: a glyph you can see, and no keyboard hint where there is no keyboard */
+.search > span[aria-hidden="true"] { font-size: 17px; line-height: 1; }
+@media (hover: none) { .search .kbd { display: none; } }
+/* a lookup's key, beside the file it looks up */
+.lk .nl .lkk { flex: none; margin-left: 2px; font-family: var(--mono); font-size: var(--fs-2); color: var(--text-muted); white-space: nowrap; }
+/* the day the map shows, after where you are */
+.trail { position: relative; }
+.trail .trday { position: absolute; left: 4px; top: calc(100% + 2px); width: max-content; max-width: calc(100vw - 40px); font-size: var(--fs-2); color: var(--text-muted); line-height: 16px; }
+.trailbar:has(.trday) { padding-bottom: 20px; }
+/* where the bar wraps (its tools under where you are), the day says itself in its own line */
+@media (max-width: 1100px) { .trail .trday { position: static; flex-basis: 100%; width: auto; padding-left: 4px; } .trailbar:has(.trday) { padding-bottom: 0; } }
+/* a column tapped: its rules and its values in the day's rows, above them */
+.rcol { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-2); background: var(--row-alt); }
+.rcol .rch { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rcol .rch code { font-family: var(--mono); font-size: var(--fs-3); font-weight: 600; color: var(--ink); }
+.rcol .rch span { font-size: var(--fs-2); color: var(--muted); }
+.rcol .crules { display: flex; flex-wrap: wrap; gap: 4px; }
+.rcol .dist { display: grid; gap: 4px; }
+.rcol .rcn { font-size: var(--fs-2); color: var(--muted); }
+.pb .pctl:empty { display: none; }
+.node.focus .colleg svg.rm { width: 12px; height: 12px; }
 /* a link: what it means on top, quiet; then the file or control it reaches, with its number */
 .ds.nb.lk { display: grid; align-content: center; gap: 2px; padding: var(--sp-2) var(--sp-3); background: var(--surface-raised); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-1); border-radius: var(--r-2); }
 .ds.nb.lk:hover { box-shadow: var(--shadow-2); }
