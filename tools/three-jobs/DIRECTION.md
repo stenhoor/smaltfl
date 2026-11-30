@@ -32,23 +32,35 @@ Screenshots of each are in `D/<id>/shots/`. The judges' full text is `process/ju
 
 ## 2. The landing page
 
-In this order, and nothing said twice on the screen:
+Second pass, 2026-11-30, after the owner walked the first ([process/overview-2.md](process/overview-2.md) says why):
+**one day in focus, in one panel bound to its cell in the calendar.** Nothing is said twice on the screen.
 
-1. **The headline, in two tones on one line** (b-story): "Today is paused." in ink, "Access reviews arrived empty." in
-   muted. Under it one line, what readers see first: "Readers see Tue Mar 26 · ⧗ 11 of 40 outputs wait". Then *Decide*
-   (the one filled button), *See why →*, and beside the button what deciding will do: "Recommended: keep Tue 26".
-   On a morning with nothing wrong the same place says "Today went out on its own." and "20 files, every check
-   passed.", with no button and no rose anywhere. That quiet page must look finished.
-2. **Beside the headline, the hold in small** (a-quiet): a card for the cause (Access reviews, 0 rows against its
-   usual as the shape, with numbers on its axis) joined by a short rose connector and stop mark to a card for what
-   waits (40 small squares, 11 ringed rose, "⧗ 11 of 40 wait"). Each opens what it shows.
-3. **The month**, one card: its name with ‹ ›, *Calendar | Timeline*, three figures in its head (went out on their
-   own; needed a decision, with how many wait; the posture score with the day it is from), the calendar with its notes
-   (§3), and beside it **the score panel** (b-story): "93.6 of 100 · Steady · +0.1 since Mar 1" over a line with
-   numbers on its axis, last month's range shaded and named, the low labelled, a hollow point for a day still
-   waiting, and a rule that follows whichever day is pointed at in the calendar. When today is paused it says which
-   day's score can be quoted.
-4. Ways into the other jobs are in the frame (*New*, *Status page*, *Search or ask*), not blocks on the page.
+1. **The month's head**, over the calendar: its name with ‹ ›; one line of counts in body type that also filters
+   ("‖ 1 waits · 21 of 27 went out on their own · 5 decided · 5 unusual"); under it what the page covers ("All four
+   flows · 20 files a day"). *Calendar | Timeline* sits on the calendar. No large figures.
+2. **The calendar** at the left, drawn as §3 says.
+3. **One panel** at the right, as tall as the calendar, always about the selected day; a day is always selected: the
+   oldest day that waits, else today. It is bound to its cell four ways at once: the cell is ringed (the action
+   colour: a selection, never a state); a thin line in the day's own colour (rose while it waits, ink otherwise) runs
+   from the cell along the foot of its week to the panel's edge and ends in a notch there; the panel's first line
+   repeats the cell ("WED MAR 27 · TODAY" and its mark); the two share the raised surface.
+4. **What the panel says, conclusion first and the action last**: the headline in two tones ("Today is paused." in
+   ink, "Access reviews arrived empty." in muted) and what it reaches ("Readers see Tue Mar 26 · ⧗ 11 of 40 outputs
+   wait"); *Why*: the file, the flow it belongs to, its picture at the panel's width; *What waits*: the forty outputs
+   as squares, the eleven named; the recommendation as a sentence, then the one filled button, *Decide*, with *See
+   why →* and *Open the day →*; the day so far as a short timeline. The button is there only while the selected day
+   waits.
+5. **Day | Month** switches the same panel. *Month* holds the days that needed someone as a tight dated list
+   (pressing one selects it and returns to *Day*) and the score, named for what it covers ("Control Posture · all
+   four flows · 2,416 applications") with its line, last month's range and the day that may be quoted (in ink).
+6. **A quiet morning**: today is selected, the panel opens on *Month* with today's line first ("Today went out on its
+   own. 20 files arrived and every check passed."), no button, no rose anywhere. It must look finished.
+   **A past day selected while a day waits**: the panel is that day's; one line pinned at its top keeps the day that
+   waits in sight ("‖ Wed Mar 27 still waits · Back to it"), a link. **The month over, a day still waiting**: the
+   page opens on that day's month, on that day.
+7. **Below 1180 px**: one column, the panel first as a card whose head is the selected day's week as a strip of seven
+   days with the day ringed; then the month's head and the calendar; *Month* folded under them.
+8. Ways into the other jobs are in the frame (*New*, *Status page*, *Search or ask*), not blocks on the page.
 
 ## 3. The calendar
 
@@ -64,24 +76,23 @@ The judges' one shared complaint about all four: thirty-one rounded tiles are st
   state's colour (rose only while it waits; ink once decided; amber if unusual). Pointing at a tick names the file.
 - **What was going on** is a thin bar along the top of the days it covers; **a rule change** a small mark on the day
   it takes effect. Both are named in the notes, never in a legend.
-- **The month's sentence** ("21 of 26 days went out on their own") is set large in the empty cells before the 1st
-  where the month leaves room, else above the grid.
-- **Notes beside the grid** (b-story's idea in d-canvas's form): one note a cause, on its own week's row, the day
-  first, the cause in bold, what was done under it, the cell's glyph repeated. The rule change and today's pause are
-  notes too. No leader lines: pointing at a note lights its days and dims the rest; pointing at a day lights its note
-  and moves the score panel's rule.
+- **The month's sentence** is the line of counts in the month's head (§2), in body type: nothing is set large in the
+  calendar's empty cells.
+- **The month's notes** (one note a cause, the day first, the cause in bold, what was done, the cell's glyph repeated)
+  are the panel's *Month* face (§2), listed tight. Pointing at a note lights its days; pointing at a day lights its
+  note where the list is on screen.
 - **The hover card** leads with a picture chosen by the problem: the shape for a count, two bars (usual and the day)
   for a change of mix, a range bar for a share; then one sentence, then who decided and how long it was held, then
   "Select for its story · Enter".
-- **A day selected** turns the notes column into that day's story in place (a-quiet): a small vertical timeline, a
-  glyph a step (arrived, held with its picture, filled, sent again, published), who and why in their words; "‹ March
-  · Esc", previous and next day, *Open day ↗*, and *Compare versions* where a file came twice.
+- **A day selected** is the panel's subject (§2): its title, its picture, and its story as a small vertical timeline,
+  a glyph a step (arrived, held with its picture, filled, sent again, published), who and why in their words;
+  previous and next day that needed someone, *Open the day ↗*, and *Compare versions* where a file came twice.
 - **Keys:** arrows move by day, Enter selects, Esc goes back, Page Up and Down change month.
 - **Timeline** (c-console): the same month with days as columns, reading down through *The day*, *Going on*, *Rules*
   and a strip for each flow and file, so it shows which file misbehaved on which days. Pointing at a file's row
   lights its days in either view. Same selection, same hover card.
-- **Phone:** a month of its own: compact week rows of numerals and marks, the notes as a list under it, a day's
-  story as a sheet.
+- **Phone:** the panel first as a card headed by the selected day's week (§2), then a month of its own: compact week
+  rows of numerals and marks.
 
 ## 4. The paused day (Pipeline)
 
