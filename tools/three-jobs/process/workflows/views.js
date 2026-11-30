@@ -296,9 +296,39 @@ const ids = (args && args.ids) || Object.keys(TASKS)
 // Where a piece was begun and stopped, or something its builder must know: { notes: { home: '...' } }.
 const NOTES = (args && args.notes) || {}
 const stands = (id) => (NOTES[id] ? `\n\nWHERE THIS PIECE STANDS. ${NOTES[id]}` : '')
+// { model: 'opus' } runs the agents on another model than the session's (a usage limit on the session's, say).
+const MODEL = (args && args.model) || undefined
+const withModel = (o) => (MODEL ? Object.assign({}, o, { model: MODEL }) : o)
+
+// { finish: true }: a piece whose builder was stopped part-way, with no report. One designer a piece takes it over:
+// completes it against its brief, then reviews and polishes it as the second stage would.
+const finishPrompt = (id, t) => `${HOUSE}
+
+YOUR ROLE NOW: a colleague built one piece (id: ${id}) for about three quarters of an hour and was then cut off without warning, so there is no report from them. Their files are in the repository. The piece is yours now: finish it, then review it from screenshots as the owner would and polish it, in its own files (those listed for it in BUILD.md section 1). Use scratch folder ${S}/proto/build/${id}-finish/. All eight screens, the panel and every sheet are registered by now and the page loads with no errors: check the seams (what your piece opens, what opens it) against the real pieces. Seven other designers are finishing the other pieces at the same moment: never edit their files; report a defect in someone else's file with the exact call and what it returned, and work around it in your own file only if you are blocked.
+
+What the piece was asked to be:
+${t.task}${stands(id)}
+
+DO, in this order:
+0. Read the piece's own files in full. Then go through the task above item by item (every part it lists, every scenario, every state, the phone, dark, the keys, every data-act hook, what happens after an act) and write down what is missing, half-built or broken. Expect the main state at 1440x900 in light to be well advanced and the rest to be unverified.
+1. Take your own screenshots (walk.cjs) of every scenario and state the task lists, at 1440x900 and 390x844 (and 1180x820 where layout matters), light and dark. Open each one. (In walk.cjs's eval step, write "void App.openSheet(...)": the call returns a promise that settles only when the sheet closes, and the step would wait for it.)
+2. Judge by BRIEF section 8: the owner's seven tests, the word budget and the polish rubric (ten points, 0 to 2 each; 15 of 20 passes; "blocky", "flat", "empty" or "a document, not a tool" in a five-second read fails it), DIRECTION section 5 and its avoid rules, and these points for this piece: ${t.focus}
+3. Write down what falls short, the most harmful first, concretely: where, what, and why it reads as unfinished, unpolished or wrong.
+4. Build what is missing and fix everything on your list that is in this piece's files. Keep what is good: do not rewrite a part that works and reads well. Where a part still reads as boxes with text, redesign that part. Shoot again, judge again. Up to four rounds, or until it passes with room to spare.
+5. Verify: no page errors in any scenario; nothing reaches past the window's right edge at 390, 820, 1180 or 1440; text sizes in use are within 12, 13, 15, 17, 20, 24 and 32 (10 and 11 inside drawings only) and weights within 400, 500 and 600; every number shown equals what State returns (probe with walk.cjs's eval step); every data-act hook the task lists exists; node T/scripts/smoke.cjs --only <its views> passes in every scenario (smoke.cjs draws each view once more as a change of the data would, so an update that throws fails).
+
+RETURN the rubric's score as you found the piece and as you leave it, what a newcomer sees first now, what you built and fixed, what remains and why, defects in others' files, the paths of the best screenshots of the piece as it now is, and a one-line verdict.`
+
+if (args && args.finish) {
+  return await pipeline(
+    ids,
+    (id) => agent(finishPrompt(id, TASKS[id]), withModel({ label: `finish:${id}`, phase: 'Review', schema: REVIEW_SCHEMA })).then((review) => ({ id, review })),
+  )
+}
+
 const results = await pipeline(
   ids,
-  (id) => agent(`${HOUSE}\n\n${TASKS[id].task}${stands(id)}`, { label: `build:${id}`, phase: 'Build', schema: BUILD_SCHEMA }),
-  (built, id) => agent(reviewPrompt(id, TASKS[id], built), { label: `review:${id}`, phase: 'Review', schema: REVIEW_SCHEMA }).then((review) => ({ id, built, review })),
+  (id) => agent(`${HOUSE}\n\n${TASKS[id].task}${stands(id)}`, withModel({ label: `build:${id}`, phase: 'Build', schema: BUILD_SCHEMA })),
+  (built, id) => agent(reviewPrompt(id, TASKS[id], built), withModel({ label: `review:${id}`, phase: 'Review', schema: REVIEW_SCHEMA })).then((review) => ({ id, built, review })),
 )
 return results

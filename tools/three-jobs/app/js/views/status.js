@@ -177,6 +177,18 @@
     return h('div.sp-num', null, Kit.stat(stat), picture ? h('div.sp-num-pic', null, picture) : null);
   }
 
+  /**
+   * The third figure. The card above already leads with the score readers may quote, so where it stands this figure
+   * says how the month moved it ("+0.3 since Mar 1") and its line draws the month; with no card, it is the score.
+   */
+  function scoreStat(status, score, known) {
+    if (!known) return { label: score.label, value: '–' };
+    if (status.quote && score.change) {
+      return { label: score.label, value: score.change, unit: 'since ' + score.sinceLabel };
+    }
+    return { label: score.label, value: fmt.n1(score.value), unit: 'of ' + fmt.n(score.of), change: score.change, since: score.change ? 'since ' + score.sinceLabel : null };
+  }
+
   /** The three figures, each with a small picture: a strip of the month, the days decided, the score's line. */
   function numbers(status) {
     const auto = status.numbers[0], paused = status.numbers[1], score = status.numbers[2];
@@ -188,10 +200,7 @@
     return h('section.sp-nums', { 'aria-label': 'The month in three figures' },
       figure({ label: auto.label, value: fmt.n(auto.value), unit: 'of ' + fmt.n(auto.of) }, mini),
       figure({ label: paused.label, value: fmt.n(paused.value), unit: 'of ' + fmt.n(paused.of) }, decisionMarks(status)),
-      figure({
-        label: score.label, value: known ? fmt.n1(score.value) : '–', unit: known ? 'of ' + fmt.n(score.of) : null,
-        change: known ? score.change : null, since: known ? 'since ' + score.sinceLabel : null,
-      }, known ? Charts.spark(score.series, { band: band, label: score.label, height: 32 }) : null));
+      figure(scoreStat(status, score, known), known ? Charts.spark(score.series, { band: band, label: score.label, height: 32 }) : null));
   }
 
   /** A note under the bar, at its day: the day's mark and the name of what it was about. It opens the day. */
@@ -263,11 +272,15 @@
     const width = p.bars.clientWidth;
     if (!width) return;
     const places = barPlaces(p.days, width, BAR);
+    const room = Math.max(width, p.scroll.clientWidth);     // how far right a note may reach: the bars, or the strip's window where it is wider
     const free = [];                     // a row at a time: how far right a note may reach before a note or a line already there
     Array.prototype.slice.call(p.notes.children).reverse().forEach(function (el) {
       const at = places.at[el.dataset.day];
       if (!at) return;
-      const left = Math.round(at.mid - NOTE_AT), right = left + el.offsetWidth;
+      // a note that would run past the last bar hangs to the left of its day instead, its stem at its right end
+      const flip = at.mid - NOTE_AT + el.offsetWidth > room && at.mid + NOTE_AT - el.offsetWidth >= 0;
+      const left = Math.round(flip ? at.mid + NOTE_AT - el.offsetWidth : at.mid - NOTE_AT), right = left + el.offsetWidth;
+      if (flip) el.setAttribute('data-flip', ''); else el.removeAttribute('data-flip');
       let r = 0;
       while (free[r] !== undefined && right + 8 > free[r]) r += 1;
       free[r] = left;
@@ -660,7 +673,9 @@
   /** Write a picture to the clipboard. The blob is handed over as a promise, so that the press still counts as one. */
   function copyPng(blob) {
     if (!navigator.clipboard || !window.ClipboardItem) return Promise.reject(new Error('This browser does not copy pictures'));
-    return blob.then((b) => navigator.clipboard.write([new window.ClipboardItem({ 'image/png': b })]));
+    // a browser that neither copies nor refuses (a permission asked of nobody) counts as refusing after a few seconds
+    const stuck = new Promise((resolve, reject) => setTimeout(() => reject(new Error('The clipboard did not answer')), 4000));
+    return Promise.race([navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]), stuck]);
   }
 
   /** The address of the page as it is: its scenario is all an address carries. */

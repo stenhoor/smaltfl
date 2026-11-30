@@ -81,7 +81,7 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .dm-pop-said[data-is="join"] { font-weight: 500; color: var(--ink-2); }
 .dm-pop-since { display: flex; align-items: center; gap: 6px; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
 .dm-pop-since > .link { margin-left: auto; }
-.dm-pop > div { margin: 0 calc(var(--s-2) * -1); }
+.dm-pop-files { margin: 0 calc(var(--s-2) * -1); }
 
 /* --- the flow being built: dashed --- */
 .dm-draft {
@@ -106,7 +106,7 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .dm-li-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--s-3); width: 100%; text-align: left; border-radius: var(--r-1); }
 .dm-li-head > .ico { color: var(--muted); transition: transform var(--d-2) var(--ease); }
 .dm-li-head[aria-expanded="true"] > .ico { transform: rotate(180deg); }
-.dm-li-sub { font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.dm-li-files-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-width: 0; }
 .dm-li-files { display: grid; align-content: start; gap: var(--s-2); padding-top: var(--s-3); box-shadow: inset 0 1px 0 var(--hair); }
 .dm-kind-text { display: grid; gap: 6px; min-width: 0; }
 .dm-kind-text > b { font-size: var(--t-15); font-weight: 600; line-height: 20px; letter-spacing: -0.008em; }
@@ -116,7 +116,7 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
   .dm-list-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* The open one takes the whole row: its relations beside its files. */
   .dm-li[aria-current] { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-5); }
-  .dm-li[aria-current] > .dm-li-head, .dm-li[aria-current] > .dm-offs { grid-column: 1 / -1; }
+  .dm-li[aria-current] > .dm-li-head, .dm-li[aria-current] > .dm-li-files-row { grid-column: 1 / -1; }
   .dm-li[aria-current] > .dm-li-files { padding-top: 0; box-shadow: none; }
 }
 
@@ -168,6 +168,8 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
   /* The words on a line: a few, and which way they read. */
   .dm-stack { position: absolute; z-index: 2; display: grid; justify-items: center; gap: 2px; width: max-content; transform: translate(-50%, -50%); transition: opacity var(--d-2) var(--ease); }
   .dm-stack-joins { position: absolute; left: 50%; top: calc(100% + 2px); display: grid; justify-items: center; gap: 2px; width: max-content; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity var(--d-2) var(--ease), visibility 0s var(--d-2); }
+  /* On an upright line they stand beside the words, so that a short line has room for both. */
+  .dm-stack[data-line="upright"] > .dm-stack-joins { left: calc(100% + 2px); top: 50%; transform: translateY(-50%); }
   .dm-stack[data-on] > .dm-stack-joins, .dm-stack:focus-within > .dm-stack-joins { opacity: 1; visibility: visible; transition: opacity var(--d-2) var(--ease); }
   .dm-stack:empty { display: none; }
   .dm-rel {
@@ -209,7 +211,7 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 
 /* ════════════════════════════════════════════════════════════════════════════════════════════ Audit log ════ */
 
-.al { --al-time: 92px; --al-who: 148px; display: grid; gap: var(--s-5); max-width: 1080px; margin: 0 auto; min-width: 0; }
+.al { --al-day: 132px; --al-time: 92px; --al-who: 148px; display: grid; gap: var(--s-5); max-width: 1080px; margin: 0 auto; min-width: 0; }
 .al-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-3) var(--s-4); min-width: 0; }
 .al-body-host { display: grid; gap: var(--s-4); min-width: 0; }
 .al-rail { min-width: 0; }
@@ -226,32 +228,46 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .al-daychip { flex: none; background: var(--tint-3); color: var(--ink); }
 .al-daychip > .ico:last-child { color: var(--muted); }
 
-/* --- a day: its line, then its entries --- */
-.al-day { min-width: 0; padding: var(--s-1) 0; }
-.al-day + .al-day { box-shadow: inset 0 1px 0 var(--hair); }
-.al-day-head {
-  position: sticky; top: var(--sh-top); z-index: 1; display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) 0 var(--s-1);
-  background: var(--surface);
+/* --- a day: one line (the day, its outcome, what it was about, its entries as glyphs, who acted), then, once
+       opened, its entries --- */
+.al-day, .al-run { min-width: 0; }
+.al-log > * + *, .al-run-days > * { box-shadow: inset 0 1px 0 var(--hair); }
+.al-day-line {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--s-3); row-gap: 2px;
+  width: calc(100% + 2 * var(--s-2)); margin: 0 calc(var(--s-2) * -1); padding: 10px var(--s-2); border-radius: var(--r-2); text-align: left; color: var(--ink);
+  transition: background-color var(--d-1) var(--ease);
 }
-.al-day-name { font-weight: 600; line-height: 18px; white-space: nowrap; border-radius: var(--r-1); font-variant-numeric: tabular-nums; }
-.al-day-name:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge-control); }
-.al-entries { display: grid; min-width: 0; }
-
-/* Days in a row that went out on their own: one quiet line. */
-.al-run + .al-day, .al-day + .al-run, .al-run + .al-run { box-shadow: inset 0 1px 0 var(--hair); }
-.al-run-row { display: flex; align-items: center; gap: var(--s-3); min-width: 0; padding: var(--s-1) 0; }
-.al-run-span { flex: none; font-weight: 500; line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.al-run-open {
-  display: flex; align-items: center; gap: var(--s-3); flex: 1; min-width: 0; padding: var(--s-2); margin: 0 calc(var(--s-2) * -1); border-radius: var(--r-2);
-  color: var(--muted); line-height: 18px; text-align: left; transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
-}
-.al-run-open > span { flex: 1; min-width: 0; }
-.al-run-open > .ico:last-child { opacity: .55; transition: transform var(--d-2) var(--ease), opacity var(--d-1) var(--ease); }
-.al-run-open:hover { background: var(--tint-1); color: var(--ink-2); }
-.al-run-open:hover > .ico:last-child { opacity: 1; }
-.al-run-open:active { background: var(--tint-2); }
-.al-run-open[aria-expanded="true"] > .ico:last-child { transform: rotate(180deg); opacity: 1; }
-.al-run[data-open] > .al-day { box-shadow: inset 0 1px 0 var(--hair); }
+.al-day-line:not(:disabled):hover { background: var(--tint-1); }
+.al-day-line:not(:disabled):active { background: var(--tint-2); }
+.al-day-line:disabled { cursor: default; }
+.al-day-line:focus-visible { outline-offset: -2px; }
+.al-day-name { grid-column: 1; font-weight: 600; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.al-day-state { grid-column: 1; display: flex; align-items: center; min-width: 0; }
+.al-day-state:empty { display: none; }
+.al-day-about { grid-column: 1; min-width: 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-day-about:empty { display: none; }
+/* Its entries as glyphs, the first on the left, joined by a hairline: the day's story at a glance. */
+.al-pips { grid-row: 1; grid-column: 2; display: inline-flex; align-items: center; }
+.al-pip { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-full); background: var(--tint-2); color: var(--ink); }
+.al-pip + .al-pip { margin-left: 10px; }
+.al-pip + .al-pip::before { content: ""; position: absolute; right: 100%; top: 50%; width: 10px; height: 1px; background: var(--hair-2); }
+.al-pip[data-quiet] { background: none; color: var(--muted); }
+.al-pip[data-kind="ranAgain"], .al-pip[data-kind="sent"] { color: var(--ink-2); }
+.al-pip[data-tone="bad"] { background: var(--bad-wash); color: var(--bad); }
+.al-actors { display: none; }
+.al-day-line > .ico, .al-day-n { grid-row: 1; grid-column: 3; color: var(--muted); }
+.al-day-line > .ico { opacity: .55; transition: transform var(--d-2) var(--ease), opacity var(--d-1) var(--ease); }
+.al-day-line:hover > .ico { opacity: 1; }
+.al-day-line[aria-expanded="true"] > .ico { transform: rotate(180deg); opacity: 1; }
+/* A run that is open: its days stand in a well, one step sunk. */
+.al-run[data-open] { margin: var(--s-1) calc(var(--s-2) * -1); padding: 0 var(--s-2); border-radius: var(--r-2); background: var(--well); box-shadow: none; --k-ground: var(--well); }
+.al-run[data-open] + * { box-shadow: none; }
+.al-run-line > .al-day-name { font-weight: 500; color: var(--muted); }
+.al-run-line > .al-day-state { color: var(--muted); }
+.al-day[data-open] > .al-day-line { position: sticky; top: var(--sh-top); z-index: 1; background: var(--surface); }
+.al-day[data-open] > .al-day-line:not(:disabled):hover { background: var(--well); }
+.al-entries { display: grid; min-width: 0; padding-bottom: var(--s-2); }
+.al-day-foot { padding: 0 0 var(--s-3); }
 
 /* An entry: the time, a glyph for its kind, who, what, and the reason under it. Its text is the button; the press
    reaches the whole row. */
@@ -274,21 +290,33 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .al-open:focus-visible::after { outline: 2px solid var(--action); outline-offset: -2px; }
 .al-end { grid-row: 1; grid-column: 4; display: flex; align-items: center; gap: var(--s-2); height: 18px; color: var(--muted); }
 .al-end > .ico { opacity: .55; transition: transform var(--d-2) var(--ease), opacity var(--d-1) var(--ease); }
-.al-row:hover .al-end > .ico { opacity: 1; }
+.al-row:hover .al-end > .ico, .al-item-row:hover .al-end > .ico { opacity: 1; }
 .al-row:hover .al-end > .ico-chevron-right { transform: translateX(2px); }
 .al-entry[data-open] .al-end > .ico-chevron-down, .al-item[data-open] .al-end > .ico-chevron-down { transform: rotate(180deg); opacity: 1; }
-.al-entry[data-routine] .al-open, .al-entry[data-routine] .al-glyph { color: var(--muted); }
+.al-entry[data-routine] .al-open, .al-entry[data-routine] .al-glyph { color: var(--ink-2); }
 .al-entry[data-kind="held"] .al-glyph, .al-entry[data-kind="decided"] .al-glyph { color: var(--ink); }
 .al-entry[data-tone="bad"] .al-glyph { color: var(--bad); }
-.al-entry[aria-current] > .al-row, .al-item[aria-current] > .al-item-row { background: var(--tint-2); box-shadow: inset 2px 0 0 var(--ink); }
+.al-entry[aria-current] > .al-row, .al-item[aria-current] > .al-item-row { background: var(--tint-2); box-shadow: inset 2px 0 0 var(--ink); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+/* An entry brought into view stops under what sticks above it. */
+.al-entry { scroll-margin-top: calc(var(--sh-top) + 76px); }
+.al-item { scroll-margin-top: calc(var(--sh-top) + var(--s-2)); }
 
 /* --- what opens in place under a change or under what was going on --- */
 .al-detail { padding: var(--s-1) 0 var(--s-3); min-width: 0; }
 .al-card { display: grid; gap: var(--s-4); min-width: 0; padding: var(--s-4); border-radius: var(--r-2); background: var(--well); --k-ground: var(--well); --ch-ground: var(--well); }
 .al-pic { display: grid; gap: 6px; min-width: 0; max-width: 520px; }
 .al-pic > figcaption { font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+/* A relation a change brought: its two kinds, and its words on the line between them. */
+.al-pic-rel { display: flex; align-items: center; gap: 0; max-width: none; }
+.al-pic-kind { flex: none; padding: 6px 10px; border-radius: var(--r-1); background: var(--raise-bg); box-shadow: var(--raise); font-weight: 600; line-height: 18px; white-space: nowrap; }
+.al-pic-line { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-1); flex: 0 1 220px; min-width: 120px; height: 20px; font-size: var(--t-12); font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.al-pic-line::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.25px solid var(--chart-mid); }
+.al-pic-line[data-coming]::before { border-top-style: dashed; }
+.al-pic-line > * { position: relative; }
+.al-pic-line > span { padding: 0 6px 0 var(--s-2); background: var(--well); }
+.al-pic-line > .ico { margin-left: -2px; padding-right: 2px; box-sizing: content-box; background: var(--well); color: var(--muted); }
 .al-card-cols { display: grid; gap: var(--s-4) var(--s-6); min-width: 0; }
-.al-card-col { display: grid; align-content: start; gap: var(--s-2); min-width: 0; }
+.al-card-col { display: grid; align-content: start; gap: var(--s-2); min-width: 0; max-width: 520px; }
 .al-what { display: grid; gap: var(--s-1); line-height: 18px; color: var(--ink); }
 .al-step { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: var(--s-2); line-height: 18px; color: var(--ink-2); }
 .al-step > .ico { margin-top: 2px; color: var(--muted); }
@@ -305,9 +333,9 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 /* --- the Changes side: a timeline over the two months, then each dated thing --- */
 .al-lanes { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s-3); align-items: center; min-width: 0; padding: var(--s-3) var(--s-4) var(--s-3) 0; }
 .al-lane-name { padding-left: var(--s-1); font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); white-space: nowrap; }
-.al-lane { position: relative; height: 52px; min-width: 0; }
+.al-lane { position: relative; min-width: 0; }
 .al-lane + .al-lane-name, .al-lane + .al-lane-name + .al-lane { box-shadow: inset 0 1px 0 var(--hair); }
-.al-lane-days { height: auto; padding-top: var(--s-3); }
+.al-lanes > .al-lane-days { height: auto; padding-top: var(--s-3); }
 .al-guide { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--chart-grid); }
 .al-guide[data-month] { background: var(--chart-axis); }
 .al-axis { position: relative; height: 18px; margin-top: var(--s-1); font-size: var(--t-12); line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -315,24 +343,31 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .al-axis > span[data-month] { transform: translateX(-3px); font-weight: 500; color: var(--ink-2); }
 
 /* A mark on a lane: its day over it. A rule change is a diamond on the day it takes effect; what was going on is
-   a bar over its days. */
+   a bar over its days. Where two stand a few days apart the later one's day is raised a line. */
+.al-lane { height: 64px; }
 .al-mark {
-  position: absolute; top: 6px; display: grid; justify-items: center; row-gap: 6px; height: 40px; padding: 0 2px; border-radius: var(--r-1);
+  position: absolute; top: 0; bottom: 0; display: grid; align-content: end; justify-items: center; row-gap: 5px; padding: 0 2px 9px; border-radius: var(--r-1);
   transform: translateX(-50%); color: var(--ink); z-index: 1;
 }
-.al-mark[data-is="event"] { transform: none; padding: 0; justify-items: stretch; }
-.al-mark-day { font-size: var(--t-12); line-height: 16px; font-weight: 500; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; transition: color var(--d-1) var(--ease); }
-.al-mark[data-is="event"] > .al-mark-day { order: -1; justify-self: start; }
-.al-mark[data-is="change"] > .al-mark-day { order: -1; }
-.al-diamond { display: block; width: 10px; height: 10px; margin: 4px 0; border-radius: 1.5px; background: var(--ink); transform: rotate(45deg); transition: transform var(--d-1) var(--ease); }
-.al-mark[data-coming] > .al-diamond { background: var(--k-ground, var(--surface)); box-shadow: inset 0 0 0 1.5px var(--ink); }
-.al-bar { display: block; min-width: 6px; height: 6px; margin: 6px 0; border-radius: var(--r-full); background: var(--chart-ink); }
+.al-mark[data-is="event"] { transform: none; padding: 0 0 13px; justify-items: stretch; }
+.al-mark-day { order: -1; font-size: var(--t-12); line-height: 16px; font-weight: 500; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; transition: color var(--d-1) var(--ease); }
+.al-mark[data-is="event"] > .al-mark-day { justify-self: start; }
+.al-mark[data-raised] > .al-mark-day { margin-bottom: 14px; }
+.al-diamond { display: block; width: 10px; height: 10px; margin: 2px 0; border-radius: 1.5px; background: var(--ink); transform: rotate(45deg); transition: transform var(--d-1) var(--ease); }
+.al-mark[data-coming] > .al-diamond { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.al-bar { display: block; min-width: 6px; height: 6px; border-radius: var(--r-full); background: var(--chart-ink); }
 .al-mark:hover > .al-mark-day, .al-mark[data-lit] > .al-mark-day { color: var(--ink); }
 .al-mark:hover > .al-diamond, .al-mark[data-lit] > .al-diamond { transform: rotate(45deg) scale(1.25); }
-.al-stem { position: absolute; top: 36px; height: 0; border-top: 1.5px solid var(--chart-mid); pointer-events: none; }
+.al-stem { position: absolute; bottom: 15.25px; height: 0; border-top: 1.5px solid var(--chart-mid); pointer-events: none; }
 .al-stem::before { content: ""; position: absolute; left: -3px; top: -3.5px; width: 5px; height: 5px; border-radius: var(--r-full); background: var(--chart-ink); }
 .al-stem[data-coming] { border-top-style: dashed; }
 .al-stem[data-lit] { border-top-color: var(--ink); }
+/* On a phone the days stand too close for a label a mark and a number a Monday: the list under the timeline says them. */
+@media (max-width: 719.98px) {
+  .al-mark-day, .al-axis > span:not([data-month]) { display: none; }
+  .al-lane { height: 36px; }
+  .al-lane-days { height: auto; }
+}
 
 .al-items { display: grid; min-width: 0; }
 .al-item + .al-item { box-shadow: inset 0 1px 0 var(--hair); }
@@ -356,12 +391,19 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
     background: var(--surface); box-shadow: 0 1px 0 var(--hair);
   }
   .al-search { flex: none; width: 200px; }
-  .al-day { display: grid; grid-template-columns: 132px minmax(0, 1fr); column-gap: var(--s-4); align-items: start; }
-  .al-run-row { gap: var(--s-4); }
-  .al-run-span { width: 132px; padding: var(--s-2) 0; }
-  .al-run-open { padding-left: calc(var(--al-time) + var(--s-3) + var(--s-2)); column-gap: var(--s-3); }
-  .al-run-open > .ico:first-child { width: 20px; }
-  .al-day-head { top: calc(var(--sh-top) + var(--al-tools, 48px)); display: grid; justify-items: start; gap: var(--s-1); padding: var(--s-2) 0; background: none; }
+  /* A day's line as columns: the day, its outcome, what it was about, its glyphs, who acted, the chevron. */
+  .al-day-line { grid-template-columns: var(--al-day) 172px minmax(0, 1fr) auto 44px 16px; column-gap: var(--s-4); row-gap: 0; }
+  .al-day-name, .al-day-state, .al-day-about { grid-row: 1; }
+  .al-day-state { grid-column: 2; }
+  .al-day-state:empty { display: flex; }
+  .al-day-about { grid-column: 3; font-size: var(--t-13); line-height: 18px; }
+  .al-day-about:empty { display: block; }
+  .al-pips { grid-column: 4; justify-self: end; }
+  .al-actors { grid-row: 1; grid-column: 5; display: inline-flex; align-items: center; gap: 2px; }
+  .al-day-line > .ico, .al-day-n { grid-column: 6; justify-self: end; }
+  .al-day[data-open] > .al-day-line { top: calc(var(--sh-top) + var(--al-tools, 48px)); }
+  .al-entries, .al-day-foot { padding-left: calc(var(--al-day) + var(--s-4)); }
+  .al-entry { scroll-margin-top: calc(var(--sh-top) + var(--al-tools, 48px) + 50px); }
   .al-row { grid-template-columns: var(--al-time) 20px var(--al-who) minmax(0, 1fr) auto; column-gap: var(--s-3); }
   .al-body { grid-column: 4; }
   .al-end { grid-column: 5; }
@@ -375,6 +417,78 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
   .al-item > .al-detail { padding-left: calc(148px + var(--s-4)); }
 }
 
+/* From 960 px the view scrolls by itself, inside its own padding: what sticks goes to the very top of it. */
+@media (min-width: 960px) {
+  .al { --al-stick: calc(var(--s-5) * -1); }
+  .al-tools { top: var(--al-stick); }
+  .al-day[data-open] > .al-day-line { top: calc(var(--al-stick) + var(--al-tools, 48px)); }
+  .al-entry { scroll-margin-top: calc(var(--al-tools, 48px) + 50px); }
+  .al-item { scroll-margin-top: var(--s-2); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .al-row, .al-item-row, .al-end > .ico, .al-diamond, .al-mark-day { transition: none; }
+  .al-row, .al-item-row, .al-day-line, .al-day-line > .ico, .al-end > .ico, .al-diamond, .al-mark-day { transition: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════ Access ════ */
+
+.ac { display: grid; gap: var(--s-5); max-width: 820px; margin: 0 auto; min-width: 0; }
+.ac-head { display: grid; gap: var(--s-3); }
+.ac-head > p { max-width: 62ch; }
+
+/* The matrix: people across, what they may decide and what they own down. */
+.ac-table { width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.ac-table th, .ac-table td { padding: 0 var(--s-3); vertical-align: middle; }
+.ac-table thead td { width: 48%; }
+.ac-table thead th { padding: var(--s-2); vertical-align: top; }
+.ac-table tbody th[scope="row"] { height: 36px; padding-left: var(--s-4); font-weight: 400; line-height: 18px; color: var(--ink); }
+.ac-table tbody tr + tr > * { box-shadow: inset 0 1px 0 var(--hair); }
+.ac-table td { text-align: center; }
+/* The person acting now: their whole column stands one step forward. */
+.ac-table [data-acting] { background: var(--tint-1); }
+.ac-group > th { height: 32px; padding: 10px var(--s-4) 2px; box-shadow: inset 0 1px 0 var(--hair-2); font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); }
+.ac-group > th > span { vertical-align: middle; margin-right: var(--s-2); }
+
+.ac-person {
+  display: grid; justify-items: center; gap: 6px; width: 100%; padding: var(--s-2) var(--s-1); border-radius: var(--r-2); text-align: center;
+  transition: background-color var(--d-1) var(--ease);
+}
+.ac-person:hover, .ac-person[aria-expanded="true"] { background: var(--tint-2); }
+.ac-person:active { background: var(--tint-3); }
+.ac-person-text { display: grid; gap: 1px; min-width: 0; max-width: 100%; }
+.ac-person-text > b { font-weight: 600; line-height: 18px; text-wrap: balance; }
+.ac-person-text > span { font-size: var(--t-12); font-weight: 400; line-height: 16px; color: var(--muted); text-wrap: balance; }
+
+.ac-mark { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-full); color: var(--muted); vertical-align: middle; }
+.ac-mark[data-yes] { background: var(--tint-3); color: var(--ink); }
+.ac-mark:not([data-yes]) > .ico { opacity: .6; }
+
+.ac-part { display: inline-flex; align-items: center; gap: var(--s-2); max-width: 100%; margin-left: calc(var(--s-1) * -1); padding: var(--s-1); border-radius: var(--r-1); line-height: 18px; text-align: left; }
+.ac-part > .ico:first-child { color: var(--muted); }
+.ac-part > span { min-width: 0; }
+.ac-part > .ico:last-child { color: var(--muted); opacity: 0; transform: translateX(-2px); transition: opacity var(--d-1) var(--ease), transform var(--d-2) var(--ease); }
+.ac-part:hover > .ico:last-child, .ac-part:focus-visible > .ico:last-child { opacity: 1; transform: none; }
+.ac-part:hover > span { text-decoration: underline; text-decoration-color: var(--edge-control); text-underline-offset: 3px; }
+
+.ac-how { display: flex; align-items: flex-start; gap: var(--s-2); font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.ac-how > .ico { flex: none; margin-top: 1px; }
+
+/* A person's card. */
+.ac-pop { display: grid; gap: var(--s-3); min-width: 0; }
+.ac-pop-head { display: flex; align-items: center; gap: 10px; }
+.ac-pop-head > div { display: grid; min-width: 0; }
+.ac-pop-head b { font-weight: 600; line-height: 18px; }
+.ac-pop-head span { font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.ac-pop-sec { display: grid; gap: var(--s-1); }
+.ac-pop-list { display: grid; gap: 2px; line-height: 18px; color: var(--ink); }
+.ac-pop-foot { display: flex; align-items: center; gap: var(--s-2); padding-top: var(--s-3); box-shadow: inset 0 1px 0 var(--hair); }
+
+@media (min-width: 720px) {
+  .ac-table thead td { width: 44%; }
+  .ac-table tbody th[scope="row"] { height: 38px; padding-left: var(--s-5); }
+  .ac-group > th { padding-left: var(--s-5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-person, .ac-part > .ico:last-child { transition: none; }
 }

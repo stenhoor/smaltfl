@@ -206,3 +206,19 @@
   /* The two columns' first labels share a line: the trial's is as tall as its switch. */
   .rl-trial > .rl-label { margin-top: -5px; }
 }
+
+/* ───────────────────────────────────────────────────────────────── what waits, in a sub line; a day that waits ──── */
+
+/* On a phone what waits takes a line of its own, so no dot is left hanging at a line's end; from 720 px it follows a dot. */
+.dc-sub-waits { display: flex; margin-top: 2px; }
+.dc-sub-waits > .dc-dot { display: none; }
+.dc-sub-waits > .dc-inline { margin: 0; }
+@media (min-width: 720px) {
+  .dc-sub-waits { display: inline; margin-top: 0; }
+  .dc-sub-waits > .dc-dot { display: inline; }
+  .dc-sub-waits > .dc-inline { margin: -3px 0; }
+}
+
+/* The panel's own: what lets a day that can only wait out. */
+.dc-embed-release { display: flex; }
+.dc-embed > .dc-will { order: 0; }

@@ -72,6 +72,8 @@
     el.redraw = () => { if (last) draw(last); else again(); };
     if (root.ResizeObserver) { const ro = new root.ResizeObserver(again); ro.observe(el); (bag || bags.screen).push(() => ro.disconnect()); }
     else root.requestAnimationFrame(again);
+    // what is measured in text is measured again once the page's fonts are in (a fallback font is narrower)
+    if (root.document && root.document.fonts && root.document.fonts.status !== 'loaded') root.document.fonts.ready.then(() => { if (last && el.isConnected) draw(last); });
     return el;
   }
 
@@ -173,7 +175,7 @@
       ], { title: 'A flow is a folder', placement: 'top', width: 280 });
     });
     card.querySelector('.ico-arrow-right').remove();                    // it goes nowhere: it shows the folder's shape
-    return h('div.nw-way-wrap', null, card, Kit.illustration(no.why));
+    return h('div.nw-way-wrap', null, card, h('span.nw-way-mark', null, Kit.illustration(no.why)));
   }
 
   /** Begin from files: go on with a draft that is not finished, else start one. Files dropped are read at once. */
@@ -249,7 +251,7 @@
       c.adds ? null : Kit.banner(c.why[0] + '.', { icon: 'info' }),
       status,
       h('div.nw-cat-pics', null,
-        h('figure.nw-fig', null, h('figcaption.nw-fig-cap', null, h('span.t-label', null, c.added ? 'Where it sits' : 'Where it would sit')), sits),
+        h('figure.nw-fig', null, h('figcaption.nw-fig-cap', null, h('span.t-label.nw-sits-cap', null, c.added ? 'Where it sits' : 'Where it would sit')), sits),
         c.ran ? ranFigure(c) : needsFigure(c)),
       Kit.fold('What it is about', h('p.t-body.nw-cat-about', null, c.about)));
     App.add(el, body);
@@ -318,6 +320,8 @@
       tick(3);
       const now = State.catalogue().find((x) => x.id === c.id) || c;
       parts.sits.added(now);
+      const cap2 = parts.sits.parentNode && parts.sits.parentNode.querySelector('.nw-sits-cap');
+      if (cap2) Kit.swap(cap2, () => { cap2.textContent = 'Where it sits'; });
       App.put(parts.act);
       const stateSlot = parts.head.querySelector('.nw-cat-state');
       if (stateSlot) App.put(stateSlot, Kit.enter(Kit.state('published', { thing: true, word: 'Added', size: 'sm', tone: 'ok' })));
@@ -513,7 +517,7 @@
     screen.root.setAttribute('data-step', step);
     App.put(screen.stepHost,
       h('header.nw-step-head', null,
-        h('h1.t-page', null, labelOf(step), view.sub ? [' ', h('span.t-muted', null, view.sub)] : null),
+        h('h1.t-page', null, labelOf(step) + (view.sub ? '.' : ''), view.sub ? [' ', h('span.t-muted', null, cap(view.sub) + (/[.!?]$/.test(view.sub) ? '' : '.'))] : null),
         view.note ? h('p.t-lead', null, view.note) : null),
       h('div.nw-step-body', null, view.body),
       h('footer.nw-step-foot'));
@@ -541,7 +545,7 @@
     if (!foot) return;
     const back = i > 0 ? Kit.button('Back', { kind: 'ghost', icon: 'arrow-left', act: 'step-back', onClick: () => toStep(ORDER[i - 1]) }) : null;
     let next = null;
-    if (i < ORDER.length - 1) {
+    if (i < ORDER.length - 1 && !(step === 'run' && ui.running)) {
       next = Kit.button('Next: ' + labelOf(ORDER[i + 1]), { kind: canNext && !screen.lead ? 'primary' : 'line', iconEnd: 'arrow-right', act: 'step-next', disabled: !canNext, onClick: () => toStep(ORDER[i + 1]) });
       if (!canNext) { next = h('span.nw-foot-wait', { tabindex: '0' }, next); Kit.tip(next, g.next); }
     }
@@ -572,13 +576,14 @@
     const stateOf = (id) => (canvas.nodes.find((n) => n.id === id) || {});
     const files = g.files, slots = Math.max(files.length, g.offered.length, 1);
     const FILE_H = 46, GAP = 10, OUT_H = 46;
-    const FILE_W = Math.round(clamp(W * 0.5, 140, 196)), OUT_W = Math.round(clamp(W - FILE_W - 52, 92, 168));
+    const FILE_W = Math.round(clamp(W * 0.42, 132, 176)), OUT_W = Math.round(clamp(W * 0.32, 104, 160));
     const H = slots * (FILE_H + GAP) - GAP;
     const cy = (i) => i * (FILE_H + GAP) + FILE_H / 2;
     const join = g.joins[0] || null;
     const a = join ? files.findIndex((f) => f.file === join.left.file) : 0, b = join ? files.findIndex((f) => f.file === join.right.file) : Math.min(1, slots - 1);
     const knotY = Math.round((cy(Math.max(0, a)) + cy(Math.max(0, b))) / 2), knotX = Math.round(FILE_W + (W - FILE_W - OUT_W) / 2);
     const outY = clamp(knotY - OUT_H / 2, 0, H - OUT_H);
+    const PILL = join ? Math.max(40, Math.round(join.on.length * 6.7 + 16)) : 0;     // the join's column, at 11 px mono
     const hold = ran && phase >= 3 ? canvas.hold : null;
     /** Whether something is on the drawing for the first time (never on the first drawing: nothing arrives then). */
     const fresh = (key, on) => { if (on === false) { delete seen[key]; return false; } const isNew = !seen[key]; seen[key] = true; return isNew && !quiet; };
@@ -601,11 +606,13 @@
       const st = stateOf(p.file), counted = g.checks ? g.checks.files.find((x) => x.file === p.file) : null;
       const mine = ran && phase >= 2 ? ran.files.find((x) => x.file === p.file) : null;
       const heldNow = !!mine && mine.held.length > 0;
+      // under the name: its rows, then its checks as a count (ticked once a first day has judged them)
       let end = null, sub = h('span.num', null, fmt.plural(p.rows, 'row'));
       if (!p.confirmed) sub = h('span', null, st.word || 'To confirm');
       else if (heldNow) sub = Kit.state.thing(st, { size: 'sm' });
       else if (mine) end = h('span.nw-node-count', { 'data-done': '' }, Kit.icon('check', { size: 12, stroke: 2 }), h('span.num', null, fmt.n(mine.passed)));
       else if (counted) end = h('span.nw-node-count', null, Kit.icon('s-gate', { size: 12 }), h('span.num', null, fmt.n(counted.checks)));
+      if (end) { sub = h('span.nw-node-sub', null, sub, end); end = null; }
       const n = node({
         'data-act': 'node', 'data-node': p.file, 'data-kind': 'file', 'data-state': !p.confirmed ? 'confirm' : heldNow ? 'held' : ran && phase >= 1 ? 'read' : 'draft',
         'aria-label': `${p.name}: ${!p.confirmed ? 'to confirm' : fmt.plural(p.rows, 'row')}${counted ? ', ' + fmt.plural(counted.checks, 'check') : ''}`,
@@ -621,15 +628,16 @@
       const lit = !!ran && phase >= 3 && !hold;
       const cause = hold ? files.findIndex((f) => f.file === hold.cause) : -1;
       [a, b].forEach((i) => {
-        const p = path(curve(FILE_W, cy(i), knotX, knotY), 'nw-map-link' + (i === cause ? ' nw-map-hold' : lit ? ' nw-map-lit' : ''));
+        const p = path(curve(FILE_W, cy(i), knotX - PILL / 2, knotY), 'nw-map-link' + (i === cause ? ' nw-map-hold' : lit ? ' nw-map-lit' : ''));
         const news = [fresh('link:' + join.left.file + join.right.file + join.on + i), fresh('hold:' + i, i === cause), fresh('lit:' + i, lit)];
         if (news.some(Boolean)) Kit.draw(p, { ms: 400 });
       });
-      const out = path(`M${knotX},${knotY}H${W - OUT_W}`, 'nw-map-link' + (hold ? ' nw-map-hold' : lit ? ' nw-map-lit' : '') + (g.output ? '' : ' nw-map-stub'));
+      const out = path(`M${knotX + PILL / 2},${knotY}H${W - OUT_W}`, 'nw-map-link' + (hold ? ' nw-map-hold' : lit ? ' nw-map-lit' : '') + (g.output ? '' : ' nw-map-stub'));
       const news = [fresh('link:out', !!g.output), fresh('hold:out', !!hold && !!g.output), fresh('lit:out', lit && !!g.output)];
       if (news.some(Boolean)) Kit.draw(out, { ms: 400, delay: 120 });
-      links.appendChild(sv('circle', { cx: knotX, cy: knotY, r: 4, class: 'nw-map-knot' + (hold ? ' nw-map-knot-hold' : lit ? ' nw-map-knot-lit' : '') }));
-      links.appendChild(sv('text', { x: knotX, y: knotY - 10, class: 'nw-map-t', 'text-anchor': 'middle' }, join.on));
+      // the knot is the column they are joined on, as a pill the two lines meet at
+      links.appendChild(sv('rect', { x: knotX - PILL / 2, y: knotY - 9, width: PILL, height: 18, rx: 9, class: 'nw-map-knot' + (hold ? ' nw-map-knot-hold' : lit ? ' nw-map-knot-lit' : '') }));
+      links.appendChild(sv('text', { x: knotX, y: knotY + 3.5, class: 'nw-map-t' + (lit ? ' nw-map-t-lit' : ''), 'text-anchor': 'middle' }, join.on));
     } else if (slots > 1) {
       links.appendChild(sv('circle', { cx: knotX, cy: knotY, r: 4, class: 'nw-map-knot nw-map-ghost' }));
       path(`M${knotX + 4},${knotY}H${W - OUT_W}`, 'nw-map-link nw-map-stub');
@@ -643,8 +651,10 @@
       const sub = !done ? h('span', null, ran ? 'Running' : 'Not run yet')
         : ran.published ? h('span.nw-node-ok', null, Kit.icon('check', { size: 12, stroke: 2 }), h('span.num', null, ran.output.rows === null ? 'Published' : fmt.plural(ran.output.rows, 'row')))
           : Kit.state.thing(st, { size: 'sm' });
-      const n = node({ 'data-act': 'node', 'data-node': g.output.name, 'data-kind': 'output', 'data-state': !done ? 'draft' : ran.published ? 'published' : 'waits', onclick: () => toStep('output') },
+      const n = node({ 'data-act': 'node', 'data-node': g.output.name, 'data-kind': 'output', 'data-state': !done ? 'draft' : ran.published ? 'published' : 'waits', class: 'nw-node-out', onclick: () => toStep('output') },
         W - OUT_W, outY, OUT_W, [Kit.icon('s-output', { size: 16 }), h('span.nw-node-text', null, h('b', { class: name === g.output.name ? 'mono' : null }, name), sub)]);
+      const tall = n.offsetHeight;                       // a long name takes two lines: the card stays centred on the knot
+      if (tall > OUT_H) n.style.top = px(clamp(knotY - tall / 2, 0, Math.max(0, H - tall)));
       arrive('output', n);
     }
     el.setAttribute('role', 'img');
@@ -677,8 +687,8 @@
   function stepFiles(g) {
     const unread = g.offered.filter((o) => !o.read), toConfirm = g.files.filter((f) => !f.confirmed);
     if (ui.openFile === null || (ui.openFile && !fileOf(g, ui.openFile))) ui.openFile = toConfirm.length ? toConfirm[0].file : '';
-    const offered = (label) => h('div.nw-offered', null,
-      h('div.nw-offered-head', null, h('span.t-label', null, label), h('span.t-small.t-muted', null, 'any CSV you drop is read as the next of these')),
+    const offered = (label, first) => h('div.nw-offered', null,
+      h('div.nw-offered-head', null, h('span.t-label', null, label), first ? h('span.t-small.t-muted', null, 'any CSV you drop is read as the next of these') : null),
       h('div.k-list', null, unread.map((o) => {
         const row = Kit.row({ icon: 'file-spreadsheet', title: o.title, sub: h('span.mono', null, o.name), end: Kit.icon('plus', { size: 16 }), act: 'offered-file', onClick: () => readOffered([o.name]) });
         row.dataset.file = o.file;
@@ -686,9 +696,22 @@
       })));
     const took = ui.taken ? h('p.t-small.t-muted.nw-took', null, h('span.mono', null, ui.taken.dropped), ' was read as ', h('span.mono', null, ui.taken.as), '.') : null;
     const body = !g.files.length
-      ? [Kit.dropzone({ title: 'Drop the files a source sends', hint: 'CSV, or press to choose', accept: '.csv,text/csv', onFiles: (files) => { takeFiles(files); renderStep(); }, onPick: () => readOffered(unread.map((o) => o.name)) }), offered('In this demo')]
-      : [h('div.nw-props', null, g.files.map((p) => proposal(p, g))), took, unread.length ? offered('Add another') : null];
+      ? [Kit.dropzone({ title: 'Drop the files a source sends', hint: 'CSV, or press to choose', accept: '.csv,text/csv', onFiles: (files) => { takeFiles(files); renderStep(); }, onPick: () => readOffered(unread.map((o) => o.name)) }), offered('In this demo', true)]
+      : [h('div.nw-props', null, g.files.map((p) => proposal(p, g))), took, !toConfirm.length ? modelLinks(g) : null, unread.length ? offered('Add another') : null];
     return { sub: 'what each one holds', body, lead: toConfirm.length > 0, said: g.files.length ? `${fmt.n(g.files.length - toConfirm.length)} of ${fmt.plural(g.files.length, 'file')} confirmed` : null };
+  }
+
+  /** What the confirmed files bring to the data model: each link the model has among them, as a sentence a chip. */
+  function modelLinks(g) {
+    const links = (g.map && g.map.links) || [];
+    if (!links.length) return null;
+    const chip = (l) => {
+      const el = h('span.nw-link', null, h('b', null, l.fromName), h('span.t-muted', null, l.rel), h('b', null, l.toName), h('span.mono.t-muted', null, 'on ' + l.column));
+      return el;
+    };
+    return h('div.nw-links', null,
+      h('span.t-label', null, 'In the data model'),
+      h('div.nw-links-list', null, links.map(chip)));
   }
 
   const ROLE_ICONS = { key: 'key-round', category: 'tag', number: 'hash', date: 'calendar', text: 'type' };
@@ -703,11 +726,14 @@
   function columnHead(c) {
     const name = h('span.nw-col-name', null, Kit.icon(c.unknown ? 's-unusual' : ROLE_ICONS[c.role] || 'type', { size: 12 }), h('span.mono', null, c.name), c.readAs ? h('span.nw-col-as', null, 'as ' + c.readAs) : null);
     Kit.tip(name, `${c.title}: ${c.means}`);
-    let under = h('span.nw-col-what', null, c.title);
+    // what it is, only where that says more than its name ("Tier" under tier says nothing)
+    const same = String(c.title).toLowerCase() === String(c.name).replace(/_/g, ' ').toLowerCase();
+    const what = () => (same ? null : h('span.nw-col-what', null, c.title));
+    let under = what() || h('span.nw-col-what', { 'aria-hidden': 'true' }, '\u00a0');
     if (c.values && c.values.length) {
       const max = Math.max.apply(null, c.values.map((v) => v.share));
       under = h('span.nw-bars', { role: 'img', 'aria-label': `${c.title}: ${fmt.list(c.values.map((v) => `${v.label} ${fmt.pct(v.share)}`))}` },
-        c.values.map((v) => h('i', { style: { '--h': (v.share / max).toFixed(3) }, 'data-tip': `${v.label}: ${fmt.n(v.n)}, ${fmt.pct(v.share)}` })), h('span.nw-col-what', null, c.title));
+        c.values.map((v) => h('i', { style: { '--h': (v.share / max).toFixed(3) }, 'data-tip': `${v.label}: ${fmt.n(v.n)}, ${fmt.pct(v.share)}` })), what());
       Kit.tip(under, (bar) => bar.dataset.tip, { within: 'i', delay: 80 });
     }
     return h('span.nw-col', { 'data-unknown': c.unknown ? '' : null }, name, under);
@@ -728,7 +754,7 @@
     const names = h('span.nw-mm-names', null, h('code.k-chip.k-chip-mono', null, mm.column), Kit.icon('arrow-right', { size: 14 }), h('code.k-chip.k-chip-mono', null, mm.readAs));
     const read = Kit.button(`Read ${mm.column} as ${mm.readAs}`, { kind: 'primary', act: 'read-as', onClick: () => confirmFile(p.file, true) });
     return h('div.nw-mm', null,
-      Kit.banner([names, h('span.nw-mm-said', null, mm.said)], { tone: 'warn' }),
+      Kit.banner([names, h('span.nw-mm-said', null, cap(mm.said.replace(/^Read \S+ as \S+: then /, '')))], { tone: 'warn' }),
       why ? h('p.nw-mm-why', { role: 'alert' }, Kit.icon('corner-down-right', { size: 14 }), h('span', null, why + '.')) : null,
       h('div.nw-mm-acts', null, read, mm.illustration ? Kit.illustration(mm.why) : null),
       Kit.fold(`${fmt.plural(files.length, 'file')} join on ${mm.joinsOn.column}`, [h('div.cluster', null, files.map((f) => h('span.k-chip', null, f.name))), mm.reasons.map((r) => h('p.t-small.t-muted', null, r))]));
@@ -752,9 +778,9 @@
     const state = p.confirmed ? Kit.state('passed', { thing: true, word: 'Confirmed', size: 'sm' }) : Kit.state('toCome', { thing: true, word: 'To confirm', size: 'sm' });
     App.add(el, h('button.nw-prop-head', { type: 'button', 'data-act': 'file-open', 'data-file': p.file, 'aria-expanded': String(isOpen), onclick: () => { ui.openFile = isOpen ? '' : p.file; renderStep(); } },
       Kit.tile('s-file', { size: 'lg' }),
-      h('span.nw-prop-name', null, h('b', null, p.name), h('span.mono', null, p.path)),
+      h('span.nw-prop-name', null, h('b', null, p.name), isOpen || p.confirmed ? h('span.mono', null, p.path) : null),
       isOpen ? null : h('span.nw-prop-brief', null, p.row.said),
-      h('span.nw-prop-state', null, state),
+      h('span.nw-prop-state', { class: isOpen || p.confirmed ? null : 'nw-prop-state-quiet' }, state),
       Kit.icon('chevron-down', { size: 16, cls: 'nw-prop-chev' })));
     if (!isOpen) return el;
 
@@ -782,8 +808,8 @@
     }
     App.add(el, h('div.nw-prop-body', null,
       p.mismatch && !p.mismatch.confirmed ? mismatchBlock(p) : null,
-      h('div.nw-prop-lead', null, h('h2.nw-prop-said', null, p.row.said), Kit.illustration(p.basis)),
-      Kit.meta([['Key ', h('b', null, p.key.said)], fmt.plural(p.rows, 'row'), fmt.plural(p.columns.length, 'column')]),
+      h('div.nw-prop-lead', null, h('h2.nw-prop-said', null, p.row.said), noteMark(p.basis)),
+      Kit.meta([['Key ', h('b', null, p.key.said)], p.sample ? null : fmt.plural(p.rows, 'row'), fmt.plural(p.columns.length, 'column')]),
       sampleTable(p), joins, foot));
     return el;
   }
@@ -870,7 +896,7 @@
       onChange: (id) => { ui.checksFile = id; ui.openCheck = null; Kit.swap(list, fill); } });
     tabs.querySelectorAll('[data-tab]').forEach((tab) => { tab.dataset.act = 'checks-file'; tab.dataset.file = tab.dataset.tab; });
     fill();
-    return { sub: `tried on the ${fmt.plural(all[0].of, 'day')} recorded`, body: [h('div.nw-ck-top', null, tabs, Kit.illustration(all[0].how)), list], said: (now) => (now.checks ? now.checks.said : null) };
+    return { sub: `tried on the ${fmt.plural(all[0].of, 'day')} recorded`, body: [h('div.nw-ck-top', null, tabs, Kit.illustration(all[0].how)), list], said: (now) => (now.checks ? now.checks.said + (now.checks.untried.length ? ` · ${fmt.n(now.checks.untried.length)} not tried here` : '') : null) };
   }
 
   /** One file's checks: a check that is too tight first, then every check as a row, a column's bands folded under it. */
@@ -956,7 +982,7 @@
       const inside = h('div.nw-ck-in');
       const cells = { strip: h('span.nw-ck-strip'), n: h('span.nw-ck-fig') };
       const head = h('button.nw-ck-name', { type: 'button', 'data-act': 'check-group', 'data-group': column, 'aria-expanded': 'false' },
-        h('span.nw-ck-what', null, h('span', null, bands[0].title), h('span.t-muted', null, fmt.plural(bands.length, 'value') + ' in their usual share')), Kit.icon('chevron-down', { size: 14, cls: 'nw-ck-chev' }));
+        h('span.nw-ck-what', null, h('span', null, bands[0].title), h('span.t-muted.num', null, fmt.plural(bands.length, 'value'))), Kit.icon('chevron-down', { size: 14, cls: 'nw-ck-chev' }));
       const paint = (now) => {
         const mine = now.checks.filter((x) => x.column === column), days = {};
         mine.forEach((x) => { if (x.on) x.tried.days.forEach((d) => { days[d] = true; }); });
@@ -972,9 +998,18 @@
         App.put(inside, on ? again().checks.filter((x) => x.column === column).map((x) => checkRow(x, true)) : null);
       };
       head.addEventListener('click', () => show(!ui.groups[file + '/' + column]));
-      App.add(row, h('div.nw-ck-row', null, h('span.nw-ck-sw'), head, h('span.nw-ck-mode', null, bands[0].mode === 'hold' ? 'Holds' : 'Warns'), cells.strip, cells.n), inside);
+      // one switch for the column's bands together: each band is switched in the engine, then the rows drawn again
+      const sw = Kit.switch({ checked: bands.some((x) => x.on), ariaLabel: `${bands[0].title}: every value in its usual share`, act: 'check-switch', onChange: (on) => {
+        again().checks.filter((x) => x.column === column).forEach((x) => State.build.setCheck({ file, check: x.id, on }));
+        const now = again();
+        paint(now);
+        if (ui.groups[file + '/' + column]) show(true);
+        drawChrome();
+      } });
+      sw.dataset.check = 'group:' + column;
+      App.add(row, h('div.nw-ck-row', null, h('span.nw-ck-sw', null, sw), head, h('span.nw-ck-mode', null, bands[0].mode === 'hold' ? 'Holds' : 'Warns'), cells.strip, cells.n), inside);
       paint(cur);
-      row.set = (c, now) => paint(now);
+      row.set = (c, now) => { paint(now); sw.value = now.checks.some((x) => x.column === column && x.on); };
       rows[key] = row;
       if (ui.groups[file + '/' + column] || bands.some((x) => ui.openCheck === keyOf(x.id))) show(true);
       return row;
@@ -992,7 +1027,7 @@
     return [
       tight ? tightCard(file, tight, { settle, fileNoun }) : null,
       h('div.nw-ck-table', null,
-        h('div.nw-ck-head', { 'aria-hidden': 'true' }, h('span'), h('span', null, 'Check'), h('span', null, 'If it fails'), h('span', null, `Tried on ${fmt.plural(cur.of, 'day')}`), h('span.nw-ck-fig', null, 'Paused')),
+        h('div.nw-ck-head', { 'aria-hidden': 'true' }, h('span'), h('span', null, 'Check'), h('span', null, 'If it fails'), h('span', null, fmt.plural(cur.of, 'day')), h('span.nw-ck-fig', null, 'Paused')),
         order),
     ];
   }
@@ -1001,8 +1036,10 @@
   function tightCard(file, k, tools) {
     const chart = bandChart(k);
     const title = h('b.nw-tight-name', null, `${k.title}: ${k.says}`);
-    const mark = h('span.nw-tight-mark', null, Kit.state('unusual', { word: 'Too tight' }));
-    const said = h('p.nw-tight-said', null, k.tightSaid.replace(/^Too tight: it/, 'It'));
+    const mark = h('span.nw-tight-mark', { tabindex: '0' }, Kit.state('unusual', { word: 'Too tight' }));
+    const cut = k.tightSaid.indexOf('. ');
+    const said = h('p.nw-tight-said', null, (cut > 0 ? k.tightSaid.slice(0, cut + 1) : k.tightSaid).replace(/^Too tight: it/, 'It'));
+    if (cut > 0) Kit.tip(mark, k.tightSaid.slice(cut + 2));
     const days = h('div.nw-tight-days', null, k.tried.days.map((d) => {
       const chip = h('span.k-chip.nw-tight-day', { tabindex: '0' }, fmt.dayShort(d));
       chip.addEventListener('pointerenter', () => chart.light(d)); chip.addEventListener('pointerleave', () => chart.light(null));
@@ -1054,12 +1091,13 @@
     const fileMenu = (side, act) => Kit.menuButton(fileOf(g, pick[side]).name, () => files.map((f) => ({ id: f.file, label: f.name, icon: 's-file', hint: fmt.plural(f.rows, 'row'), checked: f.file === pick[side], onSelect: () => set(side, f.file) })), { icon: 's-file', act });
     const onMenu = Kit.menuButton(pick.on || 'No shared column', () => shared(pick.left, pick.right).map((n) => ({ id: n, label: n, icon: 'key-round', checked: n === pick.on, onSelect: () => set('on', n) })), { icon: 'key-round', act: 'join-on', disabled: !pick.on });
     onMenu.classList.add('mono');
-    const run = Kit.button(same ? 'Join again' : 'Join', { kind: same ? 'line' : 'primary', icon: 'link', act: 'join-run', disabled: !pick.on, onClick: () => {
+    const run = same ? null : Kit.button('Join', { kind: 'primary', icon: 'link', act: 'join-run', disabled: !pick.on, onClick: () => {
       const r = State.build.join({ left: pick.left, right: pick.right, on: pick.on });
       if (!r.ok) { Kit.toast(r.why, { tone: 'plain' }); return; }
       renderStep();
     } });
-    const picker = h('div.nw-join-pick', null, fileMenu('left', 'join-left'), h('span.t-muted', null, 'to'), fileMenu('right', 'join-right'), h('span.t-muted', null, 'on'), onMenu, h('span.spacer'), run);
+    const runEl = same ? h('span.nw-join-done', null, Kit.icon('check', { size: 14, stroke: 2 }), 'Joined') : run;      // made: pick another to join again
+    const picker = h('div.nw-join-pick', null, fileMenu('left', 'join-left'), h('span.t-muted', null, 'to'), fileMenu('right', 'join-right'), h('span.t-muted', null, 'on'), onMenu, h('span.spacer'), runEl);
     let result;
     if (same) {
       const s = made.sample;
@@ -1067,12 +1105,12 @@
         h('p.t-lead.nw-join-said', null, made.said),
         h('div.nw-join-match', null, made.illustration ? h('div.nw-join-illus', null, Kit.illustration(made.why)) : null, Charts.match(made)),
         s ? Kit.table({ columns: s.columns.map((name, i) => ({ key: i, title: name, lead: name === made.on })), rows: s.rows, mono: true, label: 'A sample of the result',
-          caption: [h('span', null, 'A sample of the result'), s.note ? noteMark(s.note) : null], more: s.of === null || s.of === undefined ? null : `${fmt.n(s.rows.length)} of ${fmt.plural(s.of, 'joined row')}` }) : null,
+          caption: [h('span', null, s.of === null || s.of === undefined ? 'A sample of the result' : `A sample of the result: ${fmt.n(s.rows.length)} of ${fmt.plural(s.of, 'joined row')}`), s.note ? noteMark(s.note) : null] }) : null,
       ];
     } else {
       result = h('div.k-well.nw-join-wait', null, h('span.nw-join-ghost', { 'aria-hidden': 'true' }, h('i'), h('i')), h('p', null, `Join them to see how many rows match, on ${g.dayLabel}’s files.`));
     }
-    return { sub: 'two files, on a column they share', body: [picker, h('div.nw-join-out', null, result)], lead: !same };
+    return { sub: 'on a column they share', body: [picker, h('div.nw-join-out', null, result)], lead: !same };
   }
 
   // ---------------------------------------------------------------------------------------- step 4: output ----
@@ -1164,7 +1202,8 @@
       const at = made.columns.map((name) => names.indexOf(name));
       const wi = w ? names.indexOf(w.column) : -1;
       const rows = src.rows.filter((r) => !w || (wi >= 0 && String(r[wi]) === String(w.value))).map((r) => at.map((i) => (i < 0 ? null : r[i])));
-      sample = Kit.table({ columns: made.columns.map((name, i) => ({ key: i, title: name, lead: !!j && name === j.on })), rows, mono: true, label: 'A sample of the result',
+      if (!rows.length && w) sample = h('p.nw-out-none', null, Kit.icon('table-2', { size: 16 }), h('span', null, `None of the ${fmt.n(src.rows.length)} sample rows has ${t.title} ${t.label}: its ${made.rows === null ? 'rows' : fmt.plural(made.rows, 'row')} are counted, not shown.`), src.note ? noteMark(src.note) : null);
+      else sample = Kit.table({ columns: made.columns.map((name, i) => ({ key: i, title: name, lead: !!j && name === j.on })), rows, mono: true, label: 'A sample of the result',
         caption: [h('span', null, 'A sample of the result'), src.note ? noteMark(src.note) : null],
         more: rows.length && made.rows !== null ? `${fmt.n(rows.length)} of ${fmt.plural(made.rows, 'row')}` : null,
         empty: w ? `None of the ${fmt.n(src.rows.length)} sample rows has ${t.title} ${t.label}: its ${made.rows === null ? 'rows' : fmt.plural(made.rows, 'row')} are counted, not shown.` : 'The data carries no sample of these rows.' });
@@ -1213,7 +1252,7 @@
     const cut = ran.said.indexOf(': ');
     const lead = cut > 0 ? ran.said.slice(0, cut) : ran.said, rest = cut > 0 ? cap(ran.said.slice(cut + 2)) : '';
     const mark = ran.published ? h('span.nw-run-pip', { 'data-tone': 'ok' }, Kit.icon('check', { size: 16, stroke: 2 })) : Kit.state('waiting', { bare: true, size: 'lg' });
-    const head = h('div.nw-run-said', null, mark, h('h2.t-page', null, h('b', null, lead + '.'), rest ? [' ', h('span.t-muted', null, rest)] : null));
+    const head = h('div.nw-run-said', null, mark, h('div.nw-run-words', null, h('h2.t-page', null, lead + '.'), rest ? h('p.t-lead', null, rest) : null));
     const again = Kit.button('Run again', { icon: 'rotate-cw', act: 'run-first', onClick: runFirst });
     if (ran.published) return { sub: g.dayLabel, body: [head, tl, h('div.nw-run-go', null, again, ran.how ? Kit.illustration(ran.how) : null)] };
     // paused: the check that holds it, with the day against its band, and the way back to it
@@ -1282,11 +1321,11 @@
         const row = Kit.row({ icon: iconOf(f.name), title: h('span.mono', null, f.name), end: h('span.num', null, f.size), chevron: true, selected: f === shown, act: 'file-preview',
           onClick: () => { ui.preview = f === shown ? null : f.name; renderStep(); } });
         row.dataset.name = f.name;
-        Kit.tip(row, f.what);
         return row;
       })));
-    const preview = shown ? Kit.enter(Kit.file({ name: s.folder + shown.name, text: shown.text, size: shown.size, icon: iconOf(shown.name), height: 340 })) : h('div.k-well.nw-folder-hint', null, 'Press a file to read it.');
-    const head = h('div.nw-run-said', null, h('span.nw-run-pip', { 'data-tone': 'ok' }, Kit.icon('check', { size: 16, stroke: 2 })), h('h2.t-page', null, h('b', null, 'Saved.'), ' ', h('span.t-muted', null, cap(s.said) + '.')));
+    const preview = shown ? Kit.enter(h('div.nw-folder-shown', null, h('p.t-small.t-muted', null, shown.what), Kit.file({ name: s.folder + shown.name, text: shown.text, size: shown.size, icon: iconOf(shown.name), height: 340 })))
+      : h('div.k-well.nw-folder-hint', null, 'Press a file to read it.');
+    const head = h('div.nw-run-said', null, h('span.nw-run-pip', { 'data-tone': 'ok' }, Kit.icon('check', { size: 16, stroke: 2 })), h('div.nw-run-words', null, h('h2.t-page', null, 'Saved.'), h('p.t-lead', null, cap(s.said) + '.')));
     const links = h('div.nw-run-go', null,
       Kit.link('See it on the pipeline', { arrow: true, act: 'see-pipeline', onClick: () => open('pipeline') }),
       Kit.button('New flow', { icon: 'plus', act: 'new-again', onClick: () => goNew({}) }));

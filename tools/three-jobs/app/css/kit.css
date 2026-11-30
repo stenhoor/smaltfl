@@ -160,6 +160,8 @@ kbd > .ico { width: 10px; height: 10px; }
 @media (hover: none) {
   .btn:hover:not(.is-hover, :active) { --veil: transparent; }
   .btn-line:hover:not(.is-hover, :active) { --edge: inset 0 0 0 1px var(--edge-control); }
+  /* A key hint is for a keyboard: where there is none it would only crowd the button. */
+  .btn > kbd, .btn > .keys { display: none; }
 }
 
 /* What the primary button will do, said beside it: "Recommended: keep Tue 26". */

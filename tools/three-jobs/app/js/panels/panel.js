@@ -7,7 +7,7 @@
 // How it is called: App.openPanel({ kind, id, date?, tab? })
 //   kind 'file'    State.file(id, date)     tabs: summary · data · checks · history · details (tab picks one)
 //   kind 'step'    State.step(id, date)     what it does, what it reads and gives, its rules, where it waits
-//   kind 'output'  State.output(id, date)   tabs: summary · history · details
+//   kind 'output'  State.output(id, date)   tabs: summary · (data, for a table of a flow added here) · history · details
 //   kind 'flow'    State.flow(id, date)     what it is about, its files with their month, who owns it
 //   kind 'day'     State.day(id)            its story, what held it, what waited, its versions, its score
 // Pressing a linked thing inside the panel opens that thing in its place: the panel crossfades and a back line
@@ -287,10 +287,18 @@
   function mixColumn(file) {
     return file.picture && file.picture.kind === 'mix' ? (file.values || []).find((c) => c.column === file.picture.column) || null : null;
   }
-  /** The value that stands furthest outside its usual, as Charts.mix orders them. */
-  function leadValue(column) {
+  /** The value the sentence leads with: the one the file's issue names, so the panel says what the headline says
+   * ("log-east up 60%"); else the one that stands furthest outside its usual, as Charts.mix orders them. */
+  function leadValue(column, file) {
+    const off = column.values.filter((v) => v.off);
+    const said = String((file && file.issue && file.issue.said) || '');
+    const named = said ? off.find(function (v) {
+      const code = String(v.value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return code && new RegExp('(^|[^A-Za-z0-9_-])' + code + '($|[^A-Za-z0-9_-])', 'i').test(said);
+    }) : null;
+    if (named) return named;
     const far = (v) => (!known(v.share) || !Array.isArray(v.usual) ? 0 : Math.max(v.usual[0] - v.share, v.share - v.usual[1], 0));
-    return column.values.filter((v) => v.off).sort((p, q) => far(q) - far(p) || (q.share || 0) - (p.share || 0))[0] || null;
+    return off.sort((p, q) => far(q) - far(p) || (q.share || 0) - (p.share || 0))[0] || null;
   }
   /** Whether the day's decision is about this file. */
   function decidesHere(file, day) {
@@ -352,7 +360,7 @@
     const file = c.file, column = mixColumn(file);
     const when = (file.day && file.day.isToday ? 'Today' : file.label) + ' against its usual';
     if (column) {
-      const lead = leadValue(column);
+      const lead = leadValue(column, file);
       return sec(null,
         h('p.t-label', null, when + ', by ' + column.title.toLowerCase()),
         h('div.pn-pic', null, Charts.mix(column, { tone: Charts.tone(file) })),
@@ -768,7 +776,9 @@
   }
   /** Decide, for the day that waits. It is the filled button only where the view behind shows none. */
   function decideButton(date, o) {
-    const filled = Array.from(root.document.querySelectorAll('#sh-view .btn-primary')).some((x) => x.getClientRects().length);
+    // Below 960 px the panel is a sheet over the view: whatever the view fills is behind it, so the panel's own leads.
+    const covered = !!(root.matchMedia && root.matchMedia('(max-width: 959px)').matches);
+    const filled = !covered && Array.from(root.document.querySelectorAll('#sh-view .btn-primary')).some((x) => x.getClientRects().length);
     const first = (State.waiting()[0] || {}).d === date && !(root.matchMedia && root.matchMedia('(hover: none)').matches);
     return Kit.button((o && o.label) || 'Decide', { kind: filled ? 'line' : 'primary', keys: first && !(o && o.label) ? 'D' : null, act: (o && o.act) || 'decide', icon: o && o.icon, onClick: (o && o.onClick) || function () { openSheet('decide', { date: date }); } });
   }
@@ -832,6 +842,9 @@
     const flow = State.flows(date).find((f) => f.id === step.flow) || null;
     const canvas = State.canvas(step.level, date);
     const group = canvas ? canvas.groups.find((g) => g.nodes.indexOf(step.id) >= 0) : null;
+    // A step whose flow publishes it has nothing after it on its own level: what it gives goes to the flows that read it.
+    const givenTo = !near.gives.length && flow && (flow.gives || []).indexOf(step.id) >= 0
+      ? (flow.readBy || []).map((id) => State.flow(id, date)).filter(Boolean).map((f) => rowTo({ kind: 'flow', id: f.id, date: date }, { title: f.name, dense: true })) : [];
     show(host, subject, {
       over: [step.flowName, group && group.id.charAt(0) !== '_' ? group.name : null].filter(Boolean).join(' · '), overIcon: 's-flow', icon: 's-step', title: step.title,
       state: hold ? Kit.state('waiting', { thing: true }) : stateOf(step), sub: does,
@@ -840,7 +853,8 @@
           Kit.facts([{ icon: 's-paused', tone: 'bad', text: ['It waits for ', hold.cause ? linkTo(hold.cause, hold.causeName, { inline: true }) : hold.causeName, ': ' + without(hold.causeName, hold.said)] }])) : null,
         (step.found || []).length ? sec('What it found', Kit.facts(step.found.map((f) => ({ icon: 's-unusual', tone: 'warn', text: f.said })))) : null,
         near.reads.length ? sec(Kit.head('Reads', { size: 'sm', count: near.reads.length }), nodeRows(near.reads)) : null,
-        near.gives.length ? sec(Kit.head('Gives', { size: 'sm', count: near.gives.length }), nodeRows(near.gives)) : null,
+        near.gives.length ? sec(Kit.head('Gives', { size: 'sm', count: near.gives.length }), nodeRows(near.gives))
+          : givenTo.length ? sec(Kit.head('Gives', { size: 'sm', sub: 'what its flow publishes, read by' }), h('div.k-list', null, givenTo)) : null,
         (step.rules || []).length ? sec(Kit.head('Its rules', { size: 'sm', count: step.rules.length }),
           h('ul.pn-rules', null, step.rules.map((r) => h('li', null, h('code.mono', null, r.check || r.name), Kit.chip(r.onFail === 'drop' ? 'Drops the row' : cap(r.onFail)))))) : null,
         sec(null, Kit.defs([
@@ -877,8 +891,19 @@
       out.contract ? sec(null, h('div.k-well.pn-contract', null,
         h('div.pn-contract-top', null, Kit.icon('badge-check', { size: 14 }), h('b', null, 'Contract'), h('span.spacer'), Kit.chip('v' + out.contract.version, { kind: 'line' }), Kit.chip(cap(out.contract.status))),
         h('p.pn-done', null, out.contract.purpose), h('p.pn-id.mono', null, out.contract.id))) : null,
-      out.strip ? sec(fmt.monthName(out.date), Charts.strip(out.strip, { labels: true, height: 20, today: out.date })) : null,
+      out.ran && out.ran.first && out.ran.first.length ? sec(null, Kit.table({ columns: out.ran.columns, rows: out.ran.first.slice(0, 4), mono: true, label: out.name,
+        more: tabLink('data', 'The first ' + fmt.n(Math.min(4, out.ran.first.length)) + ' of ' + fmt.n(out.ran.rows) + ' · all on Data', { arrow: true }) })) : null,
+      out.added ? addedPart(out) : out.strip ? sec(fmt.monthName(out.date), Charts.strip(out.strip, { labels: true, height: 20, today: out.date })) : null,
     ];
+  }
+  /** A table of a flow added here has one day behind it: when it was added and what it is built from say more than
+   * a month of empty days, so they lead, and its month follows small. */
+  function addedPart(out) {
+    const from = (out.reads || []).map((r) => ({ subject: subjectOf(r.id, out.date), name: r.name })).filter((x) => x.subject);
+    return sec(fmt.monthName(out.date),
+      Kit.facts([{ icon: 'plus', text: ['Added ', b(fmt.day(out.since)), from.length ? ' · built from ' : null,
+        from.map((x, i) => [i ? (i === from.length - 1 ? ' and ' : ', ') : null, linkTo(x.subject, x.name, { inline: true })])] }]),
+      out.strip ? Charts.strip(out.strip, { labels: true, height: 20, today: out.date }) : null);
   }
   /** A table of a flow added here: the rows of the one run the data has of it. */
   function outputData(c) {
@@ -946,7 +971,9 @@
     const flow = State.flow(subject.id, subject.date);
     if (!flow) { nothing(host, subject, 'flow'); return; }
     const date = flow.date, ym = App.date.month(date);
-    const files = State.files(date, ym).filter((f) => f.flow === flow.id);
+    const offFirst = (f) => (f.state === 'held' ? 0 : OFF[f.state] ? 1 : 2);        // the cause first, as on the canvas
+    const files = State.files(date, ym).filter((f) => f.flow === flow.id).map((f, i) => [f, i])
+      .sort((p, q) => offFirst(p[0]) - offFirst(q[0]) || p[1] - q[1]).map((x) => x[0]);
     const all = State.flows(date);
     const nameOf = (id) => { const f = all.find((x) => x.id === id); return f ? f.name : id; };
     const about = String(flow.about || ''), stops = [about.indexOf('. '), about.indexOf(': ')].filter((i) => i > 0);

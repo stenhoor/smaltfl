@@ -20,6 +20,8 @@ DO, in this order:
 3. WRITE THE WALKTHROUGH: T/scripts/journeys/<id>.cjs, on the video kit (const { session } = require('../vxkit.cjs'); the app folder is path.join(__dirname, '../../app'); videos go to path.join(__dirname, '../../out') unless process.argv[3] names a folder). Shape: v.chapter('<ID> · <variation>'); v.title(<the job, in a few words>, <one line: who, and what they were asked or what happened>); then the steps, each a caption with its number (v.say(text, n)), a ring on what the caption is about (v.ring), a pause long enough to read (about a second for every four words, never under two), and real acts (v.tap, v.press, v.typeIn, v.hover, v.scrollTo); it ends on a title card that stays (v.title(<the outcome>, <one line>, { stay: true })) and prints finish()'s numbers. Captions: plain words, at most fourteen words each, said as the engineer would say it to a colleague; they describe what the screen shows and why the next act follows, never the interface ("press the button"); no jargon, no hashes, sentence case. Where the story jumps in time (a corrected file arriving two days later), make the jump under a title card with its { during } function (call State.advance() in the page there, through v.p.evaluate), so the video shows "Two days later · Wed Mar 13" and then the page as it is then. Let the pointer travel: hover the thing a caption is about before pressing it; let hover cards and focus states show, since they are part of what the owner wants to see ("how to explore different things"). Use only data-act hooks and stable selectors; where a control you need has no hook, add the data-act attribute in its screen's file.
 4. DRY-RUN IT with snapshots and no recording: VX_NOVIDEO=1 VX_SNAP=${S}/proto/journeys/<id>/snap node T/scripts/journeys/<id>.cjs . Open every NN.png: is the caption's subject on screen and ringed, is the screen at that moment a good frame (nothing half-open, nothing clipped, the important thing not under the caption at the bottom centre nor under the chapter label at the top left: move the chapter with chapterAt if it covers something), does each step follow from the last? Fix the script (and the app, as in 2) and run again until every frame is right and the script exits with no page errors. Do NOT record the video: recording needs a quiet machine and is done afterwards, one at a time.
 
+TWO THINGS TO KNOW. In walk.cjs's eval step write "void App.openSheet(...)": the call returns a promise that settles only when the sheet closes, and the step would wait for it. Two controls with one data-act can be on screen at once (a panel's Decide under a sheet's): scope the selector to the sheet or the panel.
+
 RULES. Every figure a caption says must be on the screen at that moment and equal State's. The journey starts on the landing page and never jumps by code where a person would press something (the time jumps under a title card are the one exception). Do not run git or npm. Scratch files only under ${S}/proto/journeys/<id>/.
 
 RETURN: the script's path; the steps as captions in order; how long the video should run by your pauses (seconds); what you changed in the app (file, what, why); flaws of looks you saw and did not fix (with the screenshot's path); defects in state.js or core.js; and whether the dry run is clean.`
@@ -87,6 +89,9 @@ const SCHEMA = {
 }
 
 const ids = (args && args.ids) || Object.keys(J)
+// { model: 'opus' } runs the agents on another model than the session's (a usage limit on the session's, say).
+const MODEL = (args && args.model) || undefined
+const withModel = (o) => (MODEL ? Object.assign({}, o, { model: MODEL }) : o)
 const results = await parallel(ids.map((id) => () => {
   const j = J[id]
   return agent(`${COMMON}
@@ -94,6 +99,6 @@ const results = await parallel(ids.map((id) => () => {
 YOUR JOURNEY: ${id.toUpperCase()} · ${j.variation}. Scenario: #${j.scenario}. ${j.who}. The video should run ${j.len}. Script file: T/scripts/journeys/${id}.cjs, session name '${id}'.
 
 THE STORYBOARD (the acts and what each caption must get across; word the captions yourself, shorter and plainer where you can; if the product as built offers a better path to the same outcome, take it and say so):
-${j.story}`, { label: `walk:${id}`, phase: 'Walk', schema: SCHEMA }).then((r) => ({ id, ...r }))
+${j.story}`, withModel({ label: `walk:${id}`, phase: 'Walk', schema: SCHEMA })).then((r) => ({ id, ...r }))
 }))
 return results.filter(Boolean)

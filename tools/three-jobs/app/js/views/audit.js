@@ -1,30 +1,35 @@
 // js/views/audit.js: App.view('audit'), the Audit log. What an auditor reads: who did what, when and why.
 //
 // What it holds, on two sides of one segmented control:
-//   Log       every entry of the record by the day it is about (a sticky day line with the day's outcome), newest
-//             day first: the time, a glyph for its kind, who, the text, the reason as a quote. Above it the two
-//             months as a rail of days (Charts.rail): a press on a day shows that day alone. Filters: a chip a kind,
-//             a person, a search field.
+//   Log       the record by the day each entry is about, the newest day first. A day is one line: the day, its
+//             outcome where it was no ordinary day, what it was about, its entries as a row of glyphs, who acted.
+//             A press opens it in place (its line then sticks): each entry a row with the time, a glyph for its
+//             kind, who, the text and the reason as a quote. Days in a row that went out on their own fold into
+//             one line. Above it the two months as a rail of days (Charts.rail): a press on a day shows that day
+//             alone. Filters: a chip a kind, a person, a search field; a filter shows the entries it leaves, opened.
 //   Changes   the dated changes to the rules and what was going on, as a timeline over the two months (a lane for
 //             rules, a lane for what was going on, the days under them), then each as a row with its day, what, who
 //             and why; a press opens what it changed, who agreed, and its own step. One still to come is dashed.
 //
-// How it is called: App.go('audit', { day, entry }). `day` shows one day; `entry` scrolls to an entry, marks it and
-// opens it where it opens in place. Three more, this view's own, for its links: `side` ('log' or 'changes'), `kind`
-// (a kind of entry) and `person` (a person's id). Every figure, name and sentence is State's (State.record,
-// State.changes, State.events, State.month); a row's text is the entry's own with its day, said by the day line,
-// left off.
+// How it is called: App.go('audit', { day, entry }). `day` shows one day; `entry` opens its day, scrolls to the
+// entry, marks it and opens it where it opens in place. Three more, this view's own, for a link that names them:
+// `side` ('log' or 'changes'), `kind` (a kind of entry) and `person` (a person's id). Every figure, name and sentence
+// is State's (State.record, State.changes, State.events, State.month); a row's text is the entry's own with its day,
+// said by the day line, left off.
 //
 // What it opens: a row about a day opens App.openPanel({ kind: 'day', id: day }); a rule change, an agreement and
 // what was going on open their own card in place; "Export for an auditor" (the bar) says what the bag would hold.
 //
 // Hooks for the walkthroughs (data-act):
-//   audit-side (data-side: log | changes)   the two sides
-//   audit-filter (data-filter: all | <kind>) a chip a kind of entry
+//   audit-side (data-side: log | changes)    the two sides
+//   audit-filter (data-filter: all | <kind>) a chip a kind of entry; audit-filter-more opens the kinds that are no
+//                                            chip (its menu's rows are the kit's [data-item=<kind>])
 //   audit-person                             the person filter (its menu's rows are the kit's [data-item=<person id>])
 //   audit-search                             the search field
-//   audit-entry (data-entry)                 a row of the log
-//   audit-day-clear                          the chip that shows which day is on screen: back to every day
+//   audit-day (data-day)                     a day's line: opens and closes its entries
+//   audit-run (data-run: "first>last")       days that went out on their own, folded: opens and closes them
+//   audit-entry (data-entry)                 an entry's row: opens the day's panel, or its own card in place
+//   audit-day-clear                          the chip that says which day is on screen: back to every day
 //   audit-change (data-change | data-event)  a mark on the timeline, and a row of the Changes side
 //   audit-export                             "Export for an auditor", in the bar; audit-copy inside it copies the log
 //   (the rail's days are the Charts' own: [data-act=day][data-d])
@@ -39,8 +44,9 @@
   // A glyph for each kind of entry. A kind this file does not know takes a plain dot.
   const KIND_ICONS = { published: 's-normal', held: 's-paused', sent: 'rotate-cw', decided: 's-decided', noted: 'hourglass', restated: 'refresh-cw',
     ranAgain: 'play', change: 'flag', agreed: 'badge-check', event: 'activity', flow: 's-flow' };
+  const CHIPS = 4;                       // how many kinds stand as chips before "More"
   // The order of the chips: what a person did first, what the build recorded on its own last.
-  const KIND_ORDER = ['decided', 'held', 'sent', 'change', 'agreed', 'event', 'restated', 'ranAgain', 'noted', 'flow', 'published'];
+  const KIND_ORDER = ['decided', 'held', 'sent', 'change', 'event', 'agreed', 'restated', 'ranAgain', 'noted', 'flow', 'published'];
   // Which entries are about a day's own story (they open the day), and which open a card of their own in place.
   const opensDay = (e) => ['published', 'held', 'sent', 'decided', 'noted', 'restated', 'ranAgain'].indexOf(e.kind) >= 0;
   const opensCard = (e) => !!(e.change || e.event);
@@ -70,7 +76,7 @@
     return { record: record, months: months, days: days, byDay: byDay, people: people, changes: State.changes(), events: State.events() };
   }
 
-  const S = { el: null, params: {}, R: null, side: 'log', kind: null, person: null, query: '', open: {}, unfolded: {}, stop: [], marked: null };
+  const S = { el: null, params: {}, R: null, side: 'log', kind: null, person: null, query: '', open: {}, unfolded: {}, days: {}, stop: [], marked: null };
 
   /** The entries the filters leave, but for the kind's own (so that each chip can say how many it would show). */
   function scoped(R) {
@@ -159,9 +165,14 @@
       el.setAttribute('data-filter', id);
       return el;
     };
+    // The kinds people ask for first stand as chips; the rest are one press away (and the one chosen always shows).
+    const count = (k) => inScope.filter((e) => e.kind === k).length, wordOf = (k) => R.record.find((e) => e.kind === k).word;
+    const live = kinds.filter((k) => count(k) > 0 || S.kind === k);          // a kind the other filters leave nothing of is not offered
+    const lead = live.filter((k, i) => i < CHIPS || S.kind === k), rest = live.filter((k) => lead.indexOf(k) < 0);
+    const more = rest.length ? Kit.menuButton('More', () => rest.map((k) => ({ id: k, label: wordOf(k), icon: KIND_ICONS[k], hint: fmt.n(count(k)), onSelect: () => { S.kind = k; redraw(); } })),
+      { kind: 'ghost', sm: true, act: 'audit-filter-more' }) : null;
     const chips = h('div.al-chips', { role: 'group', 'aria-label': 'Kinds of entry' },
-      chip('all', 'All', inScope.length),
-      kinds.map((k) => chip(k, R.record.find((e) => e.kind === k).word, inScope.filter((e) => e.kind === k).length, KIND_ICONS[k])));
+      chip('all', 'All', inScope.length), lead.map((k) => chip(k, wordOf(k), count(k), KIND_ICONS[k])), more);
     const who = R.people.find((p) => p.id === S.person);
     const person = Kit.menuButton(who ? who.name : 'Anyone', () => [{ id: 'anyone', label: 'Anyone', checked: !S.person, hint: fmt.n(R.record.length), onSelect: () => { S.person = null; redraw(); } }, '-']
       .concat(R.people.map((p) => ({ id: p.id, label: p.name, sub: p.role, hint: fmt.n(p.n), checked: S.person === p.id, onSelect: () => { S.person = p.id; redraw(); } }))),
@@ -186,22 +197,8 @@
     return h('span.al-time.mono', null, on !== e.day ? h('b', null, fmt.wd(on)) : null, h('span', null, fmt.time(e.at)));
   }
 
-  /** How many letters of a reason fit on its one line here (two on a phone); the whole of it is a tap or a point away. */
-  function reasonRoom() {
-    const w = Math.min(1080, S.el ? S.el.clientWidth - 64 : 1080);
-    return w >= 656 ? Math.max(48, Math.floor((w - 500) / 6.4)) : Math.max(56, Math.floor((w - 60) / 6.4 * 1.8));
-  }
-  /** A text cut at a word where it runs past its room. */
-  function clip(text, room) {
-    if (text.length <= room) return text;
-    const cut = text.slice(0, room), at = cut.lastIndexOf(' ');
-    return cut.slice(0, at > room * 0.6 ? at : room).replace(/[\s,;:.]+$/, '') + '…';
-  }
-
   function entryRow(e, R) {
-    const day = R.byDay[e.day];
-    // rose only on what waits now: the hold of a day nobody has decided yet
-    const waits = e.kind === 'held' && day && day.outcome === 'waiting' && !R.record.some((x) => x.day === e.day && x.kind === 'held' && x.at > e.at);
+    const waits = waitsNow(e, R);
     const card = opensCard(e), open = card && !!S.open[e.id];
     const act = function () {
       if (card) { S.open[e.id] = !S.open[e.id]; redraw(); return; }
@@ -209,41 +206,85 @@
       else if (e.kind === 'flow' && App.view('new')) App.go('new');
     };
     const button = h('button.al-open', { type: 'button', 'data-act': 'audit-entry', 'data-entry': e.id, 'aria-expanded': card ? String(open) : null, onclick: act }, textOf(e));
-    const reason = e.why ? clip(e.why, reasonRoom()) : null;
-    if (reason && reason !== e.why) Kit.tip(button, '“' + e.why + '”', { placement: 'bottom' });
     return h('li.al-entry', { 'data-entry': e.id, 'data-kind': e.kind, 'data-routine': routine(e) ? '' : null, 'data-tone': waits ? 'bad' : null, 'data-open': open ? '' : null, 'aria-current': S.params.entry === e.id ? 'true' : null },
       h('div.al-row', null,
         timeOf(e),
-        h('span.al-glyph', { title: e.word }, Kit.icon(KIND_ICONS[e.kind] || 'circle-dot', { size: 14 }), h('span.sr', null, e.word)),
+        h('span.al-glyph', { role: 'img', 'aria-label': e.word, title: e.word }, Kit.icon(KIND_ICONS[e.kind] || 'circle-dot', { size: 14 })),
         whoOf(e),
-        h('div.al-body', null, button, reason && !open ? Kit.quote(reason) : null),
+        h('div.al-body', null, button, e.why && !open ? Kit.quote(e.why) : null),
         h('span.al-end', null, e.session ? Kit.chip('This session', { kind: 'line' }) : null, Kit.icon(card ? 'chevron-down' : 'chevron-right', { size: 16 }))),
       open ? h('div.al-detail', null, e.change ? changeDetail(State.change(e.change), R) : eventDetail(R.events.find((x) => x.id === e.event), R)) : null);
   }
 
-  /** A day's entries under its line: the day, and its outcome where it was no ordinary day. */
-  function dayGroup(d, entries, R) {
-    const day = R.byDay[d];
-    const plain = !day || day.outcome === 'normal';
-    const name = h('button.al-day-name', { type: 'button', 'aria-label': (day ? day.label : fmt.day(d)) + ': open the day', onclick: () => App.openPanel({ kind: 'day', id: d }) }, day ? day.label : fmt.day(d));
-    return h('section.al-day', { 'data-day': d },
-      h('header.al-day-head', null, name, plain ? null : Kit.state.day(day, { size: 'sm' })),
-      h('ol.al-entries', null, entries.map((e) => entryRow(e, R))));
+  /** Whether an entry waits for someone now: the hold of a day nobody has decided yet. Rose is for these alone. */
+  function waitsNow(e, R) {
+    const day = R.byDay[e.day];
+    return e.kind === 'held' && !!day && day.outcome === 'waiting' && !R.record.some((x) => x.day === e.day && x.kind === 'held' && x.at > e.at);
   }
 
-  /** Days in a row that went out on their own, as one quiet line: a press shows them. */
+  /** A day's entries as a row of glyphs, the first on the left: its story at a glance. Pointing at one says it. */
+  function glyphs(entries, R) {
+    const inOrder = entries.slice().reverse();
+    const row = h('span.al-pips', { role: 'img', 'aria-label': inOrder.map((e) => e.word).join(', ') }, inOrder.map((e) => h('i.al-pip', {
+      'data-kind': e.kind, 'data-quiet': buildOf(e) && e.kind === 'published' ? '' : null, 'data-tone': waitsNow(e, R) ? 'bad' : null,
+      'data-said': fmt.moment(e.at) + ' · ' + e.word + (buildOf(e) ? '' : ' · ' + e.who.name),
+    }, Kit.icon(KIND_ICONS[e.kind] || 'circle-dot', { size: 12 }))));
+    Kit.tip(row, (pip) => pip.getAttribute('data-said'), { within: '.al-pip' });
+    return row;
+  }
+  /** The people who made a day's entries, as their initials. */
+  function actors(entries) {
+    const names = [];
+    entries.forEach((e) => { if (!buildOf(e) && names.indexOf(e.who.name) < 0) names.push(e.who.name); });
+    if (!names.length) return h('span.al-actors');
+    const el = h('span.al-actors', { role: 'img', 'aria-label': fmt.list(names) }, names.map((n) => Kit.avatar(n, { size: 'sm' })));
+    Kit.tip(el, fmt.list(names));
+    return el;
+  }
+  /** What a day was about, in a word or two: the file its verdict names, else the kinds of what people wrote down. */
+  function aboutOf(day, entries) {
+    if (day && day.cause && day.cause.name) return day.cause.name;
+    const words = [];
+    entries.forEach((e) => { if (!buildOf(e) && words.indexOf(e.word) < 0) words.push(e.word); });
+    return words.join(' · ');
+  }
+
+  /**
+   * A day: one line (the day, its outcome where it was no ordinary day, what it was about, its entries as glyphs,
+   * who acted), and under it, once opened, its entries in full. A filter opens every day it leaves.
+   */
+  function dayGroup(d, entries, R, forced) {
+    const day = R.byDay[d], label = day ? day.label : fmt.day(d);
+    const open = forced || !!S.days[d];
+    const plain = !day || day.outcome === 'normal';
+    const line = h('button.al-day-line', { type: 'button', 'data-act': 'audit-day', 'data-day': d, 'aria-expanded': String(open), disabled: forced ? true : null,
+      onclick: function () { S.days[d] = !open; redraw(); } },
+      h('b.al-day-name', null, label),
+      h('span.al-day-state', null, plain ? null : Kit.state.day(day, { size: 'sm' })),
+      h('span.al-day-about', null, aboutOf(day, entries)),
+      glyphs(entries, R), actors(entries),
+      forced ? h('span.al-day-n.num', null, fmt.n(entries.length)) : Kit.icon('chevron-down', { size: 16 }));
+    return h('section.al-day', { 'data-day': d, 'data-open': open ? '' : null },
+      line,
+      open ? h('ol.al-entries', null, entries.map((e) => entryRow(e, R))) : null,
+      open && !forced && day && !day.toCome && App.panel('day') ? h('div.al-day-foot', null, Kit.link('Open ' + label, { arrow: true, onClick: () => App.openPanel({ kind: 'day', id: d }) })) : null);
+  }
+
+  /** Days in a row that went out on their own, as one quiet line: a press shows them, a line each. */
   function runGroup(run, R) {
     const first = run[run.length - 1].d, last = run[0].d, key = first + '>' + last, open = !!S.unfolded[key];
     const span = date.month(first) === date.month(last) ? fmt.dayShort(first) + '–' + (+last.slice(8)) : fmt.dayShort(first) + ' – ' + fmt.dayShort(last);
-    const toggle = h('button.al-run-open', { type: 'button', 'data-act': 'audit-run', 'data-run': key, 'aria-expanded': String(open), onclick: function () { S.unfolded[key] = !open; redraw(); } },
-      Kit.icon('s-normal', { size: 14 }), h('span', null, fmt.plural(run.length, 'day') + ' went out on their own'), Kit.icon('chevron-down', { size: 16 }));
-    return h('section.al-run', { 'data-open': open ? '' : null },
-      h('div.al-run-row', null, h('span.al-run-span', null, span), toggle),
-      open ? run.map((g) => dayGroup(g.d, g.entries, R)) : null);
+    const line = h('button.al-day-line.al-run-line', { type: 'button', 'data-act': 'audit-run', 'data-run': key, 'aria-expanded': String(open), onclick: function () { S.unfolded[key] = !open; redraw(); } },
+      h('span.al-day-name', null, span),
+      h('span.al-day-state', { role: 'img', 'aria-label': State.kpis()[0].label }, Kit.icon('s-normal', { size: 14 })),
+      h('span.al-day-about', null, fmt.plural(run.length, 'day')),
+      Kit.icon('chevron-down', { size: 16 }));
+    return h('section.al-run', { 'data-open': open ? '' : null }, line, open ? h('div.al-run-days', null, run.map((g) => dayGroup(g.d, g.entries, R, false))) : null);
   }
 
   function logList(R) {
     const entries = shown(R);
+    const filtered = !!(S.kind || S.person || S.query || S.params.day);
     if (!entries.length) {
       const any = S.kind || S.person || S.query;
       const day = S.params.day && R.byDay[S.params.day];
@@ -255,12 +296,11 @@
     entries.forEach(function (e) { if (!at[e.day]) groups.push(at[e.day] = { d: e.day, entries: [] }); at[e.day].entries.push(e); });
     groups.sort((x, y) => (x.d < y.d ? 1 : -1));
     // With nothing filtered, two or more ordinary days in a row fold into one line; an entry named is never folded away.
-    const folding = !S.kind && !S.person && !S.query && !S.params.day;
-    const ordinary = (g) => folding && R.byDay[g.d] && R.byDay[g.d].outcome === 'normal' && g.entries.every(routine) && !g.entries.some((e) => e.id === S.params.entry);
+    const ordinary = (g) => !filtered && R.byDay[g.d] && R.byDay[g.d].outcome === 'normal' && g.entries.every(routine) && !g.entries.some((e) => e.id === S.params.entry);
     const out = [];
     let run = [];
-    const flush = function () { if (run.length > 1) out.push(runGroup(run, R)); else if (run.length) out.push(dayGroup(run[0].d, run[0].entries, R)); run = []; };
-    groups.forEach(function (g) { if (ordinary(g)) run.push(g); else { flush(); out.push(dayGroup(g.d, g.entries, R)); } });
+    const flush = function () { if (run.length > 1) out.push(runGroup(run, R)); else if (run.length) out.push(dayGroup(run[0].d, run[0].entries, R, false)); run = []; };
+    groups.forEach(function (g) { if (ordinary(g)) run.push(g); else { flush(); out.push(dayGroup(g.d, g.entries, R, filtered)); } });
     flush();
     return h('div.al-log', null, out);
   }
@@ -275,14 +315,17 @@
     return 'on its day';
   }
 
-  /** The one picture a change has: the line it cut, the band it moved, or the relation it added. */
+  /** A clause of the data as a sentence of its own: a capital first, a full stop last. */
+  const sentence = (text) => { const t = String(text || '').trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.') : ''; };
+
+  /** The one picture a change has: the line it cut, the band it moved, or the relation it brought. */
   function changePicture(c) {
     const Charts = window.Charts;
     if (!Charts) return null;
     const cut = (c.cuts || [])[0], band = (c.bands || [])[0];
     if (cut && Charts.line) {
       const score = State.score(date.month(cut.day));
-      if (score && score.cuts && score.cuts.length) return h('figure.al-pic', null, Charts.line(score, { size: 'panel', measure: cut.series, keys: false }), h('figcaption', null, c.step ? c.step.said : cut.said));
+      if (score && score.cuts && score.cuts.length) return h('figure.al-pic', { 'data-says': 'step' }, Charts.line(score, { size: 'panel', measure: cut.series, keys: false }), h('figcaption', null, sentence(c.step ? c.step.said : cut.said)));
     }
     if (band && Charts.range && band.share && band.was) {
       const t = band.tried, shares = t && t.days ? t.days.map((d, i) => ({ d: d, share: t.of[i] ? t.n[i] / t.of[i] : 0 })) : [];
@@ -292,6 +335,16 @@
         Charts.range({ value: most ? most.share : null, low: band.share[0], high: band.was[1], limit: band.was[1], limitNew: band.share[1],
           labels: { value: most ? fmt.pct(most.share, 1) + ' · ' + fmt.wd(most.d) : '', limit: 'was ' + fmt.pct(band.was[1]), limitNew: fmt.pct(band.share[1]) + ' from ' + fmt.wd(c.from) } }),
         h('figcaption', null, (file.name || band.file) + (most ? ': the most in the ' + fmt.plural(shares.length, 'day') + ' before it was written down' : '')));
+    }
+    // a relation it brought to the data model: the two kinds, and its words on the line between them
+    const model = (c.edits || []).indexOf('setLink') >= 0 ? State.model() : null;
+    const rel = model ? model.relations.find((r) => r.since === c.from) : null;
+    const kind = (id) => model.kinds.find((k) => k.id === id);
+    if (rel && kind(rel.from) && kind(rel.to)) {
+      return h('figure.al-pic.al-pic-rel', { role: 'img', 'aria-label': c.said },
+        h('span.al-pic-kind', null, kind(rel.from).name),
+        h('span.al-pic-line', { 'data-coming': c.coming ? '' : null }, h('span', null, rel.name), Kit.icon('arrow-right', { size: 12 })),
+        h('span.al-pic-kind', null, kind(rel.to).name));
     }
     return null;
   }
@@ -316,13 +369,14 @@
       note.expect ? ['What they expect', note.expect] : null, note.lookAgain ? ['Look again', fmt.day(note.lookAgain)] : null,
     ].filter(Boolean);
     const day = R.byDay[c.from];
+    const picture = changePicture(c), stepSaid = picture && picture.getAttribute('data-says') === 'step';
     return h('div.al-card', { 'data-coming': c.coming ? '' : null },
-      changePicture(c),
+      picture,
       h('div.al-card-cols', null,
         h('div.al-card-col', null,
           Kit.head('What it changed', { size: 'sm', tag: 'h4' }),
           h('ul.al-what', null, (c.what || [c.said]).map((line) => h('li', null, line))),
-          c.step ? h('p.al-step', null, Kit.icon('git-compare', { size: 14 }), h('span', null, c.step.told || c.step.said)) : null,
+          c.step && !stepSaid ? h('p.al-step', null, Kit.icon('git-compare', { size: 14 }), h('span', null, sentence(c.step.said))) : null,
           Kit.defs(defs)),
         thinking.length ? h('div.al-card-col', null, Kit.head('The author’s note', { size: 'sm', tag: 'h4' }), h('dl.al-note', null, thinking.map((t) => h('div', null, h('dt', null, t[0]), h('dd', null, t[1]))))) : null),
       h('div.al-card-foot', null,
@@ -363,12 +417,21 @@
     const Charts = window.Charts, n = R.days.length;
     const at = (d) => R.days.findIndex((x) => x.d === d);
     const pct = (i) => ((i + 0.5) / n * 100).toFixed(3) + '%';
-    const guides = R.days.map((d, i) => (d.dom === 1 || date.dow(d.d) === 1 ? { i: i, month: d.dom === 1, label: d.dom === 1 ? fmt.monthName(d.d) : String(d.dom) } : null)).filter(Boolean);
+    // a line each Monday and each first of a month; a Monday in a month's first week is not numbered (the month's name stands there)
+    const guides = R.days.map((d, i) => (d.dom === 1 || date.dow(d.d) === 1 ? { i: i, month: d.dom === 1, label: d.dom === 1 ? fmt.monthName(d.d) : d.dom < 8 ? '' : String(d.dom) } : null)).filter(Boolean);
+    // two marks a few days apart: the later one's day stands a line higher, so that neither covers the other
+    const raised = {};
+    [items.filter((x) => x.change), items.filter((x) => x.event)].forEach(function (lane) {
+      lane.slice().sort((x, y) => at(x.from) - at(y.from)).forEach(function (item, k, all) {
+        const before = all[k - 1];
+        if (before && at(item.from) - at(before.from) < 6 && !raised[before.id]) raised[item.id] = true;
+      });
+    });
     const mark = function (item) {
       const i = at(item.from), j = at(item.until);
       if (i < 0) return null;
       const button = h('button.al-mark', { type: 'button', 'data-act': 'audit-change', 'data-change': item.change ? item.change.id : null, 'data-event': item.event ? item.event.id : null,
-        'data-is': item.change ? 'change' : 'event', 'data-coming': item.coming ? '' : null, 'aria-label': item.word + ', ' + fmt.day(item.from) + ': ' + item.title,
+        'data-is': item.change ? 'change' : 'event', 'data-coming': item.coming ? '' : null, 'data-raised': raised[item.id] ? '' : null, 'aria-label': item.word + ', ' + fmt.day(item.from) + ': ' + item.title,
         style: item.event ? { left: pct(i - 0.5), width: ((Math.max(j, i) - i + 1) / n * 100).toFixed(3) + '%' } : { left: pct(i) }, onclick: () => pick(item.id) },
         item.change ? h('i.al-diamond') : h('i.al-bar'), h('span.al-mark-day', null, fmt.wd(item.from)));
       button.addEventListener('pointerenter', () => point(item.id));
@@ -480,17 +543,23 @@
     const el = S.el.querySelector(S.side === 'log' ? '.al-entry[aria-current]' : '.al-item[aria-current]');
     if (!el) return;
     S.revealed = S.side + '|' + want;
-    requestAnimationFrame(() => { if (el.isConnected) el.scrollIntoView({ block: 'center', behavior: 'auto' }); });
+    requestAnimationFrame(() => { if (el.isConnected) el.scrollIntoView({ block: 'start', behavior: 'auto' }); });
   }
 
   /** Take what the address names: a side, a kind, a person; an entry that opens in place is opened, and nothing hides it. */
   function adopt(params, fresh) {
     S.params = { day: params.day || null, entry: params.entry || null };
-    if (fresh) { S.side = params.side === 'changes' ? 'changes' : 'log'; S.kind = params.kind || null; S.person = params.person || null; S.query = ''; S.open = {}; S.marked = null; S.revealed = null; }
+    if (fresh) { S.side = 'log'; S.kind = null; S.person = null; S.query = ''; S.open = {}; S.days = {}; S.unfolded = {}; S.marked = null; S.revealed = null; }
+    if (params.side) S.side = params.side === 'changes' ? 'changes' : 'log';
+    if (params.kind !== undefined) S.kind = params.kind || null;
+    if (params.person !== undefined) S.person = params.person || null;
     if (!S.params.entry) return;
     const e = State.record().find((x) => x.id === S.params.entry);
     if (!e) { S.params.entry = null; return; }
+    // on the Changes side an entry about a change or something going on is that dated thing, opened
+    if (params.side === 'changes' && opensCard(e) && e.kind !== 'agreed') { const id = e.change ? 'change/' + e.change : 'event/' + e.event; S.open[id] = true; S.marked = id; return; }
     S.side = 'log';
+    S.days[e.day] = true;
     if (opensCard(e)) S.open[e.id] = true;
     if (S.kind && e.kind !== S.kind) S.kind = null;
     if (S.person && e.who.id !== S.person) S.person = null;

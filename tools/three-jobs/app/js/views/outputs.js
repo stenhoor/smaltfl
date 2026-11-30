@@ -94,6 +94,8 @@
     return { key: 'group', el: el, rank: rank, refresh(params) { rank.focus(params.segment || null); } };
   }
 
+  const PAST_BARS = 5;      // the failing controls a step the walk has gone past still shows (outputs.css says the same)
+
   /** One failing control of a segment, as a bar with its count. */
   function controlBar(c, max, onPick) {
     const peek = (on) => { if (!view.params.control) preview('control', on ? c : null); };
@@ -121,6 +123,11 @@
     const about = h('div.out-unit');
     const max = Math.max.apply(null, s.failing.map((c) => c.failing).concat([1]));
     const bars = h('div.out-bars', null, s.failing.map((c) => controlBar(c, max, (picked) => step({ segment: s.id, unit: view.params.unit, control: picked.control }))));
+    // once the walk has gone past this step its list shows the first few and the one picked; the rest a tap away
+    if (s.failing.length > PAST_BARS + 1) {
+      bars.appendChild(h('button.out-bars-more', { type: 'button', onclick: () => bars.setAttribute('data-all', '') },
+        Kit.icon('chevron-down', { size: 14 }), h('span', null, fmt.n(s.failing.length - PAST_BARS) + ' more')));
+    }
     const el = h('section.out-col', { 'data-step': 'segment', 'aria-label': s.name }, head,
       h('div.out-part', null, Kit.head('Units', { size: 'sm', tag: 'h3', count: s.units.length }), units, about),
       h('div.out-part', null, Kit.head('Failing controls', { size: 'sm', tag: 'h3', sub: 'applications failing each' }), bars));
@@ -131,6 +138,8 @@
         units.focus(unit ? unit.id : null);
         App.put(about, unit ? [h('p.out-unit-led', null, h('b', null, unit.name), ' · led by ' + unit.led), countsLine(unit.counts)] : null);
         bars.querySelectorAll('.out-bar').forEach((b) => { if (b.dataset.control === params.control) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+        const more = bars.querySelector('.out-bars-more > span'), at = s.failing.findIndex((c) => c.control === params.control);
+        if (more) more.textContent = fmt.n(s.failing.length - PAST_BARS - (at >= PAST_BARS ? 1 : 0)) + ' more';
       },
     };
   }
@@ -192,7 +201,7 @@
     const open = Kit.button('Open the file', { kind: 'primary', icon: 's-file', act: 'open-evidence', onClick: () => { App.openPanel({ kind: 'file', id: ev.file, date: list.day }); } });
     const facts = [
       ['Unit', a.unit], ['Tier', a.tier],
-      ['Score', h('span.num', null, fmt.n1(a.score), h('span.out-grade', null, 'grade ' + a.grade))],
+      ['Score', h('span.num', { title: a.grade ? 'Grade ' + a.grade : null }, fmt.n1(a.score))],
       ['Controls failing', h('span.num', null, fmt.n(a.failing))],
       a.severity ? ['Severity', a.severity] : null,
       a.due ? ['Due', fmt.day(a.due) + (a.overdue ? ', overdue' : '')] : null,
@@ -326,7 +335,8 @@
       view.cols.push(col);
       view.track.appendChild(fresh ? col.el : Kit.enter(col.el));
     });
-    view.cols.forEach((c) => c.refresh(params));
+    // a step the walk has gone past keeps its name, its score and its list; its counts step back until it leads again
+    view.cols.forEach((c, i) => { c.refresh(params); c.el.toggleAttribute('data-past', i < view.cols.length - 1); });
     if (view.next) view.next.remove();
     if (view.matrix) view.matrix.remove();
     view.matrix = null;
@@ -338,6 +348,9 @@
     const way = crumbs(steps, params);
     App.put(view.crumbs, way);
     way.scrollLeft = way.scrollWidth;       // on a narrow window the way back runs off to the left: where it stands stays in view
+    const fade = () => way.toggleAttribute('data-more-left', way.scrollLeft > 1);
+    way.addEventListener('scroll', fade, { passive: true });
+    requestAnimationFrame(fade);
     hideSlid();
   }
 
@@ -395,6 +408,10 @@
 
   const groupHead = (icon, name, n, more) => h('header.out-group-head', null, icon, h('h3', null, name), Kit.count(n), more || null);
 
+  /** Gold first, then silver, then bronze; the list's own order within a layer (the sort is stable). */
+  const LAYER_ORDER = { gold: 0, silver: 1, bronze: 2 };
+  const byLayer = (a, b) => (LAYER_ORDER[a.layer] === undefined ? 3 : LAYER_ORDER[a.layer]) - (LAYER_ORDER[b.layer] === undefined ? 3 : LAYER_ORDER[b.layer]);
+
   /** The outputs the filter and the search leave, grouped: what waits first, then flow by flow, layer by layer. */
   function listOf(outs) {
     const q = view.query.trim().toLowerCase();
@@ -409,11 +426,10 @@
     const waiting = apart ? shown.filter((o) => o.state !== 'published') : [];
     if (waiting.length) {
       groups.push(group(groupHead(Kit.state('waiting', { thing: true, bare: true }), waiting[0].word, waiting.length,
-        h('span.out-group-more', null, outs.readers.said)), waiting, outs.date, false));
+        h('span.out-group-more', null, outs.readers.said)), waiting.slice().sort(byLayer), outs.date, true));
     }
     outs.flows.forEach(function (f) {
-      const mine = shown.filter((o) => o.flow === f.flow && waiting.indexOf(o) < 0)
-        .sort((a, b) => (a.layer === b.layer ? 0 : a.layer === 'gold' ? -1 : b.layer === 'gold' ? 1 : a.layer < b.layer ? -1 : 1));
+      const mine = shown.filter((o) => o.flow === f.flow && waiting.indexOf(o) < 0).sort(byLayer);
       if (!mine.length) return;
       groups.push(group(groupHead(Kit.icon('s-flow', { size: 14 }), f.name, mine.length, f.added ? Kit.chip('Added here') : null), mine, outs.date, true));
     });

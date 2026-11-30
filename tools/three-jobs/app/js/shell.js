@@ -724,11 +724,16 @@
 
   // --------------------------------------------------------------------------------- the frame's own sheets ----
 
-  /** Keyboard shortcuts: every command on offer that has keys, as the command bar lists them. */
+  /** Keyboard shortcuts: every command on offer that has keys, as the command bar lists them. One line a thing: a
+   * command reached by two keys (Ctrl K, or /) says both on its line. */
   function shortcutList() {
-    const rows = App.commands().filter((c) => c.keys).map((c) => ({ title: c.title, keys: c.keys }));
-    rows.push({ title: 'Close a panel or a sheet', keys: 'Esc' });
-    return h('ul.sh-keys', null, rows.map((r) => h('li', null, h('span.sh-keys-what', null, r.title), Kit.keys(r.keys))));
+    const rows = [];
+    App.commands().filter((c) => c.keys).concat([{ title: 'Close a panel or a sheet', keys: 'Esc' }]).forEach(function (c) {
+      const same = rows.find((r) => r.title === c.title);
+      if (same) same.keys.push(c.keys); else rows.push({ title: c.title, keys: [c.keys] });
+    });
+    const keysOf = (keys) => keys.map((k, i) => [i ? h('span.sh-keys-or', null, 'or') : null, Kit.keys(k)]);
+    return h('ul.sh-keys', null, rows.map((r) => h('li', null, h('span.sh-keys-what', null, r.title), h('span.sh-keys-set', null, keysOf(r.keys)))));
   }
 
   /** More, on a phone: the views the tabs leave out, the theme, and the Demo control. */

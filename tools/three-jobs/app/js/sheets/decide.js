@@ -27,6 +27,7 @@
 //   compare-reason    why (compare)                          compare-publish "Publish the corrected file"
 //   sheet-cancel      Cancel, or Close, of accept and compare, and Close where there is nothing to decide
 //   open-compare      from a day's record: the two versions of its file     open-file   the file a decision is about
+//   open-model        a day that can only wait for the data model: the model, on its file
 (function (root) {
   'use strict';
 
@@ -245,8 +246,11 @@
       : human;
     const waits = waited && waited.state === 'waiting'
       ? Kit.waits(waited.n, (waited.outputs || []).map((x) => x.name), { text: 'of ' + waited.of + ' outputs wait' }) : null;
-    return [h('span', null, words), waits ? [dot(), h('span.dc-inline', null, waits)] : null];
+    return [h('span', null, words), waitsAfter(waits)];
   }
+
+  /** What waits, after the facts of a sub line: on a line of its own on a phone, after a dot where there is room. */
+  const waitsAfter = (waits) => (waits ? h('span.dc-sub-waits', null, dot(), h('span.dc-inline', null, waits)) : null);
 
   /** How long the day has waited, where it waits. */
   function clockOf(date) {
@@ -329,14 +333,14 @@
     const date = dayOf(params), day = State.day(date), file = fileOfDay(day);
     const only = day.choices.length === 1 ? day.choices[0] : null;
 
-    // A file sent again is decided where its two versions are shown; a day with nothing on offer shows its record.
+    // A file sent again is decided where its two versions are shown; a day with nothing on offer shows its record;
+    // a day that can only wait says why and what lets it out, with no button to press (STATE: the note, not a button).
     if (only && only.choice === 'corrected' && file && State.compare(file.id, date)) return compareSheet(host, { file: file.id, date: date }, close, kept);
     if (!day.choices.length) { App.put(host, settledSheet(day, file, close)); return null; }
+    if (only && only.choice === 'wait') { App.put(host, waitSheet(day, file, only, close)); return null; }
 
     const form = choiceForm({ day: day, file: file, asked: params.choice, kept: kept, onCancel: () => close(), onDone: close });
-    const question = only
-      ? [Kit.head('Nothing to choose yet', { size: 'sm', tag: 'h3', action: clockOf(date) }), noteOf(day.choicesNote || only.said)]
-      : [Kit.head('What readers get', { size: 'sm', tag: 'h3', action: clockOf(date) }), focusFirst(form.rows)];
+    const question = [Kit.head('What readers get', { size: 'sm', tag: 'h3', action: clockOf(date) }), focusFirst(form.rows)];
     const body = h('div.dc-body', null,
       file ? h('div.dc-cause', null, drawn((C) => C.picture(file, { size: 'card', height: CAUSE_HEIGHT, max: 2 }))) : null,
       h('div.dc-part', null, question));
@@ -353,6 +357,39 @@
     const first = rows.querySelector('[aria-checked="true"]') || rows.firstElementChild;
     if (first) first.setAttribute('autofocus', '');
     return rows;
+  }
+
+  /**
+   * What lets a day that can only wait out, as a control: the data model where a value isn't declared in it, else the
+   * file that holds the day (not inPlace: the panel is on it). Nothing where that screen isn't there at the time of the call.
+   */
+  function releaseOf(day, close, inPlace) {
+    const cause = day.cause || {};
+    const undeclared = (day.held || []).some((f) => f.undeclared);
+    if (undeclared && App.view('model')) {
+      return Kit.button('Open the data model', { kind: 'line', icon: 'shapes', act: 'open-model', onClick: () => { close(); App.go('model', cause.file ? { file: cause.file } : {}); } });
+    }
+    if (!inPlace && cause.subject && App.panel(cause.subject.kind)) {
+      return Kit.button('Open ' + cause.name, { kind: 'line', icon: 'file', act: 'open-file', onClick: () => { close(); App.openPanel(cause.subject); } });
+    }
+    return null;
+  }
+
+  /** A day that offers "Wait for the file" alone: why there is nothing to choose, what readers have meanwhile, what lets it out. */
+  function waitSheet(day, file, only, close) {
+    const body = h('div.dc-body', null,
+      file ? h('div.dc-cause', null, drawn((C) => C.picture(file, { size: 'card', height: CAUSE_HEIGHT, max: 2 }))) : null,
+      h('div.dc-part', null,
+        Kit.head('Nothing to choose yet', { size: 'sm', tag: 'h3', action: clockOf(day.d) }),
+        noteOf(day.choicesNote || only.said)));
+    const release = releaseOf(day, close);
+    const dismiss = Kit.button('Close', { kind: release ? 'ghost' : 'line', act: 'sheet-cancel', autofocus: true, onClick: () => close() });
+    // The foot is the decide sheet's own, but for the reason and the act: what readers have meanwhile, Close, what lets it out.
+    const foot = h('div.dc-foot', null, h('div.dc-act', null, h('div.dc-act-go', null,
+      h('span.dc-will', null, Kit.will(willOf(only, day, file))), h('div.dc-act-btns', null, dismiss, release))));
+    const sheet = Kit.sheet({ title: day.label + ' waits', sub: causeLine(day, close), body: body, foot: foot, close: close });
+    sheet.classList.add('dc-sheet');
+    return sheet;
   }
 
   /** Nothing to decide: the day's record instead, and why where it still waits with nothing on offer. */
@@ -416,7 +453,7 @@
     const sheet = Kit.sheet({
       title: 'Accept the new level for ' + file.name,
       sub: [h('span', null, day.label), dot(), h('span', null, whole((day.cause && day.cause.said) || file.said)),
-        waited ? [dot(), h('span.dc-inline', null, Kit.waits(waited.n, (waited.outputs || []).map((x) => x.name), { text: 'of ' + waited.of + ' wait' }))] : null],
+        waitsAfter(waited ? Kit.waits(waited.n, (waited.outputs || []).map((x) => x.name), { text: 'of ' + waited.of + ' wait' }) : null)],
       body: body, foot: h('div.dc-foot', null, bar.el), close: close,
     });
     sheet.classList.add('dc-sheet');
@@ -690,15 +727,22 @@
       return rootEl;
     }
 
+    // A day that can only wait: why, what readers have meanwhile and what lets it out; no button that decides.
+    const alone = day.choices.length === 1 ? day.choices[0] : null;
+    if (alone && alone.choice === 'wait') {
+      const release = releaseOf(day, () => {}, true);      // the panel shows the file already
+      App.put(rootEl, noteOf(day.choicesNote || alone.said), h('span.dc-will', null, Kit.will(willOf(alone, day, file))), release ? h('div.dc-embed-release', null, release) : null);
+      return rootEl;
+    }
+
     const filledElsewhere = o.primary !== undefined ? !o.primary
       : Array.prototype.some.call(root.document.querySelectorAll('#sh-view .btn-primary'), (x) => x.getClientRects().length > 0);
     const form = choiceForm({
       day: day, file: file, asked: o.choice, kind: filledElsewhere ? 'line' : 'primary',
       onDone: function () { if (el.isConnected && rootEl.parentNode === el) embed(el, o); },      // the record, where the panel does not draw itself again
     });
-    const only = day.choices.length === 1 ? day.choices[0] : null;
     App.put(rootEl,
-      only && only.choice === 'wait' && day.choicesNote ? noteOf(day.choicesNote) : form.rows,
+      form.rows,
       form.sent ? h('p.dc-embed-sent', null, form.sent.said + ' ', Kit.link('Compare versions', { arrow: true, act: 'open-compare', onClick: () => { App.openSheet('compare', { file: file.id, date: date }); } })) : null,
       form.bar.el);
     pressOnCtrlEnter(rootEl, form.bar.confirm);

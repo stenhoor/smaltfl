@@ -118,7 +118,8 @@
 .ask-a-said > p.ask-a-note, .ask-a-note { max-width: 72ch; font-size: var(--t-12); line-height: 16px; color: var(--muted); text-wrap: pretty; }
 .ask-a-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) 0; min-width: 0; color: var(--ink-2); }
 .ask-a-meta > span { display: inline-flex; align-items: center; }
-.ask-a-meta > span + span::before { content: "·"; margin: 0 var(--s-2); color: var(--muted); }
+/* The dot goes with the fact before it: where the line wraps, no line begins with a dot. */
+.ask-a-meta > span:not(:last-child)::after { content: "·"; margin: 0 var(--s-2); color: var(--muted); }
 .ask-a-label { display: flex; align-items: center; gap: var(--s-2); min-height: 18px; }
 
 /* A figure: what it is, the number, its unit. */

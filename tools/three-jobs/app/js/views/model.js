@@ -1,28 +1,37 @@
 // js/views/model.js: App.view('model'), the Data model. What the estate's data is about, as a map first.
 //
 // What it holds: from 960 px a dotted canvas with the kinds of thing as large nodes (icon, count, a mark a file in
-// its state on the map's day), the relations between two kinds as one line with their words on it, a round mark on
-// a kind that relates to itself, one header card (the count of kinds and files, one line about the day, a search
-// field) and, on a press, a card beside the kind (what a row is, each relation as a sentence, its files as rows with
-// their month). Below 960 px: the same as a list of cards. A flow being built (State.model().draft) is drawn dashed.
+// its state on the map's day, and by name the files that have something to say that day), one line between two kinds
+// with the words of their relations on it (a join no relation names is dashed, and shows its column once its line is
+// lit; a relation still to come is dashed with a flag and its day), a small loop on a kind that relates to itself,
+// one header card (the count of kinds and files, one line about the day, a search field) and, on a press, a card
+// beside the kind (what a row is, each relation as a sentence, its files as rows with their month). Pointing at a
+// kind lights it, its relations and the kinds at their other end; the rest steps back. Below 960 px: the same as a
+// list of cards. A flow being built (State.model().draft) is drawn dashed, and the files it reads are ringed.
 //
 // How it is called: App.go('model', { kind, file }). `kind` opens that kind's card; `file` marks a file in it (and
 // opens the kind it belongs to where none is named). The map's day is the day that waits, else the day on screen.
 // Every figure, name and sentence is State's (State.model, State.verdict, State.files, State.file); the short words
 // on a line are a relation's own name, with "is" before a passive one ("owned by" reads "is owned by").
 //
-// What it opens: App.openPanel({ kind: 'file', id, date }) from a file's mark or row; App.go('audit', { entry }) from
-// a relation that a dated change brought; App.go('new') from the draft.
+// What it opens: App.openPanel({ kind: 'file', id, date }) from a file's mark, chip or row (the frame's panel
+// floats over the right of the canvas, and the map slides to keep the kind in view); App.go('audit', { entry })
+// from a relation that a dated change brought; App.go('new') from the draft.
+//
+// Keys: Enter on a kind opens its card and takes the keyboard into it; Esc closes the card and gives the keyboard
+// back to the kind; the arrow keys move along a kind's file marks; Esc in the search field empties it.
 //
 // Hooks for the walkthroughs (data-act):
 //   kind (data-kind)           a kind's node on the map, a kind's card in the list: opens (or closes) what it holds
 //   relation (data-relation)   the words on a line, "from>name>to": opens the sentence and the files that carry it
+//                              (a join's words can be pressed once its line is lit: point at one of its kinds first)
 //   model-file (data-file)     a file's mark, chip or row: opens the file's panel
 //   model-search               the search field of the header card
-//   model-today                the header card's line about the day: opens the kind of the file it names
-//   model-loop (data-kind)     the round mark of a kind that relates to itself
+//   model-today (data-file)    the header card's line about the day: opens the kind of the file it names
+//   model-loop (data-kind)     the loop of a kind that relates to itself: opens those relations
 //   model-draft                the flow being built: back to the builder
 //   kind-close                 the X of a kind's card (Esc does the same)
+//   (in a kind's card the two tabs are the kit's: [data-tab=relations], [data-tab=files])
 (function () {
   'use strict';
 
@@ -174,13 +183,14 @@
 
   /** One line about the map's day: the file its verdict names and what it is evidence for, else the day's own word. */
   function todayLine(M) {
-    const v = M.v, file = v.cause && v.cause.file ? M.fileById[v.cause.file] : null;
-    const dayWord = v.day.isToday ? 'Today' : v.day.label;
+    const v = M.v, mine = v.day.d === M.day;                               // the verdict may be about a day with no files yet
+    const file = mine && v.cause && v.cause.file ? M.fileById[v.cause.file] : null;
+    const dayWord = mine && v.day.isToday ? 'Today' : M.model.label;
     if (!file) {
       const day = State.day(M.day);
-      return h('div.dm-today', { 'data-plain': '' },
+      return h('div.dm-today', null,
         h('span.dm-today-mark', null, Kit.state.day(day, { bare: true })),
-        h('span.dm-today-text', null, h('b', null, v.detail || v.lead), h('span', null, dayWord)));
+        h('span.dm-today-text', null, h('b', null, (mine && (v.detail || v.lead)) || day.said), h('span', null, dayWord)));
     }
     const kind = M.kindById[M.kindOfFile[file.id]];
     const evidence = M.relations.find((r) => !unnamed(r) && r.via.some((x) => x.file === file.id && !x.column));
@@ -196,7 +206,7 @@
 
   /** The search field, and under it what it found: kinds first, then files. */
   function searchOf(M) {
-    const results = h('div.dm-results', { role: 'listbox', 'aria-label': 'Found' });
+    const results = h('div.dm-results', { 'aria-live': 'polite' });
     const field = Kit.input({
       icon: 'search', placeholder: 'Find a kind or a file', label: 'Find a kind or a file', value: S.query, act: 'model-search',
       onInput: (text) => { S.query = text; found(); },
@@ -220,8 +230,7 @@
   function resultRow(hit) {
     const M = S.M;
     if (hit.kind) {
-      return Kit.row({ icon: iconOf(hit.kind), title: hit.kind.name, sub: fmt.n(hit.kind.count) + ' ' + hit.kind.many, dense: false, chevron: true,
-        onClick: () => showKind(hit.kind.id) });
+      return Kit.row({ icon: iconOf(hit.kind), title: hit.kind.name, sub: fmt.n(hit.kind.count) + ' ' + hit.kind.many, chevron: true, onClick: () => showKind(hit.kind.id) });
     }
     const kind = M.kindById[M.kindOfFile[hit.file.id]];
     return Kit.row({ icon: 's-file', title: hit.file.name, sub: kind.name + ' · ' + hit.file.flowName, chevron: true,
@@ -309,23 +318,34 @@
     return el;
   }
 
-  /** What a relation's words open: the sentence, and the files that carry it. */
+  /** A change in the audit log: its own entry in the record, by what the entry says it is about. */
+  function toChange(change) {
+    const entry = State.record().find((e) => e.kind === 'change' && e.change === change.id);
+    App.go('audit', entry ? { entry: entry.id } : { side: 'changes' });
+  }
+
+  /** What a relation's words open: the sentence, and the files that carry it (many of them wait behind a fold). */
   function relPopover(anchor, rels) {
     const M = S.M;
+    const fileRow = function (rel, via) {
+      const file = M.fileById[via.file];
+      const join = M.model.joins.find((j) => j.from === via.file && j.rel === rel.name && (j.column || null) === (via.column || null));
+      const to = join ? M.fileById[join.to] : null;
+      const row = Kit.row({ icon: 's-file', title: file ? file.name : via.file, dense: !via.column, act: 'model-file',
+        sub: via.column ? h('span.mono', null, via.column + (to && to.id !== via.file ? ' → ' + to.name : '')) : null,
+        onClick: file ? () => openFile(file.id) : null });
+      row.setAttribute('data-file', via.file);
+      return row;
+    };
     Kit.popover(anchor, function () {
       return rels.map(function (rel) {
         const change = changeOf(rel);
+        const rows = h('div.k-list', null, rel.via.map((via) => fileRow(rel, via)));
         return h('div.dm-pop', null,
           h('p.dm-pop-said', { 'data-is': unnamed(rel) ? 'join' : rel.coming ? 'coming' : 'named' }, sentenceOf(rel, M)),
           rel.since ? h('p.dm-pop-since', null, Kit.icon('flag', { size: 12 }), h('span', null, (rel.coming ? 'From ' : 'Since ') + fmt.day(rel.since)),
-            change && App.view('audit') ? Kit.link('The change', { arrow: true, onClick: () => App.go('audit', { entry: 'change/' + change.id }) }) : null) : null,
-          h('div.k-list', null, rel.via.map(function (via) {
-            const file = M.fileById[via.file], join = M.model.joins.find((j) => j.from === via.file && j.rel === rel.name && (j.column || null) === (via.column || null));
-            const to = join ? M.fileById[join.to] : null;
-            return Kit.row({ icon: 's-file', title: file ? file.name : via.file, dense: rel.via.length > 4,
-              sub: via.column ? h('span.mono', null, via.column + (to && to.id !== via.file ? ' → ' + to.name : '')) : null,
-              onClick: file ? () => openFile(file.id) : null, act: 'model-file' });
-          })));
+            change && App.view('audit') ? Kit.link('The change', { arrow: true, onClick: () => toChange(change) }) : null) : null,
+          h('div.dm-pop-files', null, rel.via.length > 4 ? Kit.fold(fmt.plural(rel.via.length, 'file'), rows) : rows));
       });
     }, { label: sentenceOf(rels[0], M), width: 320, placement: 'bottom' });
   }
@@ -483,7 +503,7 @@
     const search = searchOf(M);
     const head = h('header.k-float.dm-head', null, titleOf(M), todayLine(M), search);
     const cardHost = h('div.dm-card-host');
-    const root = h('div.dm.dm-map', null, canvas, head, cardHost);
+    const root = h('div.dm.dm-map', null, head, canvas, cardHost);      // the header card first: it is where the keyboard starts
 
     let upright = null;
 
@@ -505,7 +525,7 @@
         el.style.left = Math.round(b.x) + 'px';
         el.style.top = Math.round(b.y) + 'px';
       });
-      drawWires(M, wires, labels, place, wide);
+      drawWires(M, wires, labels, place);
       S.map.place = place;
       relight();
       placeCard();
@@ -556,22 +576,31 @@
       card.style.top = Math.round(best.y) + 'px';
     }
 
-    /** Show the card of the kind chosen (or none), and mark its node and file. */
+    /** Show the card of the kind chosen (or none), and mark its node and file. The keyboard goes with it: into the
+     * card it opened, and back to the node when the card closes. */
     function choose(arrive) {
       const id = chosenKind(), kind = id ? M.kindById[id] : null;
+      const at = document.activeElement, byKey = !!at && at.matches && at.matches('.dm-kind-main:focus-visible');
+      const wasIn = !!at && cardHost.contains(at), wasKind = cardHost.firstChild ? cardHost.firstChild.getAttribute('data-kind') : null;
       Object.keys(nodes).forEach(function (k) {
         nodes[k].firstChild.setAttribute('aria-selected', String(k === id));
         nodes[k].querySelector('.dm-kind-main').setAttribute('aria-expanded', String(k === id));
       });
       scene.querySelectorAll('.dm-mark[data-chosen]').forEach((m) => m.removeAttribute('data-chosen'));
       if (S.params.file) scene.querySelectorAll('.dm-kind .dm-mark[data-file="' + S.params.file + '"]').forEach((m) => m.setAttribute('data-chosen', ''));
-      const had = cardHost.firstChild;
-      if (!kind) { App.put(cardHost); relight(); pan(); return; }
+      if (!kind) {
+        App.put(cardHost);
+        relight();
+        pan();
+        if (wasIn && wasKind && nodes[wasKind]) nodes[wasKind].querySelector('.dm-kind-main').focus();
+        return;
+      }
       const card = kindCard(kind, placeCard);
       App.put(cardHost, card);
       pan();
       placeCard();
-      if (arrive && (!had || had.getAttribute('data-kind') !== id)) Kit.enter(card);
+      if (arrive && wasKind !== id) Kit.enter(card);
+      if (byKey || wasIn) { const first = card.querySelector('[role="tab"][aria-selected="true"]') || card.querySelector('button'); if (first) first.focus({ preventScroll: true }); }
       const row = S.params.file ? card.querySelector('.k-row[data-file="' + S.params.file + '"]') : null;
       if (row) row.scrollIntoView({ block: 'nearest' });
       relight();
@@ -580,9 +609,9 @@
     const ro = new ResizeObserver(layout);
     ro.observe(canvas);
     canvas.addEventListener('scroll', placeCard, { passive: true });
-    const fonts = document.fonts && document.fonts.ready ? document.fonts.ready.then(() => { if (S.map && S.map.root === root) layout(); }) : null;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.map && S.map.root === root) layout(); });     // the nodes' sizes follow the fonts
     S.map = { root: root, scene: scene, nodes: nodes, draft: draft, search: search, layout: layout, choose: choose, pan: pan, placeCard: placeCard, place: null, shift: 0,
-      stop: function () { ro.disconnect(); void fonts; } };
+      stop: function () { ro.disconnect(); } };
     requestAnimationFrame(function () { if (S.map && S.map.root === root) { layout(); choose(false); search.refresh(); } });
     return root;
   }
@@ -598,9 +627,9 @@
     const span = (pick, axis) => { const out = []; ids.forEach((id) => { const i = pick(id); out[i] = Math.max(out[i] || 0, size[id][axis]); }); for (let i = 0; i < out.length; i++) out[i] = out[i] || 0; return out; };
     const colW = span(wide ? main : cross, 'w'), rowH = span(wide ? cross : main, 'h');
     const sum = (xs) => xs.reduce((a, b) => a + b, 0), clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-    const padX = 24, top = headBottom + 46, bottom = 28;
+    const padX = 24, top = headBottom + (wide ? 46 : 30), bottom = wide ? 28 : 20;
     const gapX = colW.length > 1 ? clamp((W - 2 * padX - sum(colW)) / (colW.length - 1), wide ? 84 : 120, wide ? 148 : 260) : 0;
-    const gapY = rowH.length > 1 ? clamp((H - top - bottom - sum(rowH)) / (rowH.length - 1), wide ? 96 : 56, wide ? 136 : 112) : 0;
+    const gapY = rowH.length > 1 ? clamp((H - top - bottom - sum(rowH)) / (rowH.length - 1), wide ? 96 : 40, wide ? 136 : 112) : 0;
     const totalW = sum(colW) + gapX * (colW.length - 1), totalH = sum(rowH) + gapY * (rowH.length - 1);
     const width = Math.max(W, totalW + 2 * padX), height = Math.max(H, top + totalH + bottom);
     const x0 = (width - totalW) / 2, y0 = Math.max(top, (height - totalH) / 2);
@@ -616,7 +645,7 @@
   }
 
   /** The line between two kinds, and the words of every relation it carries stacked at its middle. */
-  function drawWires(M, wires, labels, place, wide) {
+  function drawWires(M, wires, labels, place) {
     App.put(wires);
     App.put(labels);
     wires.setAttribute('width', place.width);
@@ -626,7 +655,7 @@
     M.pairs.forEach(function (pair) {
       const A = place.box[pair.a], B = place.box[pair.b];
       if (!A || !B) return;
-      if (pair.self) { placeLoop(pair, A); return; }
+      if (pair.self) return;                                             // a kind with itself: the loop on its node says it
       const named = pair.rels.filter((r) => !unnamed(r)), joins = pair.rels.filter(unnamed);
       const solid = named.some((r) => !r.coming);
       const level = Math.abs(A.cy - B.cy) < 2, upright = Math.abs(A.cx - B.cx) < 2;
@@ -645,7 +674,7 @@
       wires.appendChild(g);
       // the words: named relations stand at the middle; a join nothing names shows its column when its line is lit
       const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-      const stack = h('div.dm-stack', { 'data-pair': pair.key, style: { left: Math.round(mx) + 'px', top: Math.round(my) + 'px' } });
+      const stack = h('div.dm-stack', { 'data-pair': pair.key, 'data-line': level ? 'level' : 'upright', style: { left: Math.round(mx) + 'px', top: Math.round(my) + 'px' } });
       const wayOf = function (rel) {
         const fromBox = place.box[rel.from], toBox = place.box[rel.to];
         return level ? (toBox.cx > fromBox.cx ? 'right' : 'left') : (toBox.cy > fromBox.cy ? 'down' : 'up');
@@ -658,7 +687,6 @@
       stack.addEventListener('focusin', () => hover({ pair: pair.key }));
       stack.addEventListener('focusout', () => hover(null));
     });
-    void wide;
   }
   /** The nearest points of two boxes that share neither a row nor a column: along the line between their centres. */
   function between(A, B) {
@@ -669,9 +697,6 @@
     };
     return edge(A, B).concat(edge(B, A));
   }
-  /** A kind that relates to itself carries a round mark on its corner; nothing to draw between two boxes. */
-  function placeLoop() { /* the mark is part of the node (kindNode): it moves with it */ }
-
   // ------------------------------------------------------------------------------- pointing: light, step back ----
 
   /** What is pointed at: { kind }, { pair }, { rel } (a sentence of the open card), { draft } or null. */
@@ -733,7 +758,7 @@
       Kit.icon('chevron-down', { size: 16 }));
     return h('article.k-card.dm-li', { 'data-kind': kind.id, 'aria-current': open ? 'true' : null },
       head,
-      offChips(kind),
+      h('div.dm-li-files-row', null, fileMarks(kind), offChips(kind)),
       relationList(kind, null),
       open ? h('div.dm-li-files', null,
         (function () { const own = kind.files.find((f) => f.id === kind.file); return own ? rowLine(own) : null; })(),

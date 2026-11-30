@@ -74,6 +74,8 @@
   transition: background-color var(--d-1) var(--ease), opacity var(--d-2) var(--ease);
 }
 .sp-note::before { content: ""; position: absolute; left: 8.5px; bottom: calc(100% - 3px); width: 1px; height: var(--sp-stem, 0px); background: var(--hair-2); pointer-events: none; }
+.sp-note[data-flip] { padding: 0 3px 0 6px; flex-direction: row-reverse; }
+.sp-note[data-flip]::before { left: auto; right: 8.5px; }
 .sp-note > .k-state { position: relative; background: var(--surface); }
 .sp-note > b { font-weight: 500; }
 .sp-note:active { background: var(--tint-3); }
@@ -188,11 +190,6 @@
   .sp-key-row[data-sub] { padding-left: 30px; min-height: 26px; }
 }
 
-/* In a window tall enough, the page a leader reads takes the first screen whole, however quiet the month: what room
-   it leaves is shared between its parts, and the record begins at the fold. */
-@media (min-width: 960px) and (min-height: 760px) {
-  .sp-lead { min-height: calc(min(100vh, 1040px) - 184px); justify-content: space-between; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .sp-veil, .sp-note, .sp-cav-more > summary > .ico, .sp-done-row > .ico { transition: none; }
@@ -232,6 +229,9 @@
 /* Posture: the way back above, then the steps as columns on a track that slides when there are more than fit. */
 .out-crumbs { display: flex; align-items: center; gap: 2px; min-height: 28px; margin: 0 calc(var(--s-2) * -1); padding: 2px 0; overflow-x: auto; scrollbar-width: none; color: var(--muted); }
 .out-crumbs::-webkit-scrollbar { display: none; }
+.out-crumbs[data-more-left] { -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) 28px); mask-image: linear-gradient(to right, transparent, var(--ink) 28px); }
+/* A step the walk has gone past: its counts step back, so that the step in front leads and the screen stays short. */
+.out-col[data-past] > .out-col-head > .out-counts, .out-col[data-past] > .out-col-head > .out-from, .out-col[data-past] .k-head-sub { display: none; }
 .out-crumbs > * { flex: none; }
 .out-crumbs > .ico { opacity: .7; }
 .out-crumb { display: inline-flex; align-items: center; height: 26px; padding: 0 var(--s-2); border-radius: var(--r-1); white-space: nowrap; transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease); }
@@ -306,6 +306,10 @@ button.out-crumb:active { background: var(--tint-3); }
 .out-bar > b { font-weight: 500; color: var(--ink); text-align: right; }
 .out-bar > .ico { color: var(--muted); opacity: .55; transition: opacity var(--d-1) var(--ease), transform var(--d-1) var(--ease); }
 .out-bar:active { background: var(--tint-2); }
+.out-bars-more { display: none; align-items: center; gap: var(--s-1); justify-self: start; min-height: 28px; margin-top: 2px; padding: 0 var(--s-2); border-radius: var(--r-1); font-size: var(--t-12); color: var(--muted); transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease); }
+.out-bars-more:active { background: var(--tint-2); }
+.out-col[data-past] .out-bars:not([data-all]) > .out-bar:nth-child(n+6):not([aria-current]) { display: none; }
+.out-col[data-past] .out-bars:not([data-all]) > .out-bars-more { display: inline-flex; }
 .out-bar[aria-current="true"] { background: var(--tint-2); color: var(--ink); }
 .out-bar[aria-current="true"] > .out-bar-name { font-weight: 500; }
 .out-bar[aria-current="true"] .out-bar-track > i { background: var(--chart-ink); }
@@ -328,7 +332,6 @@ button.out-crumb:active { background: var(--tint-3); }
 .out-app:active { background: var(--tint-2); }
 .out-app[aria-current="true"] { background: var(--tint-2); }
 .out-app[aria-current="true"]::before, .out-app[aria-current="true"] + .out-app::before { opacity: 0; }
-.out-grade { margin-left: var(--s-2); font-weight: 400; color: var(--muted); }
 
 /* The evidence row: a column's plain name, its value as the file has it, the failing value marked by weight and a bar. */
 .out-ev { display: grid; border-radius: var(--r-2); box-shadow: inset 0 0 0 1px var(--hair); overflow: hidden; }
@@ -382,7 +385,7 @@ button.out-crumb:active { background: var(--tint-3); }
 .out-days > b { min-width: 84px; text-align: center; font-weight: 500; color: var(--ink); }
 
 @media (hover: hover) {
-  button.out-crumb:hover { background: var(--tint-2); color: var(--ink); }
+  button.out-crumb:hover, .out-bars-more:hover { background: var(--tint-2); color: var(--ink); }
   .out-bar:hover, .out-app:hover, .out-row:hover, .out-mx-cell:hover { background: var(--tint-1); }
   .out-bar:hover > .ico, .out-app:hover > .ico, .out-row:hover > .ico { opacity: 1; transform: translateX(2px); }
   .out-app:hover::before, .out-app:hover + .out-app::before { opacity: 0; }
@@ -402,8 +405,7 @@ button.out-crumb:active { background: var(--tint-3); }
 
 @media (min-width: 1280px) {
   .out-track { --out-cols: 3; --out-gap: var(--s-7); }
-  .out-row { grid-template-columns: 56px minmax(160px, 300px) 150px 64px 88px minmax(186px, 1fr) 14px; }
-  .out-row-strip { justify-self: end; width: 100%; max-width: 360px; }
+  .out-row { grid-template-columns: 56px minmax(160px, 1fr) 150px 64px 88px minmax(186px, 320px) 14px; }
 }
 
 /* With the panel beside the view there is room for two steps, and the list drops its month. */

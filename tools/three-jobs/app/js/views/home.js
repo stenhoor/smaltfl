@@ -22,6 +22,7 @@
  *   decide          the one filled button: the decision sheet of the day that waits
  *   see-why         the link beside it: Pipeline on that day
  *   hold-cause      the cause's card: its panel          hold-outputs    the outputs' card: Outputs on that day
+ *   hold-files      on a quiet day, today's files' card in the cause's place: Pipeline on that day
  *   month-prev      the month before                     month-next      the month after
  *   mode-calendar   the month as a calendar              mode-timeline   the month as files by days
  *   day             a day, in either mode, with data-day="YYYY-MM-DD": tells its story in place
@@ -29,7 +30,8 @@
  *   story-back      back to the notes (Esc)              story-prev, story-next   the day before or after that needed someone
  *   story-open-day  Pipeline on the day told             story-compare   the two versions of a file sent again
  *   story-decide    the decision sheet, from a story     score           the score's name: Outputs on the day it is from
- *   month-before    the month before, where a young month shows it beside itself
+ *   month-before    the month before's name, where a young month shows that month under its own (its days are
+ *                   data-act="day" too, and its notes stand level with its weeks)
  *   flow-row        a flow's row of the timeline, with data-flow: opens it to its files
  *   file-row        a file's row of the timeline, with data-file: its panel
  */
@@ -243,10 +245,10 @@
   const isYoung = (month) => rowsOf(month) - 1 - lastLiveRow(month) >= 2;
 
   /** One day of the calendar. An ordinary day is its numeral and its files as ticks; one that needed someone is raised. */
-  function cell(month, day, i) {
+  function cell(month, day, i, small) {
     const at = placeOf(month, i), here = arrived(day);
     const flagged = day.changes.some((c) => c.role === 'from');
-    const ticks = here && day.ticks.length ? Charts.ticks(day.ticks) : null;
+    const ticks = here && day.ticks.length ? Charts.ticks(day.ticks, small ? { height: 8 } : undefined) : null;
     if (ticks) view.at.ticks.push(ticks);
     return h('button.ov-day', {
       type: 'button', tabindex: '-1', 'data-act': 'day', 'data-day': day.d, 'data-out': day.outcome, 'data-row': at.row,
@@ -292,17 +294,10 @@
 
     const grid = h('div.ov-grid', { role: 'group', 'aria-labelledby': 'ov-month', 'data-young': young });
     const tracks = [];
-    for (let r = 0; r < rows; r++) tracks.push(young && r > live ? 'var(--ov-row-small)' : 'var(--ov-row)');
+    for (let r = 0; r < rows; r++) tracks.push(r > live ? 'var(--ov-row-small)' : 'var(--ov-row)');           // a week wholly to come is a short row
     grid.style.gridTemplateRows = tracks.join(' ');
     if (inGrid) grid.append(sum);
-    // empty cells keep the hairline between weeks whole
-    for (let n = inGrid ? 7 : 0; n < rows * 7; n++) {
-      const i = n - month.lead;
-      if (i >= 0 && i < month.days.length) continue;
-      grid.append(h('i.ov-blank', { 'aria-hidden': 'true', 'data-row': Math.floor(n / 7), style: { gridColumn: (n % 7) + 1, gridRow: Math.floor(n / 7) + 1 } }));
-    }
-    month.days.forEach((day, i) => grid.append(cell(month, day, i)));
-    eventBars(month).forEach((bar) => grid.append(bar));
+    fill(grid, month, inGrid ? 7 : 0, false);
 
     wireDays(grid);
     view.at.grid = grid;
@@ -310,19 +305,33 @@
     return h('div.ov-cal', null, inGrid ? null : sum, dow, grid, young ? monthBefore(month) : null);
   }
 
-  /** The month before, small, under a month still young: its name, its sentence, and its days as marks in their weeks. */
+  /** A grid's days, the empty cells that keep the hairline between weeks whole, and what was going on. */
+  function fill(grid, month, from, small) {
+    const rows = rowsOf(month);
+    for (let n = from; n < rows * 7; n++) {
+      const i = n - month.lead;
+      if (i >= 0 && i < month.days.length) continue;
+      grid.append(h('i.ov-blank', { 'aria-hidden': 'true', 'data-row': Math.floor(n / 7), style: { gridColumn: (n % 7) + 1, gridRow: Math.floor(n / 7) + 1 } }));
+    }
+    month.days.forEach((day, i) => grid.append(cell(month, day, i, small)));
+    eventBars(month).forEach((bar) => grid.append(bar));
+  }
+
+  /** The month before, under a month still young: its name and sentence, then its weeks as a smaller calendar of the
+   *  same seven columns (the same cells, a row lower), its notes level with its weeks beside it. */
   function monthBefore(month) {
     const before = State.months().find((m) => m.month === month.before.month);
     if (!before) return null;
     const m = State.month(before.month);
-    const marks = m.days.map(function (day, i) {
-      const at = placeOf(m, i);
-      return h('i.ov-mini-day', { 'data-raised': needed(day), style: { gridColumn: at.col + 1, gridRow: at.row + 1 } }, needed(day) ? glyph(day, 12) : null);
-    });
-    const said = m.notes.length ? m.notes.map((n) => fmt.wd(n.d) + ' ' + n.mark.toLowerCase()).join(', ') : '';
-    return h('button.ov-before', { type: 'button', 'data-act': 'month-before', 'aria-label': before.name + ': ' + before.card.said + (said ? '; ' + said : '') + '. Open it', onclick: () => show({ ym: before.month, day: null }) },
-      h('span.ov-before-h', null, h('b', null, before.name), h('span', null, before.card.said), Kit.icon('chevron-right', { size: 14, cls: 'ov-card-go' })),
-      h('span.ov-mini', { 'aria-hidden': 'true' }, marks));
+    const grid = h('div.ov-grid.ov-bgrid', { role: 'group', 'aria-label': before.name });
+    grid.style.gridTemplateRows = 'repeat(' + rowsOf(m) + ', var(--ov-row-before))';
+    fill(grid, m, 0, true);
+    wireDays(grid);
+    view.at.bgrid = grid;
+    view.at.before = m;
+    const head = h('button.ov-before-h', { type: 'button', 'data-act': 'month-before', 'aria-label': before.name + ': ' + before.card.said + '. Open it', onclick: () => show({ ym: before.month, day: null }) },
+      h('b', null, before.name), h('span', null, before.card.said), Kit.icon('chevron-right', { size: 14, cls: 'ov-card-go' }));
+    return h('div.ov-before', null, head, grid);
   }
 
   // --------------------------------------------------------------------------------- pointing, keys, a press ----
@@ -377,7 +386,7 @@
 
   /** A press on a day: its story, in place. On a phone it goes to the day's panel where there is one. */
   function select(d) {
-    const day = view.month.days.find((x) => x.d === d);
+    const day = State.day(d);                                              // the month on show, or the month before beside it
     if (!day || !arrived(day)) return;
     if (narrow() && App.panel('day')) { App.openPanel({ kind: 'day', id: d, date: d }); return; }
     show({ day: view.p.day === d ? null : d });
@@ -472,7 +481,11 @@
       'aria-label': (n.days.length > 1 ? fmt.day(n.days[0]) + ' to ' + fmt.day(n.days[n.days.length - 1]) : fmt.day(n.days[0])) + ': ' + said.join('. ') },
       h('span.ov-note-mark', null, mark),
       h('span.ov-note-day.num', null, h('span.ov-note-wd', null, fmt.wd(n.days[0]).split(' ')[0] + ' '), days),
-      h('b.ov-note-name', null, n.name),
+      h('b.ov-note-name', null, n.name, n.marks.map(function (m) {           // what was going on, or a change, about its file
+        const el = m.kind === 'event' ? h('i.ov-mk-ev.ov-note-mk') : Kit.icon('flag', { size: 12, cls: 'ov-note-mk' });
+        Kit.tip(el, m.said);
+        return el;
+      })),
       word ? h('span.ov-note-word', null, word) : null);
     return h('li', { 'data-row': n.row }, row);
   }
@@ -485,7 +498,7 @@
       h('span.ov-note-mark', null, glyph(days[0], 14)), h('span.ov-note-day.num', null, fmt.n(days.length)), h('span.ov-note-word', null, days[0].word.toLowerCase()));
     Kit.hovercard(row, () => [h('div.k-hc-top', null, h('span', null, month.name), Kit.state('unusual', { size: 'sm', word: fmt.n(days.length) + ' ' + days[0].word.toLowerCase() })),
       h('ul.ov-hc-list', null, days.map((day) => h('li', null, h('span.num', null, fmt.wd(day.d)), h('b', null, day.cause ? day.cause.name : day.word))))], { placement: 'top', width: 232 });
-    return h('li.ov-note-last', { 'data-row': 'last' }, row);
+    return h('li.ov-note-last', { 'data-row': 'after' }, row);
   }
 
   /** A note's hover card: the day's own card for a day; what was going on, or the change, in the record's words. */
@@ -507,11 +520,19 @@
     return null;
   }
 
+  /** The month before's notes, where a young month shows it: each level with its own week of the smaller calendar. */
+  function notesBefore() {
+    const m = view.at.before;
+    if (!m) return [];
+    const rows = notesOf(m).map(function (n) { const li = noteRow(n); li.dataset.row = 'b' + n.row; return li; });
+    return [h('li.ov-notes-sub', { 'data-row': 'bh' }, m.name)].concat(rows);
+  }
+
   /** The notes' column: the days that needed a decision as a figure, then a note a cause, level with its week. */
   function notes(month) {
     const k = State.kpis(month.month)[1], model = notesOf(month);
     const waits = month.card && month.card.waits ? h('span.ov-fig-wait', null, Kit.icon('s-paused', { size: 12 }), month.card.waits) : null;
-    const list = h('ol.ov-notes', { 'aria-label': 'What needed someone in ' + month.name }, model.map(noteRow), unusualRow(month));
+    const list = h('ol.ov-notes', { 'aria-label': 'What needed someone in ' + month.name }, model.map(noteRow), unusualRow(month), view.p.mode === 'calendar' ? notesBefore() : null);
     const lightBy = (target) => { const n = target && target.closest ? target.closest('.ov-note') : null; light(n ? n.dataset.days.split(' ') : null); };
     list.addEventListener('pointerover', (e) => lightBy(e.target));
     list.addEventListener('pointerleave', () => light(null));
@@ -525,14 +546,12 @@
 
   /** Light the days a note is about and step the other raised days back; null puts it out. */
   function light(days) {
-    const host = view.at.grid;
-    if (!host) return;
-    host.querySelectorAll('.is-lit').forEach((c) => c.classList.remove('is-lit'));
-    if (!days || !days.length) { host.removeAttribute('data-lit'); App.set('hover:day', null); return; }
-    host.setAttribute('data-lit', '');
-    days.forEach((d) => { const c = host.querySelector('[data-day="' + d + '"]'); if (c) c.classList.add('is-lit'); });
-    App.set('hover:day', days.length === 1 ? days[0] : null);
+    lightDays(days && days.length ? days : null);
+    App.set('hover:day', days && days.length === 1 ? days[0] : null);
   }
+  /** The grids of days on the page: the month's (calendar or timeline), and the month before where it shows. */
+  const grids = () => [view.at.grid, view.at.bgrid].filter((g) => g && g.isConnected);
+  const cellsOf = (d) => grids().map((g) => g.querySelector('[data-day="' + d + '"]')).filter(Boolean);
 
   /**
    * Set each note level with its own week's row. Where a week has more notes than room they run on, and where the
@@ -544,13 +563,19 @@
     const items = Array.from(list.children);
     const beside = root.getComputedStyle(list).getPropertyValue('--ov-level').trim() === '1' && grid.classList.contains('ov-grid');
     if (!beside) { items.forEach((li) => { li.style.top = ''; }); list.style.height = ''; return; }
-    const GAP = 2, INSET = 5;
-    const start = list.getBoundingClientRect().top, base = grid.getBoundingClientRect().top - start, height = base + grid.offsetHeight;
-    const topOfRow = {};
-    grid.querySelectorAll('.ov-day').forEach((c) => { if (topOfRow[c.dataset.row] === undefined) topOfRow[c.dataset.row] = c.offsetTop; });
-    const boxes = items.map((li) => ({ li, h: li.offsetHeight, want: li.dataset.row === 'last' ? height - li.offsetHeight - INSET : base + (topOfRow[li.dataset.row] || 0) + INSET }));
+    const GAP = 2, INSET = 5, AFTER = 10;
+    const start = list.getBoundingClientRect().top;
+    const topOf = {}, rowsIn = function (g, prefix) {                         // each week's top, from the list's own top
+      if (!g || !g.isConnected) return 0;
+      const base = g.getBoundingClientRect().top - start;
+      g.querySelectorAll('.ov-day').forEach((c) => { const k = prefix + c.dataset.row; if (topOf[k] === undefined) topOf[k] = base + c.offsetTop; });
+      return base + g.offsetHeight;
+    };
+    const height = Math.max(rowsIn(grid, ''), rowsIn(view.at.bgrid, 'b'));
+    // a note sits level with its week; the month's unusual days follow the last note; a heading shows only in a list
+    const boxes = items.filter((li) => li.offsetHeight > 0).map((li) => ({ li, h: li.offsetHeight, after: li.dataset.row === 'after', want: (topOf[li.dataset.row] || 0) + INSET }));
     let y = 0;
-    boxes.forEach((b) => { b.top = Math.max(b.want, y); y = b.top + b.h + GAP; });
+    boxes.forEach((b) => { b.top = b.after ? y + AFTER : Math.max(b.want, y); y = b.top + b.h + GAP; });
     let floor = height;                                                      // from the foot up: nothing passes the calendar's last row
     for (let i = boxes.length - 1; i >= 0; i--) { const b = boxes[i]; b.top = Math.max(0, Math.min(b.top, floor - b.h)); floor = b.top - GAP; }
     y = 0;
@@ -645,7 +670,7 @@
   /** A day was selected, or let go: the cells say so, and the middle column changes in place. */
   function retell(was) {
     const d = view.p.day, host = view.at.grid, el = view.at.side;
-    if (host) host.querySelectorAll('[aria-pressed]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.day === d)));
+    grids().forEach((g) => g.querySelectorAll('[aria-pressed]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.day === d))));
     if (!el) return;
     const from = d && !was && host ? host.querySelector('[data-day="' + d + '"]') : null;
     const change = function () {
@@ -779,7 +804,9 @@
     const focus = focusedDay();
     view.at.body.setAttribute('data-mode', view.p.mode);
     if (view.at.seg) view.at.seg.value = view.p.mode;
+    view.at.bgrid = view.at.before = null;
     App.put(view.at.slot, slot(view.month));
+    if (!view.p.day && view.at.side) { view.at.notes = null; App.put(view.at.side, notes(view.month)); }
     settle(focus);
   }
 
@@ -808,11 +835,11 @@
   /** A day is pointed at, here or in the chart or the rail: the chart's rule, the day's cell and its note follow. */
   function onDay(d) {
     if (view.line) view.line.focus(d || null);
+    grids().forEach((g) => g.querySelectorAll('.is-on').forEach((c) => c.classList.remove('is-on')));
+    if (d) cellsOf(d).forEach((c) => c.classList.add('is-on'));
     const host = view.at.grid;
     if (host) {
-      host.querySelectorAll('.is-on').forEach((c) => c.classList.remove('is-on'));
       const c = d ? host.querySelector('[data-day="' + d + '"]') : null;
-      if (c) c.classList.add('is-on');
       const band = host.querySelector('.ov-tl-band');
       if (band) { if (c) { band.style.setProperty('--i', view.month.days.findIndex((x) => x.d === d)); band.setAttribute('data-on', ''); } else band.removeAttribute('data-on'); }
     }
@@ -823,26 +850,27 @@
   function onFile(id) {
     (view.at.ticks || []).forEach((t) => t.focus(id || null));
     const host = view.at.grid;
-    if (!host || !host.classList.contains('ov-tl')) return;
+    if (!host) return;
     host.querySelectorAll('.ov-tl-row.is-on').forEach((r) => r.classList.remove('is-on'));
     const row = id ? host.querySelector('.ov-tl-row[data-row="file"][data-file="' + id + '"]') : null;
     if (row) row.classList.add('is-on');
-    lightDays(id ? view.month.days.filter((day) => day.ticks.some((t) => t.id === id && t.state !== 'fine')).map((day) => day.d) : null);
+    lightDays(id ? shownDays().filter((day) => day.ticks.some((t) => t.id === id && t.state !== 'fine')).map((day) => day.d) : null);
   }
 
   /** A flow is pointed at in the rail: the days on which one of its files was off are lit. */
   function lightFlow(id) {
     if (id === undefined) return;
-    lightDays(id === null ? null : view.month.days.filter((day) => day.ticks.some((t) => (t.flow || '') === id && t.state !== 'fine')).map((day) => day.d));
+    lightDays(id === null ? null : shownDays().filter((day) => day.ticks.some((t) => (t.flow || '') === id && t.state !== 'fine')).map((day) => day.d));
   }
+  /** Every day drawn: the month's, and the month before's where a young month shows it. */
+  const shownDays = () => view.month.days.concat(view.at.bgrid && view.at.before ? view.at.before.days : []);
   /** Light days without moving the chart's rule: for a flow or a file, whose days are many. */
   function lightDays(days) {
-    const host = view.at.grid;
-    if (!host) return;
-    host.querySelectorAll('.is-lit').forEach((c) => c.classList.remove('is-lit'));
-    if (!days) { host.removeAttribute('data-lit'); return; }
-    host.setAttribute('data-lit', '');
-    days.forEach((d) => { const c = host.querySelector('[data-day="' + d + '"]'); if (c) c.classList.add('is-lit'); });
+    grids().forEach(function (g) {
+      g.querySelectorAll('.is-lit').forEach((c) => c.classList.remove('is-lit'));
+      if (days) g.setAttribute('data-lit', ''); else g.removeAttribute('data-lit');
+    });
+    (days || []).forEach((d) => cellsOf(d).forEach((c) => c.classList.add('is-lit')));
   }
 
   /** Esc, with a day's story told and nothing over the page: back to the notes. */

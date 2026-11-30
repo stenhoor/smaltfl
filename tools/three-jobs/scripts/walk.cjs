@@ -10,7 +10,7 @@
 //   click:SELECTOR         hover:SELECTOR        focus:SELECTOR        scroll:SELECTOR (into view)
 //   press:KEY              Playwright's names: Control+k, ArrowDown, Enter, Escape
 //   type:TEXT              into whatever has the focus
-//   fill:SELECTOR=TEXT
+//   fill:SELECTOR=TEXT     (the first = outside [brackets] and quotes divides them: fill:[data-act=search]=scope)
 //   wait:MS                waitfor:SELECTOR      gone:SELECTOR
 //   eval:JS                run in the page; what it returns is printed
 //   go:SCENARIO            another scenario; the page starts again
@@ -26,6 +26,20 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8' };
+
+// Where a character first stands outside [brackets] and quotes: a selector may hold it (fill:[data-act=search]=scope).
+function outside(text, ch) {
+  let depth = 0, quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) { if (c === quote) quote = ''; continue; }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === '[') depth++;
+    else if (c === ']') depth = Math.max(0, depth - 1);
+    else if (c === ch && !depth) return i;
+  }
+  return text.indexOf(ch);
+}
 
 function serve(root, errs) {
   const server = http.createServer((req, res) => {
@@ -108,7 +122,7 @@ const measure = (w) => {
       else if (verb === 'scroll') { await p.locator(arg).first().scrollIntoViewIfNeeded({ timeout: 8000 }); await settle(); }
       else if (verb === 'press') { await p.keyboard.press(arg); await settle(); }
       else if (verb === 'type') { await p.keyboard.type(arg, { delay: 12 }); await settle(); }
-      else if (verb === 'fill') { const k = arg.indexOf('='); await p.locator(arg.slice(0, k)).first().fill(arg.slice(k + 1), { timeout: 8000 }); await settle(); }
+      else if (verb === 'fill') { const k = outside(arg, '='); await p.locator(arg.slice(0, k)).first().fill(arg.slice(k + 1), { timeout: 8000 }); await settle(); }
       else if (verb === 'wait') { await p.waitForTimeout(+arg || 300); }
       else if (verb === 'waitfor') { await p.locator(arg).first().waitFor({ state: 'visible', timeout: 8000 }); await settle(); }
       else if (verb === 'gone') { await p.locator(arg).first().waitFor({ state: 'hidden', timeout: 8000 }); await settle(); }

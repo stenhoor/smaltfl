@@ -55,6 +55,7 @@
   const GAP = { card: 8, stop: 68, first: 52, col: 30, out: 44, outs: 8, rest: 24, read: 7 };
   const ZOOM = { min: 0.5, max: 1.5, step: 1.2 };
   const PLAY_MS = 1200;
+  const FIT_FLOOR = 0.7;
   const MOVE_MS = 250;
   // What a step of State.replay is called on the replay bar.
   const STEP_WORD = { arrive: 'Arrived', cause: 'Cause', unusual: 'Unusual', stop: 'Stopped', wait: 'Waits', readers: 'Readers',
@@ -106,7 +107,9 @@
     const card = function (id, kind, name, rows, more) {
       const cause = id === causeHome ? rows.find((f) => f.id === causeFile) : null;
       const isOpen = rows.length > 0 && (open[id] !== undefined ? open[id] : m.mode === 'all' || id === causeHome);
-      return Object.assign({ id: id, kind: kind, name: name, open: isOpen, holds: id === causeHome, rows: cause ? [cause].concat(rows.filter((f) => f !== cause)) : rows }, more);
+      // in The hold, the files beside the cause are drawn as their strips alone: a picture, the names on demand
+      const compact = isOpen && !!cause && m.mode === 'hold' && rows.length > 4 && !(it && it.full[id]);
+      return Object.assign({ id: id, kind: kind, name: name, open: isOpen, compact: compact, holds: id === causeHome, rows: cause ? [cause].concat(rows.filter((f) => f !== cause)) : rows }, more);
     };
     const flowCards = groupOf('_flows').nodes.map((id) => node[id]).filter(Boolean)
       .map((n) => card(n.id, 'flow', n.title, m.files.filter((f) => f.flow === n.flow), { node: n, flow: m.flowOf[n.flow] || null }));
@@ -361,7 +364,7 @@
     if (f.state === 'fine' || !f.state) return null;
     return Kit.state.thing(f, { bare: true, size: 'sm', now: false });
   }
-  const strip = (days) => (days && Charts().strip ? Charts().strip(days, { height: 12, today: false, keys: false }) : null);
+  const strip = (days, tall) => (days && Charts().strip ? Charts().strip(days, { height: tall || 12, today: false, keys: false }) : null);
 
   function fileRow(f, cause) {
     const rows = f.rows === null || f.rows === undefined ? null : fmt.n(f.rows) + (cause ? ' rows' : '');
@@ -372,6 +375,20 @@
       h('span.pl-row-name', null, f.name),
       h('span.pl-row-strip', { 'aria-hidden': 'true' }, strip(f.strip)),
       h('span.pl-row-val.num', null, rowMark(f), rows || h('span.pl-row-word', null, f.word || '')));
+  }
+
+  /** The cause's row, then the other files as a block of their months: one strip each, its name on pointing. */
+  function compactRows(c) {
+    const cause = c.rows[0], others = c.rows.slice(1);
+    const mini = (f) => (c.rowEls[f.id] = h('button.pl-mini', {
+      type: 'button', 'data-act': 'node', 'data-node': f.id, 'data-id': f.id, 'data-hc': 'file', 'data-state': f.state && f.state !== 'fine' ? f.state : null,
+      'aria-label': f.name + (f.rows !== null && f.rows !== undefined ? ': ' + fmt.plural(f.rows, 'row') : '') + (f.word ? ', ' + f.word : ''),
+    }, strip(f.strip, 9)));
+    return h('div.pl-rows', null, (c.rowEls[cause.id] = fileRow(cause, true)),
+      h('div.pl-others', null,
+        h('button.pl-others-head', { type: 'button', 'data-act': 'files-all', 'data-node': c.id, 'aria-expanded': 'false', 'aria-label': 'Show the ' + fmt.plural(others.length, 'other file') + ' by name' },
+          h('span.num', null, fmt.n(others.length) + ' others'), ico('chevron-down', 12)),
+        h('div.pl-minis', null, others.map(mini))));
   }
 
   function cardEl(c, m) {
@@ -391,10 +408,10 @@
     if (enter) enter.setAttribute('data-node', c.id);
     const fold = c.rows.length ? h('button.pl-fold', { type: 'button', 'data-act': 'flow-open', 'data-node': c.id, 'aria-expanded': String(c.open), 'aria-label': (c.open ? 'Fold ' : 'Open ') + c.name }, ico('chevron-right', 14)) : null;
     c.rowEls = {};
-    const rows = c.open ? h('div.pl-rows', null, c.rows.map((f) => (c.rowEls[f.id] = fileRow(f, c.holds && f.id === it.plan.causeFile)))) : null;
+    const rows = !c.open ? null : c.compact ? compactRows(c) : h('div.pl-rows', null, c.rows.map((f) => (c.rowEls[f.id] = fileRow(f, c.holds && f.id === it.plan.causeFile))));
     c.rowsEl = rows;
     // folded, the way in waits where the month's strip stands and shows when the card is pointed at
-    const glance = !c.open && flow && flow.strip ? h('span.pl-card-strip', { 'aria-hidden': 'true' }, strip(flow.strip)) : null;
+    const glance = !c.open && flow && flow.strip && !n.added ? h('span.pl-card-strip', { 'aria-hidden': 'true' }, strip(flow.strip)) : null;
     c.el = h('div.pl-n.pl-card', { 'data-id': c.id, 'data-kind': c.kind, 'data-tone': rose ? 'bad' : null, 'data-open': c.open ? '' : null, 'data-holds': c.holds ? '' : null },
       h('div.pl-card-head', { 'data-hc': isFlow ? 'flow' : null }, c.headEl,
         glance || enter ? h('span.pl-card-side', null, glance, enter) : null,
@@ -519,7 +536,7 @@
     const from = (id) => [right(id), p.cardOf[id] ? lay.port(id) : lay.mid(id)];
     const into = (id) => [at[id].x, lay.mid(id)];
     const curve = function (a, b) {
-      const k = clamp((b[0] - a[0]) / 2, 12, 96);
+      const k = Math.max(12, Math.min((b[0] - a[0]) / 2, Math.max(96, (b[0] - a[0]) * 0.42)));
       return Math.abs(a[1] - b[1]) < 0.5 ? 'M' + a[0] + ',' + a[1] + 'L' + b[0] + ',' + b[1]
         : 'M' + a[0] + ',' + a[1] + 'C' + (a[0] + k) + ',' + a[1] + ' ' + (b[0] - k) + ',' + b[1] + ' ' + b[0] + ',' + b[1];
     };
@@ -545,7 +562,16 @@
       line(e[0], e[1], 'M0,' + ya + 'H' + (-off + r) + 'Q' + -off + ',' + ya + ' ' + -off + ',' + (ya + dir * r) + 'V' + (yb - dir * r) + 'Q' + -off + ',' + yb + ' ' + (-off + r) + ',' + yb + 'H0', 'pl-e-read');
     });
     p.quiet.forEach((e) => { if (at[e[0]] && at[e[1]]) line(e[0], e[1], join(from(e[0]), e[1])); });
-    p.gives.forEach((id) => { if (at[id] && at._rest) line(id, '_rest', curve(from(id), into('_rest'))); });
+    // what a flow gives straight out runs right, then up or down one trunk beside the rest: square turns, not diagonals
+    const trunk = function (a, b) {
+      const x = b[0] - 18, r = Math.min(8, Math.abs(b[1] - a[1]) / 2), dir = b[1] > a[1] ? 1 : -1;
+      return 'M' + a[0] + ',' + a[1] + 'H' + (x - r) + 'Q' + x + ',' + a[1] + ' ' + x + ',' + (a[1] + dir * r) + 'V' + (b[1] - dir * r) + 'Q' + x + ',' + b[1] + ' ' + (x + r) + ',' + b[1] + 'H' + b[0];
+    };
+    p.gives.forEach(function (id) {
+      if (!at[id] || !at._rest) return;
+      const a = from(id), b = into('_rest');
+      line(id, '_rest', p.cardOf[id] && Math.abs(a[1] - b[1]) > 40 ? trunk(a, b) : curve(a, b));
+    });
     p.fans.filter((f) => !f.held).forEach((f) => { if (at[f.from] && at[f.to]) line(f.from, f.to, curve(from(f.from), into(f.to))); });
     const ports = {};
     p.quiet.concat(p.gives.map((id) => [id, '_rest'])).forEach((e) => { if (p.cardOf[e[0]] && at[e[0]]) ports[e[0]] = from(e[0]); });
@@ -678,7 +704,8 @@
       if (!best || z > best.z + 0.001) best = { z: z, r: r };
     });
     if (!best) return;
-    const z = clamp(best.z, ZOOM.min, 1), r = best.r;
+    // never so small that the names cannot be read: past that, the start stays in view and the rest is a pan away
+    const z = clamp(Math.max(best.z, FIT_FLOOR), ZOOM.min, 1), r = best.r;
     // centred in its room; where it cannot all be seen, its start stays in view
     const cx = Math.max(r.x0, r.x0 + ((r.x1 - r.x0) - w * z) / 2), cy = Math.max(r.y0, r.y0 + ((r.y1 - r.y0) - tall * z) / 2);
     it.cam = { x: cx - b.x0 * z, y: cy - b.y0 * z, z: z };
@@ -781,7 +808,7 @@
   function fade(on) {
     const p = it.plan, items = it.items || {};
     Object.keys(items).forEach(function (id) {
-      const el = items[id], row = el.classList.contains('pl-row');
+      const el = items[id], row = el.classList.contains('pl-row') || el.classList.contains('pl-mini');
       const home = row ? p.cards.find((c) => c.rowEls && c.rowEls[id]) : null;
       flag(el, 'data-fade', !!on && !on[id] && !(home && !on[home.id]));       // a row of a faded card fades with it
     });
@@ -935,6 +962,7 @@
       const act = t.getAttribute('data-act'), id = t.getAttribute('data-node');
       if (act === 'node') press(id, it.items[id]);
       else if (act === 'flow-open') toggleCard(id);
+      else if (act === 'files-all') { it.full[id] = true; redraw(); }
       else if (act === 'flow-enter') goLevel(it.plan.cardOf[id].node.enter);
       else if (act === 'stop-mark') { select('_stop'); openPanel({ kind: 'file', id: it.plan.stop.file, date: it.m.date, tab: 'checks' }); }
     });
@@ -964,7 +992,8 @@
         const f = State.file(id, it.m.date);
         if (!f) return null;
         return [top(f.flowName, f.state !== 'fine' ? Kit.state.thing(f, { size: 'sm', now: f.tone === 'bad' }) : null), h('div.k-hc-title', null, f.name),
-          pic(Charts().picture ? Charts().picture(f, { size: 'card' }) : null), h('div.k-hc-text', null, f.said), foot(id)];
+          // the picture says the day against its usual in its own words; without one, the file's sentence does
+          Charts().picture ? pic(Charts().picture(f, { size: 'card' })) : h('div.k-hc-text', null, f.said), foot(id)];
       },
       flow: function (id) {
         const c = it.plan.cardOf[id], f = c.flow;
@@ -1146,7 +1175,7 @@
     // what is lit: the things that hold a node the step lights; of the cause's card only the cause, once it is known
     const lit = standing(set(step.light), null);
     const home = p.cardOf[p.causeHome];
-    if (home && lit[home.id] && step.step !== 'arrive' && home.rowEls[p.causeFile]) home.rows.forEach((f) => { if (f.id !== p.causeFile) delete lit[f.id]; });
+    if (home && lit[home.id] && step.step !== 'arrive' && home.rowEls && home.rowEls[p.causeFile]) home.rows.forEach((f) => { if (f.id !== p.causeFile) delete lit[f.id]; });
     if (home && lit[home.id] && p.causeFile) lit[p.causeFile] = true;
     if (p.stop && has('stop') && lit[p.causeHome]) lit._stop = true;
 
@@ -1167,7 +1196,7 @@
       flag(e, 'data-off', !on);
       if (on) { lit[e.getAttribute('data-a')] = lit[e.getAttribute('data-a')] || !!lit[to]; }
     });
-    p.pills.forEach((pl) => { const mk = pl.el.querySelector('.pl-mark'); flag(mk, 'data-off', !pl.waits.some((n) => waits[n.id])); });
+    p.pills.forEach((pl) => { const el = it.items[pl.id], mk = el && el.querySelector('.pl-mark'); flag(mk, 'data-off', !pl.waits.some((n) => waits[n.id])); });
     p.named.forEach((n) => { const mk = it.items[n.id] && it.items[n.id].querySelector('.pl-mark'); if (n.role === 'waits') flag(mk, 'data-off', !waits[n.id]); });
     if (it.items._more) flag(it.items._more.querySelector('.pl-mark'), 'data-off', !anyPath);
     fade(lit);
@@ -1261,7 +1290,7 @@
   function draw(first) {
     const m = it.m = read(it.params);
     const key = m.level + '|' + m.date, came = key !== it.key, turned = !came && it.modeWas !== m.mode;
-    if (came || turned) { it.open = {}; it.touched = false; endReplay(true); }
+    if (came || turned) { it.open = {}; it.full = {}; it.touched = false; endReplay(true); }
     if (came) it.sel = it.params.focus || (m.hold ? m.hold.file : m.day.cause ? m.day.cause.id : null);
     it.key = key;
     it.modeWas = m.mode;
@@ -1339,7 +1368,7 @@
     icon: 'workflow',
     mount(el, params) {
       if (window.Shell) { window.Shell.viewMode('canvas'); window.Shell.panelMode('float'); }
-      it = { el: h('div.pl'), params: params || {}, wide: wide.matches, key: '', modeWas: '', open: {}, sel: null, cam: { x: 0, y: 0, z: 1 }, touched: false, entered: {}, keepOf: {}, replay: null };
+      it = { el: h('div.pl'), params: params || {}, wide: wide.matches, key: '', modeWas: '', open: {}, full: {}, sel: null, cam: { x: 0, y: 0, z: 1 }, touched: false, entered: {}, keepOf: {}, replay: null };
       App.put(el, it.el);
       wirePhone(it.el);
       build();

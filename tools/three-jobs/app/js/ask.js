@@ -560,6 +560,9 @@
     });
     const commands = App.commands(text).filter(notMine).filter((c, i, list) => !(c.id === 'go.new' && list.some((x) => x.id === 'new')));
     groups.push({ id: 'commands', label: 'Commands', total: commands.length, rows: commands.slice(0, MOST).map(commandRow) });
+    // A short list leaves the bar empty: the questions on offer that it does not hold yet follow it, a few.
+    const shown = groups.reduce((n, g) => n + g.rows.length, 0), asked = groups[0].rows.map((r) => r.id);
+    if (shown && shown < 4) groups.push({ id: 'also', label: 'Also ask', rows: questions().filter((r) => asked.indexOf(r.id) < 0).slice(0, 4 - Math.min(shown, 2)) });
     return groups;
   }
 
@@ -1066,6 +1069,12 @@
     });
   }
 
+  /** ", when it fell 8.3 points, from 99.1 to 90.8": a step said from the change's own run both ways. */
+  function stepSaid(cut) {
+    const change = State.change(cut.change), moved = change && change.step ? change.step.moved.find((m) => m.measure === cut.series) : null;
+    return [', when it ' + (cut.step < 0 ? 'fell ' : 'rose '), [fmt.n1(Math.abs(cut.step)) + ' points'], moved ? ', from ' + fmt.n1(moved.without) + ' to ' + fmt.n1(moved.with) : ''];
+  }
+
   /** No step on the day asked about (or none at all): the line as it is, the day pointed at, and where a step is. */
   function coverageSteady(el, a, title) {
     const today = facts.today(), asked = a.asked;
@@ -1076,10 +1085,11 @@
     const before = at ? seen.filter((p) => p.d < asked).pop() : null;
     const other = a.cuts[a.cuts.length - 1];
     const low = seen.length ? Math.min.apply(null, seen.map((p) => p.coverage)) : null, high = seen.length ? Math.max.apply(null, seen.map((p) => p.coverage)) : null;
-    const first = !asked ? ['Coverage has not stepped in ', [fmt.monthName(ym)], seen.length ? ': it kept between ' + fmt.n1(low) + ' and ' + fmt.n1(high) + '.' : '.']
-      : !arrived ? [[day.label], ' ' + lower(day.said)]
+    const kept = seen.length ? ': it kept between ' + fmt.n1(low) + ' and ' + fmt.n1(high) + '.' : '.';
+    const first = !asked ? ['Coverage has not stepped in ', [fmt.monthName(ym)], kept]
+      : !arrived ? ['Not yet: ', [day.label], (day.toCome ? ' is still to come.' : ' ' + lower(day.said).replace(/\.?$/, '.')) + ' Coverage has not stepped in ' + fmt.monthName(ym), kept]
         : ['Coverage did not step on ', [day.label], at && at.coverage !== null ? ': it read ' + fmt.n1(at.coverage) + (before ? ', and ' + fmt.n1(before.coverage) + ' on ' + fmt.day(before.d) : '') + '.' : '.'];
-    const second = other ? [a.cuts.length === 1 ? 'Its only step in the record is on ' : 'Its latest step is on ', [other.label], ': ' + other.said + '.']
+    const second = other ? [a.cuts.length === 1 ? 'Its only step in the record is on ' : 'Its latest step is on ', [other.label]].concat(stepSaid(other), '.')
       : asked && arrived ? ['It has no step in the record so far.'] : null;
     const line = Charts.line(Object.assign({}, score, { notes: score.notes.filter((n) => a.cuts.some((c) => c.change === n.id)) }), { size: 'wide', measure: 'coverage' });
     if (at && at.coverage !== null) requestAnimationFrame(() => line.focus(asked));
@@ -1089,7 +1099,8 @@
       said: [said(first), second ? said(second) : null],
       actions: [
         other ? { id: 'see-step', label: 'See ' + other.label + '’s step', run: () => showAnswer('coverage-fell', 'coverage ' + other.d, 'Why did coverage ' + (other.step < 0 ? 'fall' : 'rise') + ' on ' + other.label + '?') } : null,
-        arrived ? { id: 'open-day', label: 'Open ' + day.label, can: can.view('pipeline'), run: () => goTo('pipeline', { date: asked }) } : null,
+        arrived ? { id: 'open-day', label: 'Open ' + day.label, can: can.view('pipeline'), run: () => goTo('pipeline', { date: asked }) }
+          : { id: 'open-day', label: 'Open ' + today.shown.label, can: can.view('pipeline'), run: () => goTo('pipeline', { date: today.shown.d }) },
       ],
       text: plain(first) + (second ? '\n' + plain(second) : ''),
       image: { own: true },
