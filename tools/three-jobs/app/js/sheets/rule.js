@@ -14,6 +14,7 @@
 //
 // Hooks (data-act), all inside the sheet:
 //   rule-value     the number box of the new limit, in percent (its slider is beside it)
+//   rule-slider    the slider beside it, for a limit dragged
 //   rule-days      the days tried; data-days is 14, 28 or all
 //   rule-from      a day the change may take effect from; data-day is the day ('2024-03-25')
 //   rule-kind      the kind of change; data-kind is business, retuned, corrected or source
@@ -159,6 +160,7 @@
     const number = Kit.number({ value: form.value, min: 0, max: top, step: top > 30 ? 1 : 0.5, unit: '% of ' + noun, act: 'rule-value', label: 'Hold a day when ' + label + ' is above', marks: marks,
       onChange: function (v) { form.value = v; limit.setError(null); bar.wrong(null); retry(); } });
     number.input.setAttribute('autofocus', '');
+    number.querySelector('.k-slider').setAttribute('data-act', 'rule-slider');
     const limit = Kit.field({ label: 'Hold a day when ' + label + ' is above', control: number });
 
     // The trial: the chart, its sentence, the days it would have paused.

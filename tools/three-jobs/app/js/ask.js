@@ -712,7 +712,7 @@
     if (r.kind === 'day') return openDay(r.id);
     if (r.kind === 'person') return goTo('access');
     if (r.kind === 'event' && r.subject && r.subject.kind === 'day') return openDay(r.subject.id);
-    if (r.kind === 'change' || r.kind === 'event') return goTo('audit', { entry: r.id });
+    if (r.kind === 'change' || r.kind === 'event') return goTo('audit', { side: 'changes', entry: r.kind + '/' + r.id });
     if (r.kind === 'rule') {
       const rule = ruleOf(r);
       if (rule && rule.kind === 'band' && sheetOf('rule', { file: r.subject.id, rule: r.id })) return true;
@@ -1062,7 +1062,7 @@
       more: [ways, people],
       actions: [
         { id: 'open-day', label: 'Open ' + cut.label, can: can.view('pipeline'), run: () => goTo('pipeline', { date: cut.d }) },
-        change ? { id: 'see-change', label: 'See the change', can: can.view('audit'), run: () => goTo('audit', { entry: change.id }) } : null,
+        change ? { id: 'see-change', label: 'See the change', can: can.view('audit'), run: () => goTo('audit', { side: 'changes', entry: 'change/' + change.id }) } : null,
       ],
       text: text,
       image: { own: true },

@@ -13,7 +13,8 @@
 //
 // How it is called: App.go('audit', { day, entry }). `day` shows one day; `entry` opens its day, scrolls to the
 // entry, marks it and opens it where it opens in place. Three more, this view's own, for a link that names them:
-// `side` ('log' or 'changes'), `kind` (a kind of entry) and `person` (a person's id). Every figure, name and sentence
+// `side` ('log' or 'changes'), `kind` (a kind of entry) and `person` (a person's id); with `side: 'changes'` an
+// `entry` about a rule change or something going on opens that dated thing there. Every figure, name and sentence
 // is State's (State.record, State.changes, State.events, State.month); a row's text is the entry's own with its day,
 // said by the day line, left off.
 //
@@ -63,6 +64,7 @@
   // -------------------------------------------------------------------------------------------- what to draw ----
 
   function read() {
+    NAMES = null;                          // the files known change with the clock: read the names again each draw
     const record = State.record();
     const months = State.months().map((m) => m.month).sort();
     const days = months.reduce((all, ym) => all.concat(State.month(ym).days), []);
@@ -188,7 +190,7 @@
   /** Who made an entry: a person with their initials; the build, quietly. */
   function whoOf(e) {
     if (buildOf(e)) return h('span.al-who', { 'data-build': '' }, e.who.name);
-    return h('span.al-who', null, Kit.avatar(e.who.name, { size: 'sm' }), h('span', null, e.who.name));
+    return personEl(e.who, 'al-who');
   }
 
   /** The time of an entry; where it was made on another day than the one it is about, that day over it. */
@@ -307,7 +309,46 @@
 
   // ------------------------------------------------------------------------- a change, and what was going on ----
 
-  const personName = (id, R) => { const p = R.people.find((x) => x.id === id) || State.people().find((x) => x.id === id); return p ? p.name : id; };
+  /** A person as State knows them, by id or by name: { id, name, role }, or a bare name where State has nobody. */
+  function personOf(idOrName, R) {
+    const all = State.people().concat(R ? R.people : []);
+    return all.find((p) => p.id === idOrName) || all.find((p) => p.name === idOrName) || { id: idOrName, name: idOrName, role: null };
+  }
+  /** A person as the kit's avatar rows show one: initials, the name, the role beside it in a quieter tone. */
+  function personEl(person, cls) {
+    return h('span.al-person', { class: cls || null },
+      Kit.avatar(person.name, { size: 'sm' }),
+      h('span.al-person-text', null, h('span', null, person.name), person.role ? h('small', null, person.role) : null));
+  }
+
+  /**
+   * The engine's own lines about a change name tables and columns by id ("Declared sbom in control_catalog"). Said
+   * here by the names State gives them: a file's or an output's name, a control's, a column's title. Only these
+   * machine lines are read this way.
+   */
+  let NAMES = null;
+  function namesNow() {
+    if (NAMES) return NAMES;
+    const names = {}, columns = {};
+    const files = State.files();
+    files.forEach(function (f) {
+      names[f.id] = f.name;
+      if (f.control && f.controlName && !names[f.control]) names[f.control] = f.controlName;
+    });
+    (State.outputs().list || []).forEach((o) => { if (!names[o.id]) names[o.id] = o.name; });
+    const seg = State.segments();
+    (seg && seg.controls || []).forEach((c) => { if (!names[c.id]) names[c.id] = c.name; });
+    files.forEach(function (f) {
+      const full = State.file(f.id);
+      ((full && full.columns) || []).forEach((c) => { if (c.name.indexOf('_') > 0 && c.title && !columns[c.name]) columns[c.name] = c.title; });
+    });
+    NAMES = { names: names, columns: columns };
+    return NAMES;
+  }
+  function plain(text) {
+    const N = namesNow();
+    return String(text || '').replace(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)*\b/g, (w) => N.names[w] || N.columns[w] || w);
+  }
   /** How far ahead a change was said: "3 days ahead", "on its day". */
   function leadSaid(c) {
     if (c.how === 'ahead' && c.lead) return fmt.plural(c.lead, 'day') + ' ahead';
@@ -352,17 +393,17 @@
   /** What opens under a change: its picture, what it changed, from when, who agreed, the author's note, its own step. */
   function changeDetail(c, R) {
     if (!c) return null;
-    const agreed = (c.agreed || []).map((a) => (a.byName || personName(a.by, R)) + ', ' + fmt.moment(a.at)).join(' · ');
+    const agreed = (c.agreed || []).map((a) => h('span.al-def-who', null, personEl(personOf(a.by, R)), h('small', null, fmt.moment(a.at))));
     const note = c.note || {};
     const defs = [
       ['In force from', c.fromLabel + (c.coming ? ' (still to come)' : '')],
       c.until ? ['Until', fmt.day(c.until)] : null,
       ['Written down', fmt.moment(c.recorded) + ', ' + leadSaid(c)],
-      ['By', c.byName || personName(c.by, R)],
-      c.decided ? ['Decided by', c.decided.by + (c.decided.on ? ', ' + fmt.day(c.decided.on) : '')] : null,
-      agreed ? ['Agreed to by', agreed] : null,
+      ['By', personEl(personOf(c.by || c.byName, R))],
+      c.decided ? ['Decided by', h('span.al-def-who', null, personEl(personOf(c.decided.by, R)), c.decided.on ? h('small', null, fmt.day(c.decided.on)) : null)] : null,
+      agreed.length ? ['Agreed to by', h('span.al-def-whos', null, agreed)] : null,
       c.kindSaid ? ['Why it changed', c.kindSaid] : null,
-      c.reaches ? ['Reaches', c.reaches] : null,
+      c.reaches ? ['Reaches', plain(c.reaches).replace(/^Reaches /, '')] : null,
     ];
     const thinking = [
       note.saw ? ['What they saw', note.saw] : null, note.chose ? ['What they chose', note.chose] : null, note.turnedDown ? ['Turned down', note.turnedDown] : null,
@@ -375,7 +416,7 @@
       h('div.al-card-cols', null,
         h('div.al-card-col', null,
           Kit.head('What it changed', { size: 'sm', tag: 'h4' }),
-          h('ul.al-what', null, (c.what || [c.said]).map((line) => h('li', null, line))),
+          h('ul.al-what', null, (c.what || [c.said]).map((line) => h('li', null, plain(line)))),
           c.step && !stepSaid ? h('p.al-step', null, Kit.icon('git-compare', { size: 14 }), h('span', null, sentence(c.step.said))) : null,
           Kit.defs(defs)),
         thinking.length ? h('div.al-card-col', null, Kit.head('The author’s note', { size: 'sm', tag: 'h4' }), h('dl.al-note', null, thinking.map((t) => h('div', null, h('dt', null, t[0]), h('dd', null, t[1]))))) : null),
@@ -394,8 +435,8 @@
       file && file.strip && Charts ? h('figure.al-pic', null, Charts.strip(file.strip, { height: 24, labels: true, today: false, keys: false }),
         h('figcaption', null, file.name + ' in ' + fmt.monthName(ev.from))) : null,
       h('div.al-card-cols', null, h('div.al-card-col', null, Kit.defs([
-        ['When', days], ['Written down', fmt.moment(ev.recorded) + ', ' + leadSaid(ev)], ['By', ev.byName || personName(ev.by, R)],
-        ev.kindSaid ? ['What it is', ev.kindSaid] : null, ev.reaches ? ['Reaches', ev.reaches] : null]))),
+        ['When', days], ['Written down', fmt.moment(ev.recorded) + ', ' + leadSaid(ev)], ['By', personEl(personOf(ev.by || ev.byName, R))],
+        ev.kindSaid ? ['What it is', ev.kindSaid] : null, ev.reaches ? ['Reaches', plain(ev.reaches).replace(/^Reaches /, '')] : null]))),
       h('div.al-card-foot', null, R.byDay[ev.from] && !R.byDay[ev.from].toCome ? Kit.link('Open ' + R.byDay[ev.from].label, { arrow: true, onClick: () => App.openPanel({ kind: 'day', id: ev.from }) }) : null));
   }
 
@@ -403,8 +444,8 @@
 
   /** Every dated thing, the newest first; one still to come stands above them all. */
   function dated(R) {
-    const items = R.changes.map((c) => ({ id: 'change/' + c.id, change: c, from: c.from, until: c.from, title: c.said, who: c.byName || personName(c.by, R), why: c.why, coming: !!c.coming, session: !!c.session, word: 'Rule change', icon: 'flag' }))
-      .concat(R.events.map((e) => ({ id: 'event/' + e.id, event: e, from: e.from, until: e.until, title: e.name, who: e.byName || personName(e.by, R), why: e.note, coming: false, session: false, word: 'Going on', icon: 'activity' })));
+    const items = R.changes.map((c) => ({ id: 'change/' + c.id, change: c, from: c.from, until: c.from, title: c.said, who: personOf(c.by || c.byName, R), why: c.why, coming: !!c.coming, session: !!c.session, word: 'Rule change', icon: 'flag' }))
+      .concat(R.events.map((e) => ({ id: 'event/' + e.id, event: e, from: e.from, until: e.until, title: e.name, who: personOf(e.by || e.byName, R), why: e.note, coming: false, session: false, word: 'Going on', icon: 'activity' })));
     return items.sort((x, y) => (x.from < y.from ? 1 : x.from > y.from ? -1 : 0));
   }
 
@@ -459,7 +500,7 @@
         h('div.k-hc-top', null, h('span', null, (item.coming ? 'From ' : '') + fmt.day(item.from)), h('span', null, item.word)),
         h('div.k-hc-title', null, item.title),
         item.why ? h('div.k-hc-text', null, '“' + item.why + '”') : null,
-        h('div.k-hc-foot', null, Kit.avatar(item.who, { size: 'sm' }), h('b', null, item.who), item.change ? h('span', null, leadSaid(item.change)) : null),
+        h('div.k-hc-foot', null, personEl(item.who), item.change ? h('span', null, leadSaid(item.change)) : null),
       ];
     }, { within: '.al-mark', placement: 'top', width: 304 });
     return el;
@@ -488,7 +529,7 @@
       h('div.al-item-row', null,
         h('div.al-item-when', null, h('b', null, fmt.day(item.from)), h('span', null, Kit.icon(item.icon, { size: 12 }), item.coming ? 'Rule change, to come' : item.word)),
         h('div.al-body', null, button, item.why ? Kit.quote(item.why) : null),
-        h('span.al-who', null, Kit.avatar(item.who, { size: 'sm' }), h('span', null, item.who)),
+        personEl(item.who, 'al-who'),
         h('span.al-end', null, item.session ? Kit.chip('This session', { kind: 'line' }) : null, Kit.icon('chevron-down', { size: 16 }))),
       open ? h('div.al-detail', null, item.change ? changeDetail(item.change, R) : eventDetail(item.event, R)) : null);
     row.addEventListener('pointerenter', () => point(item.id));
@@ -536,14 +577,27 @@
     if (tools) S.el.style.setProperty('--al-tools', tools.offsetHeight + 'px');
   }
 
-  /** Bring the entry named, or the dated thing just picked, into view, once. */
+  /**
+   * Bring the entry named, or the dated thing just picked, into view, once. It is found again in the frame it is
+   * moved in, since the list may have been drawn again by then. A page that is still settling in that frame may
+   * not move: an entry that stands out of sight where it stood is tried again a frame later, a few times.
+   */
   function reveal() {
     const want = S.side === 'log' ? S.params.entry : S.marked;
-    if (!want || S.revealed === S.side + '|' + want) return;
-    const el = S.el.querySelector(S.side === 'log' ? '.al-entry[aria-current]' : '.al-item[aria-current]');
-    if (!el) return;
-    S.revealed = S.side + '|' + want;
-    requestAnimationFrame(() => { if (el.isConnected) el.scrollIntoView({ block: 'start', behavior: 'auto' }); });
+    const key = S.side + '|' + want;
+    if (!want || S.revealed === key) return;
+    S.revealed = key;
+    let tries = 0;
+    const go = function () {
+      if (!S.el || S.revealed !== key) return;
+      const el = S.el.querySelector(S.side === 'log' ? '.al-entry[aria-current]' : '.al-item[aria-current]');
+      if (!el) return;
+      const before = el.getBoundingClientRect().top;
+      el.scrollIntoView({ block: 'start', behavior: 'auto' });
+      const after = el.getBoundingClientRect().top;
+      if (after === before && (after < 0 || after > document.documentElement.clientHeight / 2) && ++tries < 4) requestAnimationFrame(go);
+    };
+    requestAnimationFrame(go);
   }
 
   /** Take what the address names: a side, a kind, a person; an entry that opens in place is opened, and nothing hides it. */
@@ -551,13 +605,14 @@
     S.params = { day: params.day || null, entry: params.entry || null };
     if (fresh) { S.side = 'log'; S.kind = null; S.person = null; S.query = ''; S.open = {}; S.days = {}; S.unfolded = {}; S.marked = null; S.revealed = null; }
     if (params.side) S.side = params.side === 'changes' ? 'changes' : 'log';
+    else if (params.day || params.entry) S.side = 'log';           // a day or an entry named is the log's
     if (params.kind !== undefined) S.kind = params.kind || null;
     if (params.person !== undefined) S.person = params.person || null;
     if (!S.params.entry) return;
     const e = State.record().find((x) => x.id === S.params.entry);
     if (!e) { S.params.entry = null; return; }
     // on the Changes side an entry about a change or something going on is that dated thing, opened
-    if (params.side === 'changes' && opensCard(e) && e.kind !== 'agreed') { const id = e.change ? 'change/' + e.change : 'event/' + e.event; S.open[id] = true; S.marked = id; return; }
+    if (params.side === 'changes' && opensCard(e)) { const id = e.change ? 'change/' + e.change : 'event/' + e.event; S.open[id] = true; S.marked = id; return; }
     S.side = 'log';
     S.days[e.day] = true;
     if (opensCard(e)) S.open[e.id] = true;

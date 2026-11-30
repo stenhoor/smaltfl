@@ -253,6 +253,7 @@
   function fileMark(file) {
     const mark = h('button.dm-mark', {
       type: 'button', 'data-act': 'model-file', 'data-file': file.id, 'data-state': file.state, 'data-tone': toneOf(file) || null,
+      'data-chosen': S.params.file === file.id ? '' : null,
       'aria-label': file.name + (file.word ? ', ' + file.word : ''), tabindex: '-1', onclick: () => openFile(file.id),
     }, Kit.icon('s-file', { size: 14 }));
     return mark;
@@ -300,6 +301,33 @@
       return chip;
     });
     return chips.length ? h('div.dm-offs', null, chips) : null;
+  }
+
+  /**
+   * A kind's month as one strip: each day the worst of what its files did that day (rose only where a file holds a
+   * day that waits now, as State's own tone says). Its readout names the file. Null for a kind whose files have no
+   * month (a fixed file, one described ahead of its data).
+   */
+  const RANK = (e) => (e.tone === 'bad' ? 5 : e.tone === 'warn' ? 4 : e.state === 'held' || e.state === 'refused' ? 3
+    : e.state === 'toCome' || e.state === 'notArrived' ? -1 : e.state === 'fine' || e.state === 'fixed' ? 0 : 1);
+  function kindDays(kind) {
+    const M = S.M;
+    const strips = kind.files.filter((f) => M.strips[f.id]).map((f) => ({ file: f, days: M.strips[f.id] }));
+    if (!strips.length) return null;
+    return strips[0].days.map(function (first, i) {
+      const all = strips.map((x) => ({ file: x.file, e: x.days[i] || first }));
+      const worst = all.reduce((a, x) => (RANK(x.e) > RANK(a.e) ? x : a), all[0]);
+      const off = all.filter((x) => RANK(x.e) > 0);
+      const who = off.length ? (off.length > 1 ? worst.file.name + ' and ' + fmt.plural(off.length - 1, 'more') : worst.file.name) + ': ' : '';
+      return { d: first.d, dom: first.dom, isToday: first.isToday, state: worst.e.state, tone: worst.e.tone, word: who + (worst.e.word || '') };
+    });
+  }
+  function kindStrip(kind, opts) {
+    const Charts = window.Charts, days = Charts && Charts.strip ? kindDays(kind) : null;
+    if (!days) return null;
+    const label = kind.name + ': its files each day of ' + fmt.monthName(S.M.day);
+    return h('div.dm-kstrip', { role: 'img', 'aria-label': label },
+      Charts.strip(days, Object.assign({ height: 16, keys: false, today: S.M.day }, opts || {})));
   }
 
   /** A relation's words as they stand on a line: a few words and which way they read. */
@@ -458,7 +486,7 @@
       loop.addEventListener('click', () => relPopover(loop, loops.rels));
     }
     const node = h('div.dm-kind', { 'data-kind': kind.id },
-      h('div.k-card.k-card-flush.k-card-go', null, h('div.dm-kind-in', null, main, h('div.dm-kind-foot', null, fileMarks(kind), offChips(kind)))), loop);
+      h('div.k-card.k-card-flush.k-card-go', null, h('div.dm-kind-in', null, main, h('div.dm-kind-foot', null, fileMarks(kind), kindStrip(kind), offChips(kind)))), loop);
     node.addEventListener('pointerenter', () => hover({ kind: kind.id }));
     node.addEventListener('pointerleave', () => hover(null));
     node.addEventListener('focusin', () => hover({ kind: kind.id }));
@@ -759,6 +787,7 @@
     return h('article.k-card.dm-li', { 'data-kind': kind.id, 'aria-current': open ? 'true' : null },
       head,
       h('div.dm-li-files-row', null, fileMarks(kind), offChips(kind)),
+      kindStrip(kind),
       relationList(kind, null),
       open ? h('div.dm-li-files', null,
         (function () { const own = kind.files.find((f) => f.id === kind.file); return own ? rowLine(own) : null; })(),

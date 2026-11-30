@@ -168,6 +168,7 @@
     data.meta.days.forEach((d, i) => { ix.at[d] = i; });
     data.days.forEach((d) => { ix.day[d.d] = d; });
     data.files.forEach((f) => { ix.file[f.id] = f; });
+    data.days.forEach((d) => { if (d.cause && d.cause.human && !d.cause.app) { d.cause.app = d.cause.human; d.cause.human = plainCause(d.cause.human); } });   // the app's own sentence is kept as `app`
     data.outputs.forEach((o) => { ix.output[o.id] = o; });
     data.flows.forEach((f) => { ix.flow[f.id] = f; });
     data.flow.people.forEach((p) => { ix.person[p.id] = p; });
@@ -225,6 +226,39 @@
     let out = text;
     (ids || []).forEach((id) => { out = out.split(id).join(nameOf(id)); });
     return out;
+  }
+
+  /** A column by its name: the named dataset's own where it has one, else the first file's that has it. */
+  function columnNamed(name, datasetName) {
+    const own = DATA.files.find((f) => f.name === datasetName);
+    const has = (f) => (f.columns || []).find((c) => c.name === name);
+    return (own && has(own)) || DATA.files.map(has).find(Boolean) || null;
+  }
+
+  /**
+   * A cause in people's words. The app's own sentence names a column and a value as the data has them
+   * ("Backups: last_state COMPLETED on 64% of rows"); this says them as the data model titles them
+   * ("Backups: last job Completed on 64% of rows"). A sentence it does not know is returned as it is.
+   */
+  function plainCause(text) {
+    if (!text) return text;
+    const cut = text.indexOf(': ');
+    const who = cut < 0 ? '' : text.slice(0, cut), rest = cut < 0 ? text : text.slice(cut + 2);
+    const valueOf = (col, value) => (value === 'blank' ? 'blank' : (col.labels && col.labels[value]) || value);
+    const pair = (name, value) => {
+      const col = columnNamed(name, who);
+      if (!col || !col.title) return null;
+      const title = lowerFirst(col.title), label = valueOf(col, value);
+      return label.toLowerCase().indexOf(title.toLowerCase()) >= 0 ? label.replace(',', '') : `${title} ${label}`;
+    };
+    let said = rest;
+    const lead = /^([a-z][a-z0-9_]*) (\S+) (on [\d.,]+% of rows.*|up \d.*|down \d.*|almost gone.*|isn’t in the data model.*)$/.exec(rest);
+    const inBrackets = /^(.*\()([a-z][a-z0-9_]*) (\S+)(\))$/.exec(rest);
+    const rule = /^(.* the rule )([a-z][a-z0-9_]*)$/.exec(rest);
+    if (lead && pair(lead[1], lead[2])) said = `${pair(lead[1], lead[2])} ${lead[3]}`;
+    else if (inBrackets && pair(inBrackets[2], inBrackets[3])) said = `${inBrackets[1]}${pair(inBrackets[2], inBrackets[3])}${inBrackets[4]}`;
+    else if (rule) said = `${rule[1]}“${rule[2].replace(/_/g, ' ')}”`;
+    return cut < 0 ? said : `${who}: ${said}`;
   }
 
   // Every recorded thing with its time, in order: a day's files arriving, a file sent again, a decision, a day run
@@ -410,7 +444,7 @@
     const arrived = rec.timeline[0].text.split('. ')[0];          // "20 files arrived"
     return Object.assign({}, rec, {
       outcome: un.length ? 'unusual' : 'normal', how: undefined, word: un.length ? 'Unusual' : undefined,
-      cause: lead ? { of: lead.of, file: lead.kind === 'file' ? lead.of : lead.on, flow: lead.flow, said: lead.said, human: `${nameOf(lead.on || lead.of)}: ${lowerFirst(lead.said)}`, more: un.length - 1 } : undefined,
+      cause: lead ? { of: lead.of, file: lead.kind === 'file' ? lead.of : lead.on, flow: lead.flow, said: lead.said, human: plainCause(`${nameOf(lead.on || lead.of)}: ${lowerFirst(lead.said)}`), more: un.length - 1 } : undefined,
       held: [], waited: undefined, sheet: undefined, states: undefined, versions: undefined,
       timeline: [un.length
         ? { at: rec.arrived, kind: 'published', tone: 'ok', text: `${arrived}. Published, with something unusual in ${un.length === 1 ? un[0].of : `${un.length} datasets`}.`, unusualIn: un.map((u) => u.of) }
@@ -1456,6 +1490,8 @@
     }
 
     // each coded column's values that day, and usually
+    const levelFrom = levelsKnown().filter((l) => l.file === f.id && l.from < d).map((l) => l.from).sort().pop() || null;
+    const levelIx = levelFrom ? dayIx(levelFrom) : -1;       // the first day of the latest level accepted before this day
     out.values = Object.keys(f.values || {}).map((column) => {
       const col = (f.columns || []).find((c) => c.name === column) || {};
       const judged = {};
@@ -1469,9 +1505,12 @@
         const n = series[i];
         const share = out.rows ? n / out.rows : null;
         const shares = [];
-        for (let j = Math.max(0, i - 28); j < i; j++) { const r = rowsAt(f, j); if (r) shares.push(series[j] / r); }
+        // once a new level is accepted, a later day's usual is what the days since that level say: the check has
+        // learned it (a day or two give their own range; from three days on, the middle of them)
+        for (let j = Math.max(0, i - 28, levelIx); j < i; j++) { const r = rowsAt(f, j); if (r) shares.push(series[j] / r); }
         shares.sort((a, b) => a - b);
-        const last28 = shares.length >= 3 ? [quantile(shares, 0.1), quantile(shares, 0.9)] : null;
+        const last28 = shares.length >= 3 ? [quantile(shares, 0.1), quantile(shares, 0.9)]
+          : shares.length && levelIx >= 0 ? [shares[0], shares[shares.length - 1]] : null;
         const j = judged[value] || null;
         // the usual, twice (DATA.md §4): the judge's own range where the day's verdict has one, else the middle of the last 28 days
         const usual = j ? j.usual.slice() : last28;
@@ -2746,7 +2785,9 @@
     const most = judged.slice().sort((x, y) => y.share - x.share)[0] || null;
     const N = days.length;
     const bound = (x) => (x.low > 0 ? `between ${fmt.pct(x.low)} and ${fmt.pct(x.high)}` : `at ${fmt.pct(x.high)}`);
-    const said = `${cap(bound(next))} it would have paused ${fmt.n(nowOut.length)} of the last ${fmt.plural(N, 'day')}; ${bound({ low: b.low, high: b.high })}, as it is, ${fmt.n(wasOut.length)}.${most ? ` The most was ${fmt.pct(most.share)} on ${most.label}.` : ''}`;
+    const unmoved = Math.abs(next.low - b.low) < 1e-12 && Math.abs(next.high - b.high) < 1e-12;
+    // the band as it is has nothing to be set against: say it once
+    const said = `${cap(bound(next))}${unmoved ? ', as it is,' : ''} it would have paused ${fmt.n(nowOut.length)} of the last ${fmt.plural(N, 'day')}${unmoved ? '' : `; ${bound({ low: b.low, high: b.high })}, as it is, ${fmt.n(wasOut.length)}`}.${most ? ` The most was ${fmt.pct(most.share)} on ${most.label}.` : ''}`;
     return { ok: true, file: b.f.id, name: b.f.name, rule: b.rule.id, column: b.column, value: b.value, label: b.label, noun: clone(b.f.noun), of: N, days: rows,
       same: Math.abs(next.low - b.low) < 1e-12 && Math.abs(next.high - b.high) < 1e-12,       // the band as it is: nothing to change
       was: { low: b.low, high: b.high, paused: wasOut.length, days: wasOut }, now: { low: next.low, high: next.high, paused: nowOut.length, days: nowOut },

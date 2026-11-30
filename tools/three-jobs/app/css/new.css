@@ -302,6 +302,8 @@ button.nw-node:active { transform: none; box-shadow: var(--raise); }
 .nw-prop-name > b { font-size: var(--t-15); font-weight: 600; line-height: 20px; letter-spacing: -0.008em; }
 .nw-prop-name > .mono { font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nw-prop-brief { display: none; color: var(--ink-2); white-space: nowrap; }
+.nw-prop-odd { display: inline-flex; align-items: center; gap: 6px; }
+.nw-prop-odd > .ico { color: var(--warn); }
 .nw-prop-state { display: inline-flex; }
 .nw-prop-chev { color: var(--muted); transition: transform var(--d-2) var(--ease); }
 .nw-prop[data-open] .nw-prop-chev { transform: rotate(180deg); }
@@ -333,6 +335,7 @@ th[data-align="right"] > .nw-col { justify-items: end; }
 .nw-mm-why { display: flex; align-items: flex-start; gap: var(--s-2); font-weight: 500; line-height: 18px; color: var(--ink); }
 .nw-mm-why > .ico { margin-top: 2px; color: var(--warn); }
 .nw-mm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.nw-mm .k-fold-body { display: grid; gap: var(--s-1); }
 
 /* -------------------------------------------------------------------------------------------- step 2: checks ---- */
 

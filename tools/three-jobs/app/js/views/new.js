@@ -22,11 +22,11 @@
 //   the start page   way (data-way: catalogue | files | folder) · continue (a draft left unfinished)
 //   the catalogue    catalogue-flow (data-flow) · catalogue-add · catalogue-remove · see-pipeline · see-outputs · to-start
 //   the builder      offered-file (data-file) · drop (the kit's dropzone) · file-open (data-file) · file-confirm (data-file)
-//                    file-yes · file-no · read-as · checks-file (data-file) · check (data-check) · check-switch
+//                    file-yes · file-no · read-as · joins-on (the files that join on the column) · checks-file (data-file) · check (data-check) · check-switch
 //                    (data-check) · check-group (data-group) · check-loosen · check-mode · join-left · join-right ·
 //                    join-on · join-run · output-name · output-filter (data-filter) · output-column (data-column) ·
 //                    output-purpose · output-make · run-first · check-held · save · file-preview (data-name) ·
-//                    step-next · step-back · step-jump · step (the kit's data-step) · so-far (the phone's summary) ·
+//                    step-next · step-back · step-jump · step (data-step, a step gone back to) · so-far (the phone's summary) ·
 //                    node (data-node, a card of the flow so far) · cancel · cancel-yes · new-again
 (function (root) {
   'use strict';
@@ -213,7 +213,7 @@
 
   function drawCatalogue(params) {
     const list = catalogue();
-    const first = list.find((c) => c.adds && !c.added) || list[0];
+    const first = list.find((c) => c.id === lastAdded && c.added) || list.find((c) => c.adds && !c.added) || list[0];      // back from where Add led: the flow just added
     const openId = params.flow === '' ? null : (list.find((c) => c.id === params.flow) || first || {}).id;
     const adds = list.filter((c) => c.adds).length;
     App.put(host, h('div.nw.nw-cat', null,
@@ -221,6 +221,9 @@
       Kit.headline(fmt.plural(list.length, 'flow') + ' made already.', adds === list.length ? 'Each can be added as it is.' : `${fmt.n(adds)} can be added as they are.`),
       h('div.nw-cat-list', null, list.map((c) => catItem(c, c.id === openId)))));
   }
+
+  let lastAdded = null;        // the flow added last on this page, open again when the page is come back to
+  if (State && typeof State.on === 'function') State.on('change', (change) => { if (change && change.type === 'start') lastAdded = null; });
 
   /** What the record says of a flow added here: who, and when. */
   const addedEntry = (id) => State.record().find((e) => e.kind === 'flow' && e.session && e.flow === id && /added/.test(e.text)) || null;
@@ -318,6 +321,7 @@
       const r = State.addFlow(c.id);
       if (!r.ok) { screen.adding = null; Kit.toast(r.why, { tone: 'plain' }); drawCatalogue(App.route().params); return; }
       tick(3);
+      lastAdded = c.id;
       const now = State.catalogue().find((x) => x.id === c.id) || c;
       parts.sits.added(now);
       const cap2 = parts.sits.parentNode && parts.sits.parentNode.querySelector('.nw-sits-cap');
@@ -382,7 +386,7 @@
     // the left column: the estate's own files, then the flows, this one last
     const ownFiles = card('file', fmt.plural(group('_files').nodes.length, 'file'));
     const col = flows.map((f) => Object.assign(f, { el: card('flow', f.name, { cand: f.cand, read: reads.indexOf(f.id) >= 0 }) }));
-    const colW = Math.min(Math.max.apply(null, [ownFiles].concat(col.map((f) => f.el)).map((n) => n.offsetWidth)), W - GUT - (compact ? 150 : 250));
+    const colW = Math.min(Math.max.apply(null, [ownFiles].concat(col.map((f) => f.el)).map((n) => Math.ceil(n.getBoundingClientRect().width))) + 2, W - GUT - (compact ? 150 : 250));      // +2: a name measured to the subpixel is not cut
     const cy = (row) => row * PITCH + ROW / 2;
     const place = (node, x, row, w) => { node.style.left = px(x); node.style.top = px(row * PITCH); if (w) node.style.width = px(w); };
     place(ownFiles, GUT, 0, colW);
@@ -514,7 +518,7 @@
     const view = STEP_VIEWS[step](g);
     g = State.build.get();                               // a step may have asked the engine for more (the checks)
     screen.lead = !!view.lead; screen.said = view.said || null;
-    screen.root.setAttribute('data-step', step);
+    screen.root.setAttribute('data-at', step);
     App.put(screen.stepHost,
       h('header.nw-step-head', null,
         h('h1.t-page', null, labelOf(step) + (view.sub ? '.' : ''), view.sub ? [' ', h('span.t-muted', null, cap(view.sub) + (/[.!?]$/.test(view.sub) ? '' : '.'))] : null),
@@ -529,8 +533,10 @@
   function drawChrome(g) {
     g = g || State.build.get();
     if (!g || !screen || screen.mode !== 'files') return;
-    const step = screen.step, i = ORDER.indexOf(step), far = reached(g), canNext = ORDER.indexOf(far) > i;
-    App.put(screen.stepsHost, Kit.steps({ steps: STEPS, at: step, label: 'The steps of a new flow', onStep: (id) => toStep(id) }));
+    const step = screen.step;
+    const steps = Kit.steps({ steps: STEPS, at: step, label: 'The steps of a new flow', onStep: (id) => toStep(id) });
+    steps.querySelectorAll('[data-step]').forEach((b) => { b.dataset.act = 'step'; });
+    App.put(screen.stepsHost, steps);
     App.put(screen.lineHost, soFarBits(g));
     screen.sofar.update(g, ui.phase);
     drawFoot(g);
@@ -757,7 +763,7 @@
       Kit.banner([names, h('span.nw-mm-said', null, cap(mm.said.replace(/^Read \S+ as \S+: then /, '')))], { tone: 'warn' }),
       why ? h('p.nw-mm-why', { role: 'alert' }, Kit.icon('corner-down-right', { size: 14 }), h('span', null, why + '.')) : null,
       h('div.nw-mm-acts', null, read, mm.illustration ? Kit.illustration(mm.why) : null),
-      Kit.fold(`${fmt.plural(files.length, 'file')} join on ${mm.joinsOn.column}`, [h('div.cluster', null, files.map((f) => h('span.k-chip', null, f.name))), mm.reasons.map((r) => h('p.t-small.t-muted', null, r))]));
+      Kit.fold(`${fmt.plural(files.length, 'file')} join on ${mm.joinsOn.column}`, [h('div.cluster', null, files.map((f) => h('span.k-chip', null, f.name))), mm.reasons.map((r) => h('p.t-small.t-muted', null, r))], { act: 'joins-on' }));
   }
 
   function confirmFile(file, readAs) {
@@ -779,7 +785,7 @@
     App.add(el, h('button.nw-prop-head', { type: 'button', 'data-act': 'file-open', 'data-file': p.file, 'aria-expanded': String(isOpen), onclick: () => { ui.openFile = isOpen ? '' : p.file; renderStep(); } },
       Kit.tile('s-file', { size: 'lg' }),
       h('span.nw-prop-name', null, h('b', null, p.name), isOpen || p.confirmed ? h('span.mono', null, p.path) : null),
-      isOpen ? null : h('span.nw-prop-brief', null, p.row.said),
+      isOpen ? null : h('span.nw-prop-brief', null, p.mismatch ? (p.mismatch.confirmed ? `${p.mismatch.column} read as ${p.mismatch.readAs}` : h('span.nw-prop-odd', null, Kit.icon('alert-triangle', { size: 14 }), `${p.mismatch.column}, not ${p.mismatch.readAs}`)) : p.row.said),
       h('span.nw-prop-state', { class: isOpen || p.confirmed ? null : 'nw-prop-state-quiet' }, state),
       Kit.icon('chevron-down', { size: 16, cls: 'nw-prop-chev' })));
     if (!isOpen) return el;

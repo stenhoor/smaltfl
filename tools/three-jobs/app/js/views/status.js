@@ -546,7 +546,7 @@
       let at = 0;
       runs.filter((r) => r && r.text).forEach(function (run) {
         const weight = run.weight || o.weight || 400, gap = measure(' ', size, weight);
-        String(run.text).split(/\s+/).filter(Boolean).forEach(function (word) {
+        String(run.text).replace(/(\d) (?=[a-z])/g, '$1 ').split(/[ \t\n]+/).filter(Boolean).forEach(function (word) {   // a figure stays with its noun ("0 rows")
           const w = measure(word, size, weight);
           if (at > 0 && at + gap + w > max) { rows.push([]); at = 0; }
           const row = rows[rows.length - 1], last = row[row.length - 1];
@@ -678,10 +678,13 @@
     return Promise.race([navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]), stuck]);
   }
 
-  /** The address of the page as it is: its scenario is all an address carries. */
-  function pageLink() {
-    return location.href.split('#')[0] + '#' + State.scenario().id;
+  /** The address of the page as it is: its scenario, and for a status page its month (?status=YYYY-MM, read below). */
+  function pageLink(ym) {
+    return location.href.split(/[?#]/)[0] + (ym ? '?status=' + ym : '') + '#' + State.scenario().id;
   }
+  // A link copied from the share sheet opens on the status page it was copied from, once, as the page starts.
+  let linked = /^\d{4}-\d{2}$/.test(new URLSearchParams(location.search).get('status') || '') ? new URLSearchParams(location.search).get('status') : null;
+  App.on('scenario', function () { if (linked) { const ym = linked; linked = null; App.go('status', { ym: ym }, { replace: true }); } });
 
   /** A button that copies something other than text and says "Copied" as the kit's copy button does. */
   function copyButton(label, o) {
@@ -704,7 +707,7 @@
     render(el, params, close) {
       const brief = params.what === 'brief';
       const what = brief ? State.brief(params.date) : State.status(params.ym);
-      const text = what.text, link = pageLink();
+      const text = what.text, link = pageLink(brief ? null : what.month || params.ym);
       const stage = h('div.sp-share-stage', { 'data-show': 'picture' });
       const frame = h('div.sp-share-frame'), words = h('pre.sp-share-text', { tabindex: '0', 'aria-label': 'The text that is copied' }, text);
       const note = h('p.sp-share-note', { role: 'status' });

@@ -538,7 +538,13 @@
     list.addEventListener('pointerleave', () => light(null));
     list.addEventListener('focusin', (e) => lightBy(e.target));
     list.addEventListener('focusout', (e) => { if (!list.contains(e.relatedTarget)) light(null); });
-    list.addEventListener('click', (e) => { const n = e.target.closest('.ov-note[data-day]'); if (n) select(n.dataset.day); });
+    list.addEventListener('click', function (e) {
+      const n = e.target.closest('.ov-note[data-day]'); if (!n) return;
+      // A change on a day still to come has no story yet: its press opens the file it changes, on its checks.
+      const day = State.day(n.dataset.day), change = n.dataset.kind === 'change' && n.dataset.id ? State.change(n.dataset.id) : null;
+      if (change && change.file && (!day || !arrived(day))) { openPanel({ kind: 'file', id: change.file, tab: 'checks' }); return; }
+      select(n.dataset.day);
+    });
     Kit.hovercard(list, noteCard, { within: '.ov-note[data-day]', placement: 'top', width: 296 });
     view.at.notes = list;
     return h('div.ov-side-in', null, figure(k.said, null, k.label, waits), list);

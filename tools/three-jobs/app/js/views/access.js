@@ -51,7 +51,7 @@
         person.mayNot.length ? h('div.ac-pop-sec', null, Kit.head('May not', { size: 'sm', tag: 'h3' }),
           h('ul.ac-pop-list', null, person.mayNot.map((m) => h('li', null, m.said)))) : null,
         h('div.ac-pop-foot', null,
-          entries && App.view('audit') ? Kit.link(fmt.plural(entries, 'entry', 'entries'), { arrow: true, act: 'access-entries', onClick: () => { close(); App.go('audit', { person: person.id }); } }) : null,
+          entries && App.view('audit') ? (function () { const a = Kit.link(fmt.plural(entries, 'entry', 'entries'), { arrow: true, act: 'access-entries', onClick: () => { close(); App.go('audit', { person: person.id }); } }); a.setAttribute('data-person', person.id); return a; })() : null,
           h('span.spacer'),
           person.acting ? Kit.chip('Acting now', { kind: 'ink' })
             : (function () { const b = Kit.button('Act as ' + person.name, { sm: true, act: 'access-act-as', onClick: () => { close(); actAs(person); } }); b.setAttribute('data-person', person.id); return b; })()));

@@ -733,6 +733,15 @@
 
   const keyboardFocus = (el) => { try { return el.matches(':focus-visible'); } catch (e) { return true; } };
 
+  // Where the pointer last really moved, and when: a pointerover at that very spot some time later was made by the
+  // page changing under it, not by the hand.
+  const pointer = { x: -1, y: -1, at: 0 };
+  doc.addEventListener('pointermove', function (e) {
+    if (e.clientX === pointer.x && e.clientY === pointer.y) return;
+    pointer.x = e.clientX; pointer.y = e.clientY; pointer.at = Date.now();
+  }, true);
+  const rested = (e) => e.clientX === pointer.x && e.clientY === pointer.y && Date.now() - pointer.at > 120;
+
   /**
    * Tell a tooltip or a hover card when the pointer or the keyboard comes to an anchor and leaves it. With `within`
    * (a selector) every matching element inside `host` is an anchor, so one call serves a whole calendar or drawing.
@@ -745,12 +754,26 @@
       return a && host.contains(a) ? a : null;
     };
     const inside = (a, other) => !!other && a.contains(other);
-    const over = (e) => { const a = anchorOf(e.target); if (a && e.pointerType !== 'touch' && !inside(a, e.relatedTarget)) on.enter(a, false); };
-    const out = (e) => { const a = anchorOf(e.target); if (a && !inside(a, e.relatedTarget)) on.leave(a, e.relatedTarget); };
+    // An anchor that comes to lie under a resting pointer (a sheet closed over it, the page redrew) waits for the
+    // pointer to move: nothing opens by itself.
+    let waiting = null;
+    const over = (e) => {
+      const a = anchorOf(e.target);
+      if (!a || e.pointerType === 'touch' || inside(a, e.relatedTarget)) return;
+      if (rested(e)) { waiting = a; return; }
+      on.enter(a, false);
+    };
+    const move = (e) => {
+      if (!waiting) return;
+      const a = anchorOf(e.target);
+      if (a !== waiting) { waiting = null; return; }
+      if (!rested(e)) { waiting = null; on.enter(a, false); }
+    };
+    const out = (e) => { const a = anchorOf(e.target); if (a === waiting && a) waiting = null; if (a && !inside(a, e.relatedTarget)) on.leave(a, e.relatedTarget); };
     const focusIn = (e) => { const a = anchorOf(e.target); if (a && keyboardFocus(e.target)) on.enter(a, true); };
     const focusOut = (e) => { const a = anchorOf(e.target); if (a) on.leave(a, e.relatedTarget); };
     const down = (e) => { const a = anchorOf(e.target); if (a) on.press(a); };
-    const wired = [['pointerover', over], ['pointerout', out], ['focusin', focusIn], ['focusout', focusOut], ['pointerdown', down]];
+    const wired = [['pointerover', over], ['pointermove', move], ['pointerout', out], ['focusin', focusIn], ['focusout', focusOut], ['pointerdown', down]];
     wired.forEach((w) => host.addEventListener(w[0], w[1]));
     return () => wired.forEach((w) => host.removeEventListener(w[0], w[1]));
   }

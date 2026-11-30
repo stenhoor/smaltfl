@@ -31,7 +31,7 @@ button.dm-today:hover > .ico { transform: translateX(2px); color: var(--ink-2); 
 /* --- a file as a small mark: the file's own glyph, in its state on the day --- */
 .dm-marks { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(var(--cols, 8), 18px); gap: 2px; width: max-content; max-width: 100%; margin-left: -2px; }
 .dm-mark {
-  display: grid; place-items: center; flex: none; width: 18px; height: 20px; border-radius: calc(var(--r-1) / 1.5);
+  display: grid; place-items: center; flex: none; width: 18px; height: 20px; border-radius: calc(var(--r-1) - 2px);
   color: rgb(var(--ink-rgb) / .5); transition: color var(--d-1) var(--ease), background-color var(--d-1) var(--ease), transform var(--d-1) var(--ease);
 }
 button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: translateY(-1px); }
@@ -43,6 +43,9 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .dm-mark[data-draft] { outline: 1px dashed var(--edge-control); outline-offset: -1px; }
 .dm-mark[data-hit] { color: var(--ink); background: var(--tint-3); }
 .dm-mark[data-chosen] { color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+
+/* A kind's month: one strip, each day the worst of its files. */
+.dm-kstrip { position: relative; z-index: 1; min-width: 0; overflow-x: clip; }
 
 /* The files that have something to say on the day, each named. */
 .dm-offs { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--s-1); }
@@ -71,7 +74,7 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .dm-card-row > span { display: grid; align-content: start; gap: 1px; min-width: 0; }
 .dm-card-row small { line-height: 16px; color: var(--muted); }
 .dm-rows { margin: 0 calc(var(--s-2) * -1); }
-.dm-row-strip { display: block; flex: none; width: 76px; }
+.dm-row-strip { display: block; flex: none; width: 76px; overflow-x: clip; }      /* a strip's first drawing is wider than its place for a frame */
 .dm-row-n { flex: none; min-width: 40px; text-align: right; color: var(--ink-2); }
 
 /* --- what a relation's words open --- */
@@ -101,7 +104,7 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .dm-list { display: grid; gap: var(--s-4); max-width: 960px; margin: 0 auto; }
 .dm-list-head { display: grid; gap: var(--s-3); }
 .dm-list-cards { display: grid; gap: var(--s-3); align-items: start; }
-.dm-li { display: grid; gap: var(--s-3); transition: opacity var(--d-2) var(--ease); }
+.dm-li { display: grid; gap: var(--s-3); scroll-margin-top: calc(var(--sh-top) + var(--s-3)); transition: opacity var(--d-2) var(--ease); }
 .dm-li[data-off] { opacity: var(--dim); }
 .dm-li-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--s-3); width: 100%; text-align: left; border-radius: var(--r-1); }
 .dm-li-head > .ico { color: var(--muted); transition: transform var(--d-2) var(--ease); }
@@ -214,7 +217,9 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .al { --al-day: 132px; --al-time: 92px; --al-who: 148px; display: grid; gap: var(--s-5); max-width: 1080px; margin: 0 auto; min-width: 0; }
 .al-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-3) var(--s-4); min-width: 0; }
 .al-body-host { display: grid; gap: var(--s-4); min-width: 0; }
-.al-rail { min-width: 0; }
+/* The rail is drawn once at a width of its own before it is fitted to its place: it is cut at the sides (with room
+   for its focus ring), so that a phone's page is never wider than the window, not even for that frame. */
+.al-rail { min-width: 0; margin: 0 -6px; padding: 0 6px; overflow-x: clip; }
 .al-list { min-width: 0; }
 
 /* --- the filters: a chip a kind, a person, a search field --- */
@@ -281,8 +286,20 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .al-time > b { font-weight: 500; color: var(--ink-2); }
 .al-glyph { display: grid; place-items: center; height: 18px; color: var(--ink-2); }
 .al-who { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 18px; font-weight: 500; white-space: nowrap; }
-.al-who > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .al-who[data-build] { font-weight: 400; color: var(--muted); }
+/* A person: initials, the name, the role beside it, quieter (as the kit's avatar rows). */
+.al-person { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; line-height: 18px; text-align: left; }
+.al-person > .k-avatar { flex: none; }
+.al-person-text { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; min-width: 0; }
+.al-person-text > span { font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-person-text > small { font-size: var(--t-12); font-weight: 400; line-height: 16px; color: var(--muted); white-space: nowrap; }
+/* In a row's narrow column of who, the role stands under the name. */
+.al-who.al-person { align-items: flex-start; }
+.al-who.al-person > .k-avatar { margin-top: 0; }
+.al-who > .al-person-text { display: grid; row-gap: 0; }
+.al-def-who { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 8px; }
+.al-def-who > small { font-size: var(--t-12); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.al-def-whos { display: grid; justify-items: end; gap: var(--s-1); }
 .al-body { grid-column: 3 / -1; display: grid; gap: 6px; min-width: 0; }
 .al-open { justify-self: start; text-align: left; line-height: 18px; color: var(--ink); text-wrap: pretty; border-radius: var(--r-1); }
 .al-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-2); }
@@ -339,21 +356,23 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .al-guide { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--chart-grid); }
 .al-guide[data-month] { background: var(--chart-axis); }
 .al-axis { position: relative; height: 18px; margin-top: var(--s-1); font-size: var(--t-12); line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.al-axis > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.al-axis > span[data-month] { transform: translateX(-3px); font-weight: 500; color: var(--ink-2); }
+.al-axis > span { display: none; position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.al-axis > span[data-month] { display: block; transform: translateX(-3px); font-weight: 500; color: var(--ink-2); }
 
-/* A mark on a lane: its day over it. A rule change is a diamond on the day it takes effect; what was going on is
-   a bar over its days. Where two stand a few days apart the later one's day is raised a line. */
-.al-lane { height: 64px; }
+/* A mark on a lane: a rule change is a diamond on the day it takes effect; what was going on is a bar over its
+   days. On a phone the days stand too close for a label a mark and a number a Monday: the list under the timeline
+   says them. From 720px each mark has its day over it; where two stand a few days apart the later one's is raised
+   a line. */
+.al-lane { height: 36px; }
 .al-mark {
   position: absolute; top: 0; bottom: 0; display: grid; align-content: end; justify-items: center; row-gap: 5px; padding: 0 2px 9px; border-radius: var(--r-1);
   transform: translateX(-50%); color: var(--ink); z-index: 1;
 }
 .al-mark[data-is="event"] { transform: none; padding: 0 0 13px; justify-items: stretch; }
-.al-mark-day { order: -1; font-size: var(--t-12); line-height: 16px; font-weight: 500; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; transition: color var(--d-1) var(--ease); }
+.al-mark-day { display: none; order: -1; font-size: var(--t-12); line-height: 16px; font-weight: 500; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; transition: color var(--d-1) var(--ease); }
 .al-mark[data-is="event"] > .al-mark-day { justify-self: start; }
 .al-mark[data-raised] > .al-mark-day { margin-bottom: 14px; }
-.al-diamond { display: block; width: 10px; height: 10px; margin: 2px 0; border-radius: 1.5px; background: var(--ink); transform: rotate(45deg); transition: transform var(--d-1) var(--ease); }
+.al-diamond { display: block; width: 10px; height: 10px; margin: 2px 0; border-radius: calc(var(--r-1) / 3); background: var(--ink); transform: rotate(45deg); transition: transform var(--d-1) var(--ease); }
 .al-mark[data-coming] > .al-diamond { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .al-bar { display: block; min-width: 6px; height: 6px; border-radius: var(--r-full); background: var(--chart-ink); }
 .al-mark:hover > .al-mark-day, .al-mark[data-lit] > .al-mark-day { color: var(--ink); }
@@ -362,11 +381,9 @@ button.dm-mark:hover { color: var(--ink); background: var(--tint-2); transform: 
 .al-stem::before { content: ""; position: absolute; left: -3px; top: -3.5px; width: 5px; height: 5px; border-radius: var(--r-full); background: var(--chart-ink); }
 .al-stem[data-coming] { border-top-style: dashed; }
 .al-stem[data-lit] { border-top-color: var(--ink); }
-/* On a phone the days stand too close for a label a mark and a number a Monday: the list under the timeline says them. */
-@media (max-width: 719.98px) {
-  .al-mark-day, .al-axis > span:not([data-month]) { display: none; }
-  .al-lane { height: 36px; }
-  .al-lane-days { height: auto; }
+@media (min-width: 720px) {
+  .al-lane { height: 64px; }
+  .al-mark-day, .al-axis > span { display: block; }
 }
 
 .al-items { display: grid; min-width: 0; }
