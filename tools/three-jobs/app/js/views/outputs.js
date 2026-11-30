@@ -55,6 +55,27 @@
     return chart;
   }
 
+  /**
+   * The rank's readout stands above the row pointed at, where it would cover the heading over the chart and the
+   * group's line. Here the row already says its value and change, so the readout is moved under the row, which keeps
+   * the heading, the line and the row itself in view; where the window has no room under it, it stays where it was.
+   * Charts.rank's own listeners run first (they were added when it was made), so this runs after each readout is set.
+   */
+  function tipBelow(chart) {
+    const rows = () => chart.querySelectorAll('button[data-key]');
+    const under = function (row) {
+      const tip = document.querySelector('.ch-tip[data-on]');
+      if (!tip || !row) return;
+      const r = row.getBoundingClientRect(), top = Math.round(r.bottom + 6);
+      if (top + tip.offsetHeight + 6 <= document.documentElement.clientHeight) tip.style.top = top + 'px';
+    };
+    const at = (y) => Array.prototype.find.call(rows(), (b) => { const r = b.getBoundingClientRect(); return y >= r.top && y < r.bottom; });
+    chart.addEventListener('pointermove', (ev) => under(at(ev.clientY)));
+    chart.addEventListener('pointerdown', (ev) => under(at(ev.clientY)));
+    chart.addEventListener('focusin', (ev) => { const b = ev.target.closest && ev.target.closest('button[data-key]'); setTimeout(() => under(b), 0); });
+    return chart;
+  }
+
   /** "2,420 applications · 105 critical failing" as small facts: the figure in ink, its words quiet. */
   function countsLine(text) {
     return h('p.out-counts', null, String(text || '').split(' · ').filter(Boolean).map(function (part) {
@@ -75,14 +96,14 @@
 
   /** Step 1: the group's score and its five segments, the lowest first. */
   function groupColumn(seg) {
-    const rank = hookPicks(Charts.rank(seg, {
+    const rank = tipBelow(hookPicks(Charts.rank(seg, {
       onPick: (row) => step({ segment: row.id }),
       onHover: (id) => {
         if (view.params.segment) return;
         if (view.matrix) view.matrix.lightSegment(id);
         preview('segment', id ? seg.segments.find((x) => x.id === id) : null);
       },
-    }), 'segment', 'data-segment');
+    }), 'segment', 'data-segment'));
     const el = h('section.out-col', { 'data-step': 'group', 'aria-label': seg.group.name },
       h('header.out-col-head', null,
         h('span.t-label', null, seg.group.name),
@@ -116,10 +137,10 @@
         Kit.empty({ icon: 'calendar', title: 'No further on this day', text: seg.detailNote }));
       return { key: 'segment:' + s.id, el: el, refresh() {} };
     }
-    const units = hookPicks(Charts.rank(s.units, {
+    const units = tipBelow(hookPicks(Charts.rank(s.units, {
       group: { label: s.name, value: s.score },
       onPick: (row) => step({ segment: s.id, control: view.params.control, app: view.params.app, unit: view.params.unit === row.id ? null : row.id }),
-    }), 'unit', 'data-unit');
+    }), 'unit', 'data-unit'));
     const about = h('div.out-unit');
     const max = Math.max.apply(null, s.failing.map((c) => c.failing).concat([1]));
     const bars = h('div.out-bars', null, s.failing.map((c) => controlBar(c, max, (picked) => step({ segment: s.id, unit: view.params.unit, control: picked.control }))));

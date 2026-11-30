@@ -272,6 +272,9 @@
       doc.body.appendChild(node);
       root.addEventListener('scroll', () => drop(), true);
       doc.addEventListener('pointerdown', (ev) => { if (owner && !owner.contains(ev.target)) drop(); }, true);
+      // another view, a panel or a sheet arriving by a key or a link leaves no pointer event behind: the readout
+      // goes with the picture it was about
+      if (App && typeof App.on === 'function') ['route', 'panel', 'sheet'].forEach((name) => App.on(name, () => drop()));
     }
     function drop() { const c = clear; if (c) c(); hide(); }
     /** x, y: the point of the window it stands over; t: { title, lines, yb } (yb: where to go if there is no room above). */

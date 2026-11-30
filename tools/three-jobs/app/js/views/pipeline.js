@@ -404,6 +404,12 @@
     },
       Kit.tile(isFlow ? 's-flow' : 'files'), h('span.pl-name', null, c.name), mark,
       n && n.illustration ? Kit.illustration(n.why) : null);
+    // the chip's tip and the flow's hover card, one at a time: on the chip, its tip alone
+    const chip = c.headEl.querySelector('.k-illus');
+    if (chip) ['pointerover', 'focusin'].forEach((type) => chip.addEventListener(type, function (e) {
+      e.stopPropagation();
+      if (it && it.cards && it.cards[1]) it.cards[1].close();
+    }));
     const enter = isFlow && n.enter ? Kit.link('Enter flow', { arrow: true, act: 'flow-enter', class: 'pl-enter' }) : null;
     if (enter) enter.setAttribute('data-node', c.id);
     const fold = c.rows.length ? h('button.pl-fold', { type: 'button', 'data-act': 'flow-open', 'data-node': c.id, 'aria-expanded': String(c.open), 'aria-label': (c.open ? 'Fold ' : 'Open ') + c.name }, ico('chevron-right', 14)) : null;
@@ -996,9 +1002,12 @@
           Charts().picture ? pic(Charts().picture(f, { size: 'card' })) : h('div.k-hc-text', null, f.said), foot(id)];
       },
       flow: function (id) {
-        const c = it.plan.cardOf[id], f = c.flow;
-        return [top('Flow', c.node.word ? Kit.state.thing(c.node, { size: 'sm', now: c.node.tone === 'bad' }) : null), h('div.k-hc-title', null, c.name),
-          f && f.strip && Charts().strip ? pic(Charts().strip(f.strip, { height: 20, labels: true, keys: false })) : null, h('div.k-hc-text', null, c.node.has), foot(id)];
+        const c = it.plan.cardOf[id], f = c.flow, n = c.node;
+        // a flow added here has no recorded days: its month would be a blank band, so the card says when it came
+        const since = n.added && n.since ? (n.since === State.today().d ? 'Added today' : 'Added ' + ((State.day(n.since) || {}).label || n.since)) : null;
+        return [top('Flow', n.word ? Kit.state.thing(n, { size: 'sm', now: n.tone === 'bad' }) : null), h('div.k-hc-title', null, c.name),
+          since ? null : f && f.strip && Charts().strip ? pic(Charts().strip(f.strip, { height: 20, labels: true, keys: false })) : null,
+          h('div.k-hc-text', null, since ? since + ' · ' + n.has : n.has), foot(id)];
       },
       pill: function (id) {
         const pl = it.plan.pillOf[id], outs = pl.cells.filter((n) => n.kind === 'output');
@@ -1029,7 +1038,7 @@
         return el ? cards[kind](el.getAttribute('data-id')) : null;
       }, { within: '[data-hc="' + kind + '"]', placement: placement, delay: 350, width: 272 });
     };
-    it.cards = [make('file', 'right'), make('flow', 'right'), make('pill', 'top'), make('output', 'top'), make('stop', 'bottom'), make('rest', 'top')];
+    it.cards = [make('file', 'right'), make('flow', 'right'), make('pill', 'top'), make('output', 'top'), make('stop', 'bottom'), make('rest', 'left')];
   }
 
   // =============================================================================================== the foot ====
@@ -1289,7 +1298,10 @@
   /** Draw the view for what it was asked: a new day or level arrives, anything else is drawn where it stands. */
   function draw(first) {
     const m = it.m = read(it.params);
-    const key = m.level + '|' + m.date, came = key !== it.key, turned = !came && it.modeWas !== m.mode;
+    const key = m.level + '|' + m.date;
+    // the day was decided while it was on screen: the canvas stays where the person was looking, the path now in ink
+    if (key === it.key && m.hold && !it.params.mode && it.modeWas && it.modeWas !== m.mode) m.mode = it.modeWas;
+    const came = key !== it.key, turned = !came && it.modeWas !== m.mode;
     if (came || turned) { it.open = {}; it.full = {}; it.touched = false; endReplay(true); }
     if (came) it.sel = it.params.focus || (m.hold ? m.hold.file : m.day.cause ? m.day.cause.id : null);
     it.key = key;

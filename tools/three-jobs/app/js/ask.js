@@ -308,6 +308,7 @@
     Kit.dismiss();
     bar.before = doc.activeElement;
     bar.mode = 'list';
+    bar.more = null;
     build();
     doc.body.appendChild(bar.root);
     Kit.enter(bar.box);
@@ -548,6 +549,19 @@
     { id: 'changes', label: 'Changes', kinds: ['change', 'event'] },
   ];
   const MOST = 5;                // rows a group shows: the list is never a wall
+  const RULES = 2;               // rules a search shows before "N more rules"
+
+  /** "5 more rules": opened, the rules group shows them all, the row the keys were on now the first of them. */
+  function moreRow(n, text) {
+    return { kind: 'more', id: 'rules', title: fmt.plural(n, 'more rule'), icon: 'chevron-down', enter: 'Show',
+      open: function () {
+        bar.more = text;
+        const at = bar.active, top = bar.list.scrollTop;
+        draw();
+        bar.list.scrollTop = top;
+        setActive(at, 'keys');
+      } };
+  }
 
   function typedGroups(text) {
     const groups = [{ id: 'answers', label: 'Answers', rows: answerRows(text) }];
@@ -555,7 +569,15 @@
     const hits = wordsOf(text);
     KINDS.forEach(function (k) {
       let rows = found.filter((r) => k.kinds.indexOf(r.kind) >= 0).map((r) => ({ r: r, why: whyOf(r, hits) })).filter((x) => x.why !== false);
-      if (k.id === 'rules') rows = bandsFirst(rows);
+      if (k.id === 'rules') {
+        // Rules read long ("Covers the apps where…"): two, then one row that shows the rest where they stand.
+        rows = bandsFirst(rows);
+        const open = bar.more === text || rows.length <= RULES + 1;
+        const shown = rows.slice(0, open ? rows.length : RULES).map((x) => resultRow(x.r, x.why));
+        if (!open) shown.push(moreRow(rows.length - RULES, text));
+        groups.push({ id: k.id, label: k.label, rows: shown });
+        return;
+      }
       groups.push({ id: k.id, label: k.label, total: rows.length, rows: rows.slice(0, MOST).map((x) => resultRow(x.r, x.why)) });
     });
     const commands = App.commands(text).filter(notMine).filter((c, i, list) => !(c.id === 'go.new' && list.some((x) => x.id === 'new')));
@@ -1057,6 +1079,9 @@
       .concat(change ? ['“' + change.why + '” ' + change.byName + ', ' + fmt.moment(change.recorded) + '.'] : []).join('\n');
     frame(el, {
       id: 'coverage-fell', title: title,
+      // The answer in a word above its picture. It also keeps the head clear: the chart's readout stands above the
+      // chart, and with nothing between them it reached the bar and its close.
+      lead: lead(fmt.signed(cut.step) + ' points.', change ? 'One change to the rules.' : null),
       picture: Charts.line(Object.assign({}, score, { notes: score.notes.filter((n) => n.id === cut.change) }), { size: 'wide', measure: 'coverage' }),
       said: [said(sentence)],
       more: [ways, people],
@@ -1202,7 +1227,7 @@
       frame(el, {
         id: 'did-everyone-fail', title: title,
         lead: lead('No.', 'Nobody failed.'),
-        picture: [Charts.usual(f, { size: 'hero' }), f.strip ? h('div.ask-month', null, h('span.t-label', null, f.name + ', ' + fmt.monthName(f.date)), Charts.strip(f.strip, { height: 16 })) : null],
+        picture: [Charts.usual(f, { size: 'hero' }), f.strip ? fileMonth(f) : null],
         said: [said(sentence)],
         more: [
           Kit.facts([
@@ -1222,6 +1247,17 @@
       });
     },
   });
+
+  /** A file's month under its picture. An unusual day that went out all the same says so in its readout: the strip's
+   * word alone ("Unusual") would leave the reader asking whether readers got it. */
+  function fileMonth(f) {
+    const days = facts.month(date.month(f.date)).days;
+    const strip = f.strip.map(function (e) {
+      const day = days.find((x) => x.d === e.d);
+      return e.state === 'unusual' && day && day.out && day.outcome !== 'waiting' ? Object.assign({}, e, { word: (e.word || 'Unusual') + ' · published' }) : e;
+    });
+    return h('div.ask-month', null, h('span.t-label', null, f.name + ', ' + fmt.monthName(f.date)), Charts.strip(strip, { height: 16 }));
+  }
 
   /** Asked whether everyone failed on a day when no file arrived empty: no, and how many files there are. */
   function noneEmpty(el, title) {
@@ -1332,7 +1368,7 @@
       frame(el, {
         id: 'file', title: this.title(q),
         lead: [lead(word), meta([quiet ? null : Kit.state.thing(f, { size: 'sm', now: f.tone === 'bad' }), f.flowName, f.label])],
-        picture: [Charts.picture(f, { size: 'hero' }), f.strip ? h('div.ask-month', null, h('span.t-label', null, f.name + ', ' + fmt.monthName(f.date)), Charts.strip(f.strip, { height: 16 })) : null],
+        picture: [Charts.picture(f, { size: 'hero' }), f.strip ? fileMonth(f) : null],
         said: f.said ? [f.said + '.'] : null,
         more: Kit.facts([
           f.checks.length ? { icon: 'list-checks', text: [h('b', null, fmt.n(passed) + ' of ' + fmt.n(f.checks.length)), ' checks passed'] } : null,

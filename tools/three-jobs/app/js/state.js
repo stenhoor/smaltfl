@@ -791,7 +791,7 @@
     const headlineOf = (name, isToday) => {
       if (k.outcome === 'waiting') {
         if (k.waitsFor === 'file') return `${name} is paused: waiting for a corrected file`;
-        if (k.waitsFor === 'sent') return `A corrected file for ${k.label} waits for a decision`;
+        if (k.waitsFor === 'sent') return `${k.label} has a corrected file`;       // short: it is a headline; the reason beside it says which file and when
         return k.isToday ? `${name} is paused` : `${name} still waits for a decision`;
       }
       if (k.outcome === 'kept') return `${name} is not published`;
@@ -1096,7 +1096,10 @@
     const it = m.item;
     const at = iso(m.at);
     const ids = (it.heldBy || []).concat(it.files || [], it.unusualIn || []);
-    const after = sinceHeld(m);
+    // a decision on a file that was sent again answers that file: it is counted from when the file came, not from
+    // the day's first hold ("after 1 h 20", not "after 47 h")
+    const again = DECIDES[m.kind] ? momentsOf(m.day).filter((x) => x.kind === 'sent' && x.at <= m.at).pop() : null;
+    const after = again ? Math.round((m.at - again.at) / 60000) : sinceHeld(m);
     const out = { at, time: fmt.time(at), when: fmt.moment(at), kind: m.kind === 'arrive' ? it.kind : m.kind, tone: it.tone || '', text: plainText(it.text, ids),
       who: it.by ? person(it.by) : null, afterMinutes: after, after: after === null ? null : fmt.spanShort(after),
       why: it.why || null, out: goesOut(m), session: !!m.session, app: m.session ? null : it.text };

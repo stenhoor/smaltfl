@@ -170,9 +170,13 @@
 .rl-trial { gap: var(--s-3); }
 .rl-trial > .rl-label { min-height: 26px; justify-content: flex-start; }
 .rl-chart { min-width: 0; }
-.rl-said { color: var(--ink-2); line-height: 1.5; text-wrap: pretty; }
-.rl-paused { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.rl-paused:empty { display: none; }
+/* The sentence and the days named keep their room as the limit moves (two lines, two rows of chips: NAMED in
+   rule.js fits them), so the sheet, centred on its own height, never jumps while someone drags. */
+.rl-said { min-height: calc(2 * 1.5em); color: var(--ink-2); line-height: 1.5; text-wrap: pretty; }
+/* What recording will do keeps its room too: "15% is the limit as it is" is shorter than what a new limit says. */
+.rl-sheet .dc-will { min-height: 2lh; }
+@container dc-foot (min-width: 440px) and (max-width: 799px) { .rl-sheet .dc-will { min-height: 3lh; } }
+.rl-paused { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 6px; min-width: 0; min-height: 46px; }
 .rl-paused-word { display: inline-flex; align-items: center; gap: 6px; margin-right: 2px; font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--ink-2); }
 .rl-paused-day { cursor: default; transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease); }
 .rl-paused-day:hover { background: var(--tint-3); color: var(--ink); }
@@ -222,3 +226,15 @@
 /* The panel's own: what lets a day that can only wait out. */
 .dc-embed-release { display: flex; }
 .dc-embed > .dc-will { order: 0; }
+
+/* ─────────────────────────────────────────────────────────── compare: a table's caption, its path whole ──── */
+
+/* What the version is and how many differ on one line; its file's path under it, on both sides alike. A path too
+   long for its column gives way in the middle: the date and what follows it stay. */
+.dc-cap { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.dc-cap-line { display: flex; align-items: center; gap: var(--s-2); min-width: 0; min-height: 24px; }
+.dc-cap-line > b { font-size: var(--t-13); font-weight: 600; line-height: 18px; color: var(--ink); white-space: nowrap; }
+.dc-cap-line > .k-chip { margin-left: auto; }
+.dc-cap-path { display: flex; min-width: 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap; }
+.dc-cap-path-start { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dc-cap-path-end { flex: none; }

@@ -46,6 +46,11 @@
 .ov-card-go { color: var(--muted); transition: transform var(--d-2) var(--ease); }
 .ov-card:hover .ov-card-go, .ov-before:hover .ov-card-go { transform: translateX(2px); color: var(--ink); }
 .ov-card-pic { display: block; margin-top: auto; }
+.ov-card-note { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: -4px; font-size: var(--t-12); line-height: 16px; color: var(--ink-2); }
+.ov-card-note > .ico { color: var(--muted); }
+.ov-card-note > .k-state { margin-left: 2px; }
+.ov-card-strip { display: grid; gap: 4px; }
+.ov-card-cap { font-size: var(--t-12); line-height: 16px; color: var(--muted); }
 
 /* The connector: a short line from what stopped the day to what waits, with the stop on it. Rose only while it waits. */
 .ov-link { position: relative; align-self: center; height: 24px; --ov-line: rgb(var(--ink-rgb) / .28); border-radius: var(--r-1); }

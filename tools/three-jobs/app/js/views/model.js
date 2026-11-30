@@ -10,7 +10,7 @@
 // list of cards. A flow being built (State.model().draft) is drawn dashed, and the files it reads are ringed.
 //
 // How it is called: App.go('model', { kind, file }). `kind` opens that kind's card; `file` marks a file in it (and
-// opens the kind it belongs to where none is named). The map's day is the day that waits, else the day on screen.
+// opens the kind it belongs to where none is named). The map's day is today where today waits, else the day on screen (State's own); an earlier day that waits is the header's line.
 // Every figure, name and sentence is State's (State.model, State.verdict, State.files, State.file); the short words
 // on a line are a relation's own name, with "is" before a passive one ("owned by" reads "is owned by").
 //
@@ -91,7 +91,7 @@
   /** Everything the view draws, read from State once a draw. */
   function read() {
     const v = State.verdict(), today = State.today();
-    const day = v.paused ? v.day.d : today.shown.d;                      // the day that waits, else the day on screen
+    const day = v.paused && v.day.isToday ? v.day.d : today.shown.d;     // today where it waits, else the day on screen (State's own)
     const model = State.model(day);
     const M = { v, today, day, model, kindById: {}, fileById: {}, kindOfFile: {}, strips: {} };
     model.kinds.forEach(function (k) {
@@ -184,8 +184,9 @@
   /** One line about the map's day: the file its verdict names and what it is evidence for, else the day's own word. */
   function todayLine(M) {
     const v = M.v, mine = v.day.d === M.day;                               // the verdict may be about a day with no files yet
-    const file = mine && v.cause && v.cause.file ? M.fileById[v.cause.file] : null;
-    const dayWord = mine && v.day.isToday ? 'Today' : M.model.label;
+    const before = v.paused && !mine;                                      // an earlier day still waits: it is the line
+    const file = (mine || before) && v.cause && v.cause.file ? M.fileById[v.cause.file] : null;
+    const dayWord = mine && v.day.isToday ? 'Today' : before ? v.lead : M.model.label;
     if (!file) {
       const day = State.day(M.day);
       return h('div.dm-today', null,
@@ -196,7 +197,7 @@
     const evidence = M.relations.find((r) => !unnamed(r) && r.via.some((x) => x.file === file.id && !x.column));
     const about = evidence && file.controlName ? evidence.name + ' ' + file.controlName : kind.name;
     const row = h('button.dm-today', { type: 'button', 'data-act': 'model-today', 'data-file': file.id, onclick: () => showKind(kind.id, file.id) },
-      h('span.dm-today-mark', null, Kit.state.thing(file, { bare: true, now: file.tone === 'bad', wash: false })),
+      h('span.dm-today-mark', null, before ? Kit.state.day(State.day(v.day.d), { bare: true }) : Kit.state.thing(file, { bare: true, now: file.tone === 'bad', wash: false })),
       h('span.dm-today-text', null, h('b', null, v.cause.human || file.name), h('span', null, dayWord + ' · ' + about)),
       Kit.icon('chevron-right', { size: 16 }));
     row.addEventListener('pointerenter', () => hover({ kind: kind.id }));
@@ -715,6 +716,21 @@
       stack.addEventListener('focusin', () => hover({ pair: pair.key }));
       stack.addEventListener('focusout', () => hover(null));
     });
+    // the flow being built reads files of some kinds: a dashed line to each, the way it will join the map
+    const D = M.draft && place.box['@draft'];
+    if (D) {
+      const g = svg('g.dm-wire', { 'data-pair': '@draft' });
+      // the nearest kind's line stands at rest; the others, which would cross the map, show while the draft is pointed at
+      const far = (K) => Math.hypot(K.cx - D.cx, K.cy - D.cy);
+      const kinds = M.draft.files.map((f) => M.kindOfFile[f.id]).filter((k, i, all) => k && all.indexOf(k) === i && place.box[k])
+        .sort((x, y) => far(place.box[x]) - far(place.box[y]));
+      kinds.forEach(function (k, i) {
+        const e = between(D, place.box[k]), cls = i ? ' dm-draft-far' : '';
+        g.appendChild(svg('path', { class: 'dm-line dm-line-dash dm-line-draft' + cls, d: 'M' + e[0] + ',' + e[1] + 'L' + e[2] + ',' + e[3] }));
+        g.appendChild(svg('circle', { class: 'dm-port' + cls, cx: e[2], cy: e[3], r: 2.5 }));
+      });
+      wires.appendChild(g);
+    }
   }
   /** The nearest points of two boxes that share neither a row nor a column: along the line between their centres. */
   function between(A, B) {
@@ -751,7 +767,7 @@
     if (hv && hv.kind) ofKind(hv.kind);
     else if (hv && hv.pair) { const p = M.pairs.find((x) => x.key === hv.pair); kinds = [p.a, p.b]; pairs = [p.key]; }
     else if (hv && hv.rel) { const r = hv.rel; kinds = [r.from, r.to]; pairs = [r.from === r.to ? r.from : [r.from, r.to].sort().join('|')]; }
-    else if (hv && hv.draft && M.draft) { kinds = M.draft.files.map((f) => M.kindOfFile[f.id]).filter(Boolean); pairs = []; marks = M.draft.files.map((f) => f.id); }
+    else if (hv && hv.draft && M.draft) { kinds = M.draft.files.map((f) => M.kindOfFile[f.id]).filter(Boolean); pairs = ['@draft']; marks = M.draft.files.map((f) => f.id); }
     else if (query) {
       const hits = matches(M, query);
       kinds = hits.map((x) => (x.kind ? x.kind.id : M.kindOfFile[x.file.id]));

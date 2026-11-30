@@ -7,6 +7,7 @@
 //   shot:NAME              the window, to OUT/NAME.png, with one JSON line of measures
 //   full:NAME              the whole page
 //   clip:NAME=SELECTOR     one element
+//   rect:NAME=X,Y,W,H       a part of the window, in its own pixels
 //   click:SELECTOR         hover:SELECTOR        focus:SELECTOR        scroll:SELECTOR (into view)
 //   press:KEY              Playwright's names: Control+k, ArrowDown, Enter, Escape
 //   type:TEXT              into whatever has the focus
@@ -115,6 +116,10 @@ const measure = (w) => {
         const m = await p.evaluate(measure, w); const file = path.join(out, arg + '.png');
         await p.screenshot({ path: file, fullPage: verb === 'full' });
         console.log(JSON.stringify({ shot: arg, file, w, h, scheme, ...m, errors: errs.slice(-5) }));
+      } else if (verb === 'rect') {
+        // rect:NAME=X,Y,W,H   a part of the window, in its own pixels
+        const k = arg.indexOf('='), [x, y, width, height] = arg.slice(k + 1).split(',').map(Number);
+        const file = path.join(out, arg.slice(0, k) + '.png'); await p.screenshot({ path: file, clip: { x, y, width, height } }); console.log(JSON.stringify({ rect: arg.slice(0, k), file }));
       } else if (verb === 'clip') { const k = arg.indexOf('='); const file = path.join(out, arg.slice(0, k) + '.png'); await p.locator(arg.slice(k + 1)).first().screenshot({ path: file }); console.log(JSON.stringify({ clip: arg.slice(0, k), file })); }
       else if (verb === 'click') { await p.locator(arg).first().click({ timeout: 8000 }); await settle(); }
       else if (verb === 'hover') { await p.locator(arg).first().hover({ timeout: 8000 }); await settle(450); }

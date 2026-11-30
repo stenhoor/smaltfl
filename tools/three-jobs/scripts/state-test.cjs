@@ -435,7 +435,7 @@ defect('R09', 'today-empty', 'the landing page’s two tones, in every state', (
   State.start('month-end'); same(two(), ['Wed Mar 27 still waits for a decision', 'Access reviews arrived empty']); assert.equal(State.verdict().lead, State.verdict().headline);
   State.decide({ choice: 'keep' }); same(two(), ['Nothing has arrived today', null]);
   State.start('today-mislabel'); State.decide({ choice: 'fill', from: '2024-03-10', reason: 'r' }); same(two()[0], 'Today is decided: filled from Sun Mar 10');
-  State.advance(); same(two(), ['A corrected file for Mon Mar 11 waits for a decision', 'Backups was sent again Wed Mar 13, 03:10']);
+  State.advance(); same(two(), ['Mon Mar 11 has a corrected file', 'Backups was sent again Wed Mar 13, 03:10']);
   State.publishCorrected({ reason: 'r' }); same(two(), ['Today’s files have not arrived yet', null]);
   return seen.map((x) => x.join('. ')).join(' | ');
 });

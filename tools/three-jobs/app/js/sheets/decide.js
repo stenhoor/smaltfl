@@ -604,6 +604,13 @@
     return taken.sort((a, b) => all.indexOf(a) - all.indexOf(b));
   }
 
+  /** A file's path on a line of its own; where it is too long, it gives way in the middle, so its date stays read. */
+  function pathOf(path) {
+    const text = String(path || ''), at = text.search(/\d{4}-\d{2}-\d{2}/);
+    const cut = at > 0 ? at : Math.max(0, text.lastIndexOf('/') + 1);
+    return h('span.dc-cap-path.mono', { title: text }, h('span.dc-cap-path-start', null, text.slice(0, cut)), h('span.dc-cap-path-end', null, text.slice(cut)));
+  }
+
   /** Example rows of both versions, the cells that differ marked; a row that repeats a key is struck. */
   function rowsPart(c, file) {
     const names = columnsShown(c, file);
@@ -627,8 +634,10 @@
       const differ = marks.filter((m) => m.some(Boolean)).length;
       return Kit.table({
         columns: names, rows: mine.rows.map(mine.cut), mono: true, mark: (row, column, value, r) => marks[r][column.key],
-        caption: [h('b', null, caption), h('span.mono', null, mine.version.path),
-          counted && mine.rows.length && other.rows.length ? Kit.chip((differ || 'None') + ' of these ' + mine.rows.length + (differ === 1 ? ' differs' : ' differ'), { kind: 'line' }) : null],
+        caption: h('div.dc-cap', null,
+          h('div.dc-cap-line', null, h('b', null, caption),
+            counted && mine.rows.length && other.rows.length ? Kit.chip((differ || 'None') + ' of these ' + mine.rows.length + (differ === 1 ? ' differs' : ' differ'), { kind: 'line' }) : null),
+          pathOf(mine.version.path)),
         more: mine.rows.length ? 'The first ' + mine.rows.length + ' of ' + fmt.n(mine.version.total) : null,
         empty: 'The file arrived with no rows',
       });
@@ -735,8 +744,15 @@
       return rootEl;
     }
 
+    // Below 960 px the panel covers the view: its own action is the one on screen, so it is the filled one. From
+    // 960 px the view stands beside it, and a filled button there leaves this one in outline.
+    const split = root.matchMedia ? root.matchMedia('(min-width: 960px)') : null;
     const filledElsewhere = o.primary !== undefined ? !o.primary
-      : Array.prototype.some.call(root.document.querySelectorAll('#sh-view .btn-primary'), (x) => x.getClientRects().length > 0);
+      : !!(split && split.matches) && Array.prototype.some.call(root.document.querySelectorAll('#sh-view .btn-primary'), (x) => x.getClientRects().length > 0);
+    if (split && o.primary === undefined && split.addEventListener) {
+      const redraw = function () { split.removeEventListener('change', redraw); if (el.isConnected && rootEl.parentNode === el) embed(el, o); };
+      split.addEventListener('change', redraw);
+    }
     const form = choiceForm({
       day: day, file: file, asked: o.choice, kind: filledElsewhere ? 'line' : 'primary',
       onDone: function () { if (el.isConnected && rootEl.parentNode === el) embed(el, o); },      // the record, where the panel does not draw itself again

@@ -62,6 +62,9 @@
 .ask-row-ico { display: grid; place-items: center; flex: none; width: 20px; height: 20px; color: var(--muted); }
 .ask-row[aria-selected="true"] > .ask-row-ico { color: var(--ink-2); }
 .ask-row > .ask-row-ico[data-tone="bad"] { color: var(--bad); }
+/* "5 more rules": a row like the others, quieter, that opens its group where it stands. */
+.ask-row[data-kind="more"] > .ask-row-text { color: var(--ink-2); }
+.ask-row[data-kind="more"] .ask-hit { font-weight: inherit; }
 .ask-row-text { display: grid; flex: 1; min-width: 0; line-height: 18px; }
 .ask-row-title, .ask-row-sub { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ask-row-sub { font-size: var(--t-12); line-height: 16px; color: var(--muted); }

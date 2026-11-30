@@ -144,20 +144,41 @@
   /** What a card of the hold holds: a type mark, a name, something at its end, and its picture. */
   const cardInside = (o) => h('span.ov-card-in', null,
     h('span.ov-card-h', null, Kit.tile(o.icon), h('b', null, o.name), o.end || null, Kit.icon('chevron-right', { size: 14, cls: 'ov-card-go' })),
+    o.note || null,
     o.picture ? h('span.ov-card-pic', null, o.picture) : null);
   /** A card of the hold. A button: it opens what it shows. */
   const card = (o) => h('button.k-card.k-card-flush.ov-card', { type: 'button', 'data-act': o.act, 'aria-label': o.label, onclick: o.go }, cardInside(o));
   /** The same, as one part of a phone's single card. */
   const part = (o) => h('button.ov-part', { type: 'button', 'data-act': o.act, 'aria-label': o.label, onclick: o.go }, cardInside(o));
 
-  /** The cause: a file against its usual (or its mix), a table or a step by its month. */
+  /**
+   * What a table's day looked like: the share that moved against its usual band, on a scale from 0 (the engine's own
+   * numbers for the finding); where it said no share, its days of the month as a strip, captioned with what a mark is.
+   */
+  function outputPicture(output, day, small) {
+    const found = (output.found || []).map((f) => f.numbers && f.numbers.cause).find((n) => n && n.scale === 'share' && typeof n.value === 'number' && n.usual);
+    if (found) {
+      const name = (found.values || []).join(' · ');
+      return Charts.range({ value: found.value, low: found.usual[0], high: found.usual[1], labels: { value: (name ? name + ' ' : '') + fmt.pct(found.value) } },
+        { tone: toneOf(day), height: small ? 48 : 56 });
+    }
+    if (!output.strip) return null;
+    const strip = Charts.strip(output.strip, { height: small ? 20 : 24, today: day.d, labels: true });
+    return small ? strip : h('span.ov-card-strip', null, strip, h('span.ov-card-cap', null, 'A mark a day of ' + fmt.monthName(date.month(day.d))));
+  }
+
+  /** The cause: a file against its usual (or its mix), a table by the share that moved, a step by its month. */
   function causeOf(v) {
     const c = v.cause, d = v.day.d;
     const file = c.file ? State.file(c.file, d) : null;
     const output = !file && c.kind === 'output' ? State.output(c.id, d) : null;
-    const picture = file ? Charts.picture(file, { size: 'card', max: 2 }) : output && output.strip ? Charts.strip(output.strip, { height: 24, today: false, labels: true }) : null;
-    return { act: 'hold-cause', icon: file ? 's-file' : c.kind === 'step' ? 's-step' : 's-output', name: c.name, picture,
-      label: c.human + '. Open ' + c.name, go: () => openPanel(c.subject) };
+    const day = State.day(d), picture = file ? Charts.picture(file, { size: 'card', max: 2 }) : output ? outputPicture(output, day) : null;
+    // a file sent again that waits for a decision: what waits now is that version, said over the picture of what held
+    const sent = day.waitsFor === 'sent' ? (day.versions || []).filter((x) => x.is === 'sent' && !x.published).pop() : null;
+    const note = sent ? h('span.ov-card-note', null, Kit.icon('rotate-cw', { size: 12 }), h('span.num', null, 'Sent again ' + fmt.wd(date.of(sent.at)) + ', ' + fmt.time(sent.at)),
+      Kit.state('waiting', { thing: true, size: 'sm', now: day.tone === 'bad', wash: false })) : null;
+    return { act: 'hold-cause', note, icon: file ? 's-file' : c.kind === 'step' ? 's-step' : 's-output', name: c.name, picture,
+      label: c.human + (sent ? '. Sent again ' + sent.when + ': ' + sent.went : '') + '. Open ' + c.name, go: () => openPanel(c.subject) };
   }
 
   /** The outputs: every table a square, at its own place. */
@@ -399,7 +420,7 @@
     const c = day.cause;
     if (!c) return null;
     if (c.file) { const file = State.file(c.file, day.d); return file ? Charts.picture(file, { size: size || 'card', max: 2 }) : null; }
-    if (c.kind === 'output') { const o = State.output(c.id, day.d); return o && o.strip ? Charts.strip(o.strip, { height: 20, today: day.d }) : null; }
+    if (c.kind === 'output') { const o = State.output(c.id, day.d); return o ? outputPicture(o, day, true) : null; }
     return null;
   }
   const marksOf = (day) => day.events.map((e) => h('div.ov-hc-mark', null, h('i.ov-mk-ev'), h('span', null, e.name)))
@@ -449,8 +470,13 @@
     let last = null;
     month.notes.forEach(function (n) {
       const day = at[n.d].day;
-      if (last && last.what === n.what && date.diff(last.days[last.days.length - 1], n.d) === 1) { last.days.push(n.d); last.day = day; last.word = n.mark; return; }
-      last = { kind: 'day', days: [n.d], what: n.what, name: day.cause ? day.cause.name : n.what, word: n.mark, day, file: day.cause && day.cause.file, marks: [], order: 1 };
+      if (last && last.what === n.what && date.diff(last.days[last.days.length - 1], n.d) === 1) {
+        last.days.push(n.d); last.day = day;
+        if (n.mark && n.mark !== last.words[last.words.length - 1]) last.words.push(n.mark);
+        last.word = wordsSaid(last.words);
+        return;
+      }
+      last = { kind: 'day', days: [n.d], what: n.what, name: day.cause ? day.cause.name : n.what, word: n.mark, words: n.mark ? [n.mark] : [], day, file: day.cause && day.cause.file, marks: [], order: 1 };
       notes.push(last);
     });
     const own = (about, days) => notes.find((n) => n.kind === 'day' && n.file && about.indexOf(n.file) >= 0 && days.some((d) => n.days.indexOf(d) >= 0));
@@ -471,11 +497,19 @@
     return notes.sort((a, b) => (a.days[0] < b.days[0] ? -1 : a.days[0] > b.days[0] ? 1 : a.order - b.order));
   }
 
+  /** Days in a row decided in different ways, said in order from each day's own word: "As is, then new level". */
+  function wordsSaid(words) {
+    return words.map((w, i) => (i ? lower(w) : w)).join(', then ');
+  }
+  const lower = (w) => w.charAt(0).toLowerCase() + w.slice(1);
+
   /** A note: its mark, its day, what it is about in a word, what was done. A press tells the day's story. */
   function noteRow(n) {
     const mark = n.kind === 'event' ? h('i.ov-mk-ev') : n.kind === 'change' ? Kit.icon('flag', { size: 14 }) : glyph(n.day, 14);
     const days = n.days.length > 1 ? dom(n.days[0]) + '–' + dom(n.days[n.days.length - 1]) : dom(n.days[0]);
-    const word = n.kind !== 'day' ? null : n.day.tone === 'bad' ? h('span.ov-note-wait', null, n.word) : n.word;
+    // rose only on the last day's word, and only while that day waits
+    const words = n.words || [], all = wordsSaid(words), tail = words.length > 1 ? lower(words[words.length - 1]) : all;
+    const word = n.kind !== 'day' ? null : n.day.tone !== 'bad' ? n.word : [all.slice(0, all.length - tail.length), h('span.ov-note-wait', null, tail)];
     const said = [n.what || n.said || n.name].concat(n.kind === 'day' && n.word ? [n.word] : [], n.marks.map((m) => m.said));
     const row = h('button.ov-note', { type: 'button', 'data-act': 'note', 'data-day': n.days[0], 'data-days': n.days.join(' '), 'data-kind': n.kind, 'data-id': n.id || null,
       'aria-label': (n.days.length > 1 ? fmt.day(n.days[0]) + ' to ' + fmt.day(n.days[n.days.length - 1]) : fmt.day(n.days[0])) + ': ' + said.join('. ') },

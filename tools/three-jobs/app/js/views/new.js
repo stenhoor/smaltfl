@@ -450,6 +450,9 @@
   /** A column as it is read: the model's own name where the file's header differs. */
   const readName = (c) => c.readAs || c.name;
   /** A band's bounds as one figure: "88–100%", "93.9–95.3%". */
+  /** Every check proposed so far, in one line: those tried on the days recorded, then any that cannot be tried here. */
+  const untriedSaid = (c) => (c && c.untried && c.untried.length ? `${fmt.n(c.untried.length)} not tried here` : '');
+  const checksSaid = (c) => (c ? c.said + (untriedSaid(c) ? ' · ' + untriedSaid(c) : '') : null);
   function bandSaid(low, high) {
     const digits = (v) => (Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 1 : 0), d = Math.max(digits(low), digits(high));
     return fmt.pct(low, d).replace('%', '') + '–' + fmt.pct(high, d);
@@ -502,7 +505,7 @@
     const bit = (icon, text) => h('span', null, Kit.icon(icon, { size: 14 }), text);
     return [
       bit('s-file', g.files.length ? fmt.plural(g.files.length, 'file') : 'No files yet'),
-      g.checks ? bit('s-gate', fmt.plural(g.checks.n, 'check')) : null,
+      g.checks ? bit('s-gate', fmt.plural(g.checks.tried === undefined ? g.checks.n : g.checks.tried, 'check')) : null,
       g.joins[0] ? bit('link', g.joins[0].on) : null,
       g.output ? bit('s-output', g.ran && g.ran.published && g.ran.output.rows !== null ? fmt.plural(g.ran.output.rows, 'row') : g.output.name) : null,
     ];
@@ -564,7 +567,7 @@
 
   /**
    * The flow so far, as a drawing that grows: a card a file (dashed until it is confirmed, its checks as a count on
-   * it), the join as a link, the output at the right. What is still to come is a faint outline. Each part arrives
+   * it), the data model's links among them as dotted arcs at their left, the join as a link, the output at the right. What is still to come is a faint outline. Each part arrives
    * once. el.update(g, phase): the draft, and how far a first day that is being acted out has got (1 files read,
    * 2 checks judged, 3 joined, 4 and more: all of it).
    */
@@ -582,14 +585,22 @@
     const stateOf = (id) => (canvas.nodes.find((n) => n.id === id) || {});
     const files = g.files, slots = Math.max(files.length, g.offered.length, 1);
     const FILE_H = 46, GAP = 10, OUT_H = 46;
-    const FILE_W = Math.round(clamp(W * 0.42, 132, 176)), OUT_W = Math.round(clamp(W * 0.32, 104, 160));
+    const join = g.joins[0] || null;
+    const PILL = join ? Math.max(40, Math.round(join.on.length * 6.7 + 16)) : 0;     // the join's column, at 11 px mono
+    // the links the data model knows among the files: an arc each at the files' left
+    const at = (id) => files.findIndex((f) => f.file === id);
+    const rels = ((g.map && g.map.links) || []).filter((l) => at(l.from) >= 0 && at(l.to) >= 0 && l.from !== l.to)
+      .sort((x, y) => Math.abs(at(x.from) - at(x.to)) - Math.abs(at(y.from) - at(y.to)));
+    const L = 0;                                       // the arcs stand in the card's own margin, left of the files
+    const FILE_W = Math.round(clamp(W * 0.38, 134, 176));
+    // the output's card is wide enough for its name on two lines, as far as the room between it and the files allows
+    const outName = g.output ? (ui.out.name && slugOf(ui.out.name) === g.output.name ? ui.out.name : g.output.name) : '';
+    const OUT_W = Math.round(clamp(Math.max(clamp(W * 0.32, 104, 160), twoLines(el, outName) + 44), 104, Math.max(104, W - L - FILE_W - PILL - 22)));
     const H = slots * (FILE_H + GAP) - GAP;
     const cy = (i) => i * (FILE_H + GAP) + FILE_H / 2;
-    const join = g.joins[0] || null;
-    const a = join ? files.findIndex((f) => f.file === join.left.file) : 0, b = join ? files.findIndex((f) => f.file === join.right.file) : Math.min(1, slots - 1);
-    const knotY = Math.round((cy(Math.max(0, a)) + cy(Math.max(0, b))) / 2), knotX = Math.round(FILE_W + (W - FILE_W - OUT_W) / 2);
+    const a = join ? at(join.left.file) : 0, b = join ? at(join.right.file) : Math.min(1, slots - 1);
+    const knotY = Math.round((cy(Math.max(0, a)) + cy(Math.max(0, b))) / 2), knotX = Math.round(L + FILE_W + (W - L - FILE_W - OUT_W) / 2);
     const outY = clamp(knotY - OUT_H / 2, 0, H - OUT_H);
-    const PILL = join ? Math.max(40, Math.round(join.on.length * 6.7 + 16)) : 0;     // the join's column, at 11 px mono
     const hold = ran && phase >= 3 ? canvas.hold : null;
     /** Whether something is on the drawing for the first time (never on the first drawing: nothing arrives then). */
     const fresh = (key, on) => { if (on === false) { delete seen[key]; return false; } const isNew = !seen[key]; seen[key] = true; return isNew && !quiet; };
@@ -608,7 +619,7 @@
     // the files: a faint outline until one is read, dashed until it is confirmed
     for (let i = 0; i < slots; i++) {
       const p = files[i];
-      if (!p) { node({ class: 'nw-node-ghost', 'aria-hidden': 'true' }, 0, i * (FILE_H + GAP), FILE_W, [Kit.icon('s-file', { size: 16 }), h('span.nw-node-text', null, h('i'), h('i'))]); continue; }
+      if (!p) { node({ class: 'nw-node-ghost', 'aria-hidden': 'true' }, L, i * (FILE_H + GAP), FILE_W, [Kit.icon('s-file', { size: 16 }), h('span.nw-node-text', null, h('i'), h('i'))]); continue; }
       const st = stateOf(p.file), counted = g.checks ? g.checks.files.find((x) => x.file === p.file) : null;
       const mine = ran && phase >= 2 ? ran.files.find((x) => x.file === p.file) : null;
       const heldNow = !!mine && mine.held.length > 0;
@@ -623,18 +634,25 @@
         'data-act': 'node', 'data-node': p.file, 'data-kind': 'file', 'data-state': !p.confirmed ? 'confirm' : heldNow ? 'held' : ran && phase >= 1 ? 'read' : 'draft',
         'aria-label': `${p.name}: ${!p.confirmed ? 'to confirm' : fmt.plural(p.rows, 'row')}${counted ? ', ' + fmt.plural(counted.checks, 'check') : ''}`,
         onclick: () => toStep(counted && p.confirmed ? 'checks' : 'files', { file: p.file }),
-      }, 0, i * (FILE_H + GAP), FILE_W, [Kit.icon('s-file', { size: 16 }), h('span.nw-node-text', null, h('b', null, p.name), sub), end]);
+      }, L, i * (FILE_H + GAP), FILE_W, [Kit.icon('s-file', { size: 16 }), h('span.nw-node-text', null, h('b', null, p.name), sub), end]);
       arrive('file:' + p.file, n);
       if (end && counted && !mine) Kit.tip(end, fmt.plural(counted.checks, 'check') + ' proposed');
     }
 
     // the join: the two files' lines meet at a knot; before it is made, the knot is a faint ring
     const path = (d, cls) => links.appendChild(sv('path', { d, class: cls }));
+    // the data model's links: a dotted arc from one file to the other at their left, the nearest pair innermost
+    rels.forEach((l, k) => {
+      const y1 = cy(at(l.from)), y2 = cy(at(l.to)), out = 8 + 6 * Math.min(k, 2), x = L, dy = y2 > y1 ? -1 : 1;
+      const arc = path(`M${x},${y1}C${x - out},${y1} ${x - out},${y2 + dy * 4} ${x},${y2 + dy * 4}`, 'nw-map-rel');
+      links.appendChild(sv('circle', { cx: x, cy: y2 + dy * 4, r: 2, class: 'nw-map-rel-end' }));
+      if (fresh('rel:' + l.from + l.to + l.column)) Kit.draw(arc, { ms: 400 });
+    });
     if (join && a >= 0 && b >= 0) {
       const lit = !!ran && phase >= 3 && !hold;
       const cause = hold ? files.findIndex((f) => f.file === hold.cause) : -1;
       [a, b].forEach((i) => {
-        const p = path(curve(FILE_W, cy(i), knotX - PILL / 2, knotY), 'nw-map-link' + (i === cause ? ' nw-map-hold' : lit ? ' nw-map-lit' : ''));
+        const p = path(curve(L + FILE_W, cy(i), knotX - PILL / 2, knotY), 'nw-map-link' + (i === cause ? ' nw-map-hold' : lit ? ' nw-map-lit' : ''));
         const news = [fresh('link:' + join.left.file + join.right.file + join.on + i), fresh('hold:' + i, i === cause), fresh('lit:' + i, lit)];
         if (news.some(Boolean)) Kit.draw(p, { ms: 400 });
       });
@@ -647,24 +665,39 @@
     } else if (slots > 1) {
       links.appendChild(sv('circle', { cx: knotX, cy: knotY, r: 4, class: 'nw-map-knot nw-map-ghost' }));
       path(`M${knotX + 4},${knotY}H${W - OUT_W}`, 'nw-map-link nw-map-stub');
-    } else if (files[0] && g.output) path(`M${FILE_W},${cy(0)}H${W - OUT_W}`, 'nw-map-link' + (ran && phase >= 3 ? ' nw-map-lit' : ''));
+    } else if (files[0] && g.output) path(`M${L + FILE_W},${cy(0)}H${W - OUT_W}`, 'nw-map-link' + (ran && phase >= 3 ? ' nw-map-lit' : ''));
 
     // the output: a faint outline until it is named
     if (!g.output) node({ class: 'nw-node-ghost', 'aria-hidden': 'true' }, W - OUT_W, outY, OUT_W, [Kit.icon('s-output', { size: 16 }), h('span.nw-node-text', null, h('i'), h('i'))]);
     else {
       const st = stateOf(g.output.name), done = !!ran && phase >= 4;
-      const name = ui.out.name && slugOf(ui.out.name) === g.output.name ? ui.out.name : g.output.name;
+      const name = outName;
       const sub = !done ? h('span', null, ran ? 'Running' : 'Not run yet')
         : ran.published ? h('span.nw-node-ok', null, Kit.icon('check', { size: 12, stroke: 2 }), h('span.num', null, ran.output.rows === null ? 'Published' : fmt.plural(ran.output.rows, 'row')))
           : Kit.state.thing(st, { size: 'sm' });
-      const n = node({ 'data-act': 'node', 'data-node': g.output.name, 'data-kind': 'output', 'data-state': !done ? 'draft' : ran.published ? 'published' : 'waits', class: 'nw-node-out', onclick: () => toStep('output') },
+      const n = node({ 'data-act': 'node', 'data-node': g.output.name, 'data-kind': 'output', 'data-state': !done ? 'draft' : ran.published ? 'published' : 'waits', class: 'nw-node-out', onclick: () => toStep('output'),
+        'data-lines': twoLines(el, name) + 44 > OUT_W ? '3' : null },          // where two lines cannot hold it (a phone), three
         W - OUT_W, outY, OUT_W, [Kit.icon('s-output', { size: 16 }), h('span.nw-node-text', null, h('b', { class: name === g.output.name ? 'mono' : null }, name), sub)]);
       const tall = n.offsetHeight;                       // a long name takes two lines: the card stays centred on the knot
       if (tall > OUT_H) n.style.top = px(clamp(knotY - tall / 2, 0, Math.max(0, H - tall)));
       arrive('output', n);
     }
     el.setAttribute('role', 'img');
-    el.setAttribute('aria-label', `${g.name}: ${files.length ? fmt.list(files.map((f) => f.name)) : 'no files yet'}${join ? `; ${join.left.name} joined to ${join.right.name} on ${join.on}` : ''}${g.output ? '; it publishes ' + g.output.name : ''}.`);
+    el.setAttribute('aria-label', `${g.name}: ${files.length ? fmt.list(files.map((f) => f.name)) : 'no files yet'}${rels.length ? '; ' + rels.map((l) => `${l.fromName} ${l.rel} ${l.toName}`).join(', ') : ''}${join ? `; ${join.left.name} joined to ${join.right.name} on ${join.on}` : ''}${g.output ? '; it publishes ' + g.output.name : ''}.`);
+  }
+  /** How wide a name must be to stand on two lines of a card's 13 px title: the narrower of its best two-line breaks. */
+  let measurer = null;
+  function twoLines(el, text) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    if (!words.length || !root.document) return 0;
+    measurer = measurer || root.document.createElement('canvas').getContext('2d');
+    if (!measurer) return 0;
+    measurer.font = '500 13px ' + root.getComputedStyle(el).fontFamily;
+    const w = (list) => measurer.measureText(list.join(' ')).width;
+    if (words.length === 1) return Math.ceil(w(words));
+    let best = Infinity;
+    for (let i = 1; i < words.length; i++) best = Math.min(best, Math.max(w(words.slice(0, i)), w(words.slice(i))));
+    return Math.ceil(best) + 2;
   }
   /** A name as the engine keeps it: lower case, an underscore for anything else. */
   const slugOf = (name) => String(name || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -750,19 +783,23 @@
     const s = p.sample;
     const byName = (name) => p.columns.find((c) => c.name === name) || { name, title: name, means: '', role: 'text' };
     const columns = (s ? s.columns.map(byName) : p.columns).map((c, i) => ({ key: i, title: columnHead(c) }));
-    return Kit.table({ columns, rows: s ? s.rows : [], mono: true, label: p.name, empty: p.sampleNote,
-      caption: s ? [h('span', null, s.said), s.note ? noteMark(s.note) : null] : [h('span', null, fmt.plural(p.columns.length, 'column'))] });
+    // no sample: the rows are counted (the meta above says how many, of which day), none of them can be shown
+    const none = p.rows === null || p.rows === undefined ? p.sampleNote : 'The data counts these rows but carries none of them, so no sample can be shown.';
+    return Kit.table({ columns, rows: s ? s.rows : [], mono: true, label: p.name, empty: none,
+      caption: s ? [h('span', null, s.said), s.note ? noteMark(s.note) : null] : null });
   }
 
   /** A column that arrives under another name: the two names side by side, what joins on it, and how to read it. */
   function mismatchBlock(p) {
     const mm = p.mismatch, why = ui.refused[p.file], files = mm.joinsOn.files;
-    const names = h('span.nw-mm-names', null, h('code.k-chip.k-chip-mono', null, mm.column), Kit.icon('arrow-right', { size: 14 }), h('code.k-chip.k-chip-mono', null, mm.readAs));
+    // the two names are the banner's title; the Illustration mark stands by them, away from the one filled button
+    const names = h('span.nw-mm-names', null, h('code.k-chip.k-chip-mono', null, mm.column), Kit.icon('arrow-right', { size: 14 }), h('code.k-chip.k-chip-mono', null, mm.readAs),
+      mm.illustration ? Kit.illustration(mm.why) : null);
     const read = Kit.button(`Read ${mm.column} as ${mm.readAs}`, { kind: 'primary', act: 'read-as', onClick: () => confirmFile(p.file, true) });
     return h('div.nw-mm', null,
       Kit.banner([names, h('span.nw-mm-said', null, cap(mm.said.replace(/^Read \S+ as \S+: then /, '')))], { tone: 'warn' }),
       why ? h('p.nw-mm-why', { role: 'alert' }, Kit.icon('corner-down-right', { size: 14 }), h('span', null, why + '.')) : null,
-      h('div.nw-mm-acts', null, read, mm.illustration ? Kit.illustration(mm.why) : null),
+      h('div.nw-mm-acts', null, read),
       Kit.fold(`${fmt.plural(files.length, 'file')} join on ${mm.joinsOn.column}`, [h('div.cluster', null, files.map((f) => h('span.k-chip', null, f.name))), mm.reasons.map((r) => h('p.t-small.t-muted', null, r))], { act: 'joins-on' }));
   }
 
@@ -815,7 +852,7 @@
     App.add(el, h('div.nw-prop-body', null,
       p.mismatch && !p.mismatch.confirmed ? mismatchBlock(p) : null,
       h('div.nw-prop-lead', null, h('h2.nw-prop-said', null, p.row.said), noteMark(p.basis)),
-      Kit.meta([['Key ', h('b', null, p.key.said)], p.sample ? null : fmt.plural(p.rows, 'row'), fmt.plural(p.columns.length, 'column')]),
+      Kit.meta([['Key ', h('b', null, p.key.said)], p.sample || p.rows === null || p.rows === undefined ? null : `${fmt.plural(p.rows, 'row')} on ${p.dayLabel || g.dayLabel}`, fmt.plural(p.columns.length, 'column')]),
       sampleTable(p), joins, foot));
     return el;
   }
@@ -902,7 +939,7 @@
       onChange: (id) => { ui.checksFile = id; ui.openCheck = null; Kit.swap(list, fill); } });
     tabs.querySelectorAll('[data-tab]').forEach((tab) => { tab.dataset.act = 'checks-file'; tab.dataset.file = tab.dataset.tab; });
     fill();
-    return { sub: `tried on the ${fmt.plural(all[0].of, 'day')} recorded`, body: [h('div.nw-ck-top', null, tabs, Kit.illustration(all[0].how)), list], said: (now) => (now.checks ? now.checks.said + (now.checks.untried.length ? ` · ${fmt.n(now.checks.untried.length)} not tried here` : '') : null) };
+    return { sub: `tried on the ${fmt.plural(all[0].of, 'day')} recorded`, body: [h('div.nw-ck-top', null, tabs, Kit.illustration(all[0].how)), list], said: (now) => checksSaid(now.checks) };
   }
 
   /** One file's checks: a check that is too tight first, then every check as a row, a column's bands folded under it. */
@@ -1138,17 +1175,17 @@
     const synced = () => !!made && slugOf(o.name) === made.name && sameWhere(o.where, made.where) && kept().join() === made.columns.join() && (o.purpose || '') === (made.contract.purpose || '');
     const inSync = synced();
     let error = null;
-    const make = () => {
+    const make = (shown) => {
       const columns = kept();
       const r = State.build.output({ name: o.name, where: o.where ? { column: o.where.column, value: o.where.value } : undefined, columns: columns.length < all.length ? columns : undefined, contract: { purpose: o.purpose } });
       error = r.ok ? null : r.why;
-      if (r.ok) renderStep(); else nameField.setError(error);
+      if (r.ok) { renderStep(); if (shown === true) showMade(); } else nameField.setError(error);
     };
     /** A press on the form: once the output is made it is made again at once, so the picture keeps up. */
     const touched = () => { if (State.build.get().output && o.name.trim()) make(); else renderStep(); };
 
     const nameField = Kit.field({ label: 'Name', hint: made ? ['Published as ', h('span.mono', null, made.name)] : 'Plain words: readers see it.',
-      control: Kit.input({ value: o.name, placeholder: 'What to call it', act: 'output-name', onInput: (v) => { o.name = v; stale(); }, onEnter: make }) });
+      control: Kit.input({ value: o.name, placeholder: 'What to call it', act: 'output-name', onInput: (v) => { o.name = v; stale(); }, onEnter: () => make(true) }) });
 
     // the rows: all of them, or a filter the data model suggests (a coded column's value it marks bad), or another
     const offers = [];
@@ -1176,9 +1213,9 @@
       })));
 
     const purposeField = Kit.field({ label: 'The contract’s purpose', note: 'optional',
-      control: Kit.input({ value: o.purpose, placeholder: 'Who reads it, and what for', act: 'output-purpose', onInput: (v) => { o.purpose = v; stale(); }, onEnter: make }) });
+      control: Kit.input({ value: o.purpose, placeholder: 'Who reads it, and what for', act: 'output-purpose', onInput: (v) => { o.purpose = v; stale(); }, onEnter: () => make(true) }) });
 
-    const makeButton = Kit.button(made ? 'Make it again' : 'Make the output', { kind: inSync ? 'line' : 'primary', icon: 's-output', act: 'output-make', onClick: make });
+    const makeButton = Kit.button(made ? 'Make it again' : 'Make the output', { kind: inSync ? 'line' : 'primary', icon: 's-output', act: 'output-make', onClick: () => make(true) });
     const changed = h('span.t-small.t-muted', { hidden: !made || inSync }, 'Changed since it was made');
     /** What was typed differs from what was made: the button that makes it again leads, where it stands. */
     function stale() {
@@ -1190,6 +1227,21 @@
     }
     const form = h('div.nw-out-form', null, nameField, rowsField, colsField, purposeField, h('div.nw-out-acts', null, makeButton, changed));
     return { sub: 'what the flow publishes', body: [form, made ? outputPreview(made, j, g, wordsOf) : null], lead: !inSync };
+  }
+
+  /** After the output is made by a press: what it publishes is brought into view, clear of the sticky foot. */
+  function showMade() {
+    const shown = screen && screen.stepHost.querySelector('.nw-out-preview'), foot = screen && screen.stepHost.querySelector('.nw-step-foot');
+    if (!shown || !shown.scrollIntoView) return;
+    root.requestAnimationFrame(() => {
+      // the room under it is what the foot covers of the scrolling view: from the foot's top to the view's bottom
+      let view = shown.parentElement;
+      while (view && view !== root.document.body && !/(auto|scroll)/.test(root.getComputedStyle(view).overflowY)) view = view.parentElement;
+      const bottom = view && view !== root.document.body ? view.getBoundingClientRect().bottom : root.innerHeight;
+      const covered = foot ? clamp(bottom - foot.getBoundingClientRect().top, foot.offsetHeight, foot.offsetHeight + 40) : 56;
+      shown.style.scrollMarginBottom = px(covered + 16);
+      shown.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+    });
   }
 
   /** What the output would publish: its rows as a figure (and as a share of what was joined), a sample, its contract. */
@@ -1233,11 +1285,15 @@
     const ran = g.ran, j = g.joins[0] || null, files = g.files.filter((f) => f.confirmed);
     const done = (n) => !!ran && phase >= n;
     const held = ran ? ran.held : [];
-    const checks = ran ? ran.files.reduce((n, f) => n + f.checks, 0) : g.checks ? g.checks.n : null;
-    const passed = ran ? ran.files.reduce((n, f) => n + f.passed, 0) : null;
+    // the checks a first day judges are those tried on the days recorded: one the data cannot try here is said apart
+    const untried = g.checks && g.checks.untried ? g.checks.untried.length : 0;
+    const all = ran ? ran.files.reduce((n, f) => n + f.checks, 0) : g.checks ? g.checks.n : null;
+    const checks = all === null ? null : all - untried;
+    const warnedOrHeld = ran ? ran.files.reduce((n, f) => n + (f.warned || []).length + (f.held || []).length, 0) : 0;
+    const passed = ran ? Math.min(ran.files.reduce((n, f) => n + f.passed, 0), checks - warnedOrHeld) : null;
     const parts = [
       { title: `Read ${fmt.plural(files.length, 'file')}`, text: done(1) ? fmt.plural(ran.files.reduce((n, f) => n + f.rows, 0), 'row') : fmt.list(files.map((f) => f.name)), icon: 's-file', on: done(1) },
-      { title: checks === null ? 'Judge every check' : `Judge ${fmt.plural(checks, 'check')}`, text: done(2) ? `${fmt.n(passed)} passed${held.length ? `, ${fmt.n(held.length)} holds the day` : ''}` : null, icon: 's-gate', on: done(2), bad: done(2) && held.length > 0 },
+      { title: checks === null ? 'Judge every check' : `Judge ${fmt.plural(checks, 'check')}`, text: done(2) ? `${fmt.n(passed)} passed${held.length ? `, ${fmt.n(held.length)} holds the day` : ''}${untried ? ' · ' + untriedSaid(g.checks) : ''}` : untried ? cap(untriedSaid(g.checks)) : null, icon: 's-gate', on: done(2), bad: done(2) && held.length > 0 },
     ];
     if (j) parts.push({ title: `Join ${j.left.name} to ${j.right.name}`, text: done(3) && ran.joins[0] && ran.joins[0].matched !== null ? `${fmt.plural(ran.joins[0].matched, 'row')} matched` : `on ${j.on}`, icon: 'link', on: done(3) });
     parts.push({ title: `Publish ${g.output.name}`, text: done(4) ? (ran.published ? (ran.output.rows === null ? 'Published' : fmt.plural(ran.output.rows, 'row')) : 'Nothing is published') : null, icon: 's-output', on: done(4), ok: done(4) && ran.published, waits: done(4) && !ran.published });
@@ -1310,7 +1366,7 @@
       } });
       const receipt = Kit.defs([
         ['Files', fmt.list(files.map((f) => f.name))],
-        g.checks ? ['Checks', cap(g.checks.said.replace(/^(\d+ checks?): /, '$1, '))] : null,
+        g.checks ? ['Checks', cap(checksSaid(g.checks).replace(/^(\d+ checks?): /, '$1, '))] : null,
         j ? ['Join', `${j.left.name} to ${j.right.name} on ${j.on}`] : null,
         ['Output', h('span', null, h('span.mono', null, g.output.name), g.output.rows === null ? null : `, ${fmt.plural(g.output.rows, 'row')}`)],
         ['Contract', 'v' + g.output.contract.version],

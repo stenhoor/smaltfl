@@ -76,6 +76,12 @@
 .sp-note::before { content: ""; position: absolute; left: 8.5px; bottom: calc(100% - 3px); width: 1px; height: var(--sp-stem, 0px); background: var(--hair-2); pointer-events: none; }
 .sp-note[data-flip] { padding: 0 3px 0 6px; flex-direction: row-reverse; }
 .sp-note[data-flip]::before { left: auto; right: 8.5px; }
+.sp-note[data-run]::after { content: ""; position: absolute; left: calc(8.5px + var(--sp-span, 0px)); bottom: calc(100% - 3px); width: 1px; height: var(--sp-stem, 0px); background: var(--hair-2); pointer-events: none; }
+.sp-note[data-run][data-flip]::after { left: auto; right: calc(8.5px + var(--sp-span, 0px)); }
+.sp-note-days { color: var(--muted); }
+.sp-hc-day { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 2px var(--s-2); margin-top: var(--s-2); font-size: var(--t-12); line-height: 16px; color: var(--ink-2); }
+.sp-hc-day > b { font-weight: 500; color: var(--ink); }
+.sp-hc-who { grid-column: 3; color: var(--muted); }
 .sp-note > .k-state { position: relative; background: var(--surface); }
 .sp-note > b { font-weight: 500; }
 .sp-note:active { background: var(--tint-3); }
@@ -198,8 +204,11 @@
 /* ──────────────────────────────────────────────────────────────────────────────────────── the share sheet ──── */
 
 .sp-share-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-width: 0; margin-bottom: var(--s-3); }
-.sp-share-link { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
-.sp-share-link > .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-share-link { display: inline-flex; align-items: flex-start; gap: 6px; min-width: 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.sp-share-link > .ico { flex: none; margin-top: 1px; }
+/* the whole address it copies, broken where it must: a link cut short says less than the one sent */
+.sp-share-link > .mono { min-width: 0; overflow-wrap: anywhere; user-select: all; }
+.sp-share-link > .mono > span { white-space: nowrap; }
 /* The stage: a sunk ground, with what will be sent standing on it as it will look. */
 .sp-share-stage { position: relative; display: grid; min-width: 0; padding: var(--s-4); border-radius: var(--r-2); background: var(--well); box-shadow: inset 0 0 0 1px var(--hair); overflow: hidden; --ch-ground: var(--raise-bg); }
 .sp-share-frame { justify-self: center; max-width: 100%; border-radius: var(--r-2); box-shadow: var(--raise); line-height: 0; }

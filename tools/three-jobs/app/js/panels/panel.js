@@ -483,9 +483,16 @@
     const day = c.day, done = day && day.done;
     if (!done || c.file.state !== 'held') return null;
     const when = [done.when, done.lastAfter ? done.lastAfter + ' after it was held' : null].filter(Boolean).join(' · ');
-    return sec(Kit.head('What was decided', { size: 'sm', action: Kit.state.day(day, { size: 'sm' }) }),
+    // The day waits again (a file sent again since): what was decided is history, in ink, and what waits now is said
+    // under it, in rose, as the one thing that does.
+    const again = !!day.needs;
+    const sent = again ? (c.file.sent || [])[c.file.sent.length - 1] : null;
+    const mark = again ? Kit.state('decided', { size: 'sm', how: done.option, now: false }) : Kit.state.day(day, { size: 'sm' });
+    return sec(Kit.head(again ? 'Decided before' : 'What was decided', { size: 'sm', action: mark }),
       h('p.pn-done', null, done.text),
       done.why ? Kit.quote(done.why, { who: done.by && done.by.name, when: when }) : done.by ? Kit.meta([done.by.name, when]) : null,
+      again ? Kit.facts([{ icon: day.waitsFor === 'sent' ? 'rotate-cw' : 's-paused', tone: 'bad',
+        text: day.waitsFor === 'sent' && sent ? ['Since then: sent again ', b(sent.when), '. The corrected file waits.'] : [b(day.word), day.said ? ' · ' + day.said : null] }]) : null,
       h('p.pn-more', null, linkTo({ kind: 'day', id: day.d }, 'The day’s story', { arrow: true })));
   }
 
@@ -512,10 +519,50 @@
 
   /** A file's rows as a table: the caption names the day and what it is, the line under it says how many there are. */
   function rowsTable(sample, o) {
-    return Kit.table({ columns: sample.columns, rows: sample.rows, mono: true, mark: o.mark || null,
+    return wide(Kit.table({ columns: sample.columns, rows: sample.rows, mono: true, mark: o.mark || null,
       caption: [h('b', null, o.day), o.said ? h('span', null, o.said) : null, o.state || null],
       more: sample.rows.length ? (sample.rows.length < sample.total ? 'The first ' + fmt.n(sample.rows.length) + ' of ' + fmt.n(sample.total) : fmt.plural(sample.total, 'row')) : null,
-      empty: o.empty || null, label: o.day });
+      empty: o.empty || null, label: o.day }));
+  }
+  /**
+   * A table wider than the panel says so: its right edge fades, its caption counts the columns beyond ("+2 columns",
+   * a press scrolls to them), and the fade moves to the left edge once it is scrolled, gone at either end. The kit's
+   * table is left as it is: the panel puts a frame of its own around the part of it that scrolls.
+   */
+  function wide(wrap) {
+    const scroll = wrap.querySelector('.k-table-scroll');
+    if (!scroll) return wrap;
+    const frame = h('div.pn-hscroll');
+    scroll.replaceWith(frame);
+    frame.appendChild(scroll);
+    const beyond = h('button.pn-beyond', { type: 'button', hidden: true, 'aria-hidden': 'true', tabIndex: -1 });
+    beyond.addEventListener('click', function () {
+      scroll.scrollBy({ left: scroll.clientWidth * 0.8, behavior: root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    const cap = wrap.querySelector('.k-table-cap');
+    if (cap) {
+      const state = cap.querySelector(':scope > .k-state, :scope > .k-chip, :scope > .k-illus');
+      cap.insertBefore(beyond, state || null);
+    }
+    let ticking = false;
+    const measure = function () {
+      ticking = false;
+      if (!scroll.isConnected) return;
+      const room = scroll.clientWidth, left = scroll.scrollLeft, over = scroll.scrollWidth - room;
+      frame.toggleAttribute('data-left', over > 1 && left > 1);
+      frame.toggleAttribute('data-right', over > 1 && left < over - 1);
+      // The columns not wholly in view to the right, counted from the head's cells.
+      const edge = scroll.getBoundingClientRect().right;
+      const rest = Array.from(scroll.querySelectorAll('thead th')).filter((th) => th.getBoundingClientRect().right > edge + 1).length;
+      beyond.hidden = !rest;
+      beyond.textContent = rest ? '+' + fmt.plural(rest, 'column') : '';
+      if (rest) beyond.title = 'Scroll sideways for ' + (rest === 1 ? 'it' : 'them');
+    };
+    const later = function () { if (!ticking) { ticking = true; root.requestAnimationFrame(measure); } };
+    scroll.addEventListener('scroll', later, { passive: true });
+    if (root.ResizeObserver) new root.ResizeObserver(later).observe(scroll);
+    else root.requestAnimationFrame(measure);
+    return wrap;
   }
   /** Which cells of one sample differ from the same row of another, told by the file's key. */
   function differs(file, sample, other, only) {
@@ -700,9 +747,28 @@
   function rowsLine(series, usual, middle) {
     const first = series[0], last = series[series.length - 1];
     const end = (p) => h('span', null, h('b.num', null, known(p.rows) ? fmt.n(p.rows) : '–'), ' ' + fmt.dayShort(p.d));
+    const band = usual ? { low: usual[0], high: usual[1] } : undefined;
     return h('div.pn-line', null,
-      Charts.spark(series, { key: 'rows', label: 'Rows', digits: 0, height: 48, band: usual ? { low: usual[0], high: usual[1] } : undefined }),
+      h('div.pn-line-plot', null,
+        Charts.spark(series, { key: 'rows', label: 'Rows', digits: 0, height: LINE_H, band: band }),
+        lineScale(series.map((p) => p.rows), band)),
       h('p.pn-axis', null, end(first), middle ? h('span', null, middle) : null, end(last)));
+  }
+  const LINE_H = 48;
+  /** The line's scale, at its right: its highest and its lowest day, each beside the height the line reaches for it.
+   * The heights follow the shared drawing's own rule (its range and the room it leaves above and below the line). */
+  function lineScale(values, band) {
+    const seen = values.filter((v) => typeof v === 'number' && isFinite(v));
+    if (seen.length < 2) return null;
+    const top = Math.max.apply(null, seen), low = Math.min.apply(null, seen);
+    if (top === low) return null;
+    const all = seen.concat(band ? [band.low, band.high] : []);
+    let lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+    const span = hi - lo;
+    lo -= span * 0.55; hi += span * 0.2;
+    const y = (v) => 3 + ((hi - v) / (hi - lo)) * (LINE_H - 6);
+    const mark = (v, which) => h('span.pn-scale-n.num', { 'data-end': which, style: { top: Math.round(y(v)) + 'px' } }, fmt.n(v));
+    return h('div.pn-scale', { 'aria-hidden': 'true', style: { height: LINE_H + 'px' } }, mark(top, 'high'), mark(low, 'low'));
   }
   function fileHistory(c) {
     const file = c.file, months = monthsOf(file).slice().reverse(), parts = [];
@@ -891,8 +957,8 @@
       out.contract ? sec(null, h('div.k-well.pn-contract', null,
         h('div.pn-contract-top', null, Kit.icon('badge-check', { size: 14 }), h('b', null, 'Contract'), h('span.spacer'), Kit.chip('v' + out.contract.version, { kind: 'line' }), Kit.chip(cap(out.contract.status))),
         h('p.pn-done', null, out.contract.purpose), h('p.pn-id.mono', null, out.contract.id))) : null,
-      out.ran && out.ran.first && out.ran.first.length ? sec(null, Kit.table({ columns: out.ran.columns, rows: out.ran.first.slice(0, 4), mono: true, label: out.name,
-        more: tabLink('data', 'The first ' + fmt.n(Math.min(4, out.ran.first.length)) + ' of ' + fmt.n(out.ran.rows) + ' · all on Data', { arrow: true }) })) : null,
+      out.ran && out.ran.first && out.ran.first.length ? sec(null, wide(Kit.table({ columns: out.ran.columns, rows: out.ran.first.slice(0, 4), mono: true, label: out.name,
+        more: tabLink('data', 'The first ' + fmt.n(Math.min(4, out.ran.first.length)) + ' of ' + fmt.n(out.ran.rows) + ' · all on Data', { arrow: true }) }))) : null,
       out.added ? addedPart(out) : out.strip ? sec(fmt.monthName(out.date), Charts.strip(out.strip, { labels: true, height: 20, today: out.date })) : null,
     ];
   }
@@ -908,9 +974,9 @@
   /** A table of a flow added here: the rows of the one run the data has of it. */
   function outputData(c) {
     const ran = c.out.ran;
-    return sec(null, Kit.table({ columns: ran.columns, rows: ran.first, mono: true, label: c.out.name,
+    return sec(null, wide(Kit.table({ columns: ran.columns, rows: ran.first, mono: true, label: c.out.name,
       caption: [h('b', null, ran.label), h('span', null, 'its recorded run'), illus(ran)],
-      more: ran.first.length < ran.rows ? 'The first ' + fmt.n(ran.first.length) + ' of ' + fmt.n(ran.rows) : fmt.plural(ran.rows, 'row') }));
+      more: ran.first.length < ran.rows ? 'The first ' + fmt.n(ran.first.length) + ' of ' + fmt.n(ran.rows) : fmt.plural(ran.rows, 'row') })));
   }
   function outputHistory(c) {
     const out = c.out;
@@ -1030,10 +1096,13 @@
     return steps;
   }
 
+  // The day's files across the panel's whole width, as the months of a file and a flow are drawn above and below
+  // them (Charts.ticks draws closer where its place is narrower than it is asked for).
+  const TICKS_W = 1200;
   /** A day's files as ticks, each at its own place; where a pointer can point, a press on one opens the file. */
   function filesOf(day) {
     let at = null;
-    const el = h('div.pn-ticks', null, Charts.ticks(day.ticks, { width: 240, height: 20, onHover: function (id) { at = id; } }));
+    const el = h('div.pn-ticks', null, Charts.ticks(day.ticks, { width: TICKS_W, height: 20, onHover: function (id) { at = id; } }));
     if (root.matchMedia && root.matchMedia('(hover: hover)').matches) el.addEventListener('click', function () { if (at) walk({ kind: 'file', id: at, date: day.d }); });
     return el;
   }

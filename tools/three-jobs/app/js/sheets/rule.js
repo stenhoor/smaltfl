@@ -30,7 +30,7 @@
 
   const DAYS_AHEAD = 14;                    // a change takes effect within the coming two weeks
   const TRIED = [{ id: '14', days: 14 }, { id: '28', days: 28 }, { id: 'all', days: 100000 }];
-  const NAMED = 12;                         // days named under the trial before "+n more"
+  const NAMED = 7;                          // days named under the trial before "+n more": two rows at any width
   // The kinds of change the record keeps, in plain words.
   const KINDS = [
     { id: 'business', label: 'Business', means: 'The standard changed.' },
@@ -119,7 +119,7 @@
   /** The days a limit would have paused, named; pointing at one lights its bar. */
   function pausedDays(trial, chart) {
     const days = (trial.now && trial.now.days) || [];
-    if (!days.length) return null;
+    if (!days.length) return null;      // the row keeps its room (sheets.css), so the sheet does not move as days come and go
     const chip = function (d) {
       const el = h('span.k-chip.k-chip-mono.rl-paused-day', { 'data-day': d }, fmt.wd(d));
       const light = (on) => { if (chart && chart.focus) chart.focus(on ? d : null); };
@@ -215,7 +215,7 @@
     const asItIs = ['A day is held when ' + heldWhen(label, band.numbers.high, noun),
       band.coming && band.coming.numbers ? [parts.dot(), 'from ' + fmt.day(band.coming.from) + ', above ' + fmt.pct(band.coming.numbers.high)] : null];
     const sheet = Kit.sheet({ title: 'Change ' + file.name + '’s rule', sub: asItIs, size: 'wide', body: h('div.dc-body', null, body), foot: h('div.dc-foot', null, bar.el), close: close });
-    sheet.classList.add('dc-sheet');
+    sheet.classList.add('dc-sheet', 'rl-sheet');
     parts.pressOnCtrlEnter(sheet, bar.confirm);
     App.put(host, sheet);
     return { keep: () => ({ value: form.value, days: form.days, from: form.from, kind: form.kind, reason: bar.reason }) };

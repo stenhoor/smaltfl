@@ -46,6 +46,23 @@
 .pn-none { display: grid; justify-items: center; row-gap: 6px; padding: var(--s-2) 0; color: var(--muted); }
 .pn-none > b { margin-top: 2px; font-weight: 500; color: var(--ink); }
 .pn-none > .mono { font-size: var(--t-12); overflow-wrap: anywhere; }
+/* A table wider than the panel: the edge it goes on past fades, and the caption counts the columns beyond. */
+.pn-hscroll { position: relative; min-width: 0; }
+.pn-hscroll::before, .pn-hscroll::after {
+  content: ""; position: absolute; top: 0; bottom: 0; z-index: 1; width: 40px; pointer-events: none;
+  opacity: 0; transition: opacity var(--d-1) var(--ease);
+}
+.pn-hscroll::before { left: 0; background: linear-gradient(to right, var(--surface), transparent); }
+.pn-hscroll::after { right: 0; background: linear-gradient(to left, var(--surface) 15%, transparent); }
+.pn-hscroll[data-left]::before, .pn-hscroll[data-right]::after { opacity: 1; }
+.pn-beyond {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0 2px; border-radius: var(--r-1);
+  font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.pn-beyond::before { content: "·"; margin-right: 4px; color: var(--muted); font-weight: 400; }
+.pn-beyond::after { content: "→"; margin-left: 2px; color: var(--muted); transition: transform var(--d-1) var(--ease); }
+.pn-beyond[hidden] { display: none; }
+@media (hover: hover) { .pn-beyond:hover { color: var(--ink); } .pn-beyond:hover::after { transform: translateX(2px); } }
 .pn-versions { display: grid; justify-items: start; row-gap: var(--s-3); min-width: 0; }
 
 /* --------------------------------------------------------------------------------------------- the checks ---- */
@@ -100,6 +117,15 @@
 .pn-month { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; column-gap: var(--s-3); min-width: 0; }
 .pn-month-name { padding-top: 3px; color: var(--ink-2); }
 .pn-line { display: grid; row-gap: var(--s-1); min-width: 0; }
+/* The line and its scale: the highest and the lowest day, small, at the heights the line reaches for them. */
+.pn-line-plot { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-2); align-items: start; min-width: 0; }
+.pn-scale { position: relative; min-width: 28px; }
+.pn-scale-n {
+  position: absolute; right: 0; transform: translateY(-50%); padding-left: 6px;
+  font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+/* A short tick at its left, pointing at the line. */
+.pn-scale-n::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 1px; background: var(--line); }
 .pn-axis { display: flex; justify-content: space-between; gap: var(--s-3); font-size: var(--t-12); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pn-axis b { font-weight: 500; color: var(--ink-2); }
 

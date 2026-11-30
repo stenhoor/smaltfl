@@ -179,12 +179,13 @@
 
   /**
    * The third figure. The card above already leads with the score readers may quote, so where it stands this figure
-   * says how the month moved it ("+0.3 since Mar 1") and its line draws the month; with no card, it is the score.
+   * is the month's move ("Score change · +0.3 points since Mar 1") and its line draws the month; with no card, or no
+   * day to set it against yet, it is the score.
    */
   function scoreStat(status, score, known) {
     if (!known) return { label: score.label, value: '–' };
     if (status.quote && score.change) {
-      return { label: score.label, value: score.change, unit: 'since ' + score.sinceLabel };
+      return { label: 'Score change', value: score.change, unit: 'points since ' + score.sinceLabel };
     }
     return { label: score.label, value: fmt.n1(score.value), unit: 'of ' + fmt.n(score.of), change: score.change, since: score.change ? 'since ' + score.sinceLabel : null };
   }
@@ -203,13 +204,49 @@
       figure(scoreStat(status, score, known), known ? Charts.spark(score.series, { band: band, label: score.label, height: 32 }) : null));
   }
 
-  /** A note under the bar, at its day: the day's mark and the name of what it was about. It opens the day. */
-  function noteOf(bar, names) {
+  /**
+   * The notes under the bar: one a day that needed someone, and days in a row about one file, with one cause and one
+   * state, one note that names them all ("Logging · Mar 5–6"), as the landing page's notes are. Each knows its bars.
+   */
+  function noteRuns(noted, names) {
+    const runs = [];
+    noted.forEach(function (b) {
+      const last = runs[runs.length - 1], prev = last && last.bars[last.bars.length - 1];
+      const name = names[b.d] || null;
+      if (prev && name && names[prev.d] === name && prev.what === b.what && prev.key === b.key && date.diff(prev.d, b.d) === 1) last.bars.push(b);
+      else runs.push({ name: name, bars: [b] });
+    });
+    return runs;
+  }
+
+  /** "Mar 5–6": the days of a run of notes, the month said once. */
+  function runDays(bars) {
+    const first = fmt.dayShort(bars[0].d), last = bars[bars.length - 1].d;
+    return bars.length > 1 ? first + '–' + Number(last.slice(8)) : first;
+  }
+
+  /** A note under the bar, at its first day: the day's mark and the name of what it was about. It opens the day. */
+  function noteOf(run) {
+    const bar = run.bars[0], many = run.bars.length > 1, days = run.bars.map((b) => b.d);
+    const said = run.bars.map((b) => b.label + ': ' + (b.done ? b.done.text : b.word)).join('. ');
     return h('button.sp-note', {
-      type: 'button', 'data-act': 'status-day', 'data-day': bar.d, 'data-key': bar.key, 'data-outcome': bar.outcome,
-      'aria-label': bar.label + ': ' + bar.what + '. ' + (bar.done ? bar.done.text : bar.word),
+      type: 'button', 'data-act': 'status-day', 'data-day': bar.d, 'data-days': days.join(' '), 'data-key': bar.key, 'data-outcome': bar.outcome,
+      'aria-label': (many ? (run.name || bar.what) + ', ' + runDays(run.bars) + ', ' + bar.what : bar.label + ': ' + bar.what) + '. ' + said,
       onclick: () => openDay(bar.d), onmouseenter: () => light(bar.d), onmouseleave: () => light(null), onfocus: () => light(bar.d), onblur: () => light(null),
-    }, glyphOf(bar), h('b', null, names[bar.d] || bar.mark || bar.word));
+    }, glyphOf(bar), h('b', null, run.name || bar.mark || bar.word), many ? h('span.sp-note-days.num', null, '· ' + runDays(run.bars)) : null);
+  }
+
+  /** A note's hover card: what it was about, then each of its days with what was done on it. */
+  function noteCard(run) {
+    if (run.bars.length === 1) return doneCard(run.bars[0]);
+    const first = run.bars[0];
+    const rows = run.bars.map((b) => h('div.sp-hc-day', null,
+      Kit.state.day(b, { bare: true, size: 'sm' }),
+      h('span.num', null, b.label),
+      h('b', null, b.done ? b.done.text : b.word),
+      b.done && b.done.by ? h('span.sp-hc-who', null, b.done.by.name) : null));
+    return [h('div.k-hc-top', null, h('span', null, (run.name || '') + ' · ' + runDays(run.bars)), Kit.state(STATE_KEYS[first.key] || first.key, { size: 'sm' })),
+      h('div.k-hc-title', null, first.what)].concat(rows);
   }
 
   /** One state of the key: its mark and word, its count, and the days it lights. */
@@ -253,8 +290,10 @@
     State.needed(status.month).forEach((n) => { names[n.d] = n.name; });
     const strip = Charts.strip(status.bars, { as: 'bars', bar: BAR, height: BAR_H, onHover: (d) => light(d, 'strip') });
     const veils = h('div.sp-veils', { 'aria-hidden': 'true' }, status.bars.map((b) => h('i.sp-veil', { 'data-day': b.d, 'data-key': b.key || '', 'data-outcome': b.outcome })));
-    const noted = status.bars.filter((b) => b.key && b.key !== 'auto');
-    const notes = h('div.sp-notes', null, noted.map((b) => noteOf(b, names)));
+    const runs = noteRuns(status.bars.filter((b) => b.key && b.key !== 'auto'), names);
+    const notes = h('div.sp-notes', null, runs.map(noteOf));
+    Kit.hovercard(notes, (card, el) => { const run = runs.find((r) => r.bars[0].d === el.dataset.day); return run ? noteCard(run) : null; },
+      { within: '.sp-note', placement: 'right-start', width: 320, delay: 350 });
     const bars = h('div.sp-bars', { style: { width: barsWidth(status.bars, BAR) + 'px', minWidth: barsWidth(status.bars, BAR_MIN) + 'px' } }, strip, veils, notes);
     const scroll = h('div.sp-bars-scroll', null, bars);
     page.parts.strip = strip; page.parts.bars = bars; page.parts.notes = notes; page.parts.veils = veils; page.parts.days = status.bars; page.parts.scroll = scroll;
@@ -275,10 +314,15 @@
     const room = Math.max(width, p.scroll.clientWidth);     // how far right a note may reach: the bars, or the strip's window where it is wider
     const free = [];                     // a row at a time: how far right a note may reach before a note or a line already there
     Array.prototype.slice.call(p.notes.children).reverse().forEach(function (el) {
-      const at = places.at[el.dataset.day];
+      const days = (el.dataset.days || el.dataset.day).split(' ');
+      let at = places.at[days[0]];
       if (!at) return;
-      // a note that would run past the last bar hangs to the left of its day instead, its stem at its right end
-      const flip = at.mid - NOTE_AT + el.offsetWidth > room && at.mid + NOTE_AT - el.offsetWidth >= 0;
+      const end = places.at[days[days.length - 1]] || at, span = Math.round(end.mid - at.mid);
+      // a note that would run past the last bar hangs to the left of its last day instead, its stem at its right end
+      const flip = at.mid - NOTE_AT + el.offsetWidth > room && end.mid + NOTE_AT - el.offsetWidth >= 0;
+      if (flip) at = end;
+      // a note of days in a row has a stem to each: the second stands the run's width from the first
+      if (span > 0) { el.setAttribute('data-run', ''); el.style.setProperty('--sp-span', span + 'px'); } else el.removeAttribute('data-run');
       const left = Math.round(flip ? at.mid + NOTE_AT - el.offsetWidth : at.mid - NOTE_AT), right = left + el.offsetWidth;
       if (flip) el.setAttribute('data-flip', ''); else el.removeAttribute('data-flip');
       let r = 0;
@@ -307,7 +351,7 @@
     if (p.mini && from !== 'mini') p.mini.focus(d);
     if (p.line && from !== 'line') p.line.focus(d);
     page.el.querySelectorAll('[data-lit]').forEach((el) => el.removeAttribute('data-lit'));
-    if (d) page.el.querySelectorAll('.sp-note[data-day="' + d + '"], .sp-done-row[data-day="' + d + '"], .sp-mark[data-day="' + d + '"]').forEach((el) => el.setAttribute('data-lit', ''));
+    if (d) page.el.querySelectorAll('.sp-note[data-days~="' + d + '"], .sp-done-row[data-day="' + d + '"], .sp-mark[data-day="' + d + '"]').forEach((el) => el.setAttribute('data-lit', ''));
     App.set('hover:day', d || null);
   }
 
@@ -686,6 +730,13 @@
   let linked = /^\d{4}-\d{2}$/.test(new URLSearchParams(location.search).get('status') || '') ? new URLSearchParams(location.search).get('status') : null;
   App.on('scenario', function () { if (linked) { const ym = linked; linked = null; App.go('status', { ym: ym }, { replace: true }); } });
 
+  /** The address as the sheet shows it: whole, without its scheme, free to break after a slash, a ? or a #. */
+  function shownLink(link) {
+    const out = [];
+    link.replace(/^https?:\/\//, '').split(/(?<=[\/?#])/).forEach(function (part, i) { if (i) out.push(h('wbr')); out.push(h('span', null, part)); });
+    return out;
+  }
+
   /** A button that copies something other than text and says "Copied" as the kit's copy button does. */
   function copyButton(label, o) {
     const el = Kit.button(label, { icon: o.icon, act: o.act, class: 'k-copy', wait: true, onClick: () => o.run().then(function (ok) {
@@ -753,7 +804,7 @@
         sub: brief ? what.label : what.name + ' · as known ' + what.asOf.label,
         icon: 'send', close: close,
         body: [
-          h('div.sp-share-top', null, h('span.sp-share-link', null, Kit.icon('link', { size: 14 }), h('span.mono', { title: link }, link.replace(/^https?:\/\//, ''))), pick),
+          h('div.sp-share-top', null, h('span.sp-share-link', null, Kit.icon('link', { size: 14 }), h('span.mono', { title: link }, shownLink(link))), pick),
           stage, note,
         ],
         foot: h('div.sp-share-acts', null, foot),
