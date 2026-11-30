@@ -293,9 +293,12 @@ DO, in this order:
 RETURN the rubric's score as you found the piece and as you leave it, what a newcomer sees first now, what you fixed, what remains and why, defects in others' files, the paths of the best screenshots of the piece as it now is, and a one-line verdict.`
 
 const ids = (args && args.ids) || Object.keys(TASKS)
+// Where a piece was begun and stopped, or something its builder must know: { notes: { home: '...' } }.
+const NOTES = (args && args.notes) || {}
+const stands = (id) => (NOTES[id] ? `\n\nWHERE THIS PIECE STANDS. ${NOTES[id]}` : '')
 const results = await pipeline(
   ids,
-  (id) => agent(`${HOUSE}\n\n${TASKS[id].task}`, { label: `build:${id}`, phase: 'Build', schema: BUILD_SCHEMA }),
+  (id) => agent(`${HOUSE}\n\n${TASKS[id].task}${stands(id)}`, { label: `build:${id}`, phase: 'Build', schema: BUILD_SCHEMA }),
   (built, id) => agent(reviewPrompt(id, TASKS[id], built), { label: `review:${id}`, phase: 'Review', schema: REVIEW_SCHEMA }).then((review) => ({ id, built, review })),
 )
 return results
