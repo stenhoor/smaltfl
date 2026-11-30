@@ -12,9 +12,11 @@ it. See [explorer/README.md](explorer/README.md); the plan for its next round is
 ## three-jobs/
 
 The app's next interface as a working prototype, by the engineer's job (building a flow, finding what went wrong and
-correcting it, answering leadership), on Larkspur's tour data, with its walkthrough videos to come. It follows the
-review in `docs/research/ui-three-jobs.md`. It is unfinished: [three-jobs/HANDOFF.md](three-jobs/HANDOFF.md) says
-what is built, what was stopped part-way and what comes next.
+correcting it, answering leadership), on Larkspur's tour data, with a walkthrough script for each of eleven journeys
+(the videos are recorded from them, and are not kept in the repository). It follows the review in
+`docs/research/ui-three-jobs.md`. [three-jobs/README.md](three-jobs/README.md) says how to open it and what is where;
+[three-jobs/HANDOFF.md](three-jobs/HANDOFF.md) what was decided on the way and what is left. Nothing in it changes
+`src/app`.
 
 ## browser/
 

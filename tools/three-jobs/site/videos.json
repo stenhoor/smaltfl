@@ -70,6 +70,7 @@
       "One proposed check would have paused 6 of the last 55 days.",
       "I don’t quite believe it yet, so I leave it and go on.",
       "Access reviews joins the CMDB on app_id: every row matches.",
+      "Then the output: I name it, and keep only the reviews that failed.",
       "The output publishes only the failed reviews: 57 today.",
       "Now the first day, on today’s files.",
       "Paused: that check holds access reviews. Nothing is published.",

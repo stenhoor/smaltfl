@@ -36,7 +36,8 @@ copyDir(path.join(here, 'app'), path.join(out, 'app'), (f) => /package\.json$/.t
 const page = read('app/index.html');
 const head = (page.match(/<head>([\s\S]*?)<\/head>/) || [, ''])[1].replace(/<meta charset[^>]*>\s*/i, '').replace(/<meta name="viewport"[^>]*>\s*/i, '');
 const body = (page.match(/<body[^>]*>([\s\S]*?)<\/body>/) || [, ''])[1];
-fs.writeFileSync(path.join(out, 'prototype.html'), head.trim() + '\n' + body.trim() + '\n');
+// the host's own gutters are asked away: the prototype is a whole window, with margins of its own
+fs.writeFileSync(path.join(out, 'prototype.html'), '<meta name="claude:viewport-fit-sides" content="cover">\n' + head.trim() + '\n' + body.trim() + '\n');
 
 // Videos and posters.
 fs.mkdirSync(path.join(out, 'videos')); fs.mkdirSync(path.join(out, 'posters'));

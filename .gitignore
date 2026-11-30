@@ -7,3 +7,5 @@ docs/.vitepress/cache/
 
 # The three-jobs prototype: recorded walkthroughs and what is assembled for publishing
 tools/three-jobs/out/
+# ... and the pictures the presenting page shows (node tools/three-jobs/scripts/site-shots.cjs makes them)
+tools/three-jobs/site/shots/

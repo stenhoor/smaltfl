@@ -2,13 +2,13 @@
   "changes": [
     {
       "shot": "change-pipeline",
-      "alt": "The pipeline on Wed Mar 27 as a canvas: one file's hold drawn as a rose path to the outputs that wait, the file's panel floating over it, the rail of days along the foot.",
+      "alt": "The pipeline on Wed Mar 27 as a canvas: one file's hold drawn as a rose path to the outputs that wait, the file's panel floating over it with the day against its usual, and the rail of days along the foot.",
       "said": "They just feel a little too simple and blocky. It doesn't feel like a modern UI that I want to utilize.",
       "now": "Depth in place of boxes. One raised pane beside a quiet rail, panels that float over a canvas, drawings where there were tables of text, and a designed state for hover, focus, pressed, empty, loading and after an act. Light and dark are both drawn, not inverted."
     },
     {
       "shot": "change-calendar",
-      "alt": "March as an annotated calendar: ordinary days are numerals over a strip of ticks, six days that needed someone are raised tiles, and a note beside each week says what happened.",
+      "alt": "March as an annotated calendar: ordinary days are numerals over a strip of ticks, the days that needed someone are raised tiles, a note beside each week says what happened, and the day pointed at shows its picture, its cause and who decided.",
       "said": "I did like the calendar view. I get why you took it away because it was a little overwhelming, but maybe there's just a better way of doing it.",
       "now": "The calendar is back as an annotated month. An ordinary day is a numeral and a strip of ticks, one tick a file, so a calm month stays calm. Only a day that needed someone is raised, and the note beside its week says the cause and what was done. Timeline turns the same month into files by days."
     },
@@ -20,7 +20,7 @@
     },
     {
       "shot": "change-status",
-      "alt": "The status page: one sentence a leader can repeat, the score that may be quoted with what to say with it, and the month as one row of days.",
+      "alt": "The status page for March: one sentence a leader can repeat, the score that may be quoted with what to say with it, three figures, and the month as one row of days with the ones that needed someone named.",
       "said": "Principles from applications that are developed with data engineering in mind, as well as that storytelling to executives.",
       "now": "One product, two readers. The engineer gets lineage, checks, rows and a record of every decision. The leader gets a status page that leads with a sentence, the figure that may be quoted and what to say with it, and a brief of any day, cause first, ready to copy."
     }
@@ -43,14 +43,62 @@
     }
   ],
   "scenarios": [
-    { "id": "today-empty", "title": "A file arrived empty", "today": "Wed Mar 27, 05:40", "find": "Today is paused: Access reviews arrived with no rows, and 11 of 40 outputs wait.", "walks": "B1 · C4" },
-    { "id": "today-mislabel", "title": "A file is mislabelled", "today": "Mon Mar 11, 08:00", "find": "Backups is held for its mix, not its count: a third of the jobs say PARTIAL.", "walks": "B2" },
-    { "id": "today-shift", "title": "Paused, and the data is fine", "today": "Tue Mar 5, 08:25", "find": "A planned migration moved a third of the Logging file. A learned check holds the day.", "walks": "B3" },
-    { "id": "today-rule", "title": "A rule is about to change", "today": "Fri Mar 22, 16:00", "find": "Nothing is paused. The WAF band is to tighten from Mon Mar 25.", "walks": "B4" },
-    { "id": "month-end", "title": "March is complete", "today": "Mon Apr 1, 08:00", "find": "The month is over and one day still waits. Can March's number be quoted?", "walks": "C1 · C2 · C3" },
-    { "id": "new-catalogue", "title": "A new flow, made already", "today": "Tue Mar 26, 09:00", "find": "A calm day. Three flows wait in the catalogue.", "walks": "A1" },
-    { "id": "new-files", "title": "A new flow, from files", "today": "Tue Mar 26, 09:00", "find": "A calm day. Three files from a source, ready to become a flow.", "walks": "A2" },
-    { "id": "new-mismatch", "title": "Something is off while building", "today": "Tue Mar 26, 09:00", "find": "A key column arrives under another name, and one proposed check is too tight.", "walks": "A3" }
+    {
+      "id": "today-empty",
+      "title": "A file arrived empty",
+      "today": "Wed Mar 27, 05:40",
+      "find": "Today is paused: Access reviews arrived with no rows, and 11 of 40 outputs wait.",
+      "walks": "B1 · C4"
+    },
+    {
+      "id": "today-mislabel",
+      "title": "A file is mislabelled",
+      "today": "Mon Mar 11, 08:00",
+      "find": "Backups is held for its mix, not its count: a third of the jobs say PARTIAL.",
+      "walks": "B2"
+    },
+    {
+      "id": "today-shift",
+      "title": "Paused, and the data is fine",
+      "today": "Tue Mar 5, 08:25",
+      "find": "A planned migration moved a third of the Logging file. A learned check holds the day.",
+      "walks": "B3"
+    },
+    {
+      "id": "today-rule",
+      "title": "A rule is about to change",
+      "today": "Fri Mar 22, 16:00",
+      "find": "Nothing is paused. The WAF band is to tighten from Mon Mar 25.",
+      "walks": "B4"
+    },
+    {
+      "id": "month-end",
+      "title": "March is complete",
+      "today": "Mon Apr 1, 08:00",
+      "find": "The month is over and one day still waits. Can March's number be quoted?",
+      "walks": "C1 · C2 · C3"
+    },
+    {
+      "id": "new-catalogue",
+      "title": "A new flow, made already",
+      "today": "Tue Mar 26, 09:00",
+      "find": "A calm day. Three flows wait in the catalogue.",
+      "walks": "A1"
+    },
+    {
+      "id": "new-files",
+      "title": "A new flow, from files",
+      "today": "Tue Mar 26, 09:00",
+      "find": "A calm day. Three files from a source, ready to become a flow.",
+      "walks": "A2"
+    },
+    {
+      "id": "new-mismatch",
+      "title": "Something is off while building",
+      "today": "Tue Mar 26, 09:00",
+      "find": "A key column arrives under another name, and one proposed check is too tight.",
+      "walks": "A3"
+    }
   ],
   "real": [
     "Every day, file, row count, check, decision, reason and score is Larkspur's recorded February and March, as the app's own build records them.",
@@ -66,10 +114,25 @@
     "The folder a new flow saves, and “Wait for the file” as a choice on a paused day: the product has neither today."
   ],
   "asks": [
-    { "ask": "Is the calendar now the right amount?", "why": "Ordinary days lost their boxes on purpose. If you want more on each day, the tick strip can carry it; if less, Timeline can be the default." },
-    { "ask": "Should a paused day open on the pipeline or stay on the landing page?", "why": "Today the landing page says what is wrong and offers Decide; “See why” goes to the canvas. The on-call engineer may want the canvas first." },
-    { "ask": "Is “Search or ask” something to build for real?", "why": "The prototype answers a fixed set of questions from the record. Built for real it needs a decision on how questions are understood." },
-    { "ask": "Does the status page say enough for leadership, or too much?", "why": "It leads with one sentence and one figure. A leader may want the segments too; an engineer may want it to stay this short." },
-    { "ask": "“Wait for the file” as a recorded choice", "why": "The product has no such option today. In the walkthroughs it is the honest choice when a corrected file is on its way." }
+    {
+      "ask": "Is the calendar now the right amount?",
+      "why": "Ordinary days lost their boxes on purpose. If you want more on each day, the tick strip can carry it; if less, Timeline can be the default."
+    },
+    {
+      "ask": "Should a paused day open on the pipeline or stay on the landing page?",
+      "why": "Today the landing page says what is wrong and offers Decide; “See why” goes to the canvas. The on-call engineer may want the canvas first."
+    },
+    {
+      "ask": "Is “Search or ask” something to build for real?",
+      "why": "The prototype answers a fixed set of questions from the record. Built for real it needs a decision on how questions are understood."
+    },
+    {
+      "ask": "Does the status page say enough for leadership, or too much?",
+      "why": "It leads with one sentence and one figure. A leader may want the segments too; an engineer may want it to stay this short."
+    },
+    {
+      "ask": "“Wait for the file” as a recorded choice",
+      "why": "The product has no such option today. In the walkthroughs it is the honest choice when a corrected file is on its way."
+    }
   ]
 }

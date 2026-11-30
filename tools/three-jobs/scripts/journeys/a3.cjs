@@ -73,6 +73,8 @@ const { session } = require('../vxkit.cjs');
   await v.unring();
   await v.tap('[data-act=step-next]');
   await v.p.waitForSelector('[data-act=output-name]');
+  // The caption of the join would otherwise stand over the output being named: say what is happening, unnumbered.
+  await v.say('Then the output: I name it, and keep only the reviews that failed.');
   await v.typeIn('[data-act=output-name]', 'overdue_access_reviews');
   await v.tap('[data-act=output-filter][data-filter="status=fail"]', { ring: false });
   await v.tap('[data-act=output-make]', { ring: false });

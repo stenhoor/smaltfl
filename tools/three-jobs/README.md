@@ -1,5 +1,47 @@
 # three-jobs
 
+A working prototype of the app by the engineer's job, and eleven walkthroughs of it. It is "what we want to build",
+drawn on Larkspur's recorded February and March: not the app, and not part of the package or its tests. It answers
+the owner's second request of 2026-11-29 ([BRIEF.md](BRIEF.md) has their words); the review it follows is
+[docs/research/ui-three-jobs.md](../../docs/research/ui-three-jobs.md). [HANDOFF.md](HANDOFF.md) says where it stands.
+
+## Open it
+
+`app/index.html` is the whole prototype: plain HTML, CSS and JavaScript, no build step. Open the file, or serve the
+folder (`npx serve tools/three-jobs/app`). The address's `#name` chooses the scenario, which sets "today":
+
+| Address | Today | What you find |
+|---|---|---|
+| `#today-empty` (the default) | Wed Mar 27, 05:40 | Today is paused: Access reviews arrived empty |
+| `#today-mislabel` | Mon Mar 11, 08:00 | Backups is held for its mix, not its count |
+| `#today-shift` | Tue Mar 5, 08:25 | A planned migration moved the Logging file; a learned check holds the day |
+| `#today-rule` | Fri Mar 22, 16:00 | Nothing is paused; the WAF band is to tighten from Mon Mar 25 |
+| `#month-end` | Mon Apr 1, 08:00 | March is complete; one day still waits |
+| `#new-catalogue`, `#new-files`, `#new-mismatch` | Tue Mar 26, 09:00 | A calm day, for building a new flow |
+
+Decisions change what the pages show from then on, with Undo. *Demo* at the foot of the rail switches the scenario and
+moves time on to the next thing the record holds. `Ctrl K` searches or asks; `D` decides the day that waits; `N`
+starts a new flow; `T` changes light and dark; `?` lists the keys. `app/gallery.html`, `app/charts.html` and
+`app/icons.html` show every shared control, drawing and icon.
+
+## What is where
+
+| | |
+|---|---|
+| [BRIEF.md](BRIEF.md) | What was asked, the fixed rules, the eleven journeys, how it is judged |
+| [DIRECTION.md](DIRECTION.md) | The look: four directions were built and judged (`process/`); this is the combination, and it binds |
+| [DATA.md](DATA.md), `scripts/make-data.mjs` | The data (`app/js/data.js`): the tour's recorded two months, checked against the record |
+| [STATE.md](STATE.md) | The runtime (`App`, `app/js/core.js`) and every fact (`State`, `app/js/state.js`): scenarios, selectors, acts; §6 lists what the record cannot support, which is acted and marked *Illustration* on screen |
+| [BUILD.md](BUILD.md), [KIT.md](KIT.md), [CHARTS.md](CHARTS.md), [SHELL.md](SHELL.md) | Whose file is whose, the shared controls, the shared drawings, the frame |
+| `scripts/journeys/` | One walkthrough a journey (`a1` to `c4`), on the video kit below |
+| `site/`, `scripts/captions.cjs`, `scripts/site-shots.cjs`, `scripts/site.cjs` | The page that presents the prototype and its videos, and what builds it (captions from the scripts, pictures from the prototype, then the page with the videos in `out/site/`) |
+| `process/` | The design record: the four directions with their screenshots, the judges' verdicts, the briefs the pieces were built from |
+
+Check it with `node scripts/state-test.cjs` (the eleven journeys and 26 regressions in the engine),
+`node scripts/core-smoke.cjs`, and `node scripts/smoke.cjs` (every scenario, view and size: no errors, nothing past
+the window's edge, type sizes and weights within the system). `node scripts/walk.cjs` drives the page and takes
+screenshots with measures.
+
 ## Walkthrough videos
 
 A walkthrough is a short script that drives the prototype the way a person would, while an overlay tells the story:
@@ -13,15 +55,15 @@ from Google Fonts, so the machine has to reach them; where a page declares no Ge
 
 ### Writing one
 
-One file a journey ([BRIEF.md](BRIEF.md) §7), in `scripts/`, named for it (`b1_quick.cjs`). The selectors are the
-prototype's own; the ones below are made up.
+One file a journey ([BRIEF.md](BRIEF.md) §7), in `scripts/journeys/`, named for it (`b1.cjs`): the eleven there are
+the examples to copy from. The shape, with made-up selectors:
 
 ```js
 // B1, quick: today is paused, one line says why, Decide, keep the last good day.
 const path = require('node:path');
-const { session } = require('./vxkit.cjs');
+const { session } = require('../vxkit.cjs');
 (async () => {
-  const app = process.argv[2] || path.join(__dirname, '../app'), out = process.argv[3] || path.join(__dirname, '../out');
+  const app = process.argv[2] || path.join(__dirname, '../../app'), out = process.argv[3] || path.join(__dirname, '../../out');
   const v = await session(app, { name: 'b1-quick', scenario: 'today-empty' });
   await v.chapter('B1 · Quick');
   await v.title('A problem, fixed in one tap', 'A file arrives empty · readers keep the last good day');
@@ -69,7 +111,7 @@ English and in UTC on every machine (`locale`, `timezone`), and may use the clip
 ### Running one
 
 ```sh
-node tools/three-jobs/scripts/b1_quick.cjs [APP] [OUT]
+node tools/three-jobs/scripts/journeys/b1.cjs [APP] [OUT]      # the video goes to tools/three-jobs/out/, which git ignores
 ```
 
 | Environment | |
