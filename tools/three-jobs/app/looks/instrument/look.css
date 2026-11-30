@@ -1,0 +1,271 @@
+@import url('https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,400..600&display=swap');
+
+/* Night instrument. A precision instrument at night: a deep graphite face, razor hairlines, and marks that are lit.
+   Every colour has one job:
+     --action    smalt        do this: the one filled button, links
+     --lk-here   cerulean     where you are: the selected day's brackets, the active tab, the rail's current place, today
+     --bad       rose         waits now: the one light with a glow on the board
+     --warn      amber        unusual (a state mark)            --ok   green   confirmed (a state mark)
+     --lk-data   smalt grind  data that counts things: ticks, squares, the usual band (one hue by lightness)
+     --lk-focus  kiln         the keyboard's focus ring, and nothing else
+   In light it is the same instrument by day: paper white, ink hairlines. The Twin mark is the brand kit's own file, as data. */
+
+:root[data-look="instrument"] {
+  --lk-label: "Martian Mono", var(--mono);
+  --lk-num: "Geist Mono", var(--mono);
+  --lk-here: #0b6a91; --lk-here-mark: #0e7fae; --lk-here-rgb: 14 127 174;
+  --lk-focus: #c4501f;
+  --lk-data-rgb: 47 91 183;
+  --lk-lamp: rgb(47 91 183 / .68);
+  --lk-lit: inset 0 1px 0 rgb(255 255 255 / .9);
+  --lk-tile: #ffffff;
+  --lk-tick-hair: rgb(21 25 34 / .26);
+  --lk-glow: 0 0 0 0 transparent;
+  --lk-twin: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20role%3D%22img%22%20aria-label%3D%22smaltfl%22%3E%3Cpath%20d%3D%22M10.3%2026.64L10.79%2026.21L11.28%2025.79L11.75%2025.38L12.22%2025L12.67%2024.63L13.11%2024.29L13.53%2023.98L13.94%2023.7L14.34%2023.44L14.71%2023.22L15.07%2023.03L15.4%2022.88L15.71%2022.75L16%2022.66L16.27%2022.58L16.52%2022.54L16.77%2022.51L17%2022.5L17.23%2022.51L17.48%2022.54L17.73%2022.58L18%2022.66L18.29%2022.75L18.6%2022.88L18.93%2023.03L19.29%2023.22L19.66%2023.44L20.06%2023.7L20.47%2023.98L20.89%2024.29L21.33%2024.63L21.78%2025L22.25%2025.38L22.72%2025.79L23.21%2026.21L23.7%2026.64L24.21%2027.08L24.72%2027.52L25.25%2027.97L25.78%2028.42L26.33%2028.86L26.89%2029.29L27.47%2029.72L28.06%2030.12L28.66%2030.52L29.29%2030.88L29.93%2031.23L30.6%2031.54L31.29%2031.82L32%2032.05L32.73%2032.24L33.48%2032.38L34.23%2032.47L35%2032.5L35.77%2032.47L36.52%2032.38L37.27%2032.24L38%2032.05L38.71%2031.82L39.4%2031.54L40.07%2031.23L40.71%2030.88L41.34%2030.52L41.94%2030.12L42.53%2029.72L43.11%2029.29L43.67%2028.86L44.22%2028.42L44.75%2027.97L45.28%2027.52L45.79%2027.08L46.3%2026.64L41.7%2021.36L41.21%2021.79L40.72%2022.21L40.25%2022.62L39.78%2023L39.33%2023.37L38.89%2023.71L38.47%2024.02L38.06%2024.3L37.66%2024.56L37.29%2024.78L36.93%2024.97L36.6%2025.12L36.29%2025.25L36%2025.34L35.73%2025.42L35.48%2025.46L35.23%2025.49L35%2025.5L34.77%2025.49L34.52%2025.46L34.27%2025.42L34%2025.34L33.71%2025.25L33.4%2025.12L33.07%2024.97L32.71%2024.78L32.34%2024.56L31.94%2024.3L31.53%2024.02L31.11%2023.71L30.67%2023.37L30.22%2023L29.75%2022.62L29.28%2022.21L28.79%2021.79L28.3%2021.36L27.79%2020.92L27.28%2020.48L26.75%2020.03L26.22%2019.58L25.67%2019.14L25.11%2018.71L24.53%2018.28L23.94%2017.88L23.34%2017.48L22.71%2017.12L22.07%2016.77L21.4%2016.46L20.71%2016.18L20%2015.95L19.27%2015.76L18.52%2015.62L17.77%2015.53L17%2015.5L16.23%2015.53L15.48%2015.62L14.73%2015.76L14%2015.95L13.29%2016.18L12.6%2016.46L11.93%2016.77L11.29%2017.12L10.66%2017.48L10.06%2017.88L9.47%2018.28L8.89%2018.71L8.33%2019.14L7.78%2019.58L7.25%2020.03L6.72%2020.48L6.21%2020.92L5.7%2021.36Z%22%20fill%3D%22%23003399%22%2F%3E%3Cpath%20d%3D%22M10.3%2042.64L10.79%2042.21L11.28%2041.79L11.75%2041.38L12.22%2041L12.67%2040.63L13.11%2040.29L13.53%2039.98L13.94%2039.7L14.34%2039.44L14.71%2039.22L15.07%2039.03L15.4%2038.88L15.71%2038.75L16%2038.66L16.27%2038.58L16.52%2038.54L16.77%2038.51L17%2038.5L17.23%2038.51L17.48%2038.54L17.73%2038.58L18%2038.66L18.29%2038.75L18.6%2038.88L18.93%2039.03L19.29%2039.22L19.66%2039.44L20.06%2039.7L20.47%2039.98L20.89%2040.29L21.33%2040.63L21.78%2041L22.25%2041.38L22.72%2041.79L23.21%2042.21L23.7%2042.64L24.21%2043.08L24.72%2043.52L25.25%2043.97L25.78%2044.42L26.33%2044.86L26.89%2045.29L27.47%2045.72L28.06%2046.12L28.66%2046.52L29.29%2046.88L29.93%2047.23L30.6%2047.54L31.29%2047.82L32%2048.05L32.73%2048.24L33.48%2048.38L34.23%2048.47L35%2048.5L35.77%2048.47L36.52%2048.38L37.27%2048.24L38%2048.05L38.71%2047.82L39.4%2047.54L40.07%2047.23L40.71%2046.88L41.34%2046.52L41.94%2046.12L42.53%2045.72L43.11%2045.29L43.67%2044.86L44.22%2044.42L44.75%2043.97L45.28%2043.52L45.79%2043.08L46.3%2042.64L41.7%2037.36L41.21%2037.79L40.72%2038.21L40.25%2038.62L39.78%2039L39.33%2039.37L38.89%2039.71L38.47%2040.02L38.06%2040.3L37.66%2040.56L37.29%2040.78L36.93%2040.97L36.6%2041.12L36.29%2041.25L36%2041.34L35.73%2041.42L35.48%2041.46L35.23%2041.49L35%2041.5L34.77%2041.49L34.52%2041.46L34.27%2041.42L34%2041.34L33.71%2041.25L33.4%2041.12L33.07%2040.97L32.71%2040.78L32.34%2040.56L31.94%2040.3L31.53%2040.02L31.11%2039.71L30.67%2039.37L30.22%2039L29.75%2038.62L29.28%2038.21L28.79%2037.79L28.3%2037.36L27.79%2036.92L27.28%2036.48L26.75%2036.03L26.22%2035.58L25.67%2035.14L25.11%2034.71L24.53%2034.28L23.94%2033.88L23.34%2033.48L22.71%2033.12L22.07%2032.77L21.4%2032.46L20.71%2032.18L20%2031.95L19.27%2031.76L18.52%2031.62L17.77%2031.53L17%2031.5L16.23%2031.53L15.48%2031.62L14.73%2031.76L14%2031.95L13.29%2032.18L12.6%2032.46L11.93%2032.77L11.29%2033.12L10.66%2033.48L10.06%2033.88L9.47%2034.28L8.89%2034.71L8.33%2035.14L7.78%2035.58L7.25%2036.03L6.72%2036.48L6.21%2036.92L5.7%2037.36Z%22%20fill%3D%22%23003399%22%2F%3E%3Cpath%20d%3D%22M52%2027h1a3%203%200%200%201%203%203v4a3%203%200%200%201%20-3%203h-1a3%203%200%200%201%20-3%20-3v-4a3%203%200%200%201%203%20-3z%22%20fill%3D%22%230E7FAE%22%2F%3E%3C%2Fsvg%3E");
+
+  --bg: #eef0f4; --surface: #fbfbfd; --sunk: #eceff4; --line: #d3d8e2; --edge-control: #737c90;
+  --muted: #586073; --ink-2: #3a4252; --ink: #10141c;
+  --action: #003399; --action-wash: #e3e9f6; --on-action: #ffffff; --on-action-tint: rgb(255 255 255 / .14);
+  --bad: #a3195b; --bad-wash: #fbe8f0; --warn: #8a5a12; --warn-wash: #f8eedb; --ok: #1d6b3a; --ok-wash: #e2f0e6;
+  --ink-rgb: 16 20 28; --bad-rgb: 163 25 91; --warn-rgb: 138 90 18; --ok-rgb: 29 107 58; --action-rgb: 0 51 153;
+  --hair: rgb(16 20 40 / .09); --hair-2: rgb(16 20 40 / .15);
+  --tint-1: rgb(16 24 48 / .03); --tint-2: rgb(16 24 48 / .055); --tint-3: rgb(16 24 48 / .085);
+  --raise-bg: #ffffff; --float-bg: #ffffff; --well: #f6f7fa;
+  --raise: 0 0 0 1px rgb(16 20 40 / .11), 0 1px 2px rgb(16 20 40 / .05);
+  --float: 0 0 0 1px rgb(16 20 40 / .12), 0 2px 4px rgb(16 20 40 / .05), 0 16px 36px -10px rgb(16 20 40 / .22);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 0 0 1px rgb(0 31 102 / .9), 0 1px 2px rgb(0 31 102 / .3);
+  --glass: rgb(251 251 253 / .9); --scrim: rgb(16 20 28 / .32);
+  --chart-ink: rgb(16 20 28 / .78); --chart-mid: rgb(16 20 28 / .34); --chart-soft: rgb(16 20 28 / .12);
+  --chart-grid: rgb(16 20 40 / .07); --chart-axis: rgb(16 20 40 / .18); --chart-label: #586073;
+  --r-1: 5px; --r-2: 8px; --r-3: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look="instrument"]:not([data-theme="light"]) {
+    --lk-here: #5cbde8; --lk-here-mark: #5cbde8; --lk-here-rgb: 92 189 232;
+    --lk-focus: #ff8a5c;
+    --lk-data-rgb: 123 151 212;
+    --lk-lamp: rgb(123 151 212 / .62);
+    --lk-lit: inset 0 1px 0 rgb(214 224 255 / .07);
+    --lk-tile: #151a25;
+    --lk-tick-hair: rgb(157 180 245 / .24);
+    --lk-glow: 0 0 24px -6px rgb(255 134 181 / .55);
+    --lk-twin: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20role%3D%22img%22%20aria-label%3D%22smaltfl%22%3E%3Cpath%20d%3D%22M10.3%2026.64L10.79%2026.21L11.28%2025.79L11.75%2025.38L12.22%2025L12.67%2024.63L13.11%2024.29L13.53%2023.98L13.94%2023.7L14.34%2023.44L14.71%2023.22L15.07%2023.03L15.4%2022.88L15.71%2022.75L16%2022.66L16.27%2022.58L16.52%2022.54L16.77%2022.51L17%2022.5L17.23%2022.51L17.48%2022.54L17.73%2022.58L18%2022.66L18.29%2022.75L18.6%2022.88L18.93%2023.03L19.29%2023.22L19.66%2023.44L20.06%2023.7L20.47%2023.98L20.89%2024.29L21.33%2024.63L21.78%2025L22.25%2025.38L22.72%2025.79L23.21%2026.21L23.7%2026.64L24.21%2027.08L24.72%2027.52L25.25%2027.97L25.78%2028.42L26.33%2028.86L26.89%2029.29L27.47%2029.72L28.06%2030.12L28.66%2030.52L29.29%2030.88L29.93%2031.23L30.6%2031.54L31.29%2031.82L32%2032.05L32.73%2032.24L33.48%2032.38L34.23%2032.47L35%2032.5L35.77%2032.47L36.52%2032.38L37.27%2032.24L38%2032.05L38.71%2031.82L39.4%2031.54L40.07%2031.23L40.71%2030.88L41.34%2030.52L41.94%2030.12L42.53%2029.72L43.11%2029.29L43.67%2028.86L44.22%2028.42L44.75%2027.97L45.28%2027.52L45.79%2027.08L46.3%2026.64L41.7%2021.36L41.21%2021.79L40.72%2022.21L40.25%2022.62L39.78%2023L39.33%2023.37L38.89%2023.71L38.47%2024.02L38.06%2024.3L37.66%2024.56L37.29%2024.78L36.93%2024.97L36.6%2025.12L36.29%2025.25L36%2025.34L35.73%2025.42L35.48%2025.46L35.23%2025.49L35%2025.5L34.77%2025.49L34.52%2025.46L34.27%2025.42L34%2025.34L33.71%2025.25L33.4%2025.12L33.07%2024.97L32.71%2024.78L32.34%2024.56L31.94%2024.3L31.53%2024.02L31.11%2023.71L30.67%2023.37L30.22%2023L29.75%2022.62L29.28%2022.21L28.79%2021.79L28.3%2021.36L27.79%2020.92L27.28%2020.48L26.75%2020.03L26.22%2019.58L25.67%2019.14L25.11%2018.71L24.53%2018.28L23.94%2017.88L23.34%2017.48L22.71%2017.12L22.07%2016.77L21.4%2016.46L20.71%2016.18L20%2015.95L19.27%2015.76L18.52%2015.62L17.77%2015.53L17%2015.5L16.23%2015.53L15.48%2015.62L14.73%2015.76L14%2015.95L13.29%2016.18L12.6%2016.46L11.93%2016.77L11.29%2017.12L10.66%2017.48L10.06%2017.88L9.47%2018.28L8.89%2018.71L8.33%2019.14L7.78%2019.58L7.25%2020.03L6.72%2020.48L6.21%2020.92L5.7%2021.36Z%22%20fill%3D%22%239DB4F5%22%2F%3E%3Cpath%20d%3D%22M10.3%2042.64L10.79%2042.21L11.28%2041.79L11.75%2041.38L12.22%2041L12.67%2040.63L13.11%2040.29L13.53%2039.98L13.94%2039.7L14.34%2039.44L14.71%2039.22L15.07%2039.03L15.4%2038.88L15.71%2038.75L16%2038.66L16.27%2038.58L16.52%2038.54L16.77%2038.51L17%2038.5L17.23%2038.51L17.48%2038.54L17.73%2038.58L18%2038.66L18.29%2038.75L18.6%2038.88L18.93%2039.03L19.29%2039.22L19.66%2039.44L20.06%2039.7L20.47%2039.98L20.89%2040.29L21.33%2040.63L21.78%2041L22.25%2041.38L22.72%2041.79L23.21%2042.21L23.7%2042.64L24.21%2043.08L24.72%2043.52L25.25%2043.97L25.78%2044.42L26.33%2044.86L26.89%2045.29L27.47%2045.72L28.06%2046.12L28.66%2046.52L29.29%2046.88L29.93%2047.23L30.6%2047.54L31.29%2047.82L32%2048.05L32.73%2048.24L33.48%2048.38L34.23%2048.47L35%2048.5L35.77%2048.47L36.52%2048.38L37.27%2048.24L38%2048.05L38.71%2047.82L39.4%2047.54L40.07%2047.23L40.71%2046.88L41.34%2046.52L41.94%2046.12L42.53%2045.72L43.11%2045.29L43.67%2044.86L44.22%2044.42L44.75%2043.97L45.28%2043.52L45.79%2043.08L46.3%2042.64L41.7%2037.36L41.21%2037.79L40.72%2038.21L40.25%2038.62L39.78%2039L39.33%2039.37L38.89%2039.71L38.47%2040.02L38.06%2040.3L37.66%2040.56L37.29%2040.78L36.93%2040.97L36.6%2041.12L36.29%2041.25L36%2041.34L35.73%2041.42L35.48%2041.46L35.23%2041.49L35%2041.5L34.77%2041.49L34.52%2041.46L34.27%2041.42L34%2041.34L33.71%2041.25L33.4%2041.12L33.07%2040.97L32.71%2040.78L32.34%2040.56L31.94%2040.3L31.53%2040.02L31.11%2039.71L30.67%2039.37L30.22%2039L29.75%2038.62L29.28%2038.21L28.79%2037.79L28.3%2037.36L27.79%2036.92L27.28%2036.48L26.75%2036.03L26.22%2035.58L25.67%2035.14L25.11%2034.71L24.53%2034.28L23.94%2033.88L23.34%2033.48L22.71%2033.12L22.07%2032.77L21.4%2032.46L20.71%2032.18L20%2031.95L19.27%2031.76L18.52%2031.62L17.77%2031.53L17%2031.5L16.23%2031.53L15.48%2031.62L14.73%2031.76L14%2031.95L13.29%2032.18L12.6%2032.46L11.93%2032.77L11.29%2033.12L10.66%2033.48L10.06%2033.88L9.47%2034.28L8.89%2034.71L8.33%2035.14L7.78%2035.58L7.25%2036.03L6.72%2036.48L6.21%2036.92L5.7%2037.36Z%22%20fill%3D%22%239DB4F5%22%2F%3E%3Cpath%20d%3D%22M52%2027h1a3%203%200%200%201%203%203v4a3%203%200%200%201%20-3%203h-1a3%203%200%200%201%20-3%20-3v-4a3%203%200%200%201%203%20-3z%22%20fill%3D%22%235CBDE8%22%2F%3E%3C%2Fsvg%3E");
+
+    --bg: #090c12; --surface: #0c1017; --sunk: #161b26; --line: #343c4c; --edge-control: #7b859a;
+    --muted: #8a93a8; --ink-2: #b9c2d6; --ink: #e8ebf3;
+    --action: #9db4f5; --action-wash: rgb(157 180 245 / .13); --on-action: #070a10; --on-action-tint: rgb(7 10 16 / .12);
+    --bad: #ff86b5; --bad-wash: rgb(255 134 181 / .11); --warn: #e8b960; --warn-wash: rgb(232 185 96 / .11); --ok: #6fd69a; --ok-wash: rgb(111 214 154 / .1);
+    --ink-rgb: 232 235 243; --bad-rgb: 255 134 181; --warn-rgb: 232 185 96; --ok-rgb: 111 214 154; --action-rgb: 157 180 245;
+    --hair: rgb(170 190 240 / .075); --hair-2: rgb(170 190 240 / .13);
+    --tint-1: rgb(170 190 240 / .035); --tint-2: rgb(170 190 240 / .06); --tint-3: rgb(170 190 240 / .095);
+    --raise-bg: #11151e; --float-bg: #171c27; --well: #0a0d14;
+    --raise: 0 0 0 1px rgb(170 190 240 / .1), inset 0 1px 0 rgb(214 224 255 / .06);
+    --float: 0 0 0 1px rgb(170 190 240 / .14), inset 0 1px 0 rgb(214 224 255 / .07), 0 2px 4px rgb(0 0 0 / .35), 0 20px 48px -10px rgb(0 0 0 / .7);
+    --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 0 0 1px rgb(157 180 245 / .5), 0 1px 2px rgb(0 0 0 / .5);
+    --glass: rgb(12 16 23 / .9); --scrim: rgb(2 4 8 / .6);
+    --chart-ink: rgb(220 228 248 / .82); --chart-mid: rgb(200 212 245 / .36); --chart-soft: rgb(200 212 245 / .12);
+    --chart-grid: rgb(170 190 240 / .07); --chart-axis: rgb(170 190 240 / .18); --chart-label: #8a93a8;
+  }
+}
+
+:root[data-look="instrument"][data-theme="dark"] {
+  --lk-here: #5cbde8; --lk-here-mark: #5cbde8; --lk-here-rgb: 92 189 232;
+  --lk-focus: #ff8a5c;
+  --lk-data-rgb: 123 151 212;
+  --lk-lamp: rgb(123 151 212 / .62);
+  --lk-lit: inset 0 1px 0 rgb(214 224 255 / .07);
+  --lk-tile: #151a25;
+  --lk-tick-hair: rgb(157 180 245 / .24);
+  --lk-glow: 0 0 24px -6px rgb(255 134 181 / .55);
+  --lk-twin: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20role%3D%22img%22%20aria-label%3D%22smaltfl%22%3E%3Cpath%20d%3D%22M10.3%2026.64L10.79%2026.21L11.28%2025.79L11.75%2025.38L12.22%2025L12.67%2024.63L13.11%2024.29L13.53%2023.98L13.94%2023.7L14.34%2023.44L14.71%2023.22L15.07%2023.03L15.4%2022.88L15.71%2022.75L16%2022.66L16.27%2022.58L16.52%2022.54L16.77%2022.51L17%2022.5L17.23%2022.51L17.48%2022.54L17.73%2022.58L18%2022.66L18.29%2022.75L18.6%2022.88L18.93%2023.03L19.29%2023.22L19.66%2023.44L20.06%2023.7L20.47%2023.98L20.89%2024.29L21.33%2024.63L21.78%2025L22.25%2025.38L22.72%2025.79L23.21%2026.21L23.7%2026.64L24.21%2027.08L24.72%2027.52L25.25%2027.97L25.78%2028.42L26.33%2028.86L26.89%2029.29L27.47%2029.72L28.06%2030.12L28.66%2030.52L29.29%2030.88L29.93%2031.23L30.6%2031.54L31.29%2031.82L32%2032.05L32.73%2032.24L33.48%2032.38L34.23%2032.47L35%2032.5L35.77%2032.47L36.52%2032.38L37.27%2032.24L38%2032.05L38.71%2031.82L39.4%2031.54L40.07%2031.23L40.71%2030.88L41.34%2030.52L41.94%2030.12L42.53%2029.72L43.11%2029.29L43.67%2028.86L44.22%2028.42L44.75%2027.97L45.28%2027.52L45.79%2027.08L46.3%2026.64L41.7%2021.36L41.21%2021.79L40.72%2022.21L40.25%2022.62L39.78%2023L39.33%2023.37L38.89%2023.71L38.47%2024.02L38.06%2024.3L37.66%2024.56L37.29%2024.78L36.93%2024.97L36.6%2025.12L36.29%2025.25L36%2025.34L35.73%2025.42L35.48%2025.46L35.23%2025.49L35%2025.5L34.77%2025.49L34.52%2025.46L34.27%2025.42L34%2025.34L33.71%2025.25L33.4%2025.12L33.07%2024.97L32.71%2024.78L32.34%2024.56L31.94%2024.3L31.53%2024.02L31.11%2023.71L30.67%2023.37L30.22%2023L29.75%2022.62L29.28%2022.21L28.79%2021.79L28.3%2021.36L27.79%2020.92L27.28%2020.48L26.75%2020.03L26.22%2019.58L25.67%2019.14L25.11%2018.71L24.53%2018.28L23.94%2017.88L23.34%2017.48L22.71%2017.12L22.07%2016.77L21.4%2016.46L20.71%2016.18L20%2015.95L19.27%2015.76L18.52%2015.62L17.77%2015.53L17%2015.5L16.23%2015.53L15.48%2015.62L14.73%2015.76L14%2015.95L13.29%2016.18L12.6%2016.46L11.93%2016.77L11.29%2017.12L10.66%2017.48L10.06%2017.88L9.47%2018.28L8.89%2018.71L8.33%2019.14L7.78%2019.58L7.25%2020.03L6.72%2020.48L6.21%2020.92L5.7%2021.36Z%22%20fill%3D%22%239DB4F5%22%2F%3E%3Cpath%20d%3D%22M10.3%2042.64L10.79%2042.21L11.28%2041.79L11.75%2041.38L12.22%2041L12.67%2040.63L13.11%2040.29L13.53%2039.98L13.94%2039.7L14.34%2039.44L14.71%2039.22L15.07%2039.03L15.4%2038.88L15.71%2038.75L16%2038.66L16.27%2038.58L16.52%2038.54L16.77%2038.51L17%2038.5L17.23%2038.51L17.48%2038.54L17.73%2038.58L18%2038.66L18.29%2038.75L18.6%2038.88L18.93%2039.03L19.29%2039.22L19.66%2039.44L20.06%2039.7L20.47%2039.98L20.89%2040.29L21.33%2040.63L21.78%2041L22.25%2041.38L22.72%2041.79L23.21%2042.21L23.7%2042.64L24.21%2043.08L24.72%2043.52L25.25%2043.97L25.78%2044.42L26.33%2044.86L26.89%2045.29L27.47%2045.72L28.06%2046.12L28.66%2046.52L29.29%2046.88L29.93%2047.23L30.6%2047.54L31.29%2047.82L32%2048.05L32.73%2048.24L33.48%2048.38L34.23%2048.47L35%2048.5L35.77%2048.47L36.52%2048.38L37.27%2048.24L38%2048.05L38.71%2047.82L39.4%2047.54L40.07%2047.23L40.71%2046.88L41.34%2046.52L41.94%2046.12L42.53%2045.72L43.11%2045.29L43.67%2044.86L44.22%2044.42L44.75%2043.97L45.28%2043.52L45.79%2043.08L46.3%2042.64L41.7%2037.36L41.21%2037.79L40.72%2038.21L40.25%2038.62L39.78%2039L39.33%2039.37L38.89%2039.71L38.47%2040.02L38.06%2040.3L37.66%2040.56L37.29%2040.78L36.93%2040.97L36.6%2041.12L36.29%2041.25L36%2041.34L35.73%2041.42L35.48%2041.46L35.23%2041.49L35%2041.5L34.77%2041.49L34.52%2041.46L34.27%2041.42L34%2041.34L33.71%2041.25L33.4%2041.12L33.07%2040.97L32.71%2040.78L32.34%2040.56L31.94%2040.3L31.53%2040.02L31.11%2039.71L30.67%2039.37L30.22%2039L29.75%2038.62L29.28%2038.21L28.79%2037.79L28.3%2037.36L27.79%2036.92L27.28%2036.48L26.75%2036.03L26.22%2035.58L25.67%2035.14L25.11%2034.71L24.53%2034.28L23.94%2033.88L23.34%2033.48L22.71%2033.12L22.07%2032.77L21.4%2032.46L20.71%2032.18L20%2031.95L19.27%2031.76L18.52%2031.62L17.77%2031.53L17%2031.5L16.23%2031.53L15.48%2031.62L14.73%2031.76L14%2031.95L13.29%2032.18L12.6%2032.46L11.93%2032.77L11.29%2033.12L10.66%2033.48L10.06%2033.88L9.47%2034.28L8.89%2034.71L8.33%2035.14L7.78%2035.58L7.25%2036.03L6.72%2036.48L6.21%2036.92L5.7%2037.36Z%22%20fill%3D%22%239DB4F5%22%2F%3E%3Cpath%20d%3D%22M52%2027h1a3%203%200%200%201%203%203v4a3%203%200%200%201%20-3%203h-1a3%203%200%200%201%20-3%20-3v-4a3%203%200%200%201%203%20-3z%22%20fill%3D%22%235CBDE8%22%2F%3E%3C%2Fsvg%3E");
+
+  --bg: #090c12; --surface: #0c1017; --sunk: #161b26; --line: #343c4c; --edge-control: #7b859a;
+  --muted: #8a93a8; --ink-2: #b9c2d6; --ink: #e8ebf3;
+  --action: #9db4f5; --action-wash: rgb(157 180 245 / .13); --on-action: #070a10; --on-action-tint: rgb(7 10 16 / .12);
+  --bad: #ff86b5; --bad-wash: rgb(255 134 181 / .11); --warn: #e8b960; --warn-wash: rgb(232 185 96 / .11); --ok: #6fd69a; --ok-wash: rgb(111 214 154 / .1);
+  --ink-rgb: 232 235 243; --bad-rgb: 255 134 181; --warn-rgb: 232 185 96; --ok-rgb: 111 214 154; --action-rgb: 157 180 245;
+  --hair: rgb(170 190 240 / .075); --hair-2: rgb(170 190 240 / .13);
+  --tint-1: rgb(170 190 240 / .035); --tint-2: rgb(170 190 240 / .06); --tint-3: rgb(170 190 240 / .095);
+  --raise-bg: #11151e; --float-bg: #171c27; --well: #0a0d14;
+  --raise: 0 0 0 1px rgb(170 190 240 / .1), inset 0 1px 0 rgb(214 224 255 / .06);
+  --float: 0 0 0 1px rgb(170 190 240 / .14), inset 0 1px 0 rgb(214 224 255 / .07), 0 2px 4px rgb(0 0 0 / .35), 0 20px 48px -10px rgb(0 0 0 / .7);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 0 0 1px rgb(157 180 245 / .5), 0 1px 2px rgb(0 0 0 / .5);
+  --glass: rgb(12 16 23 / .9); --scrim: rgb(2 4 8 / .6);
+  --chart-ink: rgb(220 228 248 / .82); --chart-mid: rgb(200 212 245 / .36); --chart-soft: rgb(200 212 245 / .12);
+  --chart-grid: rgb(170 190 240 / .07); --chart-axis: rgb(170 190 240 / .18); --chart-label: #8a93a8;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════════ the whole app ════ */
+
+:root[data-look="instrument"] :focus-visible,
+:root[data-look="instrument"] .is-focus { outline-color: var(--lk-focus); }
+
+/* the active tab is where you are: its underline in cerulean */
+:root[data-look="instrument"] .k-tabs-line { background: var(--lk-here); }
+
+/* the one filled button: the brightest thing a hand can press */
+:root[data-look="instrument"] .btn-primary { font-weight: 600; letter-spacing: 0; }
+
+/* the frame: the rail on the night ground, the pane one step up with a lit top edge */
+:root[data-look="instrument"] body { background: var(--bg); }
+@media (min-width: 960px) {
+  :root[data-look="instrument"] .sh-pane { box-shadow: 0 0 0 1px var(--hair-2), var(--lk-lit); }
+  :root[data-look="instrument"] .sh-row { position: relative; }
+  :root[data-look="instrument"] .sh-row[aria-current] { background: var(--tint-2); }
+  :root[data-look="instrument"] .sh-row[aria-current]::before {
+    content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 0 2px 2px 0; background: var(--lk-here);
+  }
+  :root[data-look="instrument"] .sh-rail-h { font-family: var(--lk-label); font-stretch: 87.5%; font-size: var(--t-12); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+}
+:root[data-look="instrument"] .sh-tab[aria-current]::before { background: var(--lk-here); }
+:root[data-look="instrument"] .sh-bar-sub { font-family: var(--lk-label); font-stretch: 87.5%; font-size: var(--t-12); letter-spacing: .04em; text-transform: uppercase; }
+:root[data-look="instrument"] .sh-demo-h { font-family: var(--lk-label); font-stretch: 87.5%; letter-spacing: .06em; text-transform: uppercase; }
+
+/* the Twin: two waves and the chip where they arrive, in place of the stand-in tile */
+:root[data-look="instrument"] .sh-mark { background: var(--lk-twin) center / 28px 28px no-repeat; box-shadow: none; }
+:root[data-look="instrument"] .sh-mark > svg { visibility: hidden; }
+
+/* drawings: data that counts things is one hue, the smalt grind, by lightness */
+:root[data-look="instrument"] .ch { --ch-quiet: var(--lk-lamp); }
+:root[data-look="instrument"] .ch-t { font-family: var(--lk-num); letter-spacing: -0.02em; }
+:root[data-look="instrument"] .ch-hump-top { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .16; }
+:root[data-look="instrument"] .ch-hump-foot { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .04; }
+:root[data-look="instrument"] .ch-usual-top { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .36; }
+:root[data-look="instrument"] .ch-usual-foot { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .12; }
+:root[data-look="instrument"] .ch-hump-edge { stroke: rgb(var(--lk-data-rgb) / .55); }
+:root[data-look="instrument"] .ch-hump-edge-usual { stroke: rgb(var(--lk-data-rgb) / .95); }
+:root[data-look="instrument"] .ch-sq { fill: rgb(var(--lk-data-rgb) / .26); }
+:root[data-look="instrument"] .ch-day { fill: var(--ch-tone, rgb(var(--lk-data-rgb) / .3)); }
+:root[data-look="instrument"] .ch-band { fill: rgb(var(--lk-data-rgb) / .1); }
+
+/* ════════════════════════════════════════════════════════════════════════════════ the overview ════ */
+
+/* type: labels in the brand's mono voice, figures in Geist Mono, the day that waits at 32 */
+:root[data-look="instrument"] .ov-dow { font-family: var(--lk-label); font-stretch: 87.5%; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+:root[data-look="instrument"] .ov-sec-h,
+:root[data-look="instrument"] .ov-notes-sub { font-family: var(--lk-label); font-stretch: 87.5%; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+:root[data-look="instrument"] .ov-mname { letter-spacing: -0.025em; }
+:root[data-look="instrument"] .ov-headline { font-size: var(--t-32); line-height: 38px; letter-spacing: -0.028em; }
+:root[data-look="instrument"] .ov-headline[data-size="past"] { font-size: var(--t-24); line-height: 30px; letter-spacing: -0.022em; }
+:root[data-look="instrument"] .ov-headline > span { display: block; margin-top: 4px; font-size: var(--t-24); line-height: 30px; letter-spacing: -0.022em; color: var(--muted); }
+:root[data-look="instrument"] .ov-headline[data-size="past"] > span { font-size: var(--t-20); line-height: 26px; letter-spacing: -0.015em; }
+:root[data-look="instrument"] .ov-count[data-count="waits"] > .ico { color: var(--bad); }
+:root[data-look="instrument"] .ov-dow > span { transition: color var(--d-2) var(--ease); }
+:root[data-look="instrument"] .ov-dow > span.lk-col { color: var(--lk-here); }
+:root[data-look="instrument"] .ov-day-n,
+:root[data-look="instrument"] .ov-tl-dom,
+:root[data-look="instrument"] .ov-wk-n,
+:root[data-look="instrument"] .ov-note-day,
+:root[data-look="instrument"] .ov-fig-n { font-family: var(--lk-num); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+:root[data-look="instrument"] .ov-wk-w { font-family: var(--lk-label); font-stretch: 87.5%; letter-spacing: .06em; text-transform: uppercase; }
+:root[data-look="instrument"] .ov-day-now { font-family: var(--lk-label); font-stretch: 87.5%; font-size: var(--t-12); letter-spacing: .04em; text-transform: uppercase; }
+
+/* the calendar's ground: a sunk face with a registration cross at every corner of the days */
+:root[data-look="instrument"] .ov-grid { background: var(--well); box-shadow: 0 0 0 1px var(--hair), inset 0 1px 0 rgb(0 0 0 / .12); }
+:root[data-look="instrument"] .ov-day,
+:root[data-look="instrument"] .ov-blank,
+:root[data-look="instrument"] .ov-day[data-row="0"],
+:root[data-look="instrument"] .ov-blank[data-row="0"] {
+  box-shadow: none;
+  background:
+    linear-gradient(var(--lk-tick-hair), var(--lk-tick-hair)) 0 0 / 4px 1px no-repeat,
+    linear-gradient(var(--lk-tick-hair), var(--lk-tick-hair)) 0 0 / 1px 4px no-repeat,
+    linear-gradient(var(--lk-tick-hair), var(--lk-tick-hair)) 100% 0 / 3px 1px no-repeat,
+    linear-gradient(var(--lk-tick-hair), var(--lk-tick-hair)) 0 100% / 1px 3px no-repeat;
+}
+
+/* the lamps: an ordinary file a dim smalt grind; the file that was off lit in its state's colour; only what waits glows */
+:root[data-look="instrument"] .ov-day .ch-tk-i { fill: var(--ink-2); }
+/* a calm file is a lamp, not a bar: 2 by 3 px on the strip's baseline (the 14 px strip of a full-size day) */
+:root[data-look="instrument"] .ov-day-ticks svg[height="14"] .ch-tk:not([data-tone]):not(.ch-tk-m):not(.ch-tk-i) { y: 11px; height: 3px; rx: .5px; }
+:root[data-look="instrument"] .ov-day[data-tone="bad"] .ch-tk[data-tone="bad"] { filter: drop-shadow(0 0 2px rgb(var(--bad-rgb) / .9)); }
+
+/* the tiles */
+:root[data-look="instrument"] .ov-day::before { inset: 4px; border-radius: var(--r-1); }
+:root[data-look="instrument"] .ov-day[data-raised] { --ov-tile: var(--lk-tile); --ov-lift: var(--raise); }
+:root[data-look="instrument"] .ov-day[data-raised]:hover,
+:root[data-look="instrument"] .ov-grid[data-lit] .ov-day[data-raised].is-lit { --ov-lift: 0 0 0 1px rgb(var(--action-rgb) / .3), var(--lk-lit); }
+:root[data-look="instrument"] .ov-day[data-today]:not([data-tone="bad"]) { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="instrument"] .ov-day[data-today]:not([data-tone="bad"]) .ov-day-now { color: var(--lk-here); }
+
+/* the day that waits: the one lit tile */
+:root[data-look="instrument"] .ov-day[data-tone="bad"],
+:root[data-look="instrument"] .ov-day[data-tone="bad"]:hover,
+:root[data-look="instrument"] .ov-day[data-tone="bad"][aria-pressed="true"],
+:root[data-look="instrument"] .ov-day[data-tone="bad"][data-today] {
+  --ov-tile: var(--bad-wash); --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .62); --ov-lift: var(--lk-glow);
+}
+:root[data-look="instrument"] .ov-day[data-tone="bad"]::before { animation: lk-light var(--d-4) var(--ease) both; }
+
+/* the selected day: held in cerulean corner brackets, its numeral in cerulean */
+:root[data-look="instrument"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]),
+:root[data-look="instrument"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]):hover {
+  --ov-edge: inset 0 0 0 1px rgb(var(--lk-here-rgb) / .28); --ov-lift: var(--lk-lit);
+  --ov-tile: rgb(var(--lk-here-rgb) / .07);
+}
+:root[data-look="instrument"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]) { --ov-tile: var(--lk-tile); }
+:root[data-look="instrument"] .ov-day[aria-pressed="true"] .ov-day-n { color: var(--lk-here); }
+:root[data-look="instrument"] .ov-day[aria-pressed="true"][data-tone="bad"] .ov-day-n { color: var(--ink); }
+:root[data-look="instrument"] .ov-day[aria-pressed="true"]::after,
+:root[data-look="instrument"] .ov-wk-day[aria-pressed="true"]::after,
+:root[data-look="instrument"] .ov-tl-day[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  --b: var(--lk-here-mark); --a: 9px; --t: 2px;
+  background:
+    linear-gradient(var(--b), var(--b)) 0 0 / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / var(--t) var(--a) no-repeat;
+  animation: lk-snap var(--d-3) var(--ease) both;
+}
+:root[data-look="instrument"] .ov-day[aria-pressed="true"]::after { inset: 1px; }
+:root[data-look="instrument"] .ov-tl-day[aria-pressed="true"]::after { inset: -4px; --a: 6px; }
+:root[data-look="instrument"] .ov-tl-day[aria-pressed="true"],
+:root[data-look="instrument"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: none; }
+:root[data-look="instrument"] .ov-wk-day[aria-pressed="true"],
+:root[data-look="instrument"] .ov-wk-day[aria-pressed="true"][data-today],
+:root[data-look="instrument"] .ov-wk-day[aria-pressed="true"][data-tone="bad"][data-today] { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="instrument"] .ov-wk-day[data-tone="bad"] { --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .62); box-shadow: var(--ov-edge), var(--lk-glow); }
+
+/* the keyboard's place on the calendar: kiln, dashed, outside the brackets */
+:root[data-look="instrument"] .ov-day:focus-visible { outline-color: var(--lk-focus); outline-offset: 2px; }
+
+/* ── the panel: the instrument's readout, one step up, its top edge lit ── */
+:root[data-look="instrument"] .ov-panel {
+  background: var(--raise-bg);
+  box-shadow: 0 0 0 1px var(--hair-2), var(--lk-lit), 0 30px 60px -30px rgb(0 0 0 / .55);
+}
+:root[data-look="instrument"] .ov-panel:has(.ov-p-state [data-tone="bad"]) {
+  background-image: linear-gradient(rgb(var(--bad-rgb) / .07), rgb(var(--bad-rgb) / 0) 140px);
+}
+/* its head: the Day tab carries the selection's own mark, and the date in the brand's mono */
+:root[data-look="instrument"] .ov-p-head .k-tab { font-family: var(--lk-label); font-stretch: 75%; font-size: var(--t-12); font-weight: 500; letter-spacing: -0.02em; padding: 0 7px; }
+:root[data-look="instrument"] .ov-panel[data-face="day"] [data-act="side-day"] > span {
+  position: relative; padding-left: 15px;
+}
+:root[data-look="instrument"] .ov-panel[data-face="day"] [data-act="side-day"] > span::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 10px; height: 10px; margin-top: -5px;
+  --b: var(--lk-here-mark);
+  background:
+    linear-gradient(var(--b), var(--b)) 0 0 / 4px 1.5px no-repeat, linear-gradient(var(--b), var(--b)) 0 0 / 1.5px 4px no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / 4px 1.5px no-repeat, linear-gradient(var(--b), var(--b)) 100% 0 / 1.5px 4px no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / 4px 1.5px no-repeat, linear-gradient(var(--b), var(--b)) 0 100% / 1.5px 4px no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / 4px 1.5px no-repeat, linear-gradient(var(--b), var(--b)) 100% 100% / 1.5px 4px no-repeat;
+}
+:root[data-look="instrument"] .ov-p-state .k-state[data-tone="bad"][data-wash] { box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .45), var(--lk-glow); }
+:root[data-look="instrument"] .ov-p-clock, :root[data-look="instrument"] .ov-sofar-t { font-family: var(--lk-num); font-variant-numeric: tabular-nums; }
+:root[data-look="instrument"] .ov-act,
+:root[data-look="instrument"] .ov-sofar,
+:root[data-look="instrument"] .ov-score { box-shadow: inset 0 1px 0 var(--hair-2); }
+
+@keyframes lk-snap { from { opacity: 0; transform: scale(1.08); } }
+@keyframes lk-light { from { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="instrument"] .ov-day::after, :root[data-look="instrument"] .ov-wk-day::after, :root[data-look="instrument"] .ov-tl-day::after,
+  :root[data-look="instrument"] .ov-day::before { animation: none; }
+}

@@ -988,10 +988,24 @@
     const pn = view.at.panel, notch = view.at.notch, svg = view.at.wire, stage = view.at.stage;
     if (!pn || !notch || !svg || !stage) return;
     const off = () => { notch.hidden = true; svg.setAttribute('hidden', ''); };
-    if (stacked() || faceOf(view.p) !== 'day') return off();
     const d = view.p.day, tl = view.p.mode === 'timeline';
     const cell = tl ? (view.at.grid && view.at.grid.querySelector('.ov-tl-day[data-day="' + d + '"]')) : cellsOf(d).find((c) => c.classList.contains('ov-day'));
     const tab = view.at.dayTab;
+    // A look being tried (app/looks/<id>/look.js, opened with ?look=<id>) may bind the day to its panel its own way:
+    // root.OverviewBinding.place(ctx) is then called here, on every draw, selection, face, resize and font load, in
+    // place of the page's own line. ctx.on says whether a join belongs on screen now (two columns, Day face, the cell
+    // on show); with on false the look takes away whatever it drew.
+    const own = root.OverviewBinding;
+    if (own && typeof own.place === 'function') {
+      off();
+      const on = !stacked() && faceOf(view.p) === 'day' && !!cell && cell.getClientRects().length > 0 && !!tab;
+      try {
+        own.place({ on, animate: !!animate && !reduced(), stage, slot: view.at.slot, cell: cell || null, panel: pn, head: view.at.head, tab: tab || null,
+          face: faceOf(view.p), mode: view.p.mode, stacked: stacked(), day: dayOf(d), month: view.month, root: view.root });
+      } catch (e) { if (root.console) root.console.error('OverviewBinding.place', e); }
+      return;
+    }
+    if (stacked() || faceOf(view.p) !== 'day') return off();
     if (!cell || !cell.getClientRects().length || !tab) return off();
     const sr = stage.getBoundingClientRect(), pr = pn.getBoundingClientRect(), cr = cell.getBoundingClientRect(), tr = tab.getBoundingClientRect();
     const host = cell.closest('.ov-grid, .ov-tl'), hr = host.getBoundingClientRect();

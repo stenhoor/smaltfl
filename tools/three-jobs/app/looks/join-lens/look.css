@@ -1,0 +1,97 @@
+/* looks/join-lens/look.css: "The lens". The panel's head opens with a twin of the selected cell; the cell and the
+   twin wear the same ring in the selection's colour (cerulean, smaltfl's layer colour), so the action blue is left
+   for acts. No line, no notch. The page's own look is otherwise untouched. */
+
+:root[data-look="join-lens"] {
+  --lk-sel: #0b6a91; --lk-sel-rgb: 11 106 145;          /* the selection: the cell's ring, the twin's ring, the Day tab's underline */
+  --lk-twin-w: 132px; --lk-twin-h: 72px;
+  --lk-lift: -2px;                                      /* how far the selected cell rises */
+  --lk-twin-shadow: 0 1px 2px rgb(21 25 34 / .06), 0 8px 18px -10px rgb(21 25 34 / .28);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="join-lens"]:not([data-theme="light"]) {
+    --lk-sel: #5cbde8; --lk-sel-rgb: 92 189 232;
+    --lk-twin-shadow: 0 1px 2px rgb(0 0 0 / .35), 0 10px 22px -10px rgb(0 0 0 / .6);
+  }
+}
+:root[data-look="join-lens"][data-theme="dark"] {
+  --lk-sel: #5cbde8; --lk-sel-rgb: 92 189 232;
+  --lk-twin-shadow: 0 1px 2px rgb(0 0 0 / .35), 0 10px 22px -10px rgb(0 0 0 / .6);
+}
+
+/* ── the page's own line and notch: gone (the binding hides them; this makes sure) ── */
+:root[data-look="join-lens"] .ov-wire, :root[data-look="join-lens"] .ov-notch { display: none; }
+
+/* ── the cell selected: it rises a little and takes the ring ── */
+:root[data-look="join-lens"] .ov-day::before { transition: background-color var(--d-1) var(--ease), box-shadow var(--d-2) var(--ease), transform var(--d-3) var(--ease); }
+:root[data-look="join-lens"] .ov-day > * { transition: transform var(--d-3) var(--ease); }
+:root[data-look="join-lens"] .ov-day[aria-pressed="true"],
+:root[data-look="join-lens"] .ov-day[aria-pressed="true"]:hover,
+:root[data-look="join-lens"] .ov-day[aria-pressed="true"].is-on {
+  --ov-tile: var(--raise-bg); --ov-edge: 0 0 0 2px var(--lk-sel); --ov-lift: var(--float); z-index: 1;
+}
+:root[data-look="join-lens"] .ov-day[aria-pressed="true"][data-tone="bad"],
+:root[data-look="join-lens"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover,
+:root[data-look="join-lens"] .ov-day[aria-pressed="true"][data-tone="bad"].is-on {
+  --ov-tile: var(--bad-wash); --ov-edge: 0 0 0 2px var(--lk-sel), inset 0 0 0 1px rgb(var(--bad-rgb) / .55); --ov-lift: 0 0 0 0 transparent;
+}
+:root[data-look="join-lens"] .ov-day[aria-pressed="true"]::before,
+:root[data-look="join-lens"] .ov-day[aria-pressed="true"] > * { transform: translateY(var(--lk-lift)); }
+
+/* the timeline: the day is a column; the same ring */
+:root[data-look="join-lens"] .ov-tl-day[aria-pressed="true"],
+:root[data-look="join-lens"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: 0 0 0 2px var(--lk-sel); }
+:root[data-look="join-lens"] .ov-tl-day[aria-pressed="true"][data-out="waiting"] { box-shadow: 0 0 0 2px var(--lk-sel), inset 0 0 0 1px rgb(var(--bad-rgb) / .55); }
+
+/* one column: the week strip does the join; it wears the selection's colour too */
+:root[data-look="join-lens"] .ov-wk-day[aria-pressed="true"],
+:root[data-look="join-lens"] .ov-wk-day[aria-pressed="true"][data-today],
+:root[data-look="join-lens"] .ov-wk-day[aria-pressed="true"][data-tone="bad"][data-today] { --ov-edge: 0 0 0 2px var(--lk-sel); }
+
+/* ── the panel's head, opened by the twin: the twin at the left, the tabs and the state in one row at its foot ── */
+:root[data-look="join-lens"] .ov-p-head.lk-headed {
+  --lk-pad: 14px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: var(--s-2);
+  padding: var(--s-4) var(--lk-pad) 0;
+}
+:root[data-look="join-lens"] .ov-p-head.lk-headed::after { content: ""; position: absolute; left: var(--lk-pad); right: var(--lk-pad); bottom: 0; height: 1px; background: var(--hair); pointer-events: none; }
+:root[data-look="join-lens"] .ov-p-head.lk-headed > .lk-twin { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
+:root[data-look="join-lens"] .ov-p-head.lk-headed > .k-tabs { grid-column: 2; grid-row: 2; box-shadow: none; }
+/* the day's state beside the twin, level with its numeral: the tile and its word read as one */
+:root[data-look="join-lens"] .ov-p-head.lk-headed > .ov-p-state { position: static; grid-column: 2; grid-row: 1; align-self: start; justify-self: start; height: 28px; margin: 10px 0 0 10px; }
+:root[data-look="join-lens"] .ov-panel[data-face="day"] .ov-p-head .k-tabs-line { background: var(--lk-sel); }   /* the Day tab names the selection: its underline is the selection colour, in one column too */
+
+/* the twin: the cell, a size up, on the calendar's own ground, ringed as the cell is */
+:root[data-look="join-lens"] .lk-twin {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  box-sizing: border-box; width: var(--lk-twin-w); height: var(--lk-twin-h); margin: 0 0 var(--s-3) 10px; padding: 10px 12px 11px 13px;
+  border-radius: var(--r-2); background: var(--well); color: var(--muted);
+  box-shadow: 0 0 0 2px var(--lk-sel), var(--lk-twin-shadow);
+  pointer-events: none;
+}
+:root[data-look="join-lens"] .lk-twin[data-raised] { background: var(--well); }
+:root[data-look="join-lens"] .lk-twin[data-tone="bad"] { background: var(--bad-wash); box-shadow: 0 0 0 2px var(--lk-sel), inset 0 0 0 1px rgb(var(--bad-rgb) / .55), var(--lk-twin-shadow); }
+:root[data-look="join-lens"] .lk-twin-top { display: flex; align-items: center; gap: 6px; height: 28px; }
+:root[data-look="join-lens"] .lk-twin-n { font-size: var(--t-24); font-weight: 600; line-height: 28px; letter-spacing: -0.02em; color: var(--ink); }
+:root[data-look="join-lens"] .lk-twin-top > .ov-day-flag { width: 14px; height: 14px; }
+:root[data-look="join-lens"] .lk-twin-glyph { position: absolute; top: 16px; right: 12px; }
+:root[data-look="join-lens"] .lk-twin-ticks { display: block; width: 84px; height: 14px; transform: scale(1.3); transform-origin: 0 100%; }
+
+/* the ghost: the cell's tile in flight to the twin (look.js animates it; transform and opacity only) */
+:root[data-look="join-lens"] .lk-ghost {
+  position: absolute; z-index: 3; box-sizing: border-box; border-radius: var(--r-2); transform-origin: 0 0;
+  background: var(--raise-bg); box-shadow: 0 0 0 2px var(--lk-sel), var(--lk-twin-shadow); pointer-events: none; will-change: transform, opacity;
+}
+:root[data-look="join-lens"] .lk-ghost[data-tone="bad"] { background: var(--bad-wash); }
+
+/* a narrower panel (a 1180 window): the twin a size smaller, so the tabs keep their room */
+@container ov (max-width: 1039px) {
+  :root[data-look="join-lens"] .lk-twin { --lk-twin-w: 116px; --lk-twin-h: 68px; }
+  :root[data-look="join-lens"] .lk-twin-ticks { transform: scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="join-lens"] .ov-day::before, :root[data-look="join-lens"] .ov-day > * { transition: none; }
+  :root[data-look="join-lens"] .ov-day[aria-pressed="true"]::before,
+  :root[data-look="join-lens"] .ov-day[aria-pressed="true"] > * { transform: none; }
+}

@@ -1,0 +1,138 @@
+/* looks/compose/look.css: one height, one top, one foot (study.md, "Composition").
+
+   The overview in two columns is two cards of one size: the month (its head, the calendar or the timeline) at the
+   left and the day's panel at the right. Both start on the view's first line and end on the same pixel, a frame's
+   inset above the frame's foot, in every state. The calendar's weeks take the height there is (84 px a week at
+   least, 136 at most); the panel's head and foot stay where they are and its middle scrolls if it must; the way to
+   act sits in the panel's foot, the same place on every day that waits. Colours are the app's: no token changes. */
+
+:root[data-look="compose"] {
+  --lk-pad: var(--s-5);            /* a card's inside edge, both cards: 24 */
+  --lk-top: var(--s-4);            /* from a card's top to its head row: 16 */
+  --lk-head: 36px;                 /* the head row of both cards: the panel's tabs are 36 tall, the month's row is too */
+  --lk-tile: 3px;                  /* a calendar tile is inset 3 px in its cell (home.css .ov-day::before) */
+  --lk-row-min: 84px;              /* a week never shorter: the cell keeps its numeral, its word and its ticks */
+  --lk-row-max: 136px;             /* nor taller: past it a week looks empty, and the cards end above the foot */
+  --lk-more: rgb(21 25 34 / .12);  /* the foot's shadow up onto a middle with more below it */
+}
+@media (prefers-color-scheme: dark) { :root[data-look="compose"]:not([data-theme="light"]) { --lk-more: rgb(0 0 0 / .45); } }
+:root[data-look="compose"][data-theme="dark"] { --lk-more: rgb(0 0 0 / .45); }
+
+/* ─────────────────────────────────────────────────────────── the view: the page is as tall as the frame ──── */
+/* The view (the shell's scroll box) becomes a column so that the overview can take its height; the same inset at
+   its foot as at its top, so that the cards end 24 px above the frame's edge as they start 24 px below its bar. */
+
+:root[data-look="compose"] .sh-view:has(> .ov) { display: flex; flex-direction: column; }
+:root[data-look="compose"] .sh-view:has(> .ov) > .ov { flex: 1 0 auto; width: 100%; }
+@media (min-width: 1024px) {
+  :root[data-look="compose"] .sh-view:has(> .ov) { padding-bottom: var(--s-5); }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────── two columns ──── */
+
+@container ov (min-width: 860px) {
+  /* The stage takes what is left of the view under the line about today (month-end), and stops where its live
+     weeks would pass their tallest (--lk-max, which look.js counts): then both cards end together above the foot. */
+  :root[data-look="compose"] .ov-stage {
+    flex: 1 1 auto;
+    max-height: var(--lk-max, none);
+    column-gap: var(--s-5);
+    row-gap: var(--s-3);
+    isolation: isolate;
+  }
+
+  /* The month's card: drawn by the stage's own ::before, a grid item over the month's head and its calendar, so
+     that the two parts share one surface without a wrapper. The calendar's own sunk ground (--well) becomes the
+     card's, with the panel's radius and an edge drawn outside the box as the panel's is (--raise's 1 px spread), so the
+     two outer edges stand on the same pixels: the same shape beside the panel, one step lower. */
+  :root[data-look="compose"] .ov-stage::before {
+    content: ""; grid-column: 1; grid-row: 1 / span 2; z-index: -1;
+    border-radius: var(--r-3); background: var(--well); box-shadow: 0 0 0 1px var(--hair-2);
+  }
+  :root[data-look="compose"] .ov-mhead { margin: var(--lk-top) var(--lk-pad) 0; }
+  /* the head row the same height as the panel's tabs, from the same top: the two rows sit on one centre line */
+  :root[data-look="compose"] .ov-mtop { min-height: var(--lk-head); margin-bottom: 0; }
+  /* the calendar's foot: the tiles' inset taken off, so the last tile stands --lk-pad from the card's edge */
+  :root[data-look="compose"] .ov-slot { display: flex; flex-direction: column; min-height: 0; margin: 0 calc(var(--lk-pad) - var(--lk-tile)) calc(var(--lk-pad) - var(--lk-tile)); }
+  :root[data-look="compose"] .ov-dow { padding: 0 0; }
+  :root[data-look="compose"] .ov-grid, :root[data-look="compose"] .ov-tl { background: none; }
+
+  /* The weeks take the height there is: the calendar grows into the slot and every live week shares it.
+     (A week wholly to come keeps its short row, --ov-row-small; the script writes the tracks.) */
+  :root[data-look="compose"] .ov-cal { flex: 1 1 auto; grid-template-rows: auto minmax(0, 1fr); }
+  :root[data-look="compose"] .ov-stage { --ov-row: minmax(var(--lk-row-min), 1fr); }
+
+  /* A young month: its live weeks keep a fixed height and the month before under it takes what is left, its
+     weeks sharing it, so the column still ends on the foot. */
+  :root[data-look="compose"] .ov-stage:has(.ov-before) { --ov-row: 100px; --ov-row-before: minmax(36px, 1fr); }
+  :root[data-look="compose"] .ov-cal:has(> .ov-before) { grid-template-rows: auto auto minmax(0, 1fr); }
+  :root[data-look="compose"] .ov-before { grid-template-rows: auto minmax(0, 1fr); margin-top: var(--s-3); }
+  /* its weeks' content never sets the stage's height (a flexible track would size to its tallest cell there):
+     the grid takes the height it is given, five weeks of 32 px at least */
+  :root[data-look="compose"] .ov-bgrid { contain: size; min-height: 160px; }
+
+  /* The timeline runs to the card's foot, so its Monday hairlines do too and the card holds one drawing, not a
+     drawing and a gap; its labels line up with the month's name. */
+  :root[data-look="compose"] .ov-cal:has(> .ov-tl) { grid-template-rows: minmax(0, 1fr); }
+  :root[data-look="compose"] .ov-tl { margin-left: calc(var(--s-3) * -1 + var(--lk-tile)); padding-top: 0; }
+
+  /* ── the panel: as tall as the month's card, whatever it holds ── */
+  /* contain: size, so the panel's content never sets the stage's height: the panel is the track's width and the
+     stage's height, its middle scrolling. It stands beside a young month too (home.css sets it to start there). */
+  :root[data-look="compose"] .ov-panel,
+  :root[data-look="compose"] .ov-stage:has(.ov-before) > .ov-panel {
+    align-self: stretch; contain: size; display: flex; flex-direction: column; overflow: hidden;
+  }
+  /* its head: the tabs' rule runs edge to edge, as the foot's does, so the card reads head, middle, foot; the tabs'
+     labels (10 px inside each tab) start on the card's inside edge */
+  :root[data-look="compose"] .ov-p-head { flex: none; padding: var(--lk-top) 0 0; }
+  :root[data-look="compose"] .ov-p-head > .k-tabs { padding: 0 var(--lk-pad) 0 calc(var(--lk-pad) - 10px); }
+  :root[data-look="compose"] .ov-p-state { right: var(--lk-pad); top: var(--lk-top); }
+  /* the middle: scrolls inside the card, never the page */
+  :root[data-look="compose"] .ov-panel-in {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+    overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin;
+    padding: var(--s-4) var(--lk-pad) 0;
+  }
+  /* the face fills the middle, so that its foot can be pushed to the bottom */
+  :root[data-look="compose"] .ov-face { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--s-4); }
+  /* a face with no foot (Month) ends the card's inside edge above the card's foot when it scrolls */
+  :root[data-look="compose"] .ov-face:not(:has(> .ov-act)) > :last-child { margin-bottom: var(--lk-pad); }
+
+  /* The foot: the recommendation and the one filled button (or, on a settled day, the quiet link to the day), last
+     and pushed to the bottom, kept there while the middle scrolls. Full width, a hair on top, the card's ground. */
+  :root[data-look="compose"] .ov-face > .ov-act {
+    order: 9; position: sticky; bottom: 0; z-index: 1;
+    margin: auto calc(var(--lk-pad) * -1) 0; padding: var(--s-4) var(--lk-pad) var(--lk-pad);
+    background: var(--raise-bg); box-shadow: inset 0 1px 0 var(--hair);
+  }
+  /* While the middle has more below, the foot casts a soft shadow up onto it (tied to the middle's scroll, so it
+     goes as the end is reached and is never there when nothing scrolls); a cut-off line alone did not say so. */
+  :root[data-look="compose"] .ov-panel-in { scroll-timeline: --lk-body block; }
+  :root[data-look="compose"] .ov-face > .ov-act { animation: lk-more linear both; animation-timeline: --lk-body; }
+  /* the day so far goes down with the foot and stands right above it: the free height, if any, falls between
+     what the day is and what has happened, not between the day so far and the button */
+  :root[data-look="compose"] .ov-face > .ov-act:has(~ .ov-sofar) { margin-top: 0; }
+  :root[data-look="compose"] .ov-face > .ov-act ~ .ov-sofar { order: 8; margin-top: auto; }
+}
+
+/* Two columns in less room (a 1180 window: a 948 px view): the panel at 368 and the cards' inside edge at 16, so
+   the month keeps the width its line of counts needs on one line (as it had before the cards had an inside). */
+@container ov (min-width: 860px) and (max-width: 1039.98px) {
+  :root[data-look="compose"] .ov-stage { --lk-pad: var(--s-4); grid-template-columns: minmax(0, 1fr) 368px; }
+  /* a young month's live weeks at their least, so it and the month before fit an 820 px window */
+  :root[data-look="compose"] .ov-stage:has(.ov-before) { --ov-row: var(--lk-row-min); --ov-row-small: 30px; --ov-row-before: minmax(32px, 1fr); }
+}
+
+/* ──────────────────────────────────────────────────────────── one column: the same steps, nothing else ──── */
+@container ov (max-width: 859.98px) {
+  /* the gaps between the panel, the month's head and the calendar on one step (the panel to the month 24, was 28; the month's head to its calendar 16, was 24; within the panel 16) */
+  :root[data-look="compose"] .ov-stage { gap: var(--s-4); }
+  :root[data-look="compose"] .ov-mhead { margin-top: var(--s-2); }
+  :root[data-look="compose"] .ov-cal { margin-top: 0; }
+}
+
+@keyframes lk-more {
+  from, 96% { box-shadow: inset 0 1px 0 var(--hair), 0 -10px 16px -10px var(--lk-more); }
+  to { box-shadow: inset 0 1px 0 var(--hair); }
+}
