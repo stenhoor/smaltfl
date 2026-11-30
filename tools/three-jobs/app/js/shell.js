@@ -1,1 +1,920 @@
-// js/shell.js: not written yet (BUILD.md section 1 says whose it is).
+// shell.js: window.Shell, the frame around every view. tools/three-jobs/SHELL.md is its contract.
+//
+// What is here: the rail (the flow, Search or ask, the six views, the flows it reads, the person, the Demo control),
+// the pane's bar, the phone's top bar and tabs, the two states of the view host (not built, could not be drawn), what
+// happens between two views (the cross-fade, the scroll), the frame's own sheets (Keyboard shortcuts, More), the
+// theme, the frame's keys, and the one call of App.start. css/shell.css lays it out; index.html holds its skeleton;
+// its controls are the kit's (js/kit.js, loaded before it) and the rail's strips are Charts.strip where it is there.
+//
+// What a view calls, from its mount (and from its update, where what it said has changed):
+//   Shell.bar({ title, sub, actions })      the pane's bar. title: text (the view's own name where left out). sub: text
+//                                           or an element beside the title (today's date where left out; null for
+//                                           none). actions: elements, before Status page and New. Each call takes the
+//                                           place of the last; Shell.bar() is the plain bar again.
+//   Shell.viewMode('page' | 'canvas')       'page' (the default): a padded column that scrolls; the view sets its own
+//                                           max-width. 'canvas': edge to edge, no padding, no scrolling, clipped.
+//   Shell.panelMode('side' | 'float', { foot })   where App.openPanel's panel stands. 'side' (the default): a column
+//                                           beside the view, which narrows by 400 px (the host then carries
+//                                           data-beside; only from a 1360 px window, else it floats). 'float': over
+//                                           the view's right side. foot: px to keep clear along the view's foot (a
+//                                           rail of days): a floating panel and the toasts stand above it.
+//   Shell.toTop()                           scroll the view to its top (the host from 960 px, the window below).
+// The frame forgets the first three just before another view is mounted, and before the same view is mounted afresh.
+// A view that has an update keeps what it said while only its params or the data change. With no argument
+// Shell.viewMode() and Shell.panelMode() say what was asked.
+//
+// Also: Shell.theme() says the theme and Shell.theme('light' | 'dark' | 'auto') sets it; Shell.shortcuts() opens the
+// keys; Shell.views lists the eight views the frame knows ({ name, title, icon }).
+//
+// The frame's commands (App.run): new (N), decide (D, while a day waits), theme (T), shortcuts (?), and go.<view> for
+// overview, pipeline, model, outputs, access, audit, status and new. Its sheets (App.openSheet): shortcuts, more.
+// It keeps hover:flow (App.get, App.watch): the id of the flow pointed at in the rail, or null.
+//
+// Hooks for the walkthroughs (data-act):
+//   the rail     flow-menu · ask · go-<view> · waiting (the rose count) · flow (with data-flow) · who-menu ·
+//                demo-scenario · demo-next
+//   the bar      status · new
+//   the phone    top-flow-menu · top-ask · top-who-menu · tab-<view> · tab-ask · tab-more · more-<view> ·
+//                more-demo-scenario (a select) · more-demo-next (and the kit's data-seg=light|dark|auto for the theme)
+//   menus        new-flow · act-as-<person> · theme-light · theme-dark · theme-auto · shortcuts · scenario-<id>
+//   the hosts    panel-close and sheet-close (the handles of the bottom sheets) · state-home (a view not built yet) ·
+//                skip (the keyboard's way past the rail); the kit writes retry on "Try again" and close on a sheet's X
+(function () {
+  'use strict';
+
+  const App = window.App, State = window.State, Kit = window.Kit;
+  const h = App.h, fmt = App.fmt;
+  const doc = document, page = doc.documentElement;
+  const byId = (id) => doc.getElementById(id);
+  const ico = (name, size) => Kit.icon(name, { size: size || 16 });
+  const flag = (el, name, on) => { if (on) el.setAttribute(name, ''); else el.removeAttribute(name); };
+  /** For a menu's row: do it once the menu has closed and given the focus back to its button. */
+  const after = (fn) => function () { setTimeout(fn, 0); };
+
+  // Three lucide drawings icons.js lacks, copied unchanged from lucide-static 1.84.0 (ISC, as icons.js says).
+  const DRAWINGS = {
+    'equal-approximately': '<path d="M5 15a6.5 6.5 0 0 1 7 0 6.5 6.5 0 0 0 7 0" /><path d="M5 9a6.5 6.5 0 0 1 7 0 6.5 6.5 0 0 0 7 0" />',
+    keyboard: '<path d="M10 8h.01" /><path d="M12 12h.01" /><path d="M14 8h.01" /><path d="M16 12h.01" /><path d="M18 8h.01" /><path d="M6 8h.01" /><path d="M7 16h10" /><path d="M8 12h.01" /><rect width="20" height="16" x="2" y="4" rx="2" />',
+    monitor: '<rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" />',
+  };
+  Object.keys(DRAWINGS).forEach((name) => { if (!window.ICONS[name]) window.ICONS[name] = DRAWINGS[name]; });
+
+  // The page's skeleton (index.html).
+  const at = {
+    app: byId('sh-app'), rail: byId('sh-rail'), top: byId('sh-top'), tabs: byId('sh-tabs'), bar: byId('sh-bar'),
+    body: byId('sh-body'), view: byId('sh-view'), state: byId('sh-state'), ghost: byId('sh-ghost'),
+    veil: byId('sh-veil'), dock: byId('sh-dock'), panel: byId('sh-panel'),
+    overlay: byId('sh-overlay'), dialog: byId('sh-dialog'), sheet: byId('sh-sheet'), toasts: byId('sh-toasts'),
+  };
+
+  // The eight views, by the names BRIEF.md fixes. rail: one of the six in the rail; tab: one of the phone's tabs.
+  const HOME = 'overview';
+  const VIEWS = [
+    { name: 'overview', title: 'Overview', icon: 'layout-dashboard', rail: true, tab: true },
+    { name: 'pipeline', title: 'Pipeline', icon: 'workflow', rail: true, tab: true },
+    { name: 'model', title: 'Data model', icon: 'shapes', rail: true },
+    { name: 'outputs', title: 'Outputs', icon: 'table-2', rail: true, tab: true },
+    { name: 'access', title: 'Access', icon: 'key-round', rail: true },
+    { name: 'audit', title: 'Audit log', icon: 'scroll-text', rail: true },
+    { name: 'status', title: 'Status page', icon: 'presentation' },
+    { name: 'new', title: 'New flow', icon: 'plus' },
+  ];
+  /** A view by its name; one the frame does not know takes the title it was registered with. */
+  function viewOf(name) {
+    const known = VIEWS.find((v) => v.name === name);
+    if (known) return known;
+    const def = App.view(name);
+    return { name: name, title: (def && def.title) || name, icon: (def && def.icon) || 'circle' };
+  }
+
+  const LEAVE_MS = 150;                                       // --d-2: how long something takes to fade away
+  const wide = window.matchMedia('(min-width: 960px)');       // the rail shows, and the view host scrolls by itself
+  const roomy = window.matchMedia('(min-width: 1360px)');     // a panel at the side leaves the view room
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const Shell = { views: VIEWS.map((v) => ({ name: v.name, title: v.title, icon: v.icon })) };
+
+  // --------------------------------------------------------------------------------------------- the theme ----
+
+  const THEME_KEY = 'three-jobs:theme';                       // index.html reads the same key before the first paint
+  const THEMES = [{ id: 'light', label: 'Light', icon: 'sun' }, { id: 'dark', label: 'Dark', icon: 'moon' }, { id: 'auto', label: 'Auto', icon: 'monitor' }];
+  const themeOf = (x) => (x === 'light' || x === 'dark' ? x : 'auto');
+
+  function keptTheme() {
+    try { return themeOf(window.localStorage.getItem(THEME_KEY)); } catch (e) { return 'auto'; }
+  }
+  /** Show a theme and keep it: data-theme on <html>, and none for auto (the system's scheme decides). */
+  function showTheme(theme) {
+    if (theme === 'auto') page.removeAttribute('data-theme'); else page.setAttribute('data-theme', theme);
+    try {
+      if (theme === 'auto') window.localStorage.removeItem(THEME_KEY); else window.localStorage.setItem(THEME_KEY, theme);
+    } catch (e) { /* no storage here: it holds for this visit */ }
+  }
+  /** The scheme on screen now, whatever chose it. */
+  function schemeNow() {
+    const theme = App.get('theme');
+    return theme === 'light' || theme === 'dark' ? theme : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  }
+  const flipTheme = () => App.set('theme', schemeNow() === 'dark' ? 'light' : 'dark');
+
+  Shell.theme = function (theme) {
+    if (theme !== undefined) App.set('theme', themeOf(theme));
+    return App.get('theme');
+  };
+
+  // --------------------------------------------------------------- what the view on screen asked of the frame ----
+
+  const said = { view: null, key: null, bar: {}, mode: 'page', panel: 'side', foot: 0 };
+
+  Shell.bar = function (o) {
+    o = o || {};
+    said.bar = { title: o.title, sub: o.sub, actions: o.actions };
+    drawBar();
+  };
+
+  Shell.viewMode = function (mode) {
+    if (mode === undefined) return said.mode;
+    said.mode = mode === 'canvas' ? 'canvas' : 'page';
+    at.view.setAttribute('data-mode', said.mode);
+    return said.mode;
+  };
+
+  Shell.panelMode = function (mode, o) {
+    if (mode === undefined) return said.panel;
+    said.panel = mode === 'float' ? 'float' : 'side';
+    said.foot = o && o.foot > 0 ? Math.round(o.foot) : 0;
+    drawPanelMode();
+    return said.panel;
+  };
+
+  /** How the panel stands now. It is beside the view only where that was asked and the window has the room; anywhere
+   * else it floats (data-panel-mode="float", which the kit's panel reads for its ground), or is a sheet on a phone. */
+  function drawPanelMode() {
+    const beside = said.panel === 'side' && roomy.matches;
+    at.body.setAttribute('data-panel-mode', beside ? 'side' : 'float');
+    // The toasts keep clear of the view's foot wherever the panel stands; a panel beside the view takes the whole height.
+    if (said.foot) page.style.setProperty('--sh-foot', said.foot + 'px'); else page.style.removeProperty('--sh-foot');
+    flag(at.view, 'data-beside', beside && !!App.route().panel);
+  }
+
+  Shell.toTop = function () {
+    at.view.scrollTop = 0;
+    if (!wide.matches) window.scrollTo(0, 0);
+  };
+
+  function resetFrame() {
+    said.bar = {};
+    Shell.viewMode('page');
+    Shell.panelMode('side');
+  }
+
+  // ------------------------------------------------------------------------------------- between two views ----
+  //
+  // core.js mounts a view before it says that the route changed, so the frame keeps in step from inside: it wraps each
+  // view's mount, update and unmount. Before a mount the frame goes back to its defaults; after it, the scroll is put
+  // right and, where another view (or another scenario) took the place, the new one fades in over the old.
+
+  const scenarioId = () => { try { return State.scenario().id; } catch (e) { return ''; } };
+  const keyOf = (view, params) => scenarioId() + '|' + view + '|' + JSON.stringify(params || {});
+
+  let mounted = null;        // the name of the view core.js has mounted, if any
+  let left = null;           // the view that has just been unmounted: { key, top, y }
+  let seen = null;           // 'scenario|view' last on screen: a fade is for a change of either, never for a redraw
+  const ghost = { held: false, top: 0, timer: 0 };
+
+  /** Keep the frame in step with a view's own mount, update and unmount. */
+  function adopt(def) {
+    if (!def || typeof def.mount !== 'function' || def.mount.framed) return;
+    const mount = def.mount, update = def.update, unmount = def.unmount;
+    def.mount = function (el, params) {
+      // A view that calls its own mount to draw itself again (from its update, say) is not arriving.
+      if (mounted === def.name && !left) return mount.apply(this, arguments);
+      arriving(def.name, params);
+      try { return mount.apply(this, arguments); } finally { arrived(def.name); }
+    };
+    def.mount.framed = true;
+    if (typeof update === 'function') {
+      def.update = function (params) {
+        if (at.view.hasAttribute('data-error')) return mountAgain(def, params);
+        try { return update.apply(this, arguments); }
+        catch (e) { at.view.setAttribute('data-error', ''); throw e; }     // core.js reports it; the host says so
+      };
+    }
+    def.unmount = function () {
+      try { if (typeof unmount === 'function') return unmount.apply(this, arguments); } finally { leaving(); }
+    };
+  }
+
+  /** "Try again" on a view that has an update: core.js would call the update and leave the error standing. */
+  function mountAgain(def, params) {
+    try { def.unmount(); } catch (e) { /* it never finished mounting */ }
+    App.put(at.view);
+    at.view.removeAttribute('data-error');
+    try { return def.mount(at.view, params); }
+    catch (e) { at.view.setAttribute('data-error', ''); throw e; }
+  }
+
+  function leaving() {
+    mounted = null;
+    left = { key: said.key, top: at.view.scrollTop, y: window.scrollY };
+    try { holdGhost(); } catch (e) { dropGhost(); }
+  }
+
+  function arriving(name, params) {
+    resetFrame();
+    said.view = name;
+    said.key = keyOf(name, params);
+  }
+
+  function arrived(name) {
+    if (left && left.key === said.key) {       // the same page drawn again: it stays where it was read
+      at.view.scrollTop = left.top;
+      if (!wide.matches) window.scrollTo(0, left.y);
+    } else Shell.toTop();
+    left = null;
+    mounted = name;
+    changed(name);
+    drawBar();
+  }
+
+  /** A view is on screen: fade where it is another view or another scenario than before. */
+  function changed(name) {
+    const now = scenarioId() + '|' + name;
+    if (seen && seen !== now) fade(); else dropGhost();
+    seen = now;
+  }
+
+  /** The view that leaves is held, out of sight, in case another takes its place: then it fades out over it. */
+  function holdGhost() {
+    dropGhost();
+    if (!wide.matches || calm.matches || !at.view.firstChild) return;
+    const g = at.ghost, v = at.view;
+    g.style.left = v.offsetLeft + 'px';
+    g.style.top = v.offsetTop + 'px';
+    g.style.width = v.offsetWidth + 'px';
+    g.style.height = v.offsetHeight + 'px';
+    g.setAttribute('data-mode', said.mode);
+    while (v.firstChild) g.appendChild(v.firstChild);
+    ghost.top = left ? left.top : 0;
+    ghost.held = true;
+  }
+  function dropGhost() {
+    clearTimeout(ghost.timer);
+    if (!ghost.held && !at.ghost.firstChild) return;
+    ghost.held = false;
+    at.ghost.removeAttribute('data-on');
+    App.put(at.ghost);
+  }
+
+  function fade() {
+    if (calm.matches) { dropGhost(); return; }
+    if (ghost.held) {
+      at.ghost.setAttribute('data-on', '');
+      at.ghost.scrollTop = ghost.top;
+      clearTimeout(ghost.timer);
+      ghost.timer = setTimeout(dropGhost, 400);                  // should its animation never say that it ended
+    }
+    at.body.removeAttribute('data-arrive');
+    void at.body.offsetWidth;                                    // so that the fade starts again
+    at.body.setAttribute('data-arrive', '');
+  }
+  at.body.addEventListener('animationend', function (e) {
+    if (e.animationName === 'sh-fade' && (e.target === at.view || e.target === at.state)) at.body.removeAttribute('data-arrive');
+    if (e.animationName === 'sh-fade-out' && e.target === at.ghost) dropGhost();
+  });
+
+  // ------------------------------------------------------------------------------------------------ the bar ----
+
+  const bar = { shown: {}, tight: false, ownFull: 0 };
+  const BASE_TITLE = doc.title;
+
+  function buildBar() {
+    bar.title = h('h1.sh-bar-title');
+    bar.sub = h('div.sh-bar-sub');
+    bar.space = h('span.sh-bar-space');
+    bar.actions = h('div.sh-bar-actions');
+    bar.own = h('div.sh-bar-own');
+    App.put(at.bar, bar.title, h('span.sh-bar-sep', { 'aria-hidden': 'true' }), bar.sub, bar.space, bar.actions,
+      h('span.sh-bar-rule', { 'aria-hidden': 'true' }), bar.own);
+    Kit.tip(bar.sub, () => (at.bar.getAttribute('data-sub') === 'today' ? State.today().clock : ''));   // today's date says the clock
+    drawOwn();
+    // Fitted again whenever the bar's width changes, or the size of what the view put in it.
+    if (window.ResizeObserver) {
+      const watcher = new window.ResizeObserver(fitBar);
+      [at.bar, bar.sub, bar.actions].forEach((el) => watcher.observe(el));
+    }
+  }
+
+  /** The frame's own two buttons: Status page and New. Where the bar is short of room each is its icon, with a tooltip. */
+  function drawOwn() {
+    const small = bar.tight;
+    bar.status = Kit.button('Status page', { kind: 'ghost', icon: 'presentation', iconOnly: small, act: 'status', onClick: () => App.go('status') });
+    bar.fresh = Kit.button(small ? 'New flow' : 'New', { kind: 'line', icon: 'plus', iconOnly: small, keys: 'N', act: 'new', onClick: () => App.go('new') });
+    bar.fresh.setAttribute('aria-label', 'New flow');
+    App.put(bar.own, bar.status, bar.fresh);
+    markOwn();
+  }
+
+  /**
+   * Does the bar hold everything at its full size? Where it does not, the frame's own two buttons give way first:
+   * they become icons (data-tight). What still does not fit is cut from the end of the view's sub line, then of its
+   * actions (data-cut; css/shell.css), never laid over something else. From 960 px only: below, the bar wraps.
+   */
+  function fitBar() {
+    if (!wide.matches || !at.bar.getClientRects().length) return;
+    const style = window.getComputedStyle(at.bar);
+    const room = at.bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    if (!bar.tight) bar.ownFull = bar.own.offsetWidth;
+    const parts = Array.prototype.filter.call(at.bar.children, (el) => el.getClientRects().length > 0);
+    const need = parts.reduce(function (sum, el) {
+      const margins = window.getComputedStyle(el);
+      const width = el === bar.own ? bar.ownFull : el === bar.sub || el === bar.actions ? el.scrollWidth : el.offsetWidth;
+      return sum + width + parseFloat(margins.marginLeft) + parseFloat(margins.marginRight);
+    }, (parseFloat(style.columnGap) || 0) * (parts.length - 1));
+    const tight = need > room + 0.5;
+    if (tight !== bar.tight) { bar.tight = tight; drawOwn(); }
+    flag(at.bar, 'data-tight', tight);
+    flag(at.bar, 'data-cut', bar.sub.scrollWidth > bar.sub.clientWidth + 1 || bar.actions.scrollWidth > bar.actions.clientWidth + 1);
+  }
+  function markOwn() {
+    const name = said.view || App.route().view;
+    pressed(bar.status, name === 'status');
+    pressed(bar.fresh, name === 'new');
+  }
+
+  const sameList = (a, b) => !!a && a.length === b.length && a.every((x, i) => x === b[i]);
+
+  /** The bar as the view on screen asked for it, else as the frame draws it by default. */
+  function drawBar() {
+    const view = viewOf(said.view || App.route().view), asked = said.bar, shown = bar.shown;
+    const title = asked.title || view.title;
+    if (shown.title !== title) { bar.title.textContent = title; doc.title = title + ' · ' + BASE_TITLE; shown.title = title; }
+    const own = asked.sub !== undefined;
+    const sub = own ? asked.sub : State.today().label;
+    const none = sub === null || sub === false || sub === '';
+    if (shown.sub !== sub) { App.put(bar.sub, none ? null : sub); shown.sub = sub; }
+    at.bar.setAttribute('data-sub', none ? 'none' : own ? 'own' : 'today');
+    flag(at.bar, 'data-sub-text', typeof sub === 'string' || typeof sub === 'number');
+    const actions = (asked.actions || []).filter(Boolean);
+    if (!sameList(shown.actions, actions)) { App.put(bar.actions, actions); shown.actions = actions; }
+    // On a phone the bar is a row of its own: there only for a view the tabs do not name, or one with something to say.
+    flag(at.bar, 'data-tabbed', !!view.tab);
+    flag(at.bar, 'data-row', !view.tab || (own && !none) || actions.length > 0);
+    markOwn();
+    fitBar();
+  }
+  function pressed(button, on) {
+    if (on) button.setAttribute('aria-pressed', 'true'); else button.removeAttribute('aria-pressed');
+  }
+
+  // ----------------------------------------------------------------------------------------------- the rail ----
+
+  const rail = { rows: {}, demo: null };
+
+  const ask = () => { App.run('ask'); };
+
+  function buildRail() {
+    rail.flowName = h('span.sh-flow-name');
+    rail.flow = h('button.sh-b.sh-flow', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-act': 'flow-menu', onclick: () => flowMenu(rail.flow) },
+      flowMark(), rail.flowName, ico('chevrons-up-down', 14));
+    const search = h('button.sh-b.sh-search', { type: 'button', 'data-act': 'ask', 'aria-keyshortcuts': 'Control+K', onclick: ask },
+      ico('search'), h('span', null, 'Search or ask'), Kit.keys('Ctrl K'));
+
+    rail.count = h('button.sh-b.sh-count', { type: 'button', hidden: true, 'data-act': 'waiting', onclick: openWaiting });
+    Kit.tip(rail.count, () => rail.countSaid, { placement: 'right' });
+    const nav = h('ul.sh-nav', null, VIEWS.filter((v) => v.rail).map(function (v) {
+      const row = rail.rows[v.name] = h('button.sh-b.sh-row', { type: 'button', 'data-act': 'go-' + v.name, onclick: () => App.go(v.name) },
+        ico(v.icon), h('span.sh-row-name', null, v.title));
+      return h('li.sh-nav-item', null, row, v.name === 'pipeline' ? rail.count : null);
+    }));
+
+    rail.flows = h('ul.sh-flows');
+    rail.whoName = h('span.sh-who-name');
+    rail.whoRole = h('span.sh-who-role');
+    rail.whoFace = Kit.avatar('');
+    rail.who = h('button.sh-b.sh-who', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-act': 'who-menu', onclick: () => whoMenu(rail.who, 'top-start') },
+      rail.whoFace, h('span.sh-who-names', null, rail.whoName, rail.whoRole), ico('chevrons-up-down', 14));
+    rail.demo = railDemo();
+
+    App.put(at.rail, rail.flow, search,
+      h('div.sh-rail-mid', null,
+        h('nav', { 'aria-label': 'Views' }, nav),
+        h('h2#sh-flows-h.sh-rail-h', null, 'Flows'),
+        h('nav', { 'aria-labelledby': 'sh-flows-h' }, rail.flows)),
+      h('div.sh-rail-foot', null, rail.who, rail.demo.el));
+  }
+
+  /** The flow's mark: the product's own, on the one action colour. */
+  function flowMark() {
+    return h('span.sh-mark', { 'aria-hidden': 'true' }, Kit.icon('equal-approximately', { size: 14, stroke: 2 }));
+  }
+
+  /** The estate's own flow (the others are the flows it reads). */
+  const isOwn = (flow) => flow.level === 'top';
+  function ownFlow() { return State.flows().find(isOwn) || { name: BASE_TITLE.split(' · ')[0] }; }
+
+  function flowMenu(anchor) {
+    const own = ownFlow();
+    Kit.menu(anchor, [
+      { id: 'own', label: own.name, sub: own.has, checked: true },
+      '-',
+      { id: 'new', label: 'New flow…', icon: 'plus', keys: 'N', act: 'new-flow', onSelect: after(() => App.go('new')) },
+    ], { label: 'Flows', placement: 'bottom-start' });
+  }
+
+  /** Go to the day that waits (the oldest, where there are several). */
+  function openWaiting() {
+    const waits = State.waiting();
+    if (waits.length) App.go('pipeline', { date: waits[0].d });
+  }
+
+  /** The rose count on Pipeline, and the dot on the phone's tab: there only while a day waits for a decision. */
+  function drawCount(waits) {
+    const n = waits.length;
+    const sig = n + '|' + (n ? waits[0].d : '');
+    if (rail.countSig === sig) return;
+    rail.countSig = sig;
+    showMark(rail.count, n > 0);
+    showMark(tabs.dot, n > 0);
+    if (!n) return;
+    rail.countSaid = fmt.plural(n, 'day') + (n === 1 ? ' waits' : ' wait') + ' for a decision';
+    rail.count.setAttribute('aria-label', rail.countSaid + ': open ' + waits[0].label);
+    App.put(rail.count, Kit.state('waiting', { size: 'sm', word: String(n) }));
+  }
+
+  /** A mark that comes and goes where it stands: it fades in when a day starts to wait (not with the page itself),
+   * and fades out before it is hidden. */
+  function showMark(el, on) {
+    clearTimeout(el.leaving);
+    el.removeAttribute('data-leaving');
+    if (on) {
+      flag(el, 'data-arriving', el.hidden && drawn);
+      el.hidden = false;
+    } else if (el.hidden || calm.matches) {
+      el.hidden = true;
+    } else {
+      el.setAttribute('data-leaving', '');
+      el.leaving = setTimeout(function () { el.hidden = true; el.removeAttribute('data-leaving'); }, LEAVE_MS);
+    }
+  }
+
+  /** The flows it reads, each with its state mark and its month as a strip. Drawn again only when one changed. */
+  function drawFlows(flows, waits) {
+    const strips = !!(window.Charts && typeof window.Charts.strip === 'function');
+    const sig = JSON.stringify([strips, flows.map((f) => [f.id, f.name, f.state, f.word,
+      (f.strip || []).map((s) => s.state + (s.isToday ? '*' : '')).join(), waits.filter((w) => w.flow === f.id).map((w) => w.d + w.waited)])]);
+    if (rail.flowsSig === sig) return;
+    rail.flowsSig = sig;
+    rail.strips = [];
+    App.put(rail.flows, flows.map((f) => h('li', null, flowRow(f, waits.filter((w) => w.flow === f.id), strips))));
+    lightFlow(App.get('hover:flow'));
+    lightDay(App.get('hover:day'));
+  }
+
+  function flowRow(flow, holds, strips) {
+    // Rose only while it holds a day that waits now; a hold that was decided is ink.
+    const word = holds.length ? 'Holds ' + fmt.list(holds.map((w) => w.label)) + ' · ' + holds[0].waited : (flow.word || 'Normal');
+    const mark = holds.length ? Kit.state('held', { thing: true, bare: true, size: 'sm', word: word })
+      : Kit.state.thing(flow, { bare: true, size: 'sm', now: false });
+    const point = (id) => () => App.set('hover:flow', id);
+    const row = h('button.sh-b.sh-row', {
+      type: 'button', 'data-act': 'flow', 'data-flow': flow.id, 'aria-label': flow.name + ': ' + word,
+      // Its own level of the pipeline; a flow added here has none, and is a card on the estate's own level.
+      onclick: () => App.go('pipeline', flow.level ? { level: flow.level } : { focus: 'flow:' + flow.id }),
+      onpointerenter: point(flow.id), onpointerleave: point(null), onfocus: point(flow.id), onblur: point(null),
+    },
+      h('span.sh-flow-mark', null, mark), h('span.sh-row-name', null, flow.name),
+      strips && flow.strip ? h('span.sh-strip', { 'aria-hidden': 'true' }, stripOf(flow)) : null);
+    if (holds.length || flow.word) Kit.tip(row, word, { placement: 'right' });     // a flow as usual needs no word
+    return row;
+  }
+
+  /** A flow's month as a strip of ticks, kept so that a day pointed at elsewhere can be lit in it. */
+  function stripOf(flow) {
+    const strip = window.Charts.strip(flow.strip, { height: 12, today: false });
+    rail.strips.push(strip);
+    return strip;
+  }
+
+  /** The day pointed at anywhere on the page (hover:day) stands out in every flow's strip: one column down the rail. */
+  function lightDay(day) {
+    const d = typeof day === 'string' ? day : (day && day.d) || null;
+    (rail.strips || []).forEach(function (strip) { if (typeof strip.focus === 'function') strip.focus(d); });
+  }
+
+  function lightFlow(id) {
+    Array.prototype.forEach.call(rail.flows.children, function (li) {
+      const row = li.firstChild;
+      flag(row, 'data-lit', id !== null && id !== undefined && row.getAttribute('data-flow') === id);
+    });
+  }
+
+  /** The person acting, in the rail's foot and in the phone's top bar. */
+  function drawWho() {
+    const who = State.who();
+    if (rail.whoSig === who.id + who.name) return;
+    rail.whoSig = who.id + who.name;
+    rail.whoName.textContent = who.name;
+    rail.whoRole.textContent = who.role;
+    const label = who.name + ', ' + who.role + ': switch person or theme';
+    rail.who.setAttribute('aria-label', label);
+    phone.who.setAttribute('aria-label', label);
+    const face = Kit.avatar(who.name), small = Kit.avatar(who.name);
+    rail.whoFace.replaceWith(face); rail.whoFace = face;
+    phone.whoFace.replaceWith(small); phone.whoFace = small;
+  }
+
+  function whoMenu(anchor, placement) {
+    const theme = App.get('theme');
+    const people = State.people().map((p) => ({
+      id: p.id, label: p.name, sub: p.role, checked: !!p.acting, act: 'act-as-' + p.id, onSelect: after(() => actAs(p.id)),
+    }));
+    const themes = THEMES.map((t) => ({
+      id: t.id, label: t.label, icon: t.icon, checked: t.id === theme, act: 'theme-' + t.id, onSelect: after(() => App.set('theme', t.id)),
+    }));
+    Kit.menu(anchor, [{ head: 'Act as' }].concat(people, ['-', { head: 'Theme' }], themes, ['-',
+      { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'keyboard', keys: '?', act: 'shortcuts', onSelect: after(() => App.openSheet('shortcuts')) }]),
+    { label: 'Person and theme', placement: placement || 'bottom-end' });
+  }
+
+  function actAs(id) {
+    const went = State.actAs(id);
+    if (went && went.ok === false) Kit.toast(went.why, { tone: 'plain' });
+  }
+
+  // ----------------------------------------------------------------------------------------------- the demo ----
+  //
+  // The prototype's own control, not the product's: which scenario is playing, and the next thing in the record.
+
+  /** What the next press of Next brings: quiet days on the way pass by themselves (STATE.md, State.advance). */
+  function nextUp() {
+    const later = State.later();
+    return later.find((x) => !x.quiet) || later[0] || null;
+  }
+
+  /** Make the next thing in the record happen, and say what it was, with a way back. */
+  function playNext() {
+    const went = State.advance();
+    if (!went || !went.happened || !went.happened.length) return;
+    const last = went.happened[went.happened.length - 1];
+    Kit.toast(last.said, {
+      tone: 'plain',
+      undo: function () {
+        const back = State.undo(went.undoToken);
+        if (back && back.ok === false) Kit.toast(back.why, { tone: 'plain' });
+      },
+    });
+  }
+
+  function scenarioMenu(anchor) {
+    const now = scenarioId();
+    Kit.menu(anchor, State.scenarios().map((s) => ({
+      id: s.id, label: s.title, hint: fmt.day(s.today), checked: s.id === now, act: 'scenario-' + s.id, onSelect: after(() => App.setScenario(s.id)),
+    })), { label: 'Demo scenario', placement: 'top-start' });
+  }
+
+  /** In the rail: a dashed rule that says "Demo", the scenario with its menu, and Next. */
+  function railDemo() {
+    const title = h('span');
+    const pick = h('button.sh-b.sh-demo-pick', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-act': 'demo-scenario', onclick: () => scenarioMenu(pick) },
+      title, ico('chevrons-up-down', 14));
+    const nextText = h('span');
+    const next = h('button.sh-b.sh-demo-next', { type: 'button', hidden: true, 'data-act': 'demo-next', onclick: playNext }, ico('skip-forward', 12), nextText);
+    const demo = { pick: pick, title: title, next: next, nextText: nextText, nextSaid: '', said: '' };
+    Kit.tip(pick, () => demo.said, { placement: 'right' });
+    Kit.tip(next, () => demo.nextSaid, { placement: 'right' });
+    demo.el = h('div.sh-demo', { role: 'group', 'aria-label': 'Demo: the prototype’s own controls' },
+      h('div.sh-demo-h', { 'aria-hidden': 'true' }, 'Demo'), pick, next);
+    return demo;
+  }
+
+  function drawDemo() {
+    const scenario = State.scenario(), next = nextUp(), demo = rail.demo;
+    demo.title.textContent = scenario.title;
+    demo.said = scenario.said;
+    demo.pick.setAttribute('aria-label', 'Demo scenario: ' + scenario.title);
+    demo.next.hidden = !next;
+    demo.nextSaid = next ? next.said : '';
+    demo.nextText.textContent = next ? fitted('Next: ' + next.said, demo.nextText) : '';
+    if (next) demo.next.setAttribute('aria-label', 'Next: ' + next.said);
+  }
+
+  /** As much of a sentence as one line of an element shows, cut at a word. The line then holds only what is read
+   * (the whole sentence is its tooltip), so that a count of the words on screen counts no more than that. */
+  function fitted(text, el) {
+    const room = el.clientWidth;
+    if (!room) return text;                                       // not laid out (the rail is not shown): CSS cuts it
+    const style = window.getComputedStyle(el);
+    const pen = fitted.pen || (fitted.pen = doc.createElement('canvas').getContext('2d'));
+    pen.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+    if (pen.measureText(text).width <= room) return text;
+    let line = '';
+    text.split(' ').some(function (word) {
+      const longer = line ? line + ' ' + word : word;
+      if (pen.measureText(longer + '…').width > room) return true;
+      line = longer;
+      return false;
+    });
+    return line.replace(/[,·:;.]+$/, '') + '…';
+  }
+
+  /** The same control with room around it, for the More sheet: the scenario as a select, Next as a full line. */
+  function sheetDemo(close) {
+    const next = nextUp();
+    const pick = Kit.select({ label: 'Demo scenario', value: scenarioId(), onChange: (id) => App.setScenario(id),
+      options: State.scenarios().map((s) => ({ value: s.id, label: s.title })) });
+    pick.input.setAttribute('data-act', 'more-demo-scenario');
+    return h('div.sh-demo', { 'data-in': 'more', role: 'group', 'aria-label': 'Demo: the prototype’s own controls' },
+      h('div.sh-demo-h', { 'aria-hidden': 'true' }, 'Demo'), h('div.sh-demo-field', null, pick),
+      next ? h('button.sh-b.sh-demo-next', { type: 'button', 'data-act': 'more-demo-next', onclick: function () { close(); playNext(); } },
+        ico('skip-forward', 14), h('span', null, 'Next: ' + next.said)) : null);
+  }
+
+  // ------------------------------------------------------------------------------------ the phone's two bars ----
+
+  const phone = {}, tabs = { items: {} };
+
+  function buildTop() {
+    phone.name = h('span.sh-top-name');
+    phone.date = h('span.sh-top-date');
+    phone.flow = h('button.sh-b.sh-top-flow', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-act': 'top-flow-menu', onclick: () => flowMenu(phone.flow) },
+      flowMark(), h('span.sh-top-names', null, phone.name, phone.date), ico('chevron-down', 14));
+    phone.whoFace = Kit.avatar('');
+    phone.who = h('button.sh-b.sh-top-btn', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-act': 'top-who-menu', onclick: () => whoMenu(phone.who, 'bottom-end') }, phone.whoFace);
+    App.put(at.top, phone.flow, h('span.sh-top-space'),
+      h('button.sh-b.sh-top-btn', { type: 'button', 'aria-label': 'Search or ask', 'data-act': 'top-ask', onclick: ask }, ico('search', 20)),
+      phone.who);
+  }
+
+  function buildTabs() {
+    const tab = function (key, title, icon, run) {
+      return tabs.items[key] = h('button.sh-b.sh-tab', { type: 'button', 'data-act': 'tab-' + key, onclick: run },
+        h('span.sh-tab-ico', null, ico(icon, 20), key === 'pipeline' ? tabs.dot = h('span.sh-tab-dot', { hidden: true }) : null), title);
+    };
+    App.put(at.tabs, VIEWS.filter((v) => v.tab).map((v) => tab(v.name, v.title, v.icon, () => App.go(v.name))),
+      tab('ask', 'Ask', 'search', ask), tab('more', 'More', 'more-horizontal', () => App.openSheet('more')));
+  }
+
+  /** Today and the flow's name, wherever the frame says them. */
+  function drawToday(today, own) {
+    const name = own.name, label = today.label;
+    if (rail.flowName.textContent !== name) {
+      rail.flowName.textContent = name;
+      phone.name.textContent = name;
+      at.rail.setAttribute('aria-label', name);
+      rail.flow.setAttribute('aria-label', name + ': switch flow');
+      phone.flow.setAttribute('aria-label', name + ': switch flow');
+    }
+    if (phone.date.textContent !== label) phone.date.textContent = label;
+  }
+
+  /** Mark the view on screen in the rail and in the tabs (More stands for every view the tabs leave out). */
+  function markView() {
+    const name = App.route().view, view = viewOf(name);
+    const mark = (el, on) => { if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); };
+    Object.keys(rail.rows).forEach((v) => mark(rail.rows[v], v === name));
+    Object.keys(tabs.items).forEach((k) => mark(tabs.items[k], k === name || (k === 'more' && !view.tab)));
+  }
+
+  // ------------------------------------------------------------------------------- the view host's two states ----
+
+  const failed = {};         // view name -> what its mount or update threw, in its own words
+  let stateShown = '';
+
+  /** A view nobody built yet, and a view that could not be drawn: the kit's empty state in the view's place. */
+  function drawState() {
+    const name = at.view.getAttribute('data-view') || App.route().view;
+    const kind = at.view.hasAttribute('data-error') ? 'error' : at.view.hasAttribute('data-missing') ? 'missing' : '';
+    const sig = kind ? kind + '|' + name + '|' + (failed[name] || '') : '';
+    if (sig === stateShown) return;
+    stateShown = sig;
+    if (!kind) { App.put(at.state); return; }
+    const view = viewOf(name);
+    if (kind === 'missing') {
+      App.put(at.state, Kit.empty({ icon: view.icon, title: view.title, text: 'Not built yet',
+        action: name === HOME ? null : Kit.button('Overview', { kind: 'ghost', icon: 'arrow-left', act: 'state-home', onClick: () => App.go(HOME) }) }));
+    } else {
+      App.put(at.state, Kit.error({ title: view.title + ' could not be drawn',
+        text: failed[name] ? h('code.sh-state-why', null, failed[name]) : null, retry: () => { App.refresh(); } }));
+    }
+  }
+
+  // --------------------------------------------------------------------------------- the frame's own sheets ----
+
+  /** Keyboard shortcuts: every command on offer that has keys, as the command bar lists them. */
+  function shortcutList() {
+    const rows = App.commands().filter((c) => c.keys).map((c) => ({ title: c.title, keys: c.keys }));
+    rows.push({ title: 'Close a panel or a sheet', keys: 'Esc' });
+    return h('ul.sh-keys', null, rows.map((r) => h('li', null, h('span.sh-keys-what', null, r.title), Kit.keys(r.keys))));
+  }
+
+  /** More, on a phone: the views the tabs leave out, the theme, and the Demo control. */
+  function moreBody(close) {
+    const here = App.route().view;
+    const rows = VIEWS.filter((v) => !v.tab).map((v) => h('button.sh-b.sh-row', {
+      type: 'button', 'data-act': 'more-' + v.name, 'aria-current': v.name === here ? 'page' : null, onclick: () => App.go(v.name),
+    }, ico(v.icon, 20), h('span.sh-row-name', null, v.title), ico('chevron-right', 16)));
+    const theme = Kit.segmented({ label: 'Theme', value: App.get('theme'), onChange: (id) => App.set('theme', id),
+      options: THEMES.map((t) => ({ id: t.id, label: t.label, icon: t.icon })) });
+    return [h('div.sh-more', null, rows), h('div.sh-more-line', null, h('span', null, 'Theme'), theme), sheetDemo(close)];
+  }
+
+  App.sheet('shortcuts', { render(el, params, close) { App.put(el, Kit.sheet({ title: 'Keyboard shortcuts', size: 'narrow', body: shortcutList(), close: close })); } });
+  App.sheet('more', { render(el, params, close) { App.put(el, Kit.sheet({ title: 'More', body: moreBody(close), close: close })); } });
+
+  Shell.shortcuts = function () { return App.openSheet('shortcuts'); };
+
+  // ----------------------------------------------------------------- the hosts: closing, and keeping the focus ----
+
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  /** While a sheet is open, Tab goes round inside it. What floats over the sheet (a menu, a popover) keeps its own. */
+  function keepFocus(e) {
+    if (e.key !== 'Tab' || e.defaultPrevented || !at.sheet.hasAttribute('data-open')) return;
+    const here = doc.activeElement, inside = at.dialog.contains(here);
+    if (!inside && here && here !== doc.body && !at.app.contains(here)) return;
+    const stops = Array.prototype.filter.call(at.dialog.querySelectorAll(FOCUSABLE), (x) => x.getClientRects().length > 0);
+    if (!stops.length) { e.preventDefault(); at.sheet.focus(); return; }
+    const first = stops[0], last = stops[stops.length - 1];
+    if (e.shiftKey && (!inside || here === first || here === at.sheet)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (!inside || here === last)) { e.preventDefault(); first.focus(); }
+  }
+
+  /** What the view host keeps free for its scrollbar in this browser, for the stylesheet (nothing where scrollbars lie
+   * over the page). Asked of a box that scrolls as the host does. */
+  function measureScrollbar() {
+    const probe = doc.body.appendChild(h('div', { style: 'position:absolute;top:-99px;width:50px;height:50px;overflow-y:auto;scrollbar-gutter:stable' }));
+    page.style.setProperty('--sh-scroll', (probe.offsetWidth - probe.clientWidth) + 'px');
+    probe.remove();
+  }
+
+  /** For the keyboard: one press from the top of the page to the view. */
+  function buildSkip() {
+    const skip = Kit.button('Skip to the view', { kind: 'line', act: 'skip', onClick: function () {
+      at.view.setAttribute('tabindex', '-1');
+      at.view.focus({ preventScroll: true });
+    } });
+    at.view.addEventListener('blur', () => at.view.removeAttribute('tabindex'));
+    at.app.before(h('div.sh-skip', null, skip));
+  }
+
+  // The panel is no dialog: the focus stays where it was when it opens. But two things about it are the frame's.
+  // Esc pressed in one of its fields leaves the field (core.js closes the panel only from outside a field), so the
+  // next Esc closes it; and when it closes with the focus inside, the focus goes back to what opened it.
+  const FIELDS = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
+  let opener = null;         // what had the focus when the panel opened
+
+  function leaveField(e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || App.route().sheet || !App.route().panel) return;
+    const field = e.target && e.target.closest ? e.target.closest(FIELDS) : null;
+    if (!field || !at.dock.contains(field)) return;
+    e.preventDefault();
+    at.panel.setAttribute('tabindex', '-1');
+    at.panel.focus({ preventScroll: true });
+  }
+
+  function panelFocus(subject) {
+    if (subject) {
+      if (!at.dock.contains(doc.activeElement)) opener = doc.activeElement;
+      return;
+    }
+    const back = opener;
+    opener = null;
+    if (at.dock.contains(doc.activeElement) && back && back !== doc.body && back.isConnected && back.getClientRects().length) back.focus({ preventScroll: true });
+  }
+
+  /** A panel or a sheet that nobody has built yet says so in the kit's own words, with a way out. */
+  function notBuilt(host, inside, close) {
+    if (host.firstChild) return;
+    App.put(host, inside({ title: 'Not built yet', body: Kit.empty({ icon: 'panel-right', title: 'Not built yet', text: 'Nothing is registered to draw this.' }), close: close }));
+  }
+
+  function wireHosts() {
+    measureScrollbar();
+    buildSkip();
+    doc.addEventListener('keydown', keepFocus);
+    doc.addEventListener('keydown', leaveField);
+    // A press on the scrim closes the sheet; one that began inside it (a drag, a selection) does not.
+    let onScrim = false;
+    at.overlay.addEventListener('pointerdown', (e) => { onScrim = e.target === at.overlay; });
+    at.overlay.addEventListener('click', (e) => { if (onScrim && e.target === at.overlay) App.closeSheet(); onScrim = false; });
+    byId('sh-sheet-grab').setAttribute('data-act', 'sheet-close');
+    byId('sh-sheet-grab').addEventListener('click', () => App.closeSheet());
+    byId('sh-grab').setAttribute('data-act', 'panel-close');
+    byId('sh-grab').addEventListener('click', () => App.closePanel());
+    at.veil.addEventListener('click', () => App.closePanel());
+    // The view host says when nobody built its view, and when it could not be drawn.
+    new MutationObserver(drawState).observe(at.view, { attributes: true, attributeFilter: ['data-missing', 'data-error', 'data-view'] });
+    // The dialog is named after its sheet's title by the kit, which leaves a name that is there: so take away the
+    // name of a title that has left the page.
+    new MutationObserver(function () {
+      const title = at.sheet.getAttribute('aria-labelledby');
+      if (title && !byId(title)) at.sheet.removeAttribute('aria-labelledby');
+    }).observe(at.sheet, { childList: true });
+  }
+
+  // -------------------------------------------------------------------------------------- the frame's commands ----
+
+  const noSheet = () => !App.route().sheet;
+
+  /** The day D decides: the oldest that waits and offers something to choose, else the oldest that waits. */
+  function dayToDecide() {
+    const waits = State.waiting();
+    return waits.find((w) => w.decidable !== false) || waits[0] || null;
+  }
+  function decideWaiting() {
+    const day = dayToDecide();
+    if (day && noSheet()) App.openSheet('decide', { date: day.d });
+  }
+
+  function registerCommands() {
+    App.command({ id: 'new', title: 'New flow', hint: 'From files, or one made already', keys: 'N', run: () => { if (noSheet()) App.go('new'); } });
+    App.command({
+      id: 'decide', keys: 'D', when: () => State.waiting().length > 0, run: decideWaiting,
+      get title() { const w = dayToDecide(); return w ? 'Decide ' + w.label : 'Decide the day that waits'; },
+      get hint() { const w = dayToDecide(); return w ? w.human : ''; },
+    });
+    App.command({ id: 'theme', title: 'Switch the theme', hint: 'Light or dark', keys: 'T', run: flipTheme });
+    App.command({ id: 'shortcuts', title: 'Keyboard shortcuts', keys: '?', run: () => { if (noSheet()) App.openSheet('shortcuts'); } });
+    VIEWS.forEach((v) => App.command({ id: 'go.' + v.name, title: v.title, hint: 'Go to', when: () => App.route().view !== v.name, run: () => App.go(v.name) }));
+  }
+
+  // -------------------------------------------------------------------------------------------------- start ----
+
+  /** Everything the frame says from State: after every change of the data, of the scenario and of the route. */
+  function drawData() {
+    const today = State.today(), waits = State.waiting(), flows = State.flows(today.d, today.month);
+    drawToday(today, flows.find(isOwn) || ownFlow());
+    drawCount(waits);
+    drawFlows(flows.filter((f) => !isOwn(f)), waits);
+    drawWho();
+    drawDemo();
+  }
+  let drawn = false;         // the frame has been drawn once: what appears from now on arrives
+  function drawAll() {
+    markView();
+    drawBar();
+    drawData();
+    drawState();
+    drawn = true;
+  }
+
+  function listen() {
+    App.on('route', function (e) {
+      if (said.view !== e.view) {          // no mount of ours ran for it: nobody has built this view yet
+        resetFrame();
+        Shell.toTop();
+        said.view = e.view;
+        changed(e.view);
+      }
+      said.key = keyOf(e.view, e.params);
+      left = null;
+      drawAll();
+    });
+    App.on('scenario', drawAll);
+    App.on('refresh', function () { drawData(); drawBar(); drawState(); });
+    App.on('panel', function (subject) {
+      drawPanelMode();
+      panelFocus(subject);
+      if (subject && !App.panel(subject.kind)) notBuilt(at.panel, Kit.panel, App.closePanel);
+    });
+    App.on('sheet', function (sheet) {     // the focus goes into a sheet that asked for none, so that Tab starts there
+      if (sheet && !App.sheet(sheet.name)) notBuilt(at.sheet, Kit.sheet, () => App.closeSheet());
+      if (sheet && !at.dialog.contains(doc.activeElement)) at.sheet.focus({ preventScroll: true });
+    });
+    App.on('registered', function (what) {
+      if (!what || what.what !== 'view') return;
+      adopt(App.view(what.name));
+      Promise.resolve().then(function () { if (started) drawAll(); });
+    });
+    App.on('error', function (e) {
+      const view = /^view (.+)$/.exec((e && e.where) || '');
+      if (view) failed[view[1]] = String((e.error && e.error.message) || e.error || '');
+    });
+    App.watch('theme', showTheme);
+    App.watch('hover:flow', lightFlow);
+    App.watch('hover:day', lightDay);
+    // The Demo's line is cut by measure: again once the fonts are in, and when the rail comes on screen.
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { if (started) { drawDemo(); fitBar(); } });
+    const resized = () => { drawPanelMode(); fitBar(); if (started) drawDemo(); };
+    [wide, roomy].forEach((mq) => { if (mq.addEventListener) mq.addEventListener('change', resized); });
+  }
+
+  let started = false;
+  function start() {
+    buildRail();
+    buildTop();
+    buildTabs();
+    buildBar();
+    wireHosts();
+    registerCommands();
+    listen();
+    App.views().forEach(adopt);
+    App.set('theme', keptTheme());
+    started = true;
+    App.start({ view: at.view, panel: at.panel, sheet: at.sheet, toasts: at.toasts, home: HOME });
+  }
+
+  window.Shell = Shell;
+  start();
+})();

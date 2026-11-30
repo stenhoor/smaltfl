@@ -12,7 +12,8 @@ The page needs `<meta charset="utf-8">`: the data and both scripts hold real quo
 In Node: `const App = require('./app/js/core.js'), State = require('./app/js/state.js'); State.load(DATA)`.
 (`app/js/package.json` only tells Node these two are CommonJS; the page never loads it.)
 
-Checked by `node tools/three-jobs/scripts/state-test.cjs`: the eleven journeys of the brief, one line each (§7).
+Checked by `node tools/three-jobs/scripts/state-test.cjs`: the eleven journeys of the brief, one line each, and one line
+for each defect a review found and fixed (§7).
 
 ## 1. `App`: the runtime
 
@@ -84,9 +85,10 @@ with `data-leaving` for its last 150 ms.
 ## 2. `State`: how it thinks
 
 A scenario fixes **now**. Everything in the record has a time, so the engine reads the record **as it was known at
-that time**: days after today are still to come, a day decided later is still paused. What the session does is laid
-over the record and takes the place of the record's own later step where it does the same job (your fill at 08:00
-replaces the security lead's at 08:30). `State.advance()` moves now to the next recorded thing.
+that time**: days after today are still to come, a day decided later is still paused, a file nobody has described yet
+is in no list. What the session does is laid over the record and takes the place of the record's own later step where
+it does the same job (your fill at 08:00 replaces the security lead's at 08:30). `State.advance()` moves now to the next
+recorded thing.
 
 Conventions, everywhere:
 
@@ -98,95 +100,116 @@ Conventions, everywhere:
   (a sentence), `tone` (a hint for colour: `bad` paused, `warn` unusual, `ok` decided, `muted`, or none: a normal day
   takes no status colour).
 - **A file's, flow's, node's or output's state on a day**: `fine`, `unusual`, `held` (its check held the day), `waiting`
-  (kept back, waits), `kept`, `refused`, `notJudged`, `toCome`, `notArrived`, with `word` and `tone`.
+  (kept back, waits), `waited` (was kept back, and has gone out), `kept`, `refused`, `notJudged`, `fixed`, `awaited`,
+  `toCome`, `notArrived`, with `word` and `tone`. A flow added here, and each table it gives, is `notBuilt` ("Not
+  built") on the days before it was added. No day of this record has `refused`.
+- **`tone` is `bad` only on what waits now.** A file, flow or step that held its day keeps the state `held` for good,
+  but its tone is `bad` while that day still waits for a decision, `ok` once the day is decided and `muted` where it was
+  kept back. Draw rose from `tone`, never from `state`.
+- **Every field named below is on every answer**: `null` (or `false`, or an empty list) where the thing has nothing to
+  say, never missing. What the data does not carry is `null` with a sentence beside it (a `…Note`), never an empty list
+  that would read as "none".
 - **`illustration: true`, with `why`**, on any part the data cannot support (§6). A number there is `null`, or is real
   for another day that `why` names. Label it.
 - An act returns `{ ok: true, …, entry, undoToken, toast }` or `{ ok: false, why }`. `why` is a sentence for the person.
   `toast` is a sentence ready for `App.toast`; `entry` is what went into the record.
-- Selectors return fresh plain objects. Changing one changes nothing.
+- Selectors return fresh plain objects. Changing one changes nothing. A selector never throws for a day, a month, a
+  file or a level there is none of: what is no date falls back to the page's own day or month, a month outside the
+  record is all still to come (or not arrived), a file, output, flow, step or level by an unknown id is `null`.
 
 ### The session
 
 | | |
 |---|---|
 | `State.load(DATA)` | Give it the data (Node). In the page `window.DATA` is taken at first use |
-| `State.start(name)` | Start a scenario (unknown: `today-empty`). The session begins again. Emits `{ type: 'start', scenario }` |
+| `State.start(name)` | Start a scenario (unknown: `today-empty`). The session begins again: what was decided, changed, added or built is gone, the Owner acts, nothing can be undone. Emits `{ type: 'start', scenario }` |
 | `State.scenarios()`, `State.scenario()` | `{ id, title, said, today, now, journeys }` |
 | `State.now()` | The clock |
-| `State.today()` | For the header: `{ d, label, wd, short, now, time, clock: 'Wed Mar 27, 05:40 UTC', month, scenario, who, outcome, word, tone, said, arrived, nothing }`. `month` is the month the page opens on |
-| `State.who()`, `State.people()`, `State.actAs(id)` | The person acting (the Owner at first), with what they `may` decide |
-| `State.later()` | What is still to come in the record, in order: `[{ id, at, when, kind, day, text, said, why, quiet }]`. `said` is "The backup team sends Monday’s file again · Wed Mar 13, 03:10"; `why` is the record's own reason, verbatim; `quiet` marks a day that arrives and goes out on its own |
-| `State.advance()` | Make the next thing happen. Quiet days on the way happen too, so one call brings the next thing worth a look. `{ step: true }` plays exactly one item; `{ to: id }` plays through that item. Returns `{ ok, happened: [...], now, today, undoToken }`, or null when nothing is left |
-| `State.undo(token?)` | Take back the last act or advance (a token only while nothing has happened since) |
+| `State.today()` | For the header: `{ d, label, wd, short, now, time, clock: 'Wed Mar 27, 05:40 UTC', month, scenario, who, outcome, how, word, tone, said, arrived, nothing, shown: { d, label, isToday } }`. `month` is the month the page opens on; `shown` the day the page is about where none is named (today, or the latest day whose files have arrived: Sun Mar 31 in `month-end`); `nothing` is true where the record has no such day (Mon Apr 1) |
+| `State.who()`, `State.people()`, `State.actAs(id)` | The person acting (the Owner at first), with what they `may` decide. `actAs` is no act: undo never switches the person back |
+| `State.later()` | What is still to come in the record, in order: `[{ id, at, when, kind, day, dayLabel, text, said, why, quiet }]`, and where it has them `detail` (a held day's cause), `who`, `file`, `change`. `kind` is `arrive`, `decided`, `sent`, `change`, `agreed`, `ranAgain` or `restated` (never an event: both of the record's events are written down before every scenario's clock). `said` is "The backup team sends Monday’s file again · Wed Mar 13, 03:10"; `why` is the record's own reason, verbatim, or null; `quiet` marks a day that arrives and goes out on its own |
+| `State.advance()` | Make the next thing happen. Quiet days on the way happen too, so one call brings the next thing worth a look. `{ step: true }` plays exactly one item; `{ to: id }` plays through that item (an id that is not to come: `{ ok: false, why }`). Returns `{ ok, happened: [...], now, today, undoToken }`, or null when nothing is left. After a day held as it arrives, or a file sent again, the clock stands a little later, when someone looks: Wed Mar 13, 04:25, an hour before that day's own files |
+| `State.undo(token?)` | Take back the last act or advance: `{ ok: true, token }` (a token only while nothing has happened since: `{ ok: false, why }` otherwise, and where there is nothing to take back). It puts back the clock and what was decided, changed, added and recorded. Not who is acting, and not the flow being built: a draft is changed in the builder |
 | `State.on('change', fn)` | Every act and advance: `{ type, … }`. `type` is `start`, `advance`, `decide`, `changeRule`, `addFlow`, `removeFlow`, `actAs`, `undo`, `build` |
 | `State.diverged()` | Where the session left the record's path, in sentences. Empty on the journeys as walked |
 
 ### Selectors
 
-`d` defaults to today, `ym` to the month the page opens on.
+`ym` defaults to the month the page opens on (`State.today().month`). `d` defaults to **the day the page is about**,
+`State.today().shown.d`: today, or, where today's files have not arrived (Mon Apr 1 in `month-end`; Wed Mar 13 at
+04:25, where B2 ends), the latest day whose files have. Two selectors differ, on purpose: `State.day()` with no day is
+today itself (in `month-end` it says "Nothing has arrived"), and `State.brief()` and `State.replay()` with no day are
+about the day the landing line is about (`State.verdict().day.d`: the day that waits). A view that shows several of
+these side by side names the day and passes the same one to each.
 
 | | Returns |
 |---|---|
-| `State.verdict()` | The landing page's one line. `{ state, word, tone, paused, day: { d, label, isToday }, headline, cause: { file, name, flow, flowName, said, human }, reason, waits: { n, of, names, since, minutes, waited, said }, readers: { day, label, said }, readersSaid, action: { label: 'Decide', sheet: 'decide', params: { date } }, decided, going: [events], coming: [changes], alsoWaiting, today, line }`. It is about today when today needs someone, else the oldest day that still waits, else today. `waits` and `action` are null where nothing waits |
-| `State.waiting()` | The days that wait for a decision, the oldest first: `[{ d, label, since, minutes, waited: 'Waiting 5 days', file, name, human, outputs, of }]` |
+| `State.verdict()` | The landing page's one line. `{ state, how, word, mark, tone, paused, day: { d, label, isToday }, headline, lead, detail, cause, reason, waits: { n, of, names, since, minutes, waited, said }, readers: { day, label, said }, readersSaid, action: { label: 'Decide', sheet: 'decide', params: { date } }, note, decided: { by, at, why }, noted: { by, at, why }, going: [events], coming: [changes], alsoWaiting, today, line }`. It is about today when today needs someone, else the oldest day that still waits, else today. **The two tones of the headline are `lead` and `detail`**: `lead` is `headline` with today said as "Today" ("Today is paused", "Today went out on its own", "Today’s files have not arrived yet", "Nothing has arrived today"; of another day it is `headline`: "Wed Mar 27 still waits for a decision"), `detail` the words beside it ("Access reviews arrived empty"; on a day with nothing wrong the record's own "20 files arrived and every check passed"; null where there is nothing to add). `cause` is `{ of, file, kind, id, name, flow, flowName, said, human, more, subject }`: `file` is a file's id or **null** (Thu Mar 7's cause is a published table), `kind` is `file`, `output` or `step`, and `subject` is what `App.openPanel` takes. `waits` is null where nothing waits. `action` is null where nothing waits **and where the day that waits offers nothing to choose**: `note` then says why. `decided` is the last decision made of the day; a note that someone waits for a file is `noted`, not a decision. `going` is what is going on that day, as a calendar day's `events` (`id`, `name`, `kind`, `kindSaid`, `label`, `note`); `coming` the rule changes known and still to take effect (`id`, `from`, `fromLabel`, `said`, `session`); `alsoWaiting` the other days that wait (`d`, `label`, `noted`); `today` is `{ d, label, outcome, word, said }`, for where the line is about another day |
+| `State.waiting()` | The days that wait for a decision, the oldest first: `[{ d, label, since, minutes, waited: 'Waiting 5 days', file, name, flow, flowName, said, human, holds, noted, decidable, outputs, of, for }]`. `holds`: what it kept back still waits (false where a version went out and a corrected file waits); `decidable`: it offers something to choose |
 | `State.readers()` | The latest day published: `{ day, label, said }` |
-| `State.kpis(ym?)` | Three figures: `auto` (went out on their own: `value`, `of`, `parts`, `days`), `paused` (needed a decision: `value`, `parts: { decided, waiting, kept }`, `how`, `days`), `score` (`value`, `change`, `since`, `series`, `low`, `high`) |
-| `State.months()` | Each month as a card: `{ month, name, counts, how, waits, card: { said, more, waits, score }, headline, complete, current }` |
-| `State.month(ym?)` | The calendar. `days`: every day of the month, each `{ d, dom, wd, label, isToday, toCome, outcome, how, word, mark, tone, said, needs, holds, cause: { file, name, human, said }, files, events, changes, results, score, versions, done, named }`. Then `lead` (empty cells before day 1, weeks from Monday), `counts`, `how`, `waits`, `headline`, `against` and `way` (beside the month before), `before`, `card`, `notes` (each day that did not go out on its own: `what`, and `done`: what was done, every decision in turn as one line (`text`) and as `steps`, who decided last (`by`) and `why`, and `after`: how long what it held back waited before it first went out) |
-| `State.needed(ym?)` | The days that needed a look, the newest first: `[{ d, label, outcome, how, word, mark, tone, cause, file, name, files, done, needs }]` |
-| `State.day(d?)` | A day's story: its outcome; `cause`; `held` and `unusual` (each finding: `of`, `name`, `kind`, `on`, `flow`, `said`, `by`, `checks`, `numbers`); `waited` (`n`, `of`, `others`, `names`, `outputs`, `state`: waiting, kept or released, `said`); `readers` (the day readers had meanwhile); `timeline` (each `{ at, time, when, kind, tone, text, app, who, after, afterMinutes, why, session }`: `text` has names where the app's `app` sentence has ids); `versions` (`v`, `is`, `at`, `file`, `rows`, `why`, `decided`, `published`, `went`) and `got`; `choices` and `recommended`; `score`; `events`, `changes`; `done` |
-| `State.files(d?, ym?)` | Every file: `{ id, name, flow, flowName, level, kind, one, noun, key, control, controlName, exported, fills, builds, state, word, tone, rows, usual: [low, high], strip }`. `strip` (with `ym`) is a mark a day: `[{ d, dom, state, word, tone, isToday }]` |
-| `State.file(id, d?)` | One file on one day. All of the above, and: `said` ("0 rows · lower than all of the last 28 days"), `where`, `usualSaid`, `past: { days, rows, n }` (the 28 days before); `values`: each coded column's values `[{ value, label, n, share, shareSaid, usual, usualSaid, usualOf, last28, bad, off, judge }]`; `checks`: `[{ id, plain, says, kind: 'written' or 'learned', mode: 'hold' or 'warn', state: 'passed', 'held', 'unusual' or 'notJudged', word, evidence }]`; `issue` (one row a cause: `said`, `level`, `evidence`); `found`; `rules` as known now (a rule about to change has `coming: { from, says, numbers }`); `scope` (`inScope`, `missing`, `out`); `feeds` (`n`, `outputs`, `waiting`); `readers` (what readers have of it meanwhile: `day`, `rows`); `sent`, `filled`, `stands`, `levels`; `sample` (`columns`, `rows`: the first 8, `total`, `path`), `sampleAgain`, `samples` (the days the data carries rows for); `strip`; `columns`; `step` |
-| `State.compare(id, d)` | The two versions of a file sent again: the data's counts (`rows`, `keys`, `repeated`, `changed`, `byColumn`, `examples`), `byValue` (each coded value's count in both), `first`, `second` (sample rows), `said`. Null until the second has arrived |
-| `State.canvas(level?, d?)` | A level of the pipeline: `'top'` (the estate's own flow) or `'hr'`, `'inventory'`, `'feeds'`, `'applications'`. `nodes` (the data's node with `title`, `state`, `word`, `tone`, `role`: `cause`, `path`, `waits` or null; a flow's card has `enter`, the level to open), `edges`, `groups` (Files, then the notebooks), `hold`, `focus` (the node a paused day opens on), `levels` |
-| `…canvas().hold` | The hold, drawn: `{ open, cause, causeIsFlow, file, name, said, path: [[from, to]…], nodes, waits, elsewhere, total }`. `cause` is the file where it is on this level, else its flow's card. `open` is false once the day is decided: the path is then history, not an alarm |
-| `State.lineage(id, level?)` | For the focus: `{ node, viaFlow, up, down, keep, files, outputs }` as ids of that level's canvas. `keep` stays at full strength; the rest steps back |
-| `State.flows(d?, ym?)`, `State.flow(id, d?)` | The estate's own flow and the four it reads: `{ id, level, name, about, has, files, gives, reads, readBy, state, word, tone, strip, said }`; one flow adds `fileList`, `owner`, `days` |
-| `State.step(id, d?)` | A step: `title`, `does`, `doesSaid`, `reads`, `on`, `rules`, `state`, `found` |
-| `State.outputs(d?)` | `{ of, published, waiting, kept, list, flows }`. Each of `list`: `{ id, name, flow, section, layer, about, noun, contract: { id, version, status }, state: 'published', 'waiting' or 'kept', word, tone, own, rows, readers: { day, rows } }` |
-| `State.output(id, d?)` | One output, with `contract` in full, `reads`, `files`, `past`, `strip`, `found` |
-| `State.score(ym?)` | `series` (`d`, `score`, `coverage`, `applying`, `evidence`, `failing`; null where a day waits or is to come), `latest`, `read` (`head`, `said`, `verdict`, `change`, `low`, `high`, `days`, `biggest`), `band` (`low`, `high`), `checks` (with `said`), `movers` (applications failing each control: `name`, `from`, `to`, `change`), `noScore`, `notes` (the changes and events to write on the chart: `d`, `kind`, `title`, `on`, `step`, `coming`), `cuts` (`series`, `d`, `step`, `said`, `change`), `adjusted` (the line with the step taken out; nobody published it), `byControl` |
-| `State.status(ym?)` | For leadership: `answer` ("1 day is paused. 30 of 31 are published."), `numbers` (the three figures), `states` (the few states, said by what readers got, with counts), `bars` (a bar a day, with `what` and `done`), `bad` (what was done about each day), `score` (`head`, `said`, `checks`, `movers`, `cuts`), `quote` (`ok`, `value`, `day`, `said`, `caveats`), `headline`, `against` |
-| `State.brief(d?)` | Cause first, then impact, then what was done or the choice that waits: `{ head, status, lines: [{ part, text }], text }`. `text` is all of it, for a copy |
-| `State.replay(d?, level?)` | A day one step at a time, the pipeline as its stage: `[{ step, at, when, text, light, path, waits }]`. `light` is the nodes to light. A day that still waits ends on `{ step: 'decide', choices }` |
-| `State.record()` | The record as known now, the newest first, the session's entries among them: `[{ id, at, when, kind, who, day, dayLabel, text, why, session }]` |
-| `State.changes()`, `State.change(id)`, `State.events()` | The dated changes and events known now: the data's fields, and for a change `said` (plain words), `fromLabel`, `coming`, `session` |
-| `State.model(d?)` | The data model: `kinds` (each with its `files` and their states, `count`), `relations`, `joins` (one in force later has `coming`), `draft` (what a flow being built adds) |
-| `State.segments()` | The group and its five segments, the lowest score first: `{ day, label, exact, carried, group, segments, controls }`. A segment: the data's fields, `change` since the day carried before, and on the last day `units` and `failing` (`[{ control, name, file, failing }]`, the most first) |
-| `State.applications({ segment, control })` | The applications of a segment that fail a control: `{ failing, shown, partial, said, apps }`, each app with `evidence: { file, name, columns, rows }`. With a segment alone, its failing `controls`; with nothing, every segment's total |
-| `State.search(text, limit?)` | Files, outputs, days, flows, people, rules, changes and events, as known now: `[{ kind, id, title, sub, subject }]`. `subject` is what `App.openPanel` takes |
-| `State.questions()` | The four questions the journeys ask, in the brief's words, for the command bar's examples; `here` marks this scenario's |
-| `State.catalogue()` | The flows made already: the data's fields, `added`, `has`, `readsSaid`, `sits` (where its card would sit: `node`, `edges`), `ran` (its run: each output's `rows`, `columns`, `first`) |
+| `State.kpis(ym?)` | The three figures, **a list in this order**, each `{ id, label, value, of, said }` with its own fields: `[0]`, id `auto` (went out on their own: `parts: { normal, unusual, unjudged }`, `days`, `month`, `monthName`); `[1]`, id `paused` (needed a decision: `parts: { decided, waiting, kept }`, `how`, `days`, `month`, `monthName`); `[2]`, id `score` (`value` null and `said` empty before a score is published, `day`, `dayLabel`, `change`, `since`, `sinceLabel`, `series`, `low`, `high`). Read one by its place or by `find((k) => k.id === 'score')`: there is no `kpis().score` |
+| `State.months()` | Each month as a card: `{ month, name, counts, how, waits, card: { said, more, waits, score }, headline, complete, current }`. The card's `waits` ("1 waits") is null where no day of the month waits, its `score` ("score 93.5 → 93.8") null before a score is published |
+| `State.month(ym?)` | The calendar. `days`: every day of the month, each `{ d, dom, wd, label, short, isToday, toCome, outcome, how, word, mark, tone, said, needs, noted, holds, out, arrived, waitsFor, since, named, holiday, cause, files, ticks, events, changes, results, score, versions, done }`. Of the lesser ones: `needs` (it needs a decision now), `holds` (what it kept back still waits), `noted` (someone has written down that they wait for a file), `out` (something of it has gone out), `arrived` (the moment its files arrived, null before), `since` (the moment it last came to wait: when it was held, or when a file for it was sent again; null on a day never held), `waitsFor` (`'file'` once someone waits for a corrected file, `'sent'` where a file sent again waits for a decision, else null), `named` and `holiday` (the calendar's own: "Presidents' Day"). `cause` is `{ file, kind, id, name, human, said, subject }` (as the verdict's). `files` are the ids of the files the day's findings are about; **`ticks` is the calendar's strip: every daily file at its own place, the same on every day, each `{ id, name, flow, state, word, tone }`** (20 on a day that has arrived; empty on a day to come). `events` are `[{ id, name, kind, kindSaid, label, note }]` on every day an event covers. `changes` are `[{ id, role, said, coming, session }]`: **`role` is `from` on the day a change takes effect and `recorded` on the day it was written down**: flag the first. A day to come or not arrived has `cause`, `results`, `score`, `done` null, `files` and `ticks` empty, `versions` 0. Then `lead` (empty cells before day 1, weeks from Monday), `counts`, `how`, `waits`, `headline`, `against` and `way` (beside the month before), `before`, `card`, `notes` (each day that did not go out on its own: `d`, `label`, `outcome`, `word`, `mark`, `tone`, `what`, and `done`). **`done`** is what was done about a day: every decision in turn as one line (`text`) and as `steps` (`text`, `by`, `at`, `when`, `after`, `why`, `option`, `out`, `session`), who decided last (`by`), `at`, `when`, `why`, `option`, `out` (whether anything it held back has gone out), `after`: how long what it held back waited before it first went out (null where nothing has), and `lastAfter`: how long after it was held the last thing was done, whatever it was |
+| `State.needed(ym?)` | The days that needed a look, the newest first: `[{ d, label, isToday, outcome, how, word, mark, tone, said, cause, file, name, files, done, needs }]` (`cause` is the sentence, `file` a file's id or null) |
+| `State.day(d?)` | A day's story: all of a calendar day's fields (`files` and `ticks` among them), but for two that say more here: `versions` is the list (the calendar has their number) and `score` is `{ value, from, change, movers }`, the score with the day it is set against (`from` and `change` null on the record's first day; `movers`, the controls that moved it, on the eight days the data has them for, else null; the calendar has the number); `cause` in full (as the verdict's); `held` and `unusual` (each finding: `of`, `name`, `kind`, `on`, `flow`, `flowName`, `said`, `by`, `undeclared`, `checks`, `numbers`); `waited` (`n`, `of`, `others`, `names`, `outputs`, `state`: waiting, kept or released, `said`); `readers`: `{ day, label, until, now, movedOn, said, then }` (`day` is the day readers had meanwhile; `said` the one sentence for what they see now; `then` what they had while it was held, told now: "Readers see Tue Mar 26." while that is still so, "Readers kept Sun Mar 10 until Mon Mar 11 went out." once the day or a later one has gone out; null for a day never held); `timeline` (each `{ at, time, when, kind, tone, text, app, who, after, afterMinutes, why, out, session }`: `text` has names where the app's `app` sentence has ids, `app` is null for what this session did; a step also has, where the record does, `option`, `files`, `heldBy`, `unusualIn`, `fill`, `level`, `released`, `changes`, `sentAgain`); `versions` (`v`, `is`, `at`, `when`, `file`, `name`, `rows`, `why`, `changes`, `decided`, `published`, `went`) and `got`; `choices`, `recommended`, `decidable`, `choicesNote`; `sheet`; `score`, `noScore` (`{ d, kind, said }` where the day went out here and the data has no score for it as it went out, else null); `events`, `changes`; `done`; `unjudged`, `headline`, `declared`, `expected`, `notes` |
+| `…day().choices` | What a paused day offers now: `[{ choice, label, said, may, mayWho, recommended, why, rows, noun, from, day, … }]`. `choice` is `keep`, `fill`, `asis`, `accept`, `corrected` or `wait`; `said` is what it will do; `may` whether the person acting may take it and `mayWho` the names of those who may; `rows` what readers would get of the file (null for `wait`); a fill has `from`, `fix`, `does`, `estimate`, `whole`; the recommended one has `why`, the app's own reason. `recommended` is `{ choice, label, from, why }` or null. **A paused day may offer nothing** (`decidable` false): a day stopped at a rule of the data model (Thu Mar 28 before its change) offers "Wait for the file" alone, and nothing once that is noted; `choicesNote` says why and what will let it out. Show the note, not a button |
+| `State.files(d?, ym?)` | Every file known by now: `{ id, name, about, flow, flowName, level, kind, one, noun, key, control, controlName, layer, exported, fills, fixed, awaited, builds, state, word, tone, rows, usual: [low, high], strip }`. 22 until Thu Mar 28, 09:10, then 23: the SBOM inventory is described ahead of its data from then (`awaited`, state `awaited`, word "Planned", no rows). 20 are daily (`!fixed && !awaited`). `strip` (with `ym`; null without, and for a fixed or awaited file) is a mark a day: `[{ d, dom, state, word, tone, isToday }]` |
+| `State.file(id, d?)` | One file on one day; null for an id there is none of, and for a file not described yet. All of the above, and: `date`, `label`, `day`; `said` ("0 rows · lower than all of the last 28 days"), `where`, `normal`, `usualSaid`, `usualOf`, `usualMeans`, `judged` (the range the day's own check judges by, where it differs), `past: { days, rows, n }` (the 28 days before); **`picture: { kind: 'usual' or 'mix', column }`**: which drawing says what is wrong with it, the same answer for every screen (`usual`: its rows against the days before; `mix`: that coded column's values against theirs); `values`: each coded column's values `[{ column, title, means, values: [{ value, label, n, share, shareSaid, usual, usualSaid, usualOf, last28, bad, off, judge }] }]`; `checks`: `[{ id, plain, says, kind: 'written' or 'learned', mode: 'hold' or 'warn', state: 'passed', 'held', 'unusual' or 'notJudged', word, evidence, overruled, moved, why }]` (`overruled`: a check that only warns held the day, `why` says how); `issue` (one row a cause: `level`, `said`, `app`, `evidence`); `found`; `rules` as known now (a rule about to change has `coming: { from, says, numbers, change }`; one changed has `from`, `was`, `change`); `scope` (`inScope`, `missing`, `out`, `against`, `againstName`); `feeds` (`n`, `outputs`, `waiting`); **`readers`: what readers have of it now**, `{ day, label, rows, own, how, movedOn, meanwhile }`: the last good day while its day is held or kept back; the day itself once it has gone out (`own`, with `how`: "as it arrived", "filled from Sun Mar 10", "sent again"); the latest day once a later one is out (`movedOn`); `meanwhile` is always the last good day. Null for a file that held nothing; `sent`, `filled`, `stands`, `levels` (each null where there is none); `sample` (`columns`, `rows`: the first 8, `total`, `path`, `exported`), `sampleAgain`, `samples` (the days the data carries rows for) and `sampleNote` (where `sample` is null: "The data carries this file’s rows for … only"); `strip`; `columns`; `step` |
+| `State.compare(id, d)` | The two versions of a file sent again: the data's counts (`rows`, `keys`, `repeated`, `onlyFirst`, `onlySecond`, `changed`, `byColumn`, `examples`), `byValue` (each coded value's count in both: `column`, `title`, `value`, `label`, `first`, `second`, `firstShare`, `secondShare`), `first`, `second` (sample rows), `name`, `label`, `arrived`, `when`, `why`, `said`. Null until the second has arrived |
+| `State.canvas(level?, d?)` | A level of the pipeline: `'top'` (the estate's own flow) or `'hr'`, `'inventory'`, `'feeds'`, `'applications'`; null for any other. `nodes` (the data's node with `title`, `state`, `word`, `tone`, `role`: `cause`, `path`, `waits` or null; a flow's card has `enter`, the level to open; null on the card of a flow added here, which has no level of its own), `edges`, `groups` (Files, then the notebooks), `hold`, `heldAt` (where the day's hold is, whatever level this is: `level`, `name`, `here`, `file`, `fileName`, `said`, `open`), `focus` (the node a paused day opens on), `levels`, `date`, `label`, `day` |
+| `…canvas().hold` | The hold, drawn: `{ open, cause, causeIsFlow, file, name, said, path: [[from, to]…], nodes, waits, elsewhere, total }`. `cause` is the file where it is on this level, else its flow's card. **`path` reads from the cause outward**: each edge starts at a node an earlier edge (or the cause) reached, so it can be drawn in order; every node of `waits` is reached. `total` is how many tables the day keeps back, `waits` those of them on this level and `elsewhere` how many more wait off it (11, 10 and 1 on the estate's own level on Wed Mar 27). `open` is false once the day is decided: the path is then history, not an alarm |
+| `State.lineage(id, level?)` | For the focus: `{ id, level, node, viaFlow, up, down, keep, files, outputs }` as ids of that level's canvas. `keep` stays at full strength; the rest steps back. `node` is null where the level has nothing of it |
+| `State.flows(d?, ym?)`, `State.flow(id, d?)` | The estate's own flow and the four it reads, then any added here: `{ id, level, name, about, has, files, steps, gives, reads, readBy, state, word, tone, strip, said }`; one flow adds `date`, `label`, `fileList`, `owner`, `days` |
+| `State.step(id, d?)` | A step: `title`, `does`, `doesSaid`, `reads`, `on`, `onName`, `rules`, `state`, `word`, `tone`, `found` |
+| `State.outputs(d?)` | `{ date, label, of, published, waiting, kept, readers, list, flows }`. Each of `list`: `{ id, name, flow, flowName, level, section, layer, about, noun, contract: { id, version, status }, state: 'published', 'waiting' or 'kept', word, tone, own, rows, readers: { day, label, rows, movedOn } }` (`readers` only while it waits or was kept back, else null) |
+| `State.output(id, d?)` | One output, with `contract` in full, `reads`, `files`, `past`, `strip` (the month of the day), `found`. Its strip's day reads as the table does: `waiting` (tone `bad`) on a day that still holds it, `kept`, or `waited` once it has gone out. A table of a flow added here has `added`, `since`, `ran` (its one recorded run) and its flow's strip (`notBuilt` before the day it was added, `fine` from then on); its `contract` and `past` are null, and on a day before it was added its state is `notBuilt` and `State.outputs(d)` does not list it |
+| `State.score(ym?)` | `title`, `about`, `month` (null for the whole record), `series` (a point a day: `d`, `dom`, `toCome`, and `score`, `coverage`, `applying`, `evidence`, `failing`, each null where the day waits or is to come), `latest`, `read` (`head`, `said`, `verdict`, `change`, `low`, `high`, `days`, `biggest`), `band` (`low`, `high`), `checks`, `movers` (applications failing each control: `name`, `from`, `to`, `change`), `noScore` (the days that have arrived and have no score) and `noScoreWhy` (one each: `d`, `kind`: `waits`, `kept` or `unrecorded`, `said`), `notes` (the changes and events to write on the chart: `d`, `label`, `kind`, `id`, `title`, `on`, `step`, `coming`, `said`), `cuts` (`series`, `d`, `label`, `step`, `said`, `change`), `adjusted` (`{ coverage, said }`: the line with the step taken out, nobody published it; `{}` where no change cut a line), `byControl` |
+| `…score().checks` | `{ applying, evidence, failing, failingChange, since, coverage, said, failingSaid, evidenceSaid, coverageSaid }`. `said` is the app's own line, and it sets the recorded coverage beside a count it is not the share of (coverage is weighted: 19,164 of 21,314 is 89.9%, the coverage recorded is 90.8). **Say the three facts apart**, each from its own sentence: `failingSaid` "1,139 of 19,164 checks failing (−64 since Thu Feb 1)", `evidenceSaid` "19,164 of 21,314 checks have evidence", `coverageSaid` "Coverage 90.8%, weighted by control and tier" |
+| `State.status(ym?)` | For leadership: `answer` ("1 day is paused. 30 of 31 are published."), `numbers` (the three figures), `states` (the few states, said by what readers got, with counts: `key`, `word`, `means`, `n`), `bars` (a bar a day, with `what`, `done` and `key`: which of the states it counts under, null for a day to come), `bad` (what was done about each day: the month's `notes`), `score` (`head`, `said`, `value`, `change`, `checks`, `movers`, `cuts`), `quote` (`ok`, `value`, `day`, `dayLabel`, `said`, `caveats`), `headline`, `against`, `asOf`, and `text`: all of it as lines, for a copy |
+| `State.brief(d?)` | Cause first, then impact, then what was done or the choice that waits: `{ date, label, head, status, outcome, tone, lines: [{ part, text }], text }`. `text` is all of it, for a copy |
+| `State.replay(d?, level?)` | A day one step at a time, the pipeline as its stage: `[{ step, at, when, text, light, path, waits }]`. `light` is the nodes to light. A day that still waits ends on `{ step: 'decide', choices }` (its text is the day's `choicesNote` where there is nothing to choose). Empty for a day to come |
+| `State.record()` | The record as known now, the newest first, the session's entries among them: `[{ id, at, when, kind, word, who, day, dayLabel, text, why, session }]`. `kind` is `published`, `held`, `sent`, `decided`, `noted`, `restated`, `ranAgain`, `change`, `agreed`, `event` or `flow`; `word` says it for a chip ("Decision", "File sent again", "Rule change") |
+| `State.changes()`, `State.change(id)`, `State.events()` | The dated changes and events known now: the data's fields (every one on every change: `until`, `decided`, `agreed`, `note`, `step`, `cuts`, `bands`, `about` null or empty where it has none), and for a change `said` (plain words, no column ids: "A new relation: a unit is acted for by a person"), `fromLabel`, `coming`, `session` |
+| `State.model(d?)` | The data model as known now: `kinds` (each with its `files` and their states, `count`), `relations`, `joins` (each with `coming`: in force later), `draft` (what a flow being built adds). A file nobody has described yet is in none of them, nor in a relation's words |
+| `State.segments()` | The group and its five segments, the lowest score first: `{ day, label, exact, carried, group, segments, controls, failingRows, note, detail, detailNote }`. A segment: the data's fields, `change` since the day carried before, and on the last day `units` and `failing` (`[{ control, name, file, failing }]`, the most first). `controls` is the catalogue as published that day (`id`, `name`, `weight`, `cadence`, `allocation`, `file`) and `failingRows` every failing check (1,139, the score's own count). **On any other day `units`, `failing`, `controls` and `failingRows` are null**, `detail` is false and `detailNote` says so |
+| `State.applications({ segment, control })` | The applications of a segment that fail a control: `{ day, label, exact, segment, control, segments, controls, failing, shown, partial, said, apps }`, each app with `evidence: { file, name, columns, rows }`. Every field is on every answer, whatever was asked: `segments` is every segment's total (`id`, `name`, `score`, `failing`); `controls` the segment's failing controls, the most first (empty with no segment); `failing` counts what was asked for (with nothing 1,139, all of them; with a segment alone the segment's 315; with a control too the applications failing it, 69); `apps`, `shown`, `partial` and `said` have something only with a segment and a control (`apps` empty, `said` null otherwise). A control is read within a segment; a control the segment does not fail gives `control` null and `failing` 0. Before Sun Mar 31 is published: the same fields, `failing` null, the lists empty, `illustration` and `why` |
+| `State.search(text, limit?)` | Files, outputs, days, flows, people, rules, changes and events, as known now: `[{ kind, id, title, sub, subject, mark }]`. `subject` is what `App.openPanel` takes (null for a person or a change); `mark` is a day's or a file's state, `{ state, word, tone }`, else null. Every word of the text must be found: a whole question finds nothing here (`State.questions(text)` finds the question) |
+| `State.questions(text?)` | The four questions the journeys ask, in the brief's words, for the command bar's examples; `here` marks this scenario's. With a text, those it means, the best first, each with a `score` |
+| `State.catalogue()` | The flows made already: the data's fields, `added`, `has`, `readsSaid`, `sits` (where its card would sit: `node`, `edges`), `ran` (its run: `day`, `label`, `published`, `outputs`: each one's `rows`, `columns`, `first`; null for a flow that cannot be added as it is) |
 | `State.access()` | Each person with what they may and may not decide and what they own; each part with its owners |
 
 ### Acts
 
 | | |
 |---|---|
-| `State.decide({ date?, choice, from?, reason?, who? })` | Decide a paused day. `choice` is one of `State.day(date).choices`: `keep` (the last good day), `fill` (from the day `from`), `asis`, `accept` (the new level), `corrected` (a file sent again), `wait` (for the file). A reason is asked for; the recommended choice takes the app's own. Returns `outcome`, `how`, `word`, `released` (outputs it let out), `readers` |
+| `State.decide({ date?, choice, from?, reason?, who? })` | Decide a paused day. `choice` is one of `State.day(date).choices`: `keep` (the last good day), `fill` (from the day `from`; the first offered where none is named), `asis`, `accept` (the new level), `corrected` (a file sent again), `wait` (for the file). A reason is asked for; the recommended choice takes the app's own. Returns `outcome`, `how`, `word`, `mark`, `released` (outputs it let out), `readers`. Refused, with `why`: a day to come, not arrived, not paused or decided already; a choice the day does not offer; one the person may not take ("Sloane Marsden may not accept a new level: Owner may"); no reason |
 | `State.acceptLevel({ file, from?, reason, who? })` | Accept a file's new level from a day it holds, so it stops pausing. The security lead may not: the data says who may |
 | `State.publishCorrected({ date?, reason, who? })` | Publish the file that was sent again |
-| `State.tryRule({ file, rule, value, days? })` | Which of the last `days` (14) recorded days a band would have paused, as it is and as it would be: `{ days: [{ d, label, n, of, share, was, now }], was: { low, high, paused, days }, now: {…}, most, said }`. `rule` is the rule's id, or `{ column, value }`; `value` the new upper bound (a share), or `{ low, high }`. No act: nothing is recorded |
-| `State.changeRule({ file, rule, value, from, reason, kind?, who? })` | Record a band's change from a day to come. `kind`: `business` (default), `retuned`, `corrected`, `source`. The rule then has it `coming`; the calendar's day has it in `changes` |
-| `State.addFlow(id)`, `State.removeFlow(id)` | Add a catalogue flow: its card joins `canvas('top')`, its outputs `outputs()`; `firstRun` is its run |
+| `State.tryRule({ file, rule, value, days? })` | Which of the last `days` (14; a number past the record gives every recorded day) a band would have paused, as it is and as it would be: `{ days: [{ d, label, n, of, share, was, now }], was: { low, high, paused, days }, now: {…}, most, same, said }`. `rule` is the rule's id, or `{ column, value }`; `value` the new upper bound (a share from 0 to 1), or `{ low, high }`. A bound outside 0 to 1, or a rule that is no band: `{ ok: false, why }`. No act: nothing is recorded |
+| `State.changeRule({ file, rule, value, from?, reason, kind?, who? })` | Record a band's change from a day to come. `kind`: `business` (default), `retuned`, `corrected`, `source`. The rule then has it `coming`; the calendar's day has it in `changes`. "It was" is the band as it will stand that day (10%, once the record's own change from Mon Mar 25 is known). A second change of the same band made here takes the place of the first, and its record entry says so. `from` is the next day to arrive where none is named. Returns `change`, `tried` (the trial on the last 14 days) and `coming`. Refused: no reason, a day that is not to come, the band as it is or will be, the very same change said twice |
+| `State.addFlow(id)`, `State.removeFlow(id)` | Add a catalogue flow: its card joins `canvas('top')`, its outputs `outputs()`; `firstRun` is its run. `removeFlow` of a flow that was not added here: `{ ok: false, why }` |
 
 ### The builder: `State.build`
 
 A small state machine on real files. `get().step` says where it is: `files`, `checks`, `join`, `output`, `run`, `save`,
-`done`. It builds on, and first runs, the latest day whose files have arrived (today, in the three `new-` scenarios).
+`done`; begun from the catalogue it is `catalogue`, then `done` once `State.addFlow` has added a flow (`get().added`).
+`get().next` says the step in words ("Run the first day"; "The first day is paused: change the check that holds it,
+then run it again"). It builds on, and first runs, the latest day whose files have arrived (today, in the three `new-`
+scenarios).
+Its steps are not acts: they are changed in the builder, and `State.undo` neither takes one back nor loses the draft.
 
 | | |
 |---|---|
-| `start('files' or 'catalogue', { name? })` | Begin. `offered` is the scenario's three CSVs. `'catalogue'` also returns the `catalogue` |
-| `get()` | `{ mode, name, day, offered, files, map, joins, output, ran, saved, step, next }`. `map` is what the flow adds to the data model: its files and the model's links among them |
-| `readFile(name)` | The proposal: `{ file, name, path, rows, row: { one, noun, said, kind }, key: { columns, titles, said }, columns (with each coded column's `values` that day), joins, joinedBy, sample, certain, unsure: [{ about, said, ask }], mismatch }` |
+| `start('files' or 'catalogue', { name? })` | Begin. `offered` is the scenario's three CSVs. `'catalogue'` also returns the `catalogue`; a draft begun there reads no file (`readFile`, `join`, `output`, `runFirstDay` and `save` are refused, with `why`), and its `checks` and `canvas` are null. `'folder'` is refused: opening a folder is not acted out |
+| `get()` | `{ mode, name, day, dayLabel, offered, files, map, checks, joins, output, ran, held, saved, step, next, added, canvas }`; null before `start`. `map` is what the flow adds to the data model: its files and the model's links among them. `checks` is every check proposed so far, across the files, in one line: `{ n, tried, of, days, labels, files, untried, said }`, "38 checks: would have paused 0 of 55 days" (null until a file's checks have been asked for). `canvas` is the flow so far in the shape of `State.canvas()`; after a first run a check holds, its `hold` reaches what is built from the held file (`waits`: the file's checked rows, and the output where it reads them). A first day that is paused publishes nothing, so an output that does not read the held file waits too: it is `waiting` off the path, and counted in `hold.elsewhere` |
+| `readFile(name)` | The proposal: `{ file, name, path, rows, row: { one, noun, said, kind }, key: { columns, titles, said }, columns, joins, joinedBy, sample, sampleNote, certain, unsure: [{ about, said, ask }], mismatch }`. A column has the data's own fields (`name`, `title`, `means`, `type`, `role`), and a coded column also `labels`, `bad` and its `values` that day (`value`, `label`, `n`, `share`). `sample` has at most five rows and its own `said`: "A sample: the first 5 of 1,438 rows", or "A sample: 5 of 2,416 rows" where they are not the file's first; null, with a `sampleNote`, where the data carries none (Exceptions). `mismatch` is null where every column is known |
 | `confirm({ file, readAs? })` | Confirm it. A column under another name needs `readAs: true` |
-| `proposeChecks(file)` | `{ of, checks: [{ id, plain, says, group, on, mode, tried: { n, of, days, labels, said }, tight, tightSaid, loosen }], said }`. Every check is tried on the days recorded: "would have paused 0 of 55 days" |
+| `proposeChecks(file)` | `{ of, checks: [{ id, plain, says, group, on, mode, tried: { n, of, days, labels, said, series }, tight, tightSaid, loosen }], said }`. Every check is tried on the days recorded: "would have paused 0 of 55 days". One cannot be tried (`tried.n` null, "not tried here": due dates). A band (a check with a `column`, `value`, `low`, `high`) has in `tried.series` each day's share and `out`: mark the days from `out`, not from a share rounded for show (the tight band's days sit within a tenth of a point of its bounds); `series` is null for a check that is no band, and for one switched off. `tight` is true on a band proposed with no room, with `tightSaid` and `loosen: { low, high, says, tried, said }` (the band to move it to, tried already); on every other check they are `false`, null and null |
 | `setCheck({ file, check, on?, mode?, low?, high? })` | Switch it, or move a band. Returns it tried again, with `firstDay.passes` |
 | `join({ left, right, on })` | `{ matched, unmatched, said, sample: { columns, rows } }` |
 | `output({ name, about?, where?: { column, value }, columns?, contract?: { purpose } })` | `{ name, rows, columns, contract }` |
-| `runFirstDay()` | `{ files, joins, output: { name, rows }, published, held, said }` |
-| `save()` | `{ folder, files: [{ name, what, bytes, size, text }], total, said, illustration }` |
+| `runFirstDay()` | `{ files, joins, output: { name, rows }, published, held, said }`. It needs every file confirmed and an output named |
+| `save()` | `{ folder, files: [{ name, what, bytes, size, text }], total, said, illustration }`. It needs an output named, and does not wait for the first day: saved before the day has run or while it is paused, `saved` is true and `step` stays `run` (anything changed in the draft after that sets `saved` back to false). A save is an entry in the record (`entry`); saved again with nothing changed since, it returns the same entry and records nothing more. `State.undo` does not take a save back |
 | `cancel()` | |
 
 ## 3. The scenarios
@@ -212,7 +235,15 @@ change was written down at 16:30.
 
 What the session's acts do to the queue: a decision takes the place of the record's next decision of that day, unless a
 file sent again comes first (that starts a round with a decision of its own). `changeRule` takes the place of the
-record's change of the same band.
+record's change of the same band while that is still to be written down; once it is known (after 16:30 in `today-rule`)
+the session's change is laid over it, and says "it was 10%".
+
+**Where a journey ends, and what the landing page then says.** B1: "Wed Mar 27 is not published". B2: the corrected file
+is published at Wed Mar 13, 04:25, an hour before that day's own files: `verdict()` is then about today, state
+`notArrived`, "Wed Mar 13’s files have not arrived yet · readers see Tue Mar 12" (`lead` "Today’s files have not arrived
+yet"). B3: Thu Mar 7 "went out, with something unusual", and its cause is a published table, not a file
+(`cause.file` null, `cause.kind` `output`: open `cause.subject`). `month-end` once Wed Mar 27 is decided: "Nothing has
+arrived for Mon Apr 1 · readers see Sun Mar 31". A landing page draws all four.
 
 ## 4. The eleven journeys, each as calls
 
@@ -238,8 +269,15 @@ const b = State.build.start('files');           // b.offered: cmdb_apps_2024-03-
 const p = State.build.readFile('exceptions_2024-03-26.csv');
 p.rows; p.row.said; p.key.said;                 // 260, 'One row is an exception', 'Exception and Version'
 p.certain; p.unsure[0].ask;                     // false, 'Is one row an exception, told apart by Exception and Version together?'
-State.build.confirm({ file: 'exceptions' });    // and the other two: .map grows to 3 files and 2 links
-State.build.proposeChecks('access_reviews').checks.map((k) => k.tried.said);   // 'would have paused 0 of 55 days' …
+p.sample; p.sampleNote;                         // null, 'The data carries no rows of Exceptions for Tue Mar 26.'
+State.build.readFile('cmdb_apps_2024-03-26.csv').sample.said;        // 'A sample: 5 of 2,416 rows'
+State.build.readFile('access_reviews_2024-03-26.csv').sample.said;   // 'A sample: the first 5 of 1,438 rows'
+b.offered.map((f) => State.build.confirm({ file: f.file }).confirmed);   // [true, true, true]
+State.build.get().map;                          // 3 files and 2 links: the map grows
+State.build.proposeChecks('access_reviews').checks.map((k) => k.tried.said);   // 'would have paused 0 of 55 days' five times, 'not tried here' (due dates), '…, and marked 1 to look at' (the learned checks)
+State.build.proposeChecks('cmdb_apps').said;    // 'No check would have paused any of the 55 days recorded'
+State.build.proposeChecks('exceptions').said;   // the same
+State.build.get().checks.said;                  // '38 checks: would have paused 0 of 55 days'
 const j = State.build.join({ left: 'access_reviews', right: 'cmdb_apps', on: 'app_id' });
 j.matched; j.unmatched; j.sample.rows.length;   // 1438, { access_reviews: 0, cmdb_apps: 978 }, 5
 const o = State.build.output({ name: 'Overdue access reviews', where: { column: 'status', value: 'fail' }, contract: { purpose: '…' } });
@@ -258,7 +296,10 @@ State.build.confirm({ file: 'access_reviews' });                   // { ok: fals
 State.build.confirm({ file: 'access_reviews', readAs: true });
 const t = State.build.proposeChecks('access_reviews').checks.find((k) => k.tight);
 t.says; t.tried.said; t.tried.labels;           // 'Pass between 93.9% and 95.3% of apps', 'would have paused 6 of 55 days', ['Sat Feb 10', 'Sun Feb 25', 'Sun Mar 10', 'Tue Mar 12', 'Sat Mar 23', 'Tue Mar 26']
+State.build.runFirstDay();                      // { ok: false, why: 'Name what the flow publishes first' }: a first day needs an output
+State.build.output({ name: 'overdue_access_reviews', where: { column: 'status', value: 'fail' } });
 State.build.runFirstDay().said;                 // 'Paused: Access reviews is held by its check (Pass between 93.9% and 95.3% of apps). Nothing is published.'  (today is one of the six)
+State.build.get().canvas.hold;                  // cause 'access_reviews'; waits ['access_reviews_checked', 'overdue_access_reviews'], each reached by its path
 State.build.setCheck({ file: 'access_reviews', check: t.id, low: t.loosen.low, high: t.loosen.high }).tried.said;   // 'would have paused 0 of 55 days'
 State.build.runFirstDay().published;            // true
 ```
@@ -267,11 +308,13 @@ State.build.runFirstDay().published;            // true
 
 ```js
 const v = State.verdict();                      // v.paused, v.cause.human 'Access reviews arrived empty', v.waits.n 11 of 40, v.readers.day '2024-03-26', v.action.label 'Decide'
+v.lead; v.detail;                               // 'Today is paused', 'Access reviews arrived empty': the headline's two tones
 State.day().choices.map((c) => c.label);        // 'Keep Tue 26' (recommended), 'Fill from Tue 26', 'Fill from Wed 20', 'Publish as is', 'Wait for the file'
 const r = State.decide({ choice: 'keep' });     // the recommended choice takes the app's own reason
 r.toast;                                        // 'Wed Mar 27 is not published: readers keep Tue Mar 26'
 State.waiting();                                // []
 State.verdict().line;                           // 'Wed Mar 27 is not published · Access reviews arrived empty · decided by Owner · readers keep Tue Mar 26'
+State.verdict().lead;                           // 'Today is not published'
 State.record()[0];                              // { who: Owner, at: '2024-03-27T05:40:00.000Z', why: 'Something is wrong in the rows: …', session: true, … }
 App.toast(r.toast, { undo: () => State.undo(r.undoToken) });
 ```
@@ -283,14 +326,18 @@ State.canvas('top').hold;                       // cause 'flow:feeds', 10 wait h
 State.canvas('feeds').focus;                    // 'backup_jobs': the flow entered opens on what holds it
 State.replay();                                 // arrive, cause, stop, wait, readers, decide: the hold replayed
 const f = State.file('backup_jobs');
+f.picture;                                      // { kind: 'mix', column: 'last_state' }: draw its mix, not its count (1,486 rows is no problem)
 f.values.find((c) => c.column === 'last_state').values[0];   // Completed: n 950, shareSaid '64%', usualSaid '94–97%', off true
 f.sample.rows;                                  // the first 8 of 1,486
 State.decide({ choice: 'fill', from: '2024-03-10', reason: 'The export mislabelled them…' });   // released 11
+State.file('backup_jobs').readers;              // { day: '2024-03-11', rows: 1485, own: true, how: 'filled from Sun Mar 10', … }: readers have the day, filled
+State.replay().find((x) => x.step === 'readers').text;   // 'Readers kept Sun Mar 10 until Mon Mar 11 went out.'
 const a = State.advance();                      // later: Tue Mar 12 goes out on its own, then
 a.happened.pop().said;                          // 'The backup team sends Monday’s file again · Wed Mar 13, 03:10'
 State.compare('backup_jobs', '2024-03-11').said;   // '477 of 1,486 rows differ, all in last_state.'
 State.publishCorrected({ date: '2024-03-11', reason: 'Monday’s own file' });   // how 'corrected', released 11
 State.day('2024-03-11').versions.map((x) => x.went);   // ['Filled from Sun Mar 10', 'Published']
+State.verdict().line;                           // 'Wed Mar 13’s files have not arrived yet · readers see Tue Mar 12': it is 04:25, before the day's files
 ```
 
 **B3 · the data is fine** (`#today-shift`)
@@ -302,6 +349,7 @@ State.decide({ choice: 'asis', reason: 'The migration was planned: the change is
 State.advance();                                // Wed Mar 6’s files arrive, and Logging pauses the day
 State.acceptLevel({ file: 'logging_coverage', from: '2024-03-06', reason: 'The migration is done' });   // how 'accepted'
 State.advance();                                // Thu Mar 7 arrives: published. It stops pausing
+State.verdict().cause;                          // { file: null, kind: 'output', id: 'platform_impact', name: 'Platform impact', subject: { kind: 'output', … } }: unusual in a table, not a file
 ```
 
 **B4 · the rule should change** (`#today-rule`)
@@ -314,7 +362,7 @@ t.days;                                         // Sat Mar 9 to Fri Mar 22, each
 State.tryRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.03 }).now.paused;   // 6: any bound is counted
 const r = State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.10, from: '2024-03-25', kind: 'business', reason: 'The control board’s standard…' });
 r.toast;                                        // 'Recorded: WAF holds a day when Fail is above 10% of apps (it was 15%), from Mon Mar 25'
-State.month('2024-03').days[24].changes;        // [{ role: 'from', coming: true, said, session: true }]: the calendar shows it coming
+State.month('2024-03').days[24].changes;        // [{ id, role: 'from', coming: true, said, session: true }]: the calendar shows it coming (Fri Mar 22 has it too, role 'recorded')
 State.file('waf').rules.find((r) => r.id === 'waf/status/band=fail').coming;   // { from: '2024-03-25', says: 'Fail between 0% and 10% of apps', … }
 ```
 
@@ -327,17 +375,20 @@ s.numbers.map((x) => [x.id, x.value, x.of]);    // [['auto', 24, 31], ['paused',
 s.bars;                                         // 31, a bar a day; 13 take a tone
 s.quote.said; s.quote.caveats;                  // 'March’s score is 93.8 of 100, as published on Sun Mar 31.' and the two things to say with it
 s.bad;                                          // the 7 days that needed a decision, each with what was done, by whom, how long after, why
+s.bars.filter((b) => b.key === 'decided').length;   // 6, as s.states says: each bar counts under one state
+s.text;                                         // 12 lines for a copy: the month, the answer, the quote and its two caveats, a line a day
 ```
 
 **C2 · detailed: "Why did coverage fall on the 28th?"** (`#month-end`)
 
 ```js
 const sc = State.score();
-sc.cuts[0];                                     // { series: 'coverage', d: '2024-03-28', step: -8.3, said: 'coverage by −8.3, from 99.1 to 90.8', change: 'sbom-declared' }
-sc.notes;                                       // what to write on the chart: two events, three changes
+sc.cuts[0];                                     // { series: 'coverage', d: '2024-03-28', label: 'Thu Mar 28', change: 'sbom-declared', step: -8.3, said: 'coverage by −8.3, from 99.1 to 90.8' }
+sc.notes;                                       // what to write on the chart: two events, three changes (each `title` in plain words)
+sc.checks.failingSaid; sc.checks.evidenceSaid; sc.checks.coverageSaid;   // three facts, said apart: never coverage beside the count
 sc.adjusted.coverage;                           // the line with the step taken out (99.1 on Thu Mar 28)
 const ch = State.change('sbom-declared');
-ch.step.moved[0]; ch.step.said;                 // { measure: 'coverage', without: 99.1, with: 90.8 }, '… the score not at all'
+ch.step.moved[0]; ch.step.said;                 // { measure: 'coverage', without: 99.1, with: 90.8 }, 'its own step: coverage by −8.3, from 99.1 to 90.8; the score not at all'
 ch.why; ch.note;                                // the author's reason and thinking, verbatim
 ```
 
@@ -350,17 +401,18 @@ const a = State.applications({ segment: 'SEG-1', control: 'logging' });
 a.said; a.apps[0];                              // 'The first 4 of 69: tier 1 first, then the lowest score.', APP-0768 pine-ledger (Mortgages) …
 a.apps[0].evidence;                             // { file: 'logging_coverage', name: 'Logging', columns, rows }: the row of the evidence file behind it
 App.openPanel({ kind: 'file', id: a.apps[0].evidence.file, date: a.day });
+State.file('logging_coverage', a.day).sampleNote;   // 'The data carries this file’s rows for Mon Mar 4, Tue Mar 5 and Wed Mar 6 only: …': the row is in a.apps[0].evidence, not in the panel
 ```
 
 **C4 · is the number right? "Access reviews shows nothing. Did everyone fail?"** (`#today-empty`)
 
 ```js
-State.search('access reviews')[0].subject;      // { kind: 'file', id: 'access_reviews', date: '2024-03-27' }
+State.search('access reviews')[0].subject;      // { kind: 'file', id: 'access_reviews', date: '2024-03-27' }; its mark: { state: 'held', word: 'Held the day', tone: 'bad' }
 const f = State.file('access_reviews');
-f.strip;                                        // March as a strip: Sun 10 unusual, today held, the rest to come
+f.strip;                                        // March as a strip: Sun 10 unusual, today held, the 25 other days so far fine, the 4 after today to come
 f.said; f.scope.missing;                        // '0 rows · lower than all of the last 28 days', 1438
 f.values[0].values.map((x) => x.n);             // [0, 0, 0]: nobody failed, the file has no rows
-f.readers;                                      // { day: '2024-03-26', label: 'Tue Mar 26', rows: 1438 }
+f.readers;                                      // { day: '2024-03-26', label: 'Tue Mar 26', rows: 1438, own: false, … }
 State.brief().text;
 // Wed Mar 27: Paused
 // Access reviews arrived empty: 0 rows where 1,433 to 1,437 are usual. 1,438 applications in scope have no row.
@@ -375,12 +427,17 @@ change's `what`, `why` and `note`, the decision sheet's `why`). The app's senten
 score are the app's own functions written again here (`headlineOf`, `summaryOf`, `againstSaid`, `outcomeSaid`,
 `scoreRead`, `readSaid`, `moversOf`), and the test holds them to the data.
 
-Worded by the engine, from recorded facts: the verdict's `headline` and `line`; `later()`'s `text`; the brief; the
-replay's steps; a choice's `said`; every `toast`; the status page's `answer`, `states` and `quote`; a change in plain
-words (`changes()[].said`); the session's own record entries, in the app's pattern ("At Evidence feeds, Owner filled it
+Worded by the engine, from recorded facts: the verdict's `headline`, `lead` and `line`; `later()`'s `text`; the brief; the
+replay's steps; what readers had (`readers.then`); a choice's `said`; every `toast`; the status page's `answer`,
+`states`, `quote` and `text`; a change in plain words (`changes()[].said`); the score's `failingSaid`, `evidenceSaid` and
+`coverageSaid`; every `…Note`; the session's own record entries, in the app's pattern ("At Evidence feeds, Owner filled it
 from Sun Mar 10, 3 h after it was held."). Four files sent again have a short line of their own, each from the sender's
 reason beside it: "The backup team sends Monday’s file again" (the reason: "The backup team fixed its export and sent
 Monday's file again").
+
+Two of the app's own lines read oddly out of their place, and are passed on as the app has them: a month still under
+way ends "4 days had not arrived." (the days to come), and `score().checks.said` pairs the recorded coverage with a
+count it is not the share of (use the three sentences beside it).
 
 ## 6. What the data could not support
 
@@ -390,6 +447,9 @@ Each of these comes back with `illustration: true` and a `why`, or is left out. 
 
 - **A catalogue flow's first run on the day it is added.** The data has each flow run on Sun Mar 31 only.
   `addFlow().firstRun` and `catalogue()[].ran` are that run, flagged; its outputs have `rows: null` on any other day.
+- **The days of a flow added here.** The record has no day of it: from the day it is added its card and its tables are
+  said `fine` by inference, flagged, and `notBuilt` before. That holds for every day the record has after Tue Mar 26:
+  nothing the two flows read (TLS's checked rows; applications, their owners and the org units) is held on any of them.
 - **A header under another name.** No file of the record has one. `readFile().mismatch` is acted out and flagged; what
   joins on `app_id` is the data model's own.
 - **A proposal that is too tight.** The app proposes a band as the usual range with five points either side, and on
@@ -404,6 +464,9 @@ Each of these comes back with `illustration: true` and a `why`, or is left out. 
 - **The folder a flow saves.** `save()` returns the files the engine writes as text, each sized from that text. Nothing
   is written, and the app's own folder may differ.
 - **A first day run by an engine.** `runFirstDay()` counts from the day's recorded files.
+- **A file's rows on a day the data does not carry them for.** `sample` is null and `sampleNote` says which days it has:
+  Exceptions has none on Tue Mar 26, so its proposal shows no sample; the CMDB's five are rows of Wed Mar 27's copy
+  unchanged since before the day ("A sample: 5 of 2,416 rows", not "the first 5").
 
 **Journeys B**
 
@@ -416,7 +479,8 @@ Each of these comes back with `illustration: true` and a `why`, or is left out. 
   the session did not leaves the later days as recorded, and `State.diverged()` says so.
 - **The app's own trial of a change** (each day run again as a what-if). `tryRule` is arithmetic on each day's rows.
 - **What a paused day offered where the data has no decision sheet** (Fri Feb 16, Thu Mar 28: stopped by a rule of the
-  data model). `choices` is "Wait for the file" alone, with a `choicesNote`.
+  data model). `choices` is "Wait for the file" alone, with a `choicesNote`; once that is noted the day offers nothing
+  (`decidable` false, `verdict().action` null, `verdict().note` the same sentence) until the record's own next step.
 - **"Wait for the file"** is the prototype's own choice. It records a note and keeps the day paused without asking for
   a decision; the app has no such option.
 - **Which files a step is built from in another flow.** On the estate's level a read flow is one card, so the hold's
@@ -424,8 +488,12 @@ Each of these comes back with `illustration: true` and a `why`, or is left out. 
 
 **Journeys C**
 
-- **Segments and units on any other day** than Thu Feb 1, Fri Mar 1 and Sun Mar 31. `segments()` gives the latest of
-  those readers have, with `exact: false` and a `note` where that is not the day readers see.
+- **Segments on any other day** than Thu Feb 1, Fri Mar 1 and Sun Mar 31. `segments()` gives the latest of those
+  readers have, with `exact: false` and a `note` where that is not the day readers see. **Units and failing controls**
+  are carried for Sun Mar 31 alone: on the other two each segment's `units` and `failing` are null, and so are the
+  answer's `controls` and `failingRows` (`detail` false, with a `detailNote`), never an empty list.
+- **The evidence file's rows on Sun Mar 31.** The row behind a failing application is on the application
+  (`apps[].evidence.rows`); the file's own `sample` that day is null, with a `sampleNote`.
 - **Every failing application.** Four a segment and control, from Sun Mar 31 only. Before that day is published,
   `applications()` is empty and flagged.
 - **The app's brief.** `brief()` is the engine's wording of the day's recorded facts.
@@ -441,15 +509,21 @@ Each of these comes back with `illustration: true` and a `why`, or is left out. 
 ## 7. Tests
 
 ```
-node tools/three-jobs/scripts/state-test.cjs      # the engine: the eleven journeys, no page
+node tools/three-jobs/scripts/state-test.cjs      # the engine: the eleven journeys and the defects held, no page
 node tools/three-jobs/scripts/core-smoke.cjs      # the runtime, in a browser (needs playwright, as vxkit.cjs does)
 ```
 
 `state-test.cjs` evaluates `data.js` with a stand-in for `window`, requires both scripts, and walks the eleven journeys
-through the engine. It prints one line a journey and exits 0. Among what it holds: every one of the 60 days, both
-months' counts, headlines and cards, the waiting list and the score's reading equal the data's own at the record's end;
-`tryRule` over the 14 days equals the trial the data carries; the segments' failing counts add up to the record's own
-mark for every control.
+through the engine. It prints one line a journey, then one line for each defect the review of 2026-11-30 found and
+fixed (R01 to R26), and exits 0: 37 lines. Among what the journeys hold: every one of the 60 days, both months' counts,
+headlines and cards (a card's `waits` null where the data's card has none), the waiting list and the score's reading
+equal the data's own at the record's end; `tryRule` over
+the 14 days equals the trial the data carries; the segments' failing counts add up to the record's own mark for every
+control. Among what the defects hold: a day's cause names a file or says what else it is; what readers have of a file
+once its day has gone out, and what they had meanwhile; rose only on what waits now; a file described ahead is known
+once it is described; a paused day that offers nothing is no dead end; every field of a day is there on every day; undo
+takes back an act, not the person or the draft; every proposed check, every form of `applications()` and every month's
+card has the same fields; the day a selector takes where none is named.
 
 `core-smoke.cjs` serves a page of four small test views on `data.js`, `core.js` and `state.js` and checks what Node
 cannot: mounting, the back and forward buttons, the panel, a sheet with its promise and its focus, keys, a toast with

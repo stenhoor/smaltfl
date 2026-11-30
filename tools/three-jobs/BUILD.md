@@ -3,8 +3,8 @@
 Many hands build this at once. Nobody edits a file that is not theirs; pieces meet only through the names below.
 
 Read first, in this order: [BRIEF.md](BRIEF.md) (what and why; its §2 rules are fixed), [DIRECTION.md](DIRECTION.md)
-(the look and the screens; binding), [STATE.md](STATE.md) (the runtime `App` and every fact, `State`), then `KIT.md`
-and `CHARTS.md` once they exist. [DATA.md](DATA.md) only if a selector lacks something.
+(the look and the screens; binding), [STATE.md](STATE.md) (the runtime `App` and every fact, `State`), then [KIT.md](KIT.md),
+[CHARTS.md](CHARTS.md) and [SHELL.md](SHELL.md). [DATA.md](DATA.md) only if a selector lacks something.
 
 ## 1. The files, and whose they are
 
@@ -73,7 +73,7 @@ panel's summary; whoever calls it checks that it exists at the time of the call.
 **The page's own state**, `App.set` and `App.watch`: `hover:day` (a day or null), `hover:file` (a file's id or null),
 `theme` (`light`, `dark`, `auto`). Two pieces that light each other up meet here and nowhere else.
 
-**The frame**, `window.Shell` (the shell's; its exact API is in `KIT.md`): `Shell.bar({ title, sub, actions })` sets the
+**The frame**, `window.Shell` (the shell's; its exact API is in `SHELL.md`): `Shell.bar({ title, sub, actions })` sets the
 pane's bar for the view on screen (`actions` are elements; the frame adds *Status page* and *New* after them);
 `Shell.panelMode('side' | 'float')` says where the panel sits (Pipeline floats it over its canvas).
 

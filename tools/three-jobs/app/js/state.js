@@ -36,6 +36,8 @@
   /** A sentence's first letter in lower case, to carry it on after a colon; an acronym (WAF, TLS) is left as it is. */
   const lowerFirst = (s) => (s && !/^[A-Z][A-Z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
   const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+  /** One decimal, as a number: the data's -8.299999999999997 is -8.3. */
+  const round1 = (x) => Math.round(x * 10) / 10;
   const uniq = (xs) => xs.filter((x, i) => xs.indexOf(x) === i);
 
   /** A quantile of sorted numbers, as the app takes one (src/core/quality.ts). */
@@ -352,7 +354,10 @@
 
   // ============================================================================================ undo, and the log ====
 
-  const SNAP = ['nowMs', 'who', 'dropped', 'own', 'log', 'changes', 'levels', 'flows', 'notes', 'cancelled', 'build', 'n'];
+  // What an act changes, and so what undo puts back. Not who is acting (State.actAs is no act: taking a decision back
+  // must not switch the person), not the flow being built (a draft is changed in the builder, never by an undo made
+  // elsewhere), and not the count the tokens are made from (a token is never used twice).
+  const SNAP = ['nowMs', 'dropped', 'own', 'log', 'changes', 'levels', 'flows', 'notes', 'cancelled'];
 
   function snapshot() {
     const snap = {};
@@ -372,6 +377,9 @@
     if (token && last.token !== token) return refuse('Something has happened since: it can no longer be taken back');
     S.undo.pop();
     SNAP.forEach((k) => { S[k] = last.snap[k]; });
+    if (S.build && S.build.day > todayD()) S.build = null;      // a draft begun on a day that is now still to come goes with it
+    // a save the record no longer has is to do again
+    if (S.build && S.build.saved && !S.log.some((e) => e.saved === S.build.name)) S.build.saved = false;
     emit({ type: 'undo', token: last.token });
     return { ok: true, token: last.token };
   };
@@ -426,10 +434,12 @@
   /** A day in short: what it came to, as known now. Every list of days is made of these. */
   function dayKnown(d) {
     const rec = ix.day[d] || null;
-    const base = { d, wd: fmt.wd(d).split(' ')[0], dom: Number(d.slice(8)), label: fmt.day(d), short: fmt.dayShort(d), isToday: d === todayD() };
+    const base = { d, wd: fmt.wd(d).split(' ')[0], dom: Number(d.slice(8)), label: fmt.day(d), short: fmt.dayShort(d), isToday: d === todayD(), named: null, holiday: false };
     const named = DATA.flow.named.find((n) => n.d === d);
     if (named) { base.named = named.name; if (named.holiday) base.holiday = true; }
-    const put = (outcome, more, flag) => Object.assign(base, { outcome, how: null, word: wordOf(outcome), mark: '', tone: TONE[outcome] || '', said: outcomeSaid(outcome), needs: false, noted: false, holds: false, out: false, arrived: null }, more || {}, flag || {});
+    // every field is there on every day, whatever became of it: null (or false) where it has nothing to say
+    const put = (outcome, more, flag) => Object.assign(base, { outcome, how: null, word: wordOf(outcome), mark: '', tone: TONE[outcome] || '', said: outcomeSaid(outcome), needs: false, noted: false, holds: false, out: false, arrived: null,
+      toCome: false, nothing: false, waitsFor: null, since: null }, more || {}, flag || {});
     if (d > todayD()) return put('toCome', { toCome: true });
     const list = rec ? momentsOf(d) : [];
     if (!list.length) return put('notArrived', rec ? {} : { nothing: true, said: 'Nothing has arrived.' });
@@ -495,10 +505,30 @@
   const dayArg = (d) => (isDay(d) ? d : shownDay());
   const monthArg = (ym) => (isMonth(ym) ? ym : monthNow());
 
-  const causeOf = (rec) => (rec && rec.cause ? {
-    of: rec.cause.of, file: rec.cause.file || null, name: nameOf(rec.cause.file || rec.cause.of),
-    flow: rec.cause.flow, flowName: flowName(rec.cause.flow), said: rec.cause.said, human: rec.cause.human, more: rec.cause.more || 0,
-  } : null);
+  /**
+   * The finding that leads a day, for people. `file` is a file's id, or null where the cause is a step or a published
+   * table (Thu Mar 7: Platform impact): never an id State.file() cannot answer for. `kind` says which it is, `id` names
+   * it, and `subject` is what App.openPanel takes to open it on its day.
+   */
+  const causeOf = (rec) => {
+    if (!rec || !rec.cause) return null;
+    const c = rec.cause;
+    const isFile = !!c.file && !!ix.file[c.file];
+    const id = isFile ? c.file : c.file || c.of;
+    const kind = isFile ? 'file' : ix.output[id] ? 'output' : 'step';
+    return { of: c.of, file: isFile ? c.file : null, kind, id, name: nameOf(id), flow: c.flow, flowName: flowName(c.flow), said: c.said, human: c.human, more: c.more || 0,
+      subject: { kind, id, date: rec.d } };
+  };
+
+  /**
+   * A cell's hint for colour. Rose is only for what waits now: a file, flow or step that held its day reads `bad` while
+   * the day still waits for a decision, `ok` once the day is decided (as the day itself does), `muted` where the day
+   * was kept back. Its state stays `held`: its check did hold the day.
+   */
+  function toneOn(state, k) {
+    if (state !== 'held' && state !== 'refused' && state !== 'waiting') return CELL_TONE[state] || '';
+    return k.outcome === 'waiting' ? 'bad' : k.outcome === 'kept' ? 'muted' : 'ok';
+  }
 
   /** The days that wait for a decision now, the oldest first. */
   function waitingDays() {
@@ -527,14 +557,20 @@
       return `${name} holds a day when ${label} is above ${fmt.pct(b.share[1])} of ${noun}${b.was ? ` (it was ${fmt.pct(b.was[1])})` : ''}`;
     }
     if (c.id === 'sbom-declared') return 'The catalogue’s fifteenth control, a software bill of materials, is declared';
-    return plainText(c.what[0], c.about || []);
+    if ((c.edits || []).indexOf('setLink') >= 0) {
+      // a relation added to the data model, as a sentence about one row: "A new relation: a unit is acted for by a person"
+      const rel = DATA.model.relations.find((r) => r.since === c.from);
+      const kind = (id) => DATA.model.kinds.find((x) => x.id === id);
+      if (rel && kind(rel.from) && kind(rel.to)) return `A new relation: ${article(kind(rel.from).one)} ${kind(rel.from).one} is ${rel.name} ${article(kind(rel.to).one)} ${kind(rel.to).one}`;
+    }
+    return plainText(c.what[0], c.about || []).replace(/, on \w+ = \w+$/, '');      // the columns it joins on are the app's detail
   }
 
   const isQuiet = (m) => m.kind === 'arrive' && m.item.kind === 'published' && !(m.item.unusualIn || []).length;
 
   function laterItem(m) {
     const when = fmt.moment(iso(m.at));
-    const out = { id: m.id, at: iso(m.at), when, kind: m.kind, day: m.day, dayLabel: fmt.day(m.day), quiet: isQuiet(m) };
+    const out = { id: m.id, at: iso(m.at), when, kind: m.kind, day: m.day, dayLabel: fmt.day(m.day), quiet: isQuiet(m), why: null };
     const it = m.item || {};
     const rec = recOf(m.day);
     if (m.kind === 'arrive') {
@@ -662,7 +698,7 @@
       d: k.d, label: k.label, since: k.since, minutes, waited: `Waiting ${fmt.spanShort(minutes)}`,
       file: c ? c.file : null, name: c ? c.name : null, flow: c ? c.flow : null, flowName: c ? c.flowName : null,
       said: c ? c.said : null, human: c ? c.human : null,
-      holds: k.holds, noted: k.noted,
+      holds: k.holds, noted: k.noted, decidable: offersOf(k, rec).length > 0,
       outputs: k.holds && rec.waited ? rec.waited.n : 0, of: outputsOn(k.d),     // what still waits behind it: nothing once a version went out
       for: k.waitsFor === 'sent' ? 'a file sent again' : k.waitsFor === 'file' ? 'a corrected file' : 'a decision',
     };
@@ -673,9 +709,17 @@
 
   const HOW_SAID = { asis: 'published as is', fill: 'filled from another day', complete: 'published with the part that arrived', accepted: 'published at the new level', corrected: 'the corrected file is published', restated: 'restated and published' };
 
+  /** What a paused day offers now, as State.day(d).choices has it: nothing where the day is not paused. */
+  const offersOf = (k, rec) => (k.outcome === 'waiting' && rec ? choicesOf(k, rec, versionsOf(rec, momentsOf(k.d), k)) : []);
+  const NOTHING_TO_CHOOSE = 'This day stopped at a rule of the data model, not at one file’s numbers: it goes out when the model is changed or the file is sent again.';
+
   /**
    * The landing page's one line: what state things are in, the cause in plain words, what waits, what readers see, and
    * the action if there is one. It is about today when today needs someone, else the oldest day still waiting, else today.
+   * `headline` names the day ("Wed Mar 27 is paused"); `lead` is the same said of today as "Today" ("Today is paused"),
+   * and `detail` the words to set beside it ("Access reviews arrived empty"; on a day with nothing wrong, the record's
+   * own "20 files arrived and every check passed"): the two tones of the landing page's headline, never cut from one
+   * sentence. `action` is null where nothing waits, and where the day that waits offers nothing to choose (`note` says why).
    */
   State.verdict = function () {
     need();
@@ -686,8 +730,10 @@
     const cause = causeOf(rec);
     const readersDay = latestPublished(todayD());
     const readers = readersDay ? { day: readersDay, label: fmt.day(readersDay), said: `Readers see ${fmt.day(readersDay)}` } : null;
-    const lastDecided = rec ? momentsOf(k.d).filter((m) => DECIDES[m.kind]).pop() : null;
-    let headline, waitsOut = null, action = null;
+    const all = rec ? momentsOf(k.d) : [];
+    const lastDecided = all.filter((m) => m.kind === 'decided' || m.kind === 'restated').pop() || null;     // what was decided of it last
+    const lastNoted = all.filter((m) => m.kind === 'noted').pop() || null;                                  // someone said they wait for a file
+    let waitsOut = null, action = null, note = null;
 
     let reason = cause ? cause.human : k.outcome === 'normal' ? 'Every check passed' : null;
     let readersSaid = !readers ? null : k.outcome === 'kept' ? `readers keep ${readers.label}` : lowerFirst(readers.said);
@@ -695,37 +741,55 @@
       const w = waitFacts(k);
       if (k.holds) waitsOut = { n: w.outputs, of: w.of, names: rec.waited ? rec.waited.names.slice() : [], since: w.since, minutes: w.minutes, waited: w.waited, said: `${fmt.n(w.outputs)} of ${fmt.n(w.of)} outputs wait` };
       if (k.waitsFor === 'sent') {
-        const sent = momentsOf(k.d).filter((m) => m.kind === 'sent').pop();
-        const fill = momentsOf(k.d).filter((m) => m.item.fill).pop();
+        const sent = all.filter((m) => m.kind === 'sent').pop();
+        const fill = all.filter((m) => m.item.fill).pop();
         reason = `${nameOf(sent.item.files[0])} was sent again ${fmt.moment(iso(sent.at))}`;
         if (!k.holds) readersSaid = fill ? `readers have ${k.label} filled from ${fmt.day(fill.item.fill.from)}` : `readers have ${k.label} as it first arrived`;
       }
-      // a paused day can always be decided: also one somebody said they are waiting on, since no file may ever come
-      action = { label: 'Decide', sheet: 'decide', params: { date: k.d } };
-      if (k.waitsFor === 'file') headline = `${k.label} is paused: waiting for a corrected file`;
-      else if (k.waitsFor === 'sent') headline = `A corrected file for ${k.label} waits for a decision`;
-      else headline = k.isToday ? `${k.label} is paused` : `${k.label} still waits for a decision`;
-    } else if (k.outcome === 'kept') headline = `${k.label} is not published`;
-    else if (k.outcome === 'decided') {
-      const it = lastDecided ? lastDecided.item : null;
-      const how = k.how === 'fill' && it && it.fill ? `filled from ${fmt.day(it.fill.from)}` : HOW_SAID[k.how] || 'published';
-      headline = `${k.label} is decided: ${how}`;
-    } else if (k.outcome === 'unusual') headline = `${k.label} went out, with something unusual`;
-    else if (k.outcome === 'unjudged') headline = `${k.label} went out, not judged yet`;
-    else if (k.outcome === 'notArrived') headline = k.nothing ? `Nothing has arrived for ${k.label}` : `${k.label}’s files have not arrived yet`;
-    else headline = `${k.label} went out on its own`;
+      // a paused day can be decided while it offers something: also one somebody said they are waiting on, since no
+      // file may ever come. A day stopped at a rule of the data model offers nothing once that is noted: no button then
+      if (offersOf(k, rec).length) action = { label: 'Decide', sheet: 'decide', params: { date: k.d } };
+      else note = NOTHING_TO_CHOOSE;
+    }
+    const it = lastDecided ? lastDecided.item : null;
+    const how = k.how === 'fill' && it && it.fill ? `filled from ${fmt.day(it.fill.from)}` : HOW_SAID[k.how] || 'published';
+    // the headline, of a day by its name or of today as "Today"
+    const headlineOf = (name, isToday) => {
+      if (k.outcome === 'waiting') {
+        if (k.waitsFor === 'file') return `${name} is paused: waiting for a corrected file`;
+        if (k.waitsFor === 'sent') return `A corrected file for ${k.label} waits for a decision`;
+        return k.isToday ? `${name} is paused` : `${name} still waits for a decision`;
+      }
+      if (k.outcome === 'kept') return `${name} is not published`;
+      if (k.outcome === 'decided') return `${name} is decided: ${how}`;
+      if (k.outcome === 'unusual') return `${name} went out, with something unusual`;
+      if (k.outcome === 'unjudged') return `${name} went out, not judged yet`;
+      if (k.outcome === 'notArrived') return k.nothing ? (isToday ? 'Nothing has arrived today' : `Nothing has arrived for ${name}`) : `${name}’s files have not arrived yet`;
+      return `${name} went out on its own`;
+    };
+    const headline = headlineOf(k.label, false);
+    // beside it: the cause; on a day with nothing wrong, the record's own first sentence ("20 files arrived and every check passed")
+    const arrivedSaid = rec && all.length && all[0].item && all[0].item.text ? all[0].item.text.split('. ')[0].replace(/\.$/, '') : null;
+    const detail = k.outcome === 'waiting' && k.waitsFor === 'sent' ? reason : cause ? cause.human : k.outcome === 'normal' ? arrivedSaid : null;
 
-    const by = lastDecided && (k.outcome === 'decided' || k.outcome === 'kept') && lastDecided.item.by ? `decided by ${person(lastDecided.item.by).name}` : null;
+    const settled = k.outcome === 'decided' || k.outcome === 'kept';
+    const by = lastDecided && settled && it.by ? `decided by ${person(it.by).name}` : null;
     return {
       state: k.outcome, how: k.how, word: k.word, mark: k.mark, tone: k.tone, paused: k.outcome === 'waiting',
       day: { d: k.d, label: k.label, isToday: k.isToday },
       headline,
+      lead: k.isToday ? headlineOf('Today', true) : headline,
+      detail,
       cause,
       reason,
       waits: waitsOut,
       readers,
       action,
-      decided: lastDecided && lastDecided.item.by ? { by: person(lastDecided.item.by), at: iso(lastDecided.at), why: lastDecided.item.why || null } : null,
+      note,
+      // the last decision made of the day (a fill that went out counts while its corrected file waits); a note that
+      // someone waits for a file is no decision: it is `noted`
+      decided: lastDecided && it.by ? { by: person(it.by), at: iso(lastDecided.at), why: it.why || null } : null,
+      noted: k.noted && lastNoted && lastNoted.item.by ? { by: person(lastNoted.item.by), at: iso(lastNoted.at), why: lastNoted.item.why || null } : null,
       going: touching(k.d).events,
       coming: comingChanges(),
       alsoWaiting: waits.filter((w) => w.d !== k.d).map((w) => ({ d: w.d, label: w.label, noted: w.noted })),
@@ -748,7 +812,9 @@
 
   /** The dated rule changes known now, the session's own among them, with whether each is still coming. */
   function changesKnown() {
-    const out = DATA.changes.filter(changeKnown).map((c) => Object.assign(clone(c), { said: changeSaid(c), fromLabel: fmt.day(c.from), coming: c.from > todayD(), session: false }));
+    // every change has every field, null or empty where it has nothing to say: one drawing serves them all
+    const BLANK = { until: null, decided: null, agreed: [], note: null, step: null, cuts: [], bands: [], about: [], estate: null };
+    const out = DATA.changes.filter(changeKnown).map((c) => Object.assign({}, BLANK, clone(c), { said: changeSaid(c), fromLabel: fmt.day(c.from), coming: c.from > todayD(), session: false }));
     S.changes.forEach((c) => out.push(Object.assign(clone(c), { coming: c.from > todayD() })));
     return out.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
   }
@@ -766,6 +832,17 @@
     return { events, changes };
   }
 
+  /**
+   * Whether a file is known yet. A file described ahead of its data (SBOM inventory, from Thu Mar 28) is part of the
+   * data model only once the change that describes it has been written down: before that nobody has heard of it, and
+   * no list, map or search has it.
+   */
+  function fileKnown(f) {
+    if (!f || !f.awaited) return !!f;
+    const by = DATA.changes.filter((c) => c.from === f.awaited && (c.edits || []).indexOf('describeAhead') >= 0);
+    return by.length ? by.some(changeKnown) : todayD() >= f.awaited;
+  }
+
   /** The rule changes known now: DATA.changes' fields, with said (plain words), fromLabel, coming, session. */
   State.changes = function () { need(); return changesKnown(); };
   /** One of them by id, or null. */
@@ -780,7 +857,7 @@
     const sum0 = summaryOf(ym, days);
     const s = sum0.counts;
     const scores = days.map((k) => ({ day: k.d, score: scoreOn(k.d, k) })).filter((p) => p.score !== null);
-    const card = { said: `${fmt.n(s.auto)} of ${fmt.n(s.arrived)} on their own`, more: `${fmt.n(s.unusual)} unusual · ${fmt.n(s.paused)} paused` };
+    const card = { said: `${fmt.n(s.auto)} of ${fmt.n(s.arrived)} on their own`, more: `${fmt.n(s.unusual)} unusual · ${fmt.n(s.paused)} paused`, waits: null, score: null };
     if (s.waiting) card.waits = `${fmt.n(s.waiting)} ${s.waiting === 1 ? 'waits' : 'wait'}`;
     if (scores.length) card.score = `score ${scores[0].score.toFixed(1)} → ${scores[scores.length - 1].score.toFixed(1)}`;
     return { month: ym, name: fmt.month(ym), first: days[0].d, last: days[days.length - 1].d, days, counts: s, how: sum0.how, waits: sum0.waits, headline: headlineOf(s), card, complete: s.arrived === s.days };
@@ -877,22 +954,30 @@
 
   /**
    * A month for the calendar. days has every day of it, each with what it came to (outcome, how, word, mark, tone, said),
-   * its short cause, the files its findings are about, the events and rule changes that touch it, its score, and toCome
-   * or isToday. Then the counts as the app counts them, the headline, the line beside the month before, the month's card
-   * and its notes: what was done about each day that did not go out on its own.
+   * its short cause, the files its findings are about (files), every daily file at its own place with its state that day
+   * (ticks: the calendar's strip of ticks), the events and rule changes that touch it, its score, and toCome or isToday.
+   * Every field is on every day: a day to come or not arrived has cause, results, score and done null, files and ticks
+   * empty, versions 0. Then the counts as the app counts them, the headline, the line beside the month before, the
+   * month's card and its notes: what was done about each day that did not go out on its own.
    */
+  const dailyFiles = () => DATA.files.filter((f) => Array.isArray(f.rows));      // the files that arrive each day, each at its own place
+  const filesOfDay = (rec) => uniq((rec.held || []).concat(rec.unusual || []).map((f) => (f.kind === 'file' ? f.of : f.on)).filter(Boolean));
+  const ticksOfDay = (k, daily) => daily.map((f) => { const st = fileCell(f, k.d, k); return { id: f.id, name: f.name, flow: f.flow, state: st, word: CELL_WORD[st], tone: toneOn(st, k) }; });
+
   State.month = function (ym) {
     need();
     ym = monthArg(ym);
     const m = monthFacts(ym);
+    const daily = dailyFiles();
     const days = m.days.map((k) => {
       const rec = recOf(k.d);
       const t = touching(k.d);
-      const out = Object.assign({}, k, { events: t.events, changes: t.changes });
+      const out = Object.assign({}, k, { events: t.events, changes: t.changes, cause: null, files: [], ticks: [], results: null, score: null, versions: 0, done: null });
       if (k.toCome || k.outcome === 'notArrived' || !rec) return out;
       const c = causeOf(rec);
-      out.cause = c ? { file: c.file, name: c.name, human: c.human, said: c.said } : null;
-      out.files = uniq((rec.held || []).concat(rec.unusual || []).map((f) => (f.kind === 'file' ? f.of : f.on)).filter(Boolean));
+      out.cause = c ? { file: c.file, kind: c.kind, id: c.id, name: c.name, human: c.human, said: c.said, subject: c.subject } : null;
+      out.files = filesOfDay(rec);
+      out.ticks = ticksOfDay(k, daily);
       out.results = rec.results;
       out.score = scoreOn(k.d, k);
       out.versions = (rec.versions || []).filter((v) => ms(v.at) <= S.nowMs).length || 1;
@@ -980,8 +1065,7 @@
     const after = sinceHeld(m);
     const out = { at, time: fmt.time(at), when: fmt.moment(at), kind: m.kind === 'arrive' ? it.kind : m.kind, tone: it.tone || '', text: plainText(it.text, ids),
       who: it.by ? person(it.by) : null, afterMinutes: after, after: after === null ? null : fmt.spanShort(after),
-      why: it.why || null, out: goesOut(m), session: !!m.session };
-    if (!m.session) out.app = it.text;
+      why: it.why || null, out: goesOut(m), session: !!m.session, app: m.session ? null : it.text };
     // a day held as it arrived: the app's sentence names the first thing that held it, which may be a step built from
     // the file at fault; here the cause leads, as everywhere else ("Held by TLS and 4 more")
     const held = it.heldBy || [];
@@ -1003,7 +1087,7 @@
     return base.map((v, i) => {
       const from = ms(v.at), to = i + 1 < base.length ? ms(base[i + 1].at) : Infinity;
       const mine = decisions.filter((m) => m.at >= from && m.at < to).pop() || null;
-      const out = { v: v.v, is: v.is, at: iso(from), when: fmt.moment(iso(from)) };
+      const out = { v: v.v, is: v.is, at: iso(from), when: fmt.moment(iso(from)), file: null, name: null, rows: null, why: null, changes: null, decided: null };
       if (v.file) { out.file = v.file; out.name = nameOf(v.file); out.rows = v.rows; out.why = v.why || null; }
       if (v.changes) out.changes = v.changes.slice();
       let went;
@@ -1042,8 +1126,32 @@
       until, untilLabel: until ? fmt.day(until) : null,
       now, nowLabel: now ? fmt.day(now) : null, movedOn: !!until,
       said: !it ? null : until && now !== d ? `Readers see ${fmt.day(now)}, the latest day.` : k.outcome === 'kept' ? `Readers keep ${fmt.day(it)}.` : `Readers see ${fmt.day(it)}.`,
-      then: before ? (until ? `Readers kept ${fmt.day(before)} until ${fmt.day(until)} went out.` : `Readers see ${fmt.day(before)}.`) : null,
+      then: null,
     };
+  }
+
+  /**
+   * When readers first had something newer than the day they kept while a day was held: the first moment the day
+   * itself went out (published as is, filled, corrected, restated), or a later day did, whichever came first.
+   * Mon Mar 11 went out filled at 08:30 that morning, a day before Tue Mar 12 arrived; Sat Mar 23 was filled on
+   * Sunday, after Sun Mar 24 had gone out.
+   */
+  function relievedBy(d) {
+    let best = null;
+    const today = todayD();
+    for (let x = d; x <= today && x <= DATA.flow.last; x = date.add(x, 1)) {
+      const first = momentsOf(x).filter(goesOut)[0];
+      if (first && (!best || first.at < best.at)) best = { day: x, at: first.at };
+    }
+    return best;
+  }
+
+  /** What readers had while a day was held, as one sentence told now: in the present while they still have it, in the
+   * past once the day or a later one has gone out. Null for a day that was never held. */
+  function readersThen(d, list, before) {
+    if (!before || !list.some((m) => m.state && m.state.outcome === 'waiting')) return null;
+    const relief = relievedBy(d);
+    return relief ? `Readers kept ${fmt.day(before)} until ${fmt.day(relief.day)} went out.` : `Readers see ${fmt.day(before)}.`;
   }
 
   /** What a paused day really offers, from the decision sheet the record tells for it. */
@@ -1051,11 +1159,18 @@
     if (k.outcome !== 'waiting') return [];
     const me = ix.person[S.who];
     const may = (option) => me.may.indexOf(option) >= 0;
+    // every choice has every field (null where it has none), and says who may take it, by name
+    const whole = (c) => {
+      const option = OPTION[c.choice];
+      return Object.assign({ recommended: false, why: null, rows: null, noun: null, from: null, day: null }, c,
+        { mayWho: DATA.flow.people.filter((p) => !option || p.may.indexOf(option) >= 0).map((p) => p.name) });
+    };
     const sheet = rec.sheet || null;
     const noun = sheet ? sheet.noun.many : 'rows';
     if (k.waitsFor === 'sent') {
       const v = versions[versions.length - 1];
-      return [{ choice: 'corrected', label: 'Publish the file sent again', said: `Readers get ${v.name || 'the file'} as it was sent again${v.rows !== undefined ? `: ${fmt.n(v.rows)} ${noun}` : ''}.`, rows: v.rows === undefined ? null : v.rows, noun, recommended: true, may: may('asis') }];
+      const rows = v.rows === undefined ? null : v.rows;
+      return [whole({ choice: 'corrected', label: 'Publish the file sent again', said: `Readers get ${v.name || 'the file'} as it was sent again${rows !== null ? `: ${fmt.n(rows)} ${noun}` : ''}.`, rows, noun, recommended: true, may: may('asis') })];
     }
     const out = [];
     const last = latestPublished(date.add(k.d, -1));
@@ -1087,10 +1202,11 @@
       if (rec1) { rec1.recommended = true; rec1.why = sheet.why; }
     }
     if (k.waitsFor !== 'file') {
+      // a day with no decision sheet stopped at a rule of the data model: it waits for the model as much as for a file
       out.push({ choice: 'wait', label: 'Wait for the file', may: true,
-        said: `Stay paused until a corrected file arrives.${movedOn ? ` Readers stay on ${fmt.day(now)}, the latest day.` : last ? ` Readers keep ${fmt.day(last)}.` : ''}` });
+        said: `${sheet ? 'Stay paused until a corrected file arrives.' : 'Stay paused until the data model is changed or the file is sent again.'}${movedOn ? ` Readers stay on ${fmt.day(now)}, the latest day.` : last ? ` Readers keep ${fmt.day(last)}.` : ''}` });
     }
-    return out;
+    return out.map(whole);
   }
 
   /**
@@ -1107,11 +1223,15 @@
     const t = touching(d);
     const out = Object.assign({}, k, { events: t.events, changes: t.changes, noun: clone(DATA.flow.judged.noun),
       readers: readersOf(d),
-      cause: null, held: [], unusual: [], waited: null, timeline: [], versions: [], got: null, choices: [], recommended: null, score: null, results: null });
+      cause: null, files: [], ticks: [], held: [], unusual: [], waited: null, timeline: [], versions: [], got: null, choices: [], recommended: null, score: null, results: null,
+      decidable: false, choicesNote: null, sheet: null, noScore: null, done: null, unjudged: null, headline: null, declared: null, expected: null, notes: null });
     if (k.toCome || !rec || k.outcome === 'notArrived') return out;
     const list = momentsOf(d);
+    if (out.readers) out.readers.then = readersThen(d, list, out.readers.day);
     out.results = rec.results;
     out.cause = causeOf(rec);
+    out.files = filesOfDay(rec);
+    out.ticks = ticksOfDay(k, dailyFiles());
     out.held = (rec.held || []).map(findingOf);
     out.unusual = (rec.unusual || []).map(findingOf);
     if (rec.unjudged) out.unjudged = rec.unjudged;
@@ -1130,12 +1250,13 @@
     const got = out.versions.filter((v) => v.published).pop();
     out.got = got ? got.v : null;
     out.choices = choicesOf(k, rec, out.versions);
+    out.decidable = out.choices.length > 0;                   // a paused day may offer nothing: choicesNote then says why
     const best = out.choices.find((c) => c.recommended);
     out.recommended = best ? { choice: best.choice, label: best.label, from: best.from || null, why: best.why || null } : null;
-    if (!rec.sheet && k.outcome === 'waiting' && k.waitsFor !== 'sent') out.choicesNote = 'This day stopped at a rule of the data model, not at one file’s numbers: it goes out when the model is changed or the file is sent again.';
+    if (!rec.sheet && k.outcome === 'waiting' && k.waitsFor !== 'sent') out.choicesNote = NOTHING_TO_CHOOSE;
     if (rec.sheet) out.sheet = { file: rec.sheet.file, name: nameOf(rec.sheet.file), noun: clone(rec.sheet.noun), proposed: rec.sheet.proposed === 'dont' ? 'keep' : rec.sheet.proposed, why: rec.sheet.why };
     const score = scoreOn(d, k);
-    if (score !== null && rec.score) out.score = clone(rec.score);
+    if (score !== null && rec.score) out.score = Object.assign({ value: null, from: null, change: null, movers: null }, clone(rec.score));     // the record's first day has no day to set it against
     else if (k.out) out.noScore = noScoreWhy(d, k);          // it went out, and the data has no score for it as it went out here
     out.done = doneOf(k);
     const note = S.notes.filter((n) => n.day === d).map((n) => n.said);
@@ -1177,8 +1298,9 @@
       const k = dayKnown(d);
       const i = dayIx(d);
       let state = k.toCome ? 'toCome' : k.outcome === 'notArrived' || i === undefined ? 'notArrived' : cell ? cell(d) : CELL[(chars || '').charAt(i)] || 'fine';
-      if (waitedAt && i !== undefined && waitedAt.indexOf(i) >= 0 && state === 'fine' && !S.cancelled[d]) state = 'waited';
-      return { d, dom: k.dom, state, word: CELL_WORD[state], tone: CELL_TONE[state], isToday: k.isToday };
+      // a day that kept the table back: it waits while the day holds, was not published where the day was kept back, and waited otherwise
+      if (waitedAt && i !== undefined && waitedAt.indexOf(i) >= 0 && state === 'fine' && !S.cancelled[d]) state = k.holds ? 'waiting' : k.outcome === 'kept' ? 'kept' : 'waited';
+      return { d, dom: k.dom, state, word: CELL_WORD[state], tone: toneOn(state, k), isToday: k.isToday };
     });
   }
 
@@ -1239,8 +1361,8 @@
     const usual = arrived && f.usual && f.usual.low[i] !== null && f.usual.low[i] !== undefined ? [f.usual.low[i], f.usual.high[i]] : null;
     const out = { id: f.id, name: f.name, about: f.about, flow: f.flow, flowName: flowName(f.flow), level: levelOfFlow(f.flow), kind: f.kind, one: f.one, noun: clone(f.noun), key: (f.key || []).slice(),
       control: f.control || null, controlName: f.controlName || null, layer: f.layer || null, exported: f.exported || null, fills: !!f.fills, fixed: !!f.fixed, awaited: f.awaited || null,
-      builds: f.builds || 0, state, word: CELL_WORD[state], tone: CELL_TONE[state],
-      rows: arrived || f.fixed ? rowsAt(f, i) : null, usual };
+      builds: f.builds || 0, state, word: CELL_WORD[state], tone: toneOn(state, k),
+      rows: arrived || f.fixed ? rowsAt(f, i) : null, usual, strip: null };
     if (ym && f.days) out.strip = stripOf(f.days, ym, null, (x) => fileCell(f, x));
     return out;
   }
@@ -1250,7 +1372,7 @@
     need();
     d = dayArg(d);
     ym = isMonth(ym) ? ym : ym ? monthNow() : null;
-    return DATA.files.map((f) => fileShort(f, d, ym));
+    return DATA.files.filter(fileKnown).map((f) => fileShort(f, d, ym));
   };
 
   /**
@@ -1262,7 +1384,7 @@
   State.file = function (id, d) {
     need();
     const f = ix.file[id];
-    if (!f) return null;
+    if (!f || !fileKnown(f)) return null;                    // no such file, or one nobody has described yet
     d = dayArg(d);
     const k = dayKnown(d);
     const i = dayIx(d);
@@ -1275,8 +1397,14 @@
     out.rules = (f.rules || []).map((r) => ruleKnown(f, r));
     out.step = f.step ? clone(f.step) : null;
     out.feeds = { n: f.builds || 0, outputs: DATA.outputs.filter((o) => (o.from || []).indexOf(f.id) >= 0).map((o) => o.id), waiting: [] };
+    // the days the data carries rows of this file for
+    out.samples = Object.keys(DATA.rows).filter((key) => DATA.rows[key].file === f.id && key.indexOf('#') < 0).map((key) => DATA.rows[key].d).sort();
+    // every field is there whatever the day: null (or empty) where the file has nothing to say of it
+    Object.assign(out, { past: null, where: null, said: null, normal: null, usualSaid: null, usualOf: null, usualMeans: null, judged: null, picture: null,
+      values: [], checks: [], found: [], issue: null, scope: null, readers: null, sent: null, filled: null, stands: null, levels: null,
+      sample: null, sampleAgain: null, sampleNote: null });
     const arrived = !k.toCome && k.outcome !== 'notArrived' && i !== undefined && Array.isArray(f.rows);
-    if (!arrived) return Object.assign(out, { past: null, where: null, said: null, values: [], checks: [], found: [], issue: null, sample: null });
+    if (!arrived) return out;
 
     // the day's rows against the days before
     const past = pastOf(f, i);
@@ -1312,7 +1440,8 @@
       const big = hits.filter((e) => e.level === 'held' && e.moved)[0] || null;     // the finding the verdict leads with
       const stops = hits.some((e) => e.level === 'held' && (!warns || e.moved));
       const state = stops ? 'held' : hits.length ? 'unusual' : out.state === 'notJudged' && def.learned ? 'notJudged' : 'passed';
-      const check = { id: cid, plain: def.plain || cid, says: def.says || '', kind: def.learned ? 'learned' : 'written', mode: f.checks[cid], state, word: WORD[state], evidence: hits };
+      const check = { id: cid, plain: def.plain || cid, says: def.says || '', kind: def.learned ? 'learned' : 'written', mode: f.checks[cid], state, word: WORD[state], evidence: hits,
+        overruled: false, moved: null, why: null };
       if (stops && warns) {
         check.overruled = true;
         check.moved = big.moved;
@@ -1347,7 +1476,7 @@
         // the usual, twice (DATA.md §4): the judge's own range where the day's verdict has one, else the middle of the last 28 days
         const usual = j ? j.usual.slice() : last28;
         const v = { value, label: value === '(blank)' ? 'Blank' : (col.labels && col.labels[value]) || value, n, share, shareSaid: share === null ? '' : fmt.pct(share),
-          usual, usualSaid: usual ? fmt.pctRange(usual[0], usual[1]) : null, usualOf: j ? 'judge' : 'last28', last28, bad: (col.bad || []).indexOf(value) >= 0 };
+          usual, usualSaid: usual ? fmt.pctRange(usual[0], usual[1]) : null, usualOf: j ? 'judge' : 'last28', last28, bad: (col.bad || []).indexOf(value) >= 0, judge: null };
         if (j) v.judge = { said: j.said, detail: j.detail || null };
         v.off = !!j || (usual !== null && share !== null && (share < usual[0] - 0.05 || share > usual[1] + 0.05));
         return v;
@@ -1358,13 +1487,14 @@
     // against the list it is held to
     if (f.scope) out.scope = { inScope: f.scope.inScope[i], missing: (f.scope.missing || {})[i] || 0, out: (f.scope.out || {})[i] || 0, against: 'cmdb_apps', againstName: nameOf('cmdb_apps') };
 
-    // what waits on it, and what readers have of it meanwhile
-    if (rec && rec.waited && k.holds && held.length) out.feeds.waiting = rec.waited.names.filter((n) => out.feeds.outputs.indexOf(n) >= 0);
-    if (held.length) {
-      // what readers have of it: the last good day while nothing later is out, else the latest day
-      const r = readersOf(d);
-      const day = r ? (r.movedOn && r.now !== d ? r.now : r.day) : null;
-      if (day) out.readers = { day, label: fmt.day(day), rows: rowsAt(f, dayIx(day)), movedOn: r.movedOn && r.now !== d, meanwhile: r.day ? { day: r.day, label: r.label, rows: rowsAt(f, dayIx(r.day)) } : null };
+    // the picture that says what is wrong with it: the day's rows against their usual (a count: an empty file, rows
+    // twice), or one coded column's values against theirs (a change of mix). One answer, so every screen draws the same
+    const lead = held.concat(unusual).find((x) => x.numbers) || null;
+    out.picture = { kind: 'usual', column: null };
+    if (lead) {
+      const n = lead.numbers;
+      const column = n.part ? n.part.column : n.cause && ['volume', 'scope', 'reconcile'].indexOf(n.cause.kind) < 0 ? (n.cause.columns || [])[0] : null;
+      if (column && f.values && f.values[column]) out.picture = { kind: 'mix', column };
     }
 
     // the file sent again, filled, or accepted at a new level, as known now
@@ -1377,12 +1507,33 @@
     const levels = levelsKnown().filter((l) => l.file === f.id);
     if (levels.length) out.levels = levels;
 
-    // sample rows: only the files the data carries for that day
+    // what waits on it, and what readers have of it now
+    if (rec && rec.waited && k.holds && held.length) out.feeds.waiting = rec.waited.names.filter((n) => out.feeds.outputs.indexOf(n) >= 0);
+    if (held.length) {
+      // the last good day while the day is held or was kept back; the day itself once it has gone out (as it arrived,
+      // filled, or sent again); the latest day once a later one is out. `meanwhile` is always the last good day
+      const r = readersOf(d);
+      if (r) {
+        const later = r.movedOn && r.now !== d;
+        const own = !later && k.out;
+        const day = later ? r.now : own ? d : r.day;
+        if (day) {
+          out.readers = { day, label: fmt.day(day), rows: own ? (out.stands ? out.stands.rows : out.rows) : rowsAt(f, dayIx(day)),
+            own, how: own ? (out.stands ? out.stands.how : 'as it arrived') : null, movedOn: later,
+            meanwhile: r.day ? { day: r.day, label: r.label, rows: rowsAt(f, dayIx(r.day)) } : null };
+        }
+      }
+    }
+
+    // sample rows: only the files the data carries for that day; where it carries none, a sentence that says so
     const s1 = DATA.rows[`${f.id}@${d}`];
     out.sample = s1 ? { v: 1, path: s1.path, exported: s1.exported, total: s1.total, columns: s1.columns.slice(), rows: clone(s1.rows) } : null;
     const s2 = DATA.rows[`${f.id}@${d}#2`];
     if (s2 && sent.length) out.sampleAgain = { v: 2, path: s2.path, exported: s2.exported, total: s2.total, columns: s2.columns.slice(), rows: clone(s2.rows) };
-    out.samples = Object.keys(DATA.rows).filter((key) => DATA.rows[key].file === f.id && key.indexOf('#') < 0).map((key) => DATA.rows[key].d).sort();
+    if (!out.sample) {
+      out.sampleNote = out.samples.length ? `The data carries this file’s rows for ${fmt.list(out.samples.map((x) => fmt.day(x)))} only: its rows on ${k.label} are not in it.`
+        : `The data carries no rows of this file: its rows on ${k.label} are not in it.`;
+    }
     return out;
   };
 
@@ -1421,7 +1572,9 @@
     Object.keys(sent.values || {}).forEach((column) => {
       Object.keys(sent.values[column]).forEach((value) => {
         const first = f.values && f.values[column] && f.values[column][value] ? f.values[column][value][i] : 0;
-        byValue.push({ column, value, first, second: sent.values[column][value], firstShare: c.rows[0] ? first / c.rows[0] : null, secondShare: c.rows[1] ? sent.values[column][value] / c.rows[1] : null });
+        const col = (f.columns || []).find((x) => x.name === column) || {};
+        byValue.push({ column, title: col.title || column, value, label: value === '(blank)' ? 'Blank' : (col.labels && col.labels[value]) || value,
+          first, second: sent.values[column][value], firstShare: c.rows[0] ? first / c.rows[0] : null, secondShare: c.rows[1] ? sent.values[column][value] / c.rows[1] : null });
       });
     });
     return Object.assign(clone(c), { name: f.name, label: fmt.day(d), arrived: sent.arrived, when: fmt.moment(sent.arrived), why: sent.why, said, byValue,
@@ -1548,15 +1701,15 @@
 
     const nodes = c.nodes.map((n) => {
       let state;
-      if (k.toCome) state = 'toCome';
+      if (n.kind === 'file') state = fileCell(ix.file[n.id], d, k);      // as State.file has it: a fixed file is there whatever the day
+      else if (k.toCome) state = 'toCome';
       else if (!arrived) state = 'notArrived';
-      else if (n.kind === 'file') state = fileCell(ix.file[n.id], d, k);
       else if (n.kind === 'flow') state = n.added ? (d < n.since ? 'notBuilt' : 'fine') : flowCell(ix.flow[n.flow], d);
       else if (n.kind === 'output') {
         const own = CELL[ix.output[n.id].days.charAt(i)] || 'fine';
         state = waitedNames.indexOf(n.id) < 0 ? own : k.holds ? 'waiting' : k.outcome === 'kept' ? 'kept' : own;
       } else state = heldOf.indexOf(n.id) >= 0 ? 'held' : unusualOf.indexOf(n.id) >= 0 ? 'unusual' : 'fine';
-      const out = Object.assign({}, n, { title: nameOf(n.id), state, word: CELL_WORD[state], tone: CELL_TONE[state], role: null });
+      const out = Object.assign({}, n, { title: nameOf(n.id), state, word: CELL_WORD[state], tone: toneOn(state, k), role: null });
       if (n.kind === 'flow') out.enter = n.added ? null : levelOfFlow(n.flow);
       if (n.added) Object.assign(out, illustration('A flow added in this session: the record has no days of it'));
       if (hold) out.role = n.id === hold.cause ? 'cause' : hold.waits.indexOf(n.id) >= 0 ? 'waits' : hold.nodes.indexOf(n.id) >= 0 ? 'path' : null;
@@ -1619,7 +1772,7 @@
     const i = dayIx(d);
     const state = k.toCome ? 'toCome' : k.outcome === 'notArrived' || i === undefined ? 'notArrived' : flowCell(f, d);
     const out = { id: f.id, level: levelOfFlow(f.id), name: f.name, about: plainAbout(f.about), has: f.has, files: f.files.slice(), steps: f.steps.length, gives: f.gives.slice(),
-      reads: f.reads.slice(), readBy: f.readBy.slice(), state, word: CELL_WORD[state], tone: CELL_TONE[state] };
+      reads: f.reads.slice(), readBy: f.readBy.slice(), state, word: CELL_WORD[state], tone: toneOn(state, k), strip: null, said: null };
     if (ym) {
       out.strip = stripOf(f.days, ym, null, (x) => flowCell(f, x));
       const whole = date.days(ym).every((x) => dayKnown(x).outcome !== 'toCome' && dayKnown(x).outcome !== 'notArrived');
@@ -1635,13 +1788,17 @@
     const since = date.of(cat.at);
     const state = d < since ? 'notBuilt' : k.toCome ? 'toCome' : k.outcome === 'notArrived' ? 'notArrived' : 'fine';
     const out = Object.assign({ id: cat.id, level: null, name: cat.name, about: cat.about, has: fmt.plural(cat.steps.length, 'step'), files: [], steps: cat.steps.length, gives: cat.gives.map((g) => g.id),
-      reads: cat.reads.map((r) => r.id), readBy: [], state, word: CELL_WORD[state], tone: CELL_TONE[state], added: true, since, sinceLabel: fmt.day(since), by: person(cat.by) },
+      reads: cat.reads.map((r) => r.id), readBy: [], state, word: CELL_WORD[state], tone: CELL_TONE[state], strip: null, said: null, added: true, since, sinceLabel: fmt.day(since), by: person(cat.by) },
       illustration('A flow added in this session: the record has no days of it'));
     if (ym) {
-      out.strip = date.days(ym).map((x) => { const kx = dayKnown(x); const st = x < since ? 'notBuilt' : kx.toCome ? 'toCome' : kx.outcome === 'notArrived' ? 'notArrived' : 'fine'; return { d: x, dom: kx.dom, state: st, word: CELL_WORD[st], tone: CELL_TONE[st], isToday: kx.isToday }; });
+      out.strip = addedStrip(since, ym);
       out.said = null;
     }
     return out;
+  }
+  /** A month of a flow added here, or of a table it gives: not built before the day it was added, fine by inference from then on. */
+  function addedStrip(since, ym) {
+    return date.days(ym).map((x) => { const kx = dayKnown(x); const st = x < since ? 'notBuilt' : kx.toCome ? 'toCome' : kx.outcome === 'notArrived' ? 'notArrived' : 'fine'; return { d: x, dom: kx.dom, state: st, word: CELL_WORD[st], tone: CELL_TONE[st], isToday: kx.isToday }; });
   }
 
   /** The estate's own flow first, then the four it reads, then any added in this session: each with its state on a day
@@ -1693,7 +1850,7 @@
     return { id, name: n.name, title: nameOf(id), kind: n.kind, does: n.does, doesSaid: DOES[n.does] || n.does, level: at.level, flow: DATA.canvas[at.level].flow, flowName: DATA.canvas[at.level].name,
       layer: n.layer || null, watched: !!n.watched, on: n.on || null, onName: n.on ? nameOf(n.on) : null, reads: (n.reads || []).map((r) => ({ id: r, name: nameOf(r) })),
       rules: file && file.step && file.step.id === id ? clone(file.step.rules) : [],
-      date: d, label: k.label, state, word: CELL_WORD[state], tone: CELL_TONE[state],
+      date: d, label: k.label, state, word: CELL_WORD[state], tone: toneOn(state, k),
       found: held.map((x) => Object.assign(findingOf(x), { level: 'held' })).concat(unusual.map((x) => Object.assign(findingOf(x), { level: 'unusual' }))) };
   };
 
@@ -1729,7 +1886,7 @@
     const WORD = { published: 'Published', waiting: 'Waits', kept: 'Not published', toCome: 'To come', notArrived: 'Not arrived' };
     const out = { id: o.id, name: nameOf(o.id), flow: o.flow, flowName: flowName(o.flow), level: levelOfFlow(o.flow), section: o.section, layer: o.layer, about: o.about, noun: clone(o.noun),
       watched: !!o.watched, context: o.context || null, contract: o.contract ? { id: o.contract.id, version: o.contract.version, status: o.contract.status } : null,
-      from: (o.from || []).length, state, word: WORD[state], tone: state === 'waiting' ? 'bad' : state === 'kept' ? 'muted' : '', own, rows: null };
+      from: (o.from || []).length, state, word: WORD[state], tone: state === 'waiting' ? 'bad' : state === 'kept' ? 'muted' : '', own, rows: null, readers: null, strip: null };
     if (arrived) {
       // the table's rows are the record's for the day as it finally stood: said only where the day stands that way now
       const real = !waited || (state === 'waiting' ? rec.outcome === 'waiting' : state === 'kept' ? false : asRecorded(d, k));
@@ -1754,7 +1911,7 @@
     const WORD = { published: 'Published', toCome: 'To come', notArrived: 'Not arrived' };
     const real = arrived && d === ranDay && !!ran;
     return Object.assign({ id: gv.id, name: nameOf(gv.id), flow: cat.id, flowName: cat.name, level: null, section: cat.name, layer: 'gold', about: gv.about, noun: { one: 'row', many: 'rows' },
-      watched: false, context: null, contract: null, from: 0, state, word: WORD[state], tone: '', own: arrived ? 'fine' : null, rows: real ? ran.rows : null, added: true },
+      watched: false, context: null, contract: null, from: 0, state, word: WORD[state], tone: '', own: arrived ? 'fine' : null, rows: real ? ran.rows : null, readers: null, strip: null, added: true },
       real || !arrived ? {} : illustration(`The data has this flow run on ${fmt.day(ranDay)} only: its rows on ${fmt.day(d)} are not in it`));
   }
   /** The catalogue flow of this session that gives an output, or null. */
@@ -1796,7 +1953,8 @@
       const out = addedOutputOn(cat, gv, d, k);
       const since = date.of(S.flows.find((f) => f.id === cat.id).at);
       if (d < since) { Object.assign(out, { state: 'notBuilt', word: 'Not built yet', own: null, rows: null }); delete out.illustration; delete out.why; }
-      return Object.assign(out, { date: d, label: k.label, since, sinceLabel: fmt.day(since), contract: null, found: [],
+      out.strip = addedStrip(since, date.month(d));            // as its flow's: a table has a strip whoever gives it
+      return Object.assign(out, { date: d, label: k.label, since, sinceLabel: fmt.day(since), contract: null, found: [], past: null,
         reads: cat.reads.map((r) => ({ id: `flow:${r.id}`, name: r.name })), files: [],
         columns: ran ? ran.columns.slice() : [],
         ran: ran ? Object.assign({ day: ranDay, label: fmt.day(ranDay), rows: ran.rows, columns: ran.columns.slice(), first: clone(ran.first) },
@@ -1808,6 +1966,8 @@
     out.contract = o.contract ? clone(o.contract) : null;
     out.reads = (o.reads || []).map((r) => ({ id: r, name: nameOf(r) }));
     out.files = (o.from || []).map((f) => ({ id: f, name: nameOf(f) }));
+    out.past = null;
+    out.found = [];
     if (i !== undefined && !k.toCome) {
       const days = [], rows = [];
       for (let j = Math.max(0, i - 28); j < i; j++) { days.push(DATA.meta.days[j]); rows.push(o.rows[j]); }
@@ -1844,6 +2004,12 @@
     if (latest) {
       checks = { applying: latest.applying, evidence: latest.evidence, failing: latest.failing, failingChange: fmt.signedN(latest.failing - first.failing), since: first.d, coverage: latest.coverage };
       checks.said = `${fmt.n(checks.failing)} of ${fmt.n(checks.evidence)} checks failing (${checks.failingChange} since ${fmt.day(first.d)}) · coverage ${checks.coverage.toFixed(1)}%: ${fmt.n(checks.evidence)} of ${fmt.n(checks.applying)} checks have evidence.`;
+      // `said` is the app's own line, and it sets the recorded coverage beside a count it is not the share of: coverage
+      // is weighted (a check by its control's weight, an application by its tier), so 19,164 of 21,314 is 89.9%, not
+      // the 90.8 recorded. A screen says the three facts apart, each from its own sentence, and never pairs the last two
+      checks.failingSaid = `${fmt.n(checks.failing)} of ${fmt.n(checks.evidence)} checks failing (${checks.failingChange} since ${fmt.day(first.d)})`;
+      checks.evidenceSaid = `${fmt.n(checks.evidence)} of ${fmt.n(checks.applying)} checks have evidence`;
+      checks.coverageSaid = `Coverage ${checks.coverage.toFixed(1)}%, weighted by control and tier`;
       movers = moversOf(byControlOn(first.d), byControlOn(latest.d), 4).map((m) => ({ id: m.id, name: sc.controls[m.id] || m.id, from: m.from, to: m.to, delta: m.delta, change: fmt.signedN(m.delta) }));
     }
     const noScore = series.filter((p) => p.score === null && !p.toCome && dayKnown(p.d).outcome !== 'notArrived').map((p) => p.d);
@@ -1866,12 +2032,12 @@
     changesKnown().forEach((c) => {
       if (!inRange(c.from)) return;
       const cut = (c.cuts || [])[0];
-      notes.push({ d: c.from, label: fmt.day(c.from), kind: 'change', id: c.id, title: c.said, coming: c.coming, on: cut ? cut.series : null, step: cut ? cut.step : null, said: cut ? cut.said : c.step ? c.step.said : null });
+      notes.push({ d: c.from, label: fmt.day(c.from), kind: 'change', id: c.id, title: c.said, coming: c.coming, on: cut ? cut.series : null, step: cut ? round1(cut.step) : null, said: cut ? cut.said : c.step ? c.step.said : null });
     });
     eventsKnown().forEach((e) => { if (inRange(e.from)) notes.push({ d: e.from, label: fmt.day(e.from), kind: 'event', id: e.id, title: e.name, coming: false, on: null, step: null, said: e.kindSaid }); });
     notes.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
     const cuts = sc.cuts.filter((c) => inRange(c.day) && scoreOn(c.day) !== null && changesKnown().some((x) => x.id === c.change))
-      .map((c) => { const ch = ix.change[c.change]; const own = (ch.cuts || []).find((x) => x.series === c.series) || {}; return { series: c.series, d: c.day, label: fmt.day(c.day), change: c.change, step: c.step, said: own.said || null }; });
+      .map((c) => { const ch = ix.change[c.change]; const own = (ch.cuts || []).find((x) => x.series === c.series) || {}; return { series: c.series, d: c.day, label: fmt.day(c.day), change: c.change, step: round1(c.step), said: own.said || null }; });
     const adjusted = {};
     if (cuts.length) {
       Object.keys(sc.adjusted).forEach((key) => { adjusted[key] = f.series.map((p) => (p[key] === null ? null : sc.adjusted[key][dayIx(p.d)])); });
@@ -1926,9 +2092,17 @@
       said: m.complete ? `${fmt.monthName(ym)}’s score is ${f.latest.score.toFixed(1)} of 100, as published on ${fmt.day(f.latest.d)}.` : `${fmt.monthName(ym)} is not over. The latest score is ${f.latest.score.toFixed(1)} of 100, published on ${fmt.day(f.latest.d)}.`,
       caveats,
     } : null;
+    const asOf = { now: iso(S.nowMs), label: `${fmt.moment(iso(S.nowMs))} UTC` };
+    // which of the four states below a day counts under: a day whose corrected file waits is out, so it counts as decided
+    const keyOf = (d) => (d.toCome || d.outcome === 'notArrived' ? null : d.holds ? 'waiting' : d.outcome === 'kept' ? 'kept' : d.outcome === 'decided' || d.outcome === 'waiting' ? 'decided' : d.outcome === 'failed' ? null : 'auto');
+    // all of it as text, for a copy: the answer, whether the number can be quoted, what was done about each day
+    const text = [`${m.name}, as known ${asOf.label}`, answer]
+      .concat(quote ? [quote.said].concat(quote.caveats) : [])
+      .concat(m.notes.map((n) => `${n.label}: ${n.what}. ${n.done ? `${n.done.text}${n.done.by ? `, by ${n.done.by.name}` : ''}.` : 'Not decided yet.'}`))
+      .join('\n');
     return {
-      month: m.month, name: m.name, complete: m.complete, asOf: { now: iso(S.nowMs), label: `${fmt.moment(iso(S.nowMs))} UTC` },
-      answer, headline: m.headline, against: m.against, way: m.way,
+      month: m.month, name: m.name, complete: m.complete, asOf,
+      answer, headline: m.headline, against: m.against, way: m.way, text,
       numbers: State.kpis(ym),                           // the landing page's three figures, for this month
       states: [
         { key: 'auto', word: 'On its own', means: 'Readers got the day with nobody deciding', n: s.auto, unusual: s.unusual },
@@ -1939,7 +2113,7 @@
       published, paused: held, again: again.map((d) => ({ d: d.d, label: d.label })),
       counts: s,
       bars: m.days.map((d) => ({
-        d: d.d, dom: d.dom, wd: d.wd, label: d.label, outcome: d.outcome, how: d.how, word: d.word, mark: d.mark, tone: d.tone, said: d.said,
+        d: d.d, dom: d.dom, wd: d.wd, label: d.label, outcome: d.outcome, how: d.how, word: d.word, mark: d.mark, tone: d.tone, said: d.said, key: keyOf(d),
         toCome: !!d.toCome, isToday: d.isToday, what: d.cause ? d.cause.human : null, done: d.done || null, score: d.score === undefined ? null : d.score,
       })),
       bad: m.notes,
@@ -2018,7 +2192,7 @@
     const day = State.day(d);
     const rec = recOf(d);
     if (!rec || day.toCome || day.outcome === 'notArrived') return [];
-    const c = State.canvas(level || 'top', d);
+    const c = State.canvas(level || 'top', d) || State.canvas('top', d);      // a level there is none of: the estate's own
     const first = day.timeline[0];
     const at = { at: first.at, when: first.when };
     const sources = c.nodes.filter((n) => n.kind === 'file' || n.kind === 'flow').map((n) => n.id);
@@ -2049,7 +2223,7 @@
     if (day.needs) {
       steps.push({
         step: 'decide', at: State.now(), when: fmt.moment(State.now()),
-        text: day.waitsFor === 'sent' ? 'The file sent again waits for a decision.' : 'It waits for a decision.',
+        text: day.waitsFor === 'sent' ? 'The file sent again waits for a decision.' : !day.choices.length && day.choicesNote ? day.choicesNote : 'It waits for a decision.',
         choices: day.choices.map((x) => ({ choice: x.choice, label: x.label, from: x.from || null, recommended: !!x.recommended })),
         light: h ? [h.cause] : [], path: h ? h.path : [], waits: h && day.holds ? h.waits : [],
       });
@@ -2076,6 +2250,10 @@
   };
 
   // ====================================================================================================== the record ====
+
+  // A word for each kind of entry, for a filter or a chip: the record's own kinds, and the session's.
+  const ENTRY_WORD = { published: 'Published', held: 'Paused', sent: 'File sent again', decided: 'Decision', noted: 'Waiting for a file', restated: 'Restated', ranAgain: 'Run again',
+    change: 'Rule change', agreed: 'Agreement', event: 'Going on', flow: 'Flow' };
 
   function recordEntry(m) {
     const at = iso(m.at);
@@ -2105,7 +2283,8 @@
   State.record = function () {
     need();
     const rec = ix.moments.filter((m) => m.at <= S.nowMs && !S.dropped[m.id]).map(seen).map(recordEntry);
-    return rec.concat(clone(S.log)).map((e, i) => ({ e, i })).sort((a, b) => ms(b.e.at) - ms(a.e.at) || b.i - a.i).map((x) => x.e);
+    return rec.concat(clone(S.log)).map((e, i) => ({ e, i })).sort((a, b) => ms(b.e.at) - ms(a.e.at) || b.i - a.i)
+      .map((x) => Object.assign(x.e, { word: ENTRY_WORD[x.e.kind] || cap(x.e.kind), why: x.e.why === undefined ? null : x.e.why }));
   };
 
   // ==================================================================================================== data model ====
@@ -2118,13 +2297,28 @@
     const k = dayKnown(d);
     const i = dayIx(d);
     const arrived = !k.toCome && k.outcome !== 'notArrived' && i !== undefined;
-    const sinceKnown = (x) => !x.since || changesKnown().some((c) => c.from === x.since);
-    const mark = (x) => Object.assign(clone(x), x.since ? { coming: x.since > todayD() } : {});
+    const known = changesKnown();
+    const sinceKnown = (x) => !x.since || known.some((c) => c.from === x.since);
+    const mark = (x) => Object.assign(clone(x), { coming: !!x.since && x.since > todayD() });
+    const fileIn = (id) => !ix.file[id] || fileKnown(ix.file[id]);
+    // a relation told through files: without a file nobody has described yet, and its words with it
+    // ("Findings, Exceptions and SBOM inventory name an application" is "Findings and Exceptions name an application" until then)
+    const relation = (r) => {
+      const via = (r.via || []).filter((v) => fileIn(v.file));
+      const out = mark(r);
+      if (via.length === (r.via || []).length) return out;
+      if (!via.length) return null;                           // told through no file that is known yet
+      const was = fmt.list(r.via.map((v) => nameOf(v.file))), now = fmt.list(via.map((v) => nameOf(v.file)));
+      out.via = clone(via);
+      out.joins = via.length;
+      out.label = r.label.indexOf(was) === 0 ? now + r.label.slice(was.length) : r.label.replace(/· \d+ datasets$/, `· ${via.length} datasets`);
+      return out;
+    };
     return {
       day: d, label: k.label,
-      kinds: DATA.model.kinds.map((kind) => Object.assign(clone(kind), { count: arrived ? rowsAt(ix.file[kind.file], i) : null, files: kind.files.map((fid) => fileShort(ix.file[fid], d)) })),
-      relations: DATA.model.relations.filter(sinceKnown).map(mark),
-      joins: DATA.model.joins.filter(sinceKnown).map(mark),
+      kinds: DATA.model.kinds.map((kind) => Object.assign(clone(kind), { count: arrived ? rowsAt(ix.file[kind.file], i) : null, files: kind.files.filter(fileIn).map((fid) => fileShort(ix.file[fid], d)) })),
+      relations: DATA.model.relations.filter(sinceKnown).map(relation).filter(Boolean),
+      joins: DATA.model.joins.filter(sinceKnown).filter((j) => fileIn(j.from) && fileIn(j.to)).map(mark),
       draft: S.build ? draftMap(S.build) : null,
     };
   };
@@ -2143,7 +2337,7 @@
     const carried = carriedDays();
     const readers = latestPublished(todayD());
     const day = carried.filter((x) => readers && x <= readers).pop();
-    if (!day) return Object.assign({ day: null, carried, segments: [], group: null }, illustration('No day with segments has been published yet'));
+    if (!day) return Object.assign({ day: null, label: null, exact: false, carried, segments: [], group: null, controls: null, failingRows: null, note: null, detail: false, detailNote: null }, illustration('No day with segments has been published yet'));
     const p = DATA.published.days[day];
     const beforeDay = carried[carried.indexOf(day) - 1];
     const before = beforeDay ? DATA.published.days[beforeDay] : null;
@@ -2154,15 +2348,19 @@
     };
     const controlName = (id) => ((p.controls || []).find((c) => c.id === id) || {}).name || DATA.score.controls[id] || id;
     const segments = p.segments.map((s) => {
-      const out = withChange(s, before && before.segments.find((x) => x.id === s.id));
+      const out = Object.assign({ change: null, units: null, failing: null }, withChange(s, before && before.segments.find((x) => x.id === s.id)));
       if (p.failing && p.failing[s.id]) {
         out.failing = Object.keys(p.failing[s.id]).map((cid) => ({ control: cid, name: controlName(cid), file: ((p.controls || []).find((c) => c.id === cid) || {}).file || null, failing: p.failing[s.id][cid].failing }))
           .sort((a, b) => b.failing - a.failing);
       }
       return out;
     });
-    const out = { day, label: fmt.day(day), exact: day === readers, carried, group: withChange(p.group, before && before.group), segments, controls: p.controls ? clone(p.controls) : null, failingRows: p.failingRows || null };
-    if (!out.exact) out.note = `As published on ${fmt.day(day)}. The data carries segments for ${fmt.list(carried.map(fmt.day))} only; readers see ${fmt.day(readers)}.`;
+    const out = { day, label: fmt.day(day), exact: day === readers, carried, group: withChange(p.group, before && before.group), segments, controls: p.controls ? clone(p.controls) : null, failingRows: p.failingRows || null,
+      note: null, detail: !!p.failing, detailNote: null };
+    if (!out.exact) out.note = `As published on ${fmt.day(day)}. The data carries segments for ${fmt.list(carried.map((x) => fmt.day(x)))} only; readers see ${fmt.day(readers)}.`;
+    // each segment's business units and failing controls are carried for the last day alone: null on any other, never an empty list
+    const last = carried.filter((x) => DATA.published.days[x].failing).pop();
+    if (!out.detail) out.detailNote = `The data carries each segment’s units and failing controls for ${last ? fmt.day(last) : 'no day'} only.`;
     return out;
   };
 
@@ -2177,19 +2375,23 @@
     filter = filter || {};
     const day = carriedDays().filter((x) => DATA.published.days[x].failing).pop();
     const readers = latestPublished(todayD());
-    if (!day || !readers || day > readers) return Object.assign({ day: null, apps: [], controls: [] }, illustration(`The data carries failing applications for ${day ? fmt.day(day) : 'no day'} only, and that day is not published yet`));
+    if (!day || !readers || day > readers) {
+      const why = `The data carries failing applications for ${day ? fmt.day(day) : 'no day'} only, and that day is not published yet`;
+      return Object.assign({ day: null, label: null, exact: false, segment: null, control: null, segments: [], controls: [], failing: null, shown: 0, partial: false, said: `${why}.`, apps: [] }, illustration(why));
+    }
     const p = DATA.published.days[day];
     const seg = p.segments.find((s) => s.id === filter.segment || s.name === filter.segment) || null;
     const controlOf = (cid) => (p.controls || []).find((c) => c.id === cid) || { id: cid, name: DATA.score.controls[cid] || cid };
-    const base = { day, label: fmt.day(day), exact: day === readers };
-    if (!seg) {
-      return Object.assign(base, { segments: p.segments.map((s) => ({ id: s.id, name: s.name, score: s.score, failing: sum(Object.keys(p.failing[s.id]).map((cid) => p.failing[s.id][cid].failing)) })) });
-    }
+    // every answer has every field: `failing` counts what was asked for (all of it, a segment's, or a control's in a segment)
+    const totals = p.segments.map((s) => ({ id: s.id, name: s.name, score: s.score, failing: sum(Object.keys(p.failing[s.id]).map((cid) => p.failing[s.id][cid].failing)) }));
+    const base = { day, label: fmt.day(day), exact: day === readers, segment: null, control: null, segments: totals, controls: [], failing: sum(totals.map((t) => t.failing)), shown: 0, partial: false, said: null, apps: [] };
+    if (!seg) return base;
     const controls = Object.keys(p.failing[seg.id]).map((cid) => ({ control: cid, name: controlOf(cid).name, file: controlOf(cid).file || null, failing: p.failing[seg.id][cid].failing })).sort((a, b) => b.failing - a.failing);
     base.segment = { id: seg.id, name: seg.name, score: seg.score, applications: seg.applications };
-    if (!filter.control) return Object.assign(base, { controls });
+    Object.assign(base, { controls, failing: sum(controls.map((c) => c.failing)) });
+    if (!filter.control) return base;
     const cell = p.failing[seg.id][filter.control];
-    if (!cell) return Object.assign(base, { controls, control: null, failing: 0, apps: [] });
+    if (!cell) return Object.assign(base, { failing: 0 });
     const c = controlOf(filter.control);
     const apps = cell.apps.map((a) => {
       const out = clone(a);
@@ -2199,7 +2401,7 @@
       }
       return out;
     });
-    return Object.assign(base, { controls, control: { id: c.id, name: c.name, file: c.file || null, fileName: c.file ? nameOf(c.file) : null, weight: c.weight }, failing: cell.failing, shown: apps.length, partial: apps.length < cell.failing,
+    return Object.assign(base, { control: { id: c.id, name: c.name, file: c.file || null, fileName: c.file ? nameOf(c.file) : null, weight: c.weight }, failing: cell.failing, shown: apps.length, partial: apps.length < cell.failing,
       said: apps.length < cell.failing ? `The first ${fmt.n(apps.length)} of ${fmt.n(cell.failing)}: tier 1 first, then the lowest score.` : `All ${fmt.n(cell.failing)}.`, apps });
   };
 
@@ -2215,15 +2417,21 @@
     if (!words.length) return [];
     const today = todayD();
     const items = [];
-    const add = (kind, id, title, sub, hay, subject) => items.push({ kind, id, title, sub, hay: `${title} ${sub} ${hay || ''}`.toLowerCase(), subject: subject || null });
+    // `mark` is the thing's state where it has one ({ state, word, tone }): a day's outcome, a file's state on the day it opens on
+    const add = (kind, id, title, sub, hay, subject, mark) => items.push({ kind, id, title, sub, hay: `${title} ${sub} ${hay || ''}`.toLowerCase(), subject: subject || null, mark: mark || null });
     DATA.meta.days.filter((d) => d <= today).forEach((d) => {
       const k = dayKnown(d);
       if (k.outcome === 'notArrived') return;
       const c = causeOf(recOf(d));
-      add('day', d, k.label, `${k.word}${c ? ` · ${c.human}` : ''}`, `${d} ${fmt.monthName(d)} ${k.dom} ${k.mark} ${fmt.weekday(d)}${d === today ? ' today' : d === date.add(today, -1) ? ' yesterday' : ''}`, { kind: 'day', id: d, date: d });
+      add('day', d, k.label, `${k.word}${c ? ` · ${c.human}` : ''}`, `${d} ${fmt.monthName(d)} ${k.dom} ${k.mark} ${fmt.weekday(d)}${d === today ? ' today' : d === date.add(today, -1) ? ' yesterday' : ''}`, { kind: 'day', id: d, date: d },
+        { state: k.outcome, word: k.outcome === 'decided' ? k.mark : k.word, tone: k.tone });
     });
     const shown = shownDay();                                // a thing opens on the day the page is about
-    DATA.files.forEach((f) => add('file', f.id, f.name, `File · ${flowName(f.flow)}`, `${f.id} ${f.about} ${f.controlName || ''}`, { kind: 'file', id: f.id, date: shown }));
+    const kShown = dayKnown(shown);
+    DATA.files.filter(fileKnown).forEach((f) => {
+      const st = fileCell(f, shown, kShown);
+      add('file', f.id, f.name, `File · ${flowName(f.flow)}`, `${f.id} ${f.about} ${f.controlName || ''}`, { kind: 'file', id: f.id, date: shown }, { state: st, word: CELL_WORD[st], tone: toneOn(st, kShown) });
+    });
     DATA.outputs.forEach((o) => add('output', o.id, nameOf(o.id), `Output · ${flowName(o.flow)}`, `${o.id} ${o.about}`, { kind: 'output', id: o.id, date: shown }));
     DATA.flows.forEach((f) => add('flow', f.id || 'top', f.name, `Flow · ${f.has}`, plainAbout(f.about), { kind: 'flow', id: f.id || 'top', date: shown }));
     addedBy(today).forEach((c) => {                          // what this session added from the catalogue
@@ -2233,14 +2441,14 @@
     DATA.flow.people.forEach((p) => add('person', p.id, p.name, p.role, '', null));
     changesKnown().forEach((c) => add('change', c.id, c.said, `Change from ${fmt.day(c.from)}`, `rule ${c.why} ${(c.what || []).join(' ')}`, null));
     eventsKnown().forEach((e) => add('event', e.id, e.name, `${e.kindSaid} · ${fmt.day(e.from)}`, e.note, { kind: 'day', id: e.from, date: e.from }));
-    DATA.files.forEach((f) => (f.rules || []).forEach((r) => { const kr = ruleKnown(f, r); add('rule', r.id, kr.says, `Rule · ${f.name}`, `${r.kind} ${r.column || ''}`, { kind: 'file', id: f.id, date: shown, rule: r.id }); }));
+    DATA.files.filter(fileKnown).forEach((f) => (f.rules || []).forEach((r) => { const kr = ruleKnown(f, r); add('rule', r.id, kr.says, `Rule · ${f.name}`, `${r.kind} ${r.column || ''}`, { kind: 'file', id: f.id, date: shown, rule: r.id }); }));
     const ORDER = ['day', 'file', 'output', 'flow', 'person', 'change', 'event', 'rule'];
     const q = words.join(' ');
     return items.filter((it) => words.every((w) => it.hay.indexOf(w) >= 0))
       .map((it) => { const t = it.title.toLowerCase(); return Object.assign(it, { score: t === q ? 4 : t.indexOf(q) === 0 ? 3 : t.indexOf(q) >= 0 ? 2 : 1 }); })
       .sort((a, b) => b.score - a.score || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || (a.kind === 'day' ? (a.id < b.id ? 1 : -1) : 0))
       .slice(0, limit || 20)
-      .map((it) => ({ kind: it.kind, id: it.id, title: it.title, sub: it.sub, subject: it.subject }));
+      .map((it) => ({ kind: it.kind, id: it.id, title: it.title, sub: it.sub, subject: it.subject, mark: it.mark }));
   };
 
   // words a question may be asked in, beside its own: what someone types is rarely the brief's sentence
@@ -2250,7 +2458,7 @@
     { id: 'which-unit', text: 'Which unit drags the score, and which applications?', journey: 'C3', scenario: 'month-end', uses: ['segments', 'applications'], words: 'which unit units segment segments drags drag lowest worst applications apps failing score' },
     { id: 'empty-file', text: 'Access reviews shows nothing. Did everyone fail?', journey: 'C4', scenario: 'today-empty', uses: ['file', 'brief'], words: 'access reviews review shows nothing empty everyone fail failed zero rows' },
   ];
-  const STOP = { the: 1, a: 1, an: 1, i: 1, did: 1, and: 1, on: 1, of: 1, s: 1, is: 1, it: 1, to: 1, can: 1 };
+  const STOP = { the: 1, a: 1, an: 1, i: 1, did: 1, and: 1, on: 1, of: 1, s: 1, is: 1, it: 1, to: 1, can: 1, what: 1, happened: 1, has: 1, with: 1 };
   const wordsOf = (text) => String(text || '').toLowerCase().replace(/[’']s\b/g, '').split(/[^a-z0-9]+/).filter((w) => w && !STOP[w]);
 
   /**
@@ -2412,14 +2620,17 @@
 
     // the record's own decision of this round gives way; where the session chose otherwise, say so
     const gave = giveWay(d);
-    if (gave) {
-      const it = gave.item;
-      const same = it.option === option && (choice !== 'fill' || (it.fill && it.fill.from === pick.from)) && !!it.sentAgain === (choice === 'corrected');
-      if (!same) S.notes.push({ day: d, said: `In the record, ${lowerFirst(plainText(it.text, []))} This session chose otherwise: the days after are told as the record has them.` });
-    }
+    const inferred = Object.keys(S.cancelled).length;
     if (choice === 'accept') {
       S.levels.push({ file, from: d, at: iso(S.nowMs), by: who });
       stopPausing(file, d);
+    }
+    if (gave) {
+      const it = gave.item;
+      const same = it.option === option && (choice !== 'fill' || (it.fill && it.fill.from === pick.from)) && !!it.sentAgain === (choice === 'corrected');
+      // the days after are the record's, but for a day whose hold fell away with the level accepted here (said of that day itself)
+      const after = Object.keys(S.cancelled).length > inferred ? 'the days after are told as the record has them, but for what follows from it' : 'the days after are told as the record has them';
+      if (!same) S.notes.push({ day: d, said: `In the record, ${lowerFirst(plainText(it.text, []))} This session chose otherwise: ${after}.` });
     }
     const entry = log(item.kind, `${day.label}: ${text}`, { day: d, dayLabel: day.label, why: reason, choice, who });
     const k = dayKnown(d);
@@ -2488,7 +2699,14 @@
     if (!r || !f.values || !f.values[r.column] || !f.values[r.column][r.values[0]]) return null;
     const known = ruleKnown(f, r);
     const col = f.columns.find((c) => c.name === r.column) || {};
-    return { f, rule: r, column: r.column, value: r.values[0], label: (col.labels && col.labels[r.values[0]]) || r.values[0], title: col.title || r.column, low: known.numbers.low, high: known.numbers.high, says: known.says };
+    // `then`: the band as it will stand on a day to come, where a change recorded already (not this session's own,
+    // which a new one takes the place of) is in force by that day
+    const then = (day) => {
+      const rec = (r.from && DATA.changes.find((c) => c.from === r.from && (c.about || []).indexOf(f.id) >= 0 && changeKnown(c))) || null;
+      const b = rec && r.from > todayD() && r.from <= day ? (rec.bands || []).find((x) => x.file === f.id && x.column === r.column && x.value === r.values[0]) : null;
+      return b ? { low: b.share[0], high: b.share[1], says: r.says, from: r.from } : { low: known.numbers.low, high: known.numbers.high, says: known.says, from: null };
+    };
+    return { f, rule: r, column: r.column, value: r.values[0], label: (col.labels && col.labels[r.values[0]]) || r.values[0], title: col.title || r.column, low: known.numbers.low, high: known.numbers.high, says: known.says, then };
   }
 
   /** The days a band would have paused, among some days: counted from each day's rows as it first arrived. */
@@ -2548,7 +2766,7 @@
     const b = bandOf(o.file, o.rule);
     if (!b) return refuse('Only a band can be changed here: a rule that keeps a value’s share between two bounds');
     const kind = o.kind || 'business';
-    if (!KIND_NAMES[kind]) return refuse(`Say what kind of change it is: ${fmt.list(Object.keys(KIND_NAMES))}`);
+    if (!KIND_NAMES[kind]) return refuse(`Say what kind of change it is: ${Object.keys(KIND_NAMES).join(', ').replace(/, ([^,]*)$/, ' or $1')}`);
     const reason = String(o.reason || '').trim();
     if (!reason) return refuse('Say why: a change is recorded with its reason');
     if (o.from !== undefined && o.from !== null && o.from !== '' && !isDay(o.from)) return refuse('Name the day the change holds from as a date, like 2024-03-25');
@@ -2557,9 +2775,17 @@
     const tried = State.tryRule({ file: o.file, rule: b.rule.id, value: o.value, days: 14 });
     if (!tried.ok) return tried;
     if (tried.same) return refuse(`That is the band as it is: ${b.says}. Give another bound to change it`);
+    // what it changes is the band as it will stand that day: a change recorded already and in force by then is what "it was" says
+    const then = b.then(from);
+    if (Math.abs(tried.now.low - then.low) < 1e-12 && Math.abs(tried.now.high - then.high) < 1e-12) return refuse(`That is the band as it will be from ${fmt.day(then.from)}: ${then.says}. Give another bound to change it`);
     const who = o.who || S.who;
     if (!ix.person[who]) return refuse(`The record names no ${who}`);
     const me = person(who);
+    const replaced = S.changes.find((x) => x.rule === b.rule.id) || null;      // a change of this band recorded here before: this one takes its place
+    // the very same change, said twice: nothing to record (another day, bound, kind or reason takes the first one's place)
+    if (replaced && replaced.from === from && replaced.kind === kind && replaced.why === reason && Math.abs(replaced.share[0] - tried.now.low) < 1e-12 && Math.abs(replaced.share[1] - tried.now.high) < 1e-12) {
+      return refuse(`That change is recorded here already: ${replaced.says}, from ${fmt.day(from)}`);
+    }
     const token = snapshot();
     const share = [tried.now.low, tried.now.high];
     const owners = (DATA.flow.owners.find((x) => x.of === b.f.flow) || { by: [] }).by;
@@ -2567,10 +2793,10 @@
       id: `session/${b.rule.id}`, rule: b.rule.id, file: b.f.id, from, fromLabel: fmt.day(from), kind, kindSaid: KIND_NAMES[kind],
       what: [`Accepted a new band in ${b.f.id}: ${b.title} ${b.label} between ${fmt.pct(share[0])} and ${fmt.pct(share[1])}`],
       says: `${b.label} between ${fmt.pct(share[0])} and ${fmt.pct(share[1])} of ${b.f.noun.many}`,
-      share, was: [b.low, b.high], why: reason, recorded: iso(S.nowMs), by: who, byName: me.name, how: 'ahead', lead: date.diff(todayD(), from),
+      share, was: [then.low, then.high], why: reason, recorded: iso(S.nowMs), by: who, byName: me.name, how: 'ahead', lead: date.diff(todayD(), from),
       agreeing: owners.indexOf(who) >= 0 ? 'same' : 'waiting', waitsFor: owners.indexOf(who) >= 0 ? [] : owners.map((x) => person(x).name),
       about: [b.f.id], downstream: b.f.builds || 0, reaches: `Reaches ${b.f.name}, and ${fmt.n(b.f.builds || 0)} outputs built from it.`,
-      bands: [{ file: b.f.id, column: b.column, value: b.value, share, was: [b.low, b.high], tried: { days: tried.days.map((x) => x.d), n: tried.days.map((x) => x.n), of: tried.days.map((x) => x.of), outside: tried.now.days, outsideWas: tried.was.days } }],
+      bands: [{ file: b.f.id, column: b.column, value: b.value, share, was: [then.low, then.high], tried: { days: tried.days.map((x) => x.d), n: tried.days.map((x) => x.n), of: tried.days.map((x) => x.of), outside: tried.now.days, outsideWas: tried.was.days } }],
       // the fields every recorded change has, so that one drawing serves both: its author owns the file's flow, or its owner is still to agree
       agreed: owners.indexOf(who) >= 0 ? [{ by: who, byName: me.name, at: iso(S.nowMs) }] : [],
       decided: null, note: null, step: null, cuts: [], edits: ['acceptBand'],
@@ -2591,7 +2817,7 @@
       S.dropped[`change/${rc.id}`] = true;
       (rc.agreed || []).forEach((a) => { S.dropped[`agreed/${rc.id}/${a.by}`] = true; });
     });
-    const entry = log('change', `Change from ${fmt.day(from)}: ${c.said}.`, { day: todayD(), dayLabel: fmt.day(todayD()), why: reason, change: c.id, who });
+    const entry = log('change', `Change from ${fmt.day(from)}: ${c.said}.${replaced ? ` It takes the place of the change recorded here from ${fmt.day(replaced.from)}.` : ''}`, { day: todayD(), dayLabel: fmt.day(todayD()), why: reason, change: c.id, who });
     emit({ type: 'changeRule', change: c.id, file: b.f.id, from });
     return { ok: true, change: clone(c), tried, coming: true, entry, undoToken: token, toast: `Recorded: ${c.said}, from ${fmt.day(from)}` };
   };
@@ -2611,7 +2837,7 @@
 
   const mismatchHere = (id) => (S.scenario === 'new-mismatch' && id === MISMATCH.file ? MISMATCH : null);
   const fileIdOf = (name) => String(name || '').replace(/\.csv$/i, '').replace(/_\d{4}-\d{2}-\d{2}(\.v\d+)?$/, '').toLowerCase();
-  const article = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+  const article = (word) => (/^[aeiou]/i.test(word) && !/^(?:uni|use|eu|one)/i.test(word) ? 'an' : 'a');      // "a unit", "an application"
   const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const bytesOf = (text) => (typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(text).length : unescape(encodeURIComponent(text)).length);
 
@@ -2631,13 +2857,14 @@
   /** The sample rows the data carries for a file on a day, or on the nearest day it carries where the rows read the same. */
   function sampleOf(f, d) {
     const exact = DATA.rows[`${f.id}@${d}`];
-    if (exact) return { day: d, columns: exact.columns.slice(), rows: clone(exact.rows), total: exact.total, note: null };
+    if (exact) return { day: d, columns: exact.columns.slice(), rows: clone(exact.rows), total: exact.total, note: null, first: true };
     const other = Object.keys(DATA.rows).map((key) => DATA.rows[key]).filter((r) => r.file === f.id && r.v === 1 && r.d > d).sort((a, b) => (a.d < b.d ? -1 : 1))[0];
     if (!other) return null;
     const at = other.columns.indexOf('updated_at');
     const rows = at < 0 ? [] : other.rows.filter((r) => r[at] && r[at].slice(0, 10) < d);     // unchanged since before the day
     if (!rows.length) return null;
-    return { day: other.d, columns: other.columns.slice(), rows: clone(rows), total: rowsAt(f, dayIx(d)), note: `Rows last changed before ${fmt.day(d)}, so they read the same that day: the data carries them in another day’s copy of the file.` };
+    // rows of another day's copy, those unchanged since: among the file's first rows, not all of them
+    return { day: other.d, columns: other.columns.slice(), rows: clone(rows), total: rowsAt(f, dayIx(d)), note: `Rows last changed before ${fmt.day(d)}, so they read the same that day: the data carries them in another day’s copy of the file.`, first: false };
   }
 
   /** What the app would propose for a file dropped in: what a row is, its key, its columns. */
@@ -2666,15 +2893,22 @@
       return col;
     });
     const sample = sampleOf(f, b.day);
-    if (sample) { sample.columns = sample.columns.map(header); sample.rows = sample.rows.slice(0, 5); }
+    if (sample) {
+      sample.columns = sample.columns.map(header);
+      sample.rows = sample.rows.slice(0, 5);
+      // "the first 5" only where they are the file's first rows that day
+      sample.said = `A sample: ${sample.first ? 'the first ' : ''}${fmt.n(sample.rows.length)} of ${fmt.plural(sample.total, 'row')}`;
+    }
     const out = {
       file: f.id, name: f.name, path: `${f.id}_${b.day}.csv`, day: b.day, dayLabel: fmt.day(b.day), rows, about: f.about,
       row: { one, noun: clone(f.noun), said: `One row is ${article(one)} ${one}`, kind: /^one application/.test(f.one) ? 'application' : (DATA.model.kinds.find((kd) => kd.file === f.id) || {}).id || null },
       key: { columns: (f.key || []).map(shown), titles: keyTitles, said: keyTitles.length ? fmt.list(keyTitles) : 'None found' },
       columns,
       joins: DATA.model.joins.filter((j) => j.from === f.id && j.column).map((j) => ({ column: shown(j.column), to: j.to, toName: nameOf(j.to), toColumn: j.toColumn, rel: j.rel })),
-      joinedBy: DATA.model.joins.filter((j) => j.to === f.id && j.column && j.from !== f.id).map((j) => ({ file: j.from, name: nameOf(j.from), column: j.column, rel: j.rel })),
+      joinedBy: DATA.model.joins.filter((j) => j.to === f.id && j.column && j.from !== f.id && fileKnown(ix.file[j.from])).map((j) => ({ file: j.from, name: nameOf(j.from), column: j.column, rel: j.rel })),
       sample,
+      sampleNote: sample ? null : `The data carries no rows of ${f.name} for ${fmt.day(b.day)}.`,
+      mismatch: null,
       certain: unsure.length === 0, unsure, confirmed: !!e.confirmed,
       basis: 'Proposed from what the data model holds for this file: what one row is, its key and its columns.',
     };
@@ -2744,7 +2978,7 @@
     // a check that holds would have paused the days it catches; one that only warns would have marked them to look at
     const warns = c.mode === 'warn';
     const done = (list, how, more) => Object.assign({ n: list.length, of: N, days: list, labels: list.map(fmt.day), paused: warns ? 0 : list.length, marked: warns ? list.length : 0,
-      said: warns ? `would have marked ${fmt.n(list.length)} of ${fmt.plural(N, 'day')} to look at` : `would have paused ${fmt.n(list.length)} of ${fmt.plural(N, 'day')}`, how }, more || {});
+      said: warns ? `would have marked ${fmt.n(list.length)} of ${fmt.plural(N, 'day')} to look at` : `would have paused ${fmt.n(list.length)} of ${fmt.plural(N, 'day')}`, how, series: null }, more || {});
     const counted = 'Counted from each day’s recorded rows';
     const said = (d, re) => { const rec = ix.day[d]; return (rec.held || []).concat(rec.unusual || []).some((x) => ((x.kind === 'file' && x.of === f.id) || x.on === f.id) && evidenceOf(x).some((ev) => re.test(ev.check))); };
     if (!c.on) return done([], counted, { said: 'switched off' });
@@ -2764,7 +2998,7 @@
       const marked = days.filter((d) => (f.days || '').charAt(dayIx(d)) === 'u');
       return done([], 'From what the record’s own checks said each day', { marked: marked.length, markedDays: marked, said: `would have paused 0 of ${fmt.plural(N, 'day')}, and marked ${fmt.n(marked.length)} to look at` });
     }
-    if (c.id === 'due') return Object.assign({ n: null, of: N, days: [], labels: [], paused: null, marked: null, said: 'not tried here' }, illustration('Each day’s due-date counts are not in the data'));
+    if (c.id === 'due') return Object.assign({ n: null, of: N, days: [], labels: [], paused: null, marked: null, said: 'not tried here', series: null }, illustration('Each day’s due-date counts are not in the data'));
     // a band: the days outside it, and every day's share to draw them against it
     const out = outside(f, c.column, c.value, c.low, c.high, days);
     const series = days.map((d) => { const i = dayIx(d), of = rowsAt(f, i), n = f.values[c.column][c.value][i]; return { d, label: fmt.day(d), n, of, share: of ? n / of : null, out: out.indexOf(d) >= 0 }; });
@@ -2774,7 +3008,8 @@
   function checkOut(f, c, days) {
     const def = DATA.checks[c.check] || {};
     const out = { id: c.id, check: c.check, plain: c.id === 'learned' ? 'learned checks' : def.plain || c.check, on: c.on, mode: c.mode, kind: c.id === 'learned' ? 'learned' : 'written',
-      group: c.id === 'learned' ? 'learned' : c.column || c.id === 'values' ? 'values' : c.id === 'due' ? 'dates' : 'rows' };
+      group: c.id === 'learned' ? 'learned' : c.column || c.id === 'values' ? 'values' : c.id === 'due' ? 'dates' : 'rows',
+      tight: false, tightSaid: null, loosen: null };
     if (c.column) {
       const digits = c.noRoom && (c.low * 100) % 1 !== 0 ? 1 : undefined;
       const lo = fmt.pct(c.usual[0], 1), hi = fmt.pct(c.usual[1], 1);
@@ -2801,6 +3036,37 @@
     return { ok: true, file: f.id, name: f.name, of: days.length, from: days[0], to: days[days.length - 1], checks,
       said: paused.length ? `${fmt.plural(paused.length, 'check')} would have paused a day in the ${fmt.n(days.length)} recorded` : `No check would have paused any of the ${fmt.plural(days.length, 'day')} recorded`,
       how: 'Each check is tried by counting the days recorded, Thu Feb 1 to today. The app runs each day again; that is not in the data.' };
+  }
+
+  /**
+   * Every check proposed so far, across the files, in one line: "38 checks: would have paused 0 of 55 days". `days`
+   * are the days any of them would have paused; `untried` the checks the data cannot try. Null until a file's checks
+   * have been asked for.
+   */
+  function checksSummary(b) {
+    const days = recordedDays();
+    const files = b.files.filter((e) => e.confirmed && e.checks);
+    if (!files.length) return null;
+    const paused = {}, untried = [];
+    let n = 0, tried = 0;
+    const per = files.map((e) => {
+      const f = ix.file[e.id];
+      const mine = {};
+      let on = 0;
+      e.checks.forEach((c) => {
+        if (!c.on) return;
+        on += 1;
+        const t = tryCheck(f, c, days);
+        if (t.n === null) { untried.push({ file: f.id, name: f.name, check: c.id, why: t.why }); return; }
+        tried += 1;
+        if (c.mode !== 'warn') t.days.forEach((d) => { paused[d] = true; mine[d] = true; });
+      });
+      n += on;
+      return { file: f.id, name: f.name, checks: on, days: Object.keys(mine).sort() };
+    });
+    const list = Object.keys(paused).sort();
+    return { n, tried, of: days.length, days: list, labels: list.map((d) => fmt.day(d)), files: per, untried,
+      said: `${fmt.plural(tried, 'check')}: would have paused ${fmt.n(list.length)} of ${fmt.plural(days.length, 'day')}` };
   }
 
   /** Whether a check passes on the flow's first day. */
@@ -2907,7 +3173,9 @@
   /**
    * The flow being built, as a level of the pipeline: each file read, its checked rows, and what the flow publishes,
    * in the shape State.canvas() gives a level, so one drawing serves both. Before the first run nothing has a state
-   * ("Not run yet"); after it a file a check holds is the cause, and what it keeps back waits.
+   * ("Not run yet"); after it a file a check holds is the cause, and what it keeps back waits: as on the estate's own
+   * canvas, that is what is built from the file (its checked rows, and the output where it reads them), each reached by
+   * the hold's path. The checked rows of the other files are fine.
    */
   function draftCanvas(b) {
     const ran = b.ran || null;
@@ -2917,28 +3185,31 @@
     const TONES = { draft: 'muted', confirm: 'muted', fine: '', unusual: 'warn', held: 'bad', waiting: 'bad', published: '' };
     const nodes = [], edges = [];
     const node = (id, kind, name, state, more) => nodes.push(Object.assign({ id, kind, name, title: name, state, word: WORD[state], tone: TONES[state], role: null }, more || {}));
-    const heldFiles = ran ? ran.held.map((h) => h.file) : [];
-    const nothingOut = ran && !ran.published;
+    const heldFiles = ran ? uniq(ran.held.map((h) => h.file)) : [];
+    const paused = !!ran && !ran.published;
+    const reads = j ? [j.left, j.right] : o && o.from && o.from.file ? [o.from.file] : [];      // what the output is built from
     b.files.forEach((e) => {
       const f = ix.file[e.id];
       const mine = ran ? ran.files.find((x) => x.file === e.id) : null;
       const state = !e.confirmed ? 'confirm' : !mine ? 'draft' : mine.held.length ? 'held' : mine.warned.length ? 'unusual' : 'fine';
       node(e.id, 'file', f.name, state, { rows: rowsAt(f, dayIx(b.day)), layer: 'bronze' });
       if (!e.confirmed) return;
-      node(`${e.id}_checked`, 'step', `${f.name} checked`, !mine ? 'draft' : nothingOut ? 'waiting' : 'fine', { does: 'expectations', on: e.id });
+      node(`${e.id}_checked`, 'step', `${f.name} checked`, !mine ? 'draft' : paused && heldFiles.indexOf(e.id) >= 0 ? 'waiting' : 'fine', { does: 'expectations', on: e.id });
       edges.push([e.id, `${e.id}_checked`]);
     });
     if (o) {
       node(o.name, 'output', o.name, !ran ? 'draft' : ran.published ? 'published' : 'waiting', { rows: ran && ran.published ? ran.output.rows : null, layer: 'gold' });
-      const from = j ? [j.left, j.right] : o.from && o.from.file ? [o.from.file] : [];
-      from.forEach((id) => { if (nodes.some((n) => n.id === `${id}_checked`)) edges.push([`${id}_checked`, o.name]); });
+      reads.forEach((id) => { if (nodes.some((n) => n.id === `${id}_checked`)) edges.push([`${id}_checked`, o.name]); });
     }
     let hold = null;
-    if (nothingOut && heldFiles.length) {
-      const cause = heldFiles[0];
-      const waits = nodes.filter((n) => n.state === 'waiting' && n.kind !== 'file').map((n) => n.id);
-      const path = edges.filter((e) => e[0] === cause || e[0] === `${cause}_checked`);
-      hold = { open: true, cause, causeIsFlow: false, file: cause, name: ix.file[cause].name, said: `${ran.held[0].name} is held by its check (${ran.held[0].says})`, path, nodes: uniq([cause].concat(path.map((e) => e[1]))), waits, elsewhere: 0, total: waits.length };
+    if (paused && heldFiles.length) {
+      const cause = heldFiles.find((id) => reads.indexOf(id) >= 0) || heldFiles[0];       // the file the output is built from, where one is held
+      const why = ran.held.find((h) => h.file === cause);
+      const path = edges.filter((e) => e[0] === cause).concat(edges.filter((e) => e[0] === `${cause}_checked`));     // from the cause outward
+      const reached = uniq([cause].concat(path.map((e) => e[1])));
+      const waiting = nodes.filter((n) => n.state === 'waiting').map((n) => n.id);
+      const waits = waiting.filter((id) => reached.indexOf(id) >= 0);
+      hold = { open: true, cause, causeIsFlow: false, file: cause, name: ix.file[cause].name, said: `${why.name} is held by its check (${why.says})`, path, nodes: reached, waits, elsewhere: waiting.length - waits.length, total: waiting.length };
       nodes.forEach((n) => { n.role = n.id === cause ? 'cause' : waits.indexOf(n.id) >= 0 ? 'waits' : null; });
     }
     const files = nodes.filter((n) => n.kind === 'file').map((n) => n.id);
@@ -2957,15 +3228,16 @@
     const allConfirmed = b.files.length > 0 && b.files.every((e) => e.confirmed);
     const checked = allConfirmed && b.files.every((e) => e.checks);
     const out = !!b.ran && b.ran.published;                   // the first day ran and went out: a run a check holds is to do again
-    const step = b.mode === 'catalogue' ? (b.added ? 'done' : 'catalogue')
+    const added = b.added && S.flows.some((f) => f.id === b.added) ? catalogued(b.added) : null;
+    const step = b.mode === 'catalogue' ? (added ? 'done' : 'catalogue')
       : !allConfirmed ? 'files' : !checked ? 'checks' : !b.output && !b.joins.length && b.files.length > 1 ? 'join' : !b.output ? 'output' : !out ? 'run' : !b.saved ? 'save' : 'done';
     const NEXT = {
       catalogue: 'Pick a flow made already', files: b.files.length ? 'Confirm what each file is' : 'Drop the files',
       checks: 'Look at the checks proposed for each file', join: 'Join two files', output: 'Name what the flow publishes',
       run: b.ran ? 'The first day is paused: change the check that holds it, then run it again' : 'Run the first day', save: 'Save to a folder', done: b.mode === 'catalogue' ? 'Added' : 'Saved',
     };
-    const added = b.added ? catalogued(b.added) : null;
-    return { mode: b.mode, name: b.name, day, dayLabel: fmt.day(day), offered, files, map: draftMap(b), joins: b.joins.map((j) => joinFacts(b, j)), output: outputFacts(b),
+    return { mode: b.mode, name: b.name, day, dayLabel: fmt.day(day), offered, files, map: draftMap(b), checks: b.mode === 'catalogue' ? null : checksSummary(b),
+      joins: b.joins.map((j) => joinFacts(b, j)), output: outputFacts(b),
       ran: b.ran ? clone(b.ran) : null, held: !!b.ran && !b.ran.published, saved: b.saved, step, next: NEXT[step],
       added: added ? { id: added.id, name: added.name, subject: { kind: 'flow', id: added.id, date: shownDay() } } : null,
       canvas: b.mode === 'catalogue' ? null : draftCanvas(b) };

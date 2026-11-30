@@ -1,0 +1,680 @@
+<!doctype html>
+<!--
+  The kit's gallery: every shared control and surface, in every state, on real words and numbers of the Larkspur
+  estate (State). KIT.md beside the app folder is the contract; this page is where to look, and its script is where
+  to copy a call from. Pointer states are shown at rest with their class twins (.is-hover, .is-active, .is-focus).
+  The few drawings in the kit's slots (a spark line beside a figure, seven bars in a choice row, the picture of a hover
+  card) are the Charts' own (CHARTS.md), so that a part is seen with what it will hold; without charts.js the slots
+  stay empty and the page still stands.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The kit · smaltfl prototype</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23003399'/%3E%3Cpath d='M6 14.6a5 5 0 0 1 6 0 5 5 0 0 0 6 0M6 9.4a5 5 0 0 1 6 0 5 5 0 0 0 6 0' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+  // The theme someone chose (the prototype's own key), before the first paint.
+  try {
+    var kept = localStorage.getItem('three-jobs:theme');
+    if (kept === 'light' || kept === 'dark') document.documentElement.setAttribute('data-theme', kept);
+  } catch (e) { /* no storage here: the system's scheme decides */ }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/kit.css">
+<link rel="stylesheet" href="css/charts.css">
+<style>
+  /* The gallery's own layout (prefix .g-): tokens only, phone first, as every stylesheet of the prototype. */
+  html { scroll-padding-top: 68px; }
+  .g-top {
+    position: sticky; top: 0; z-index: var(--z-bar); display: flex; align-items: center; gap: var(--s-3); height: 52px; padding: 0 var(--s-3) 0 var(--s-4);
+    background: var(--glass); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--hair);
+  }
+  .g-mark { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--r-1); background: var(--action); color: var(--on-action); }
+  .g-top-name { font-weight: 600; letter-spacing: -0.005em; white-space: nowrap; }
+  .g-top-said { display: none; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .g-page { display: grid; gap: var(--s-4); max-width: 1320px; margin: 0 auto; padding: var(--s-3) var(--s-2) var(--s-7); }
+  .g-nav { display: none; }
+  .g-main { display: grid; gap: var(--s-3); min-width: 0; }
+
+  .g-sec { min-width: 0; padding: 20px var(--s-4) var(--s-5); border-radius: var(--r-3); background: var(--surface); box-shadow: 0 0 0 1px var(--hair-2); }
+  .g-sec-head { display: grid; gap: var(--s-1); }
+  .g-sec-head > h2 { display: flex; align-items: baseline; gap: 10px; font-size: var(--t-17); font-weight: 600; line-height: 24px; letter-spacing: -0.014em; }
+  .g-sec-head > h2 > span { font-family: var(--mono); font-size: var(--t-12); font-weight: 400; letter-spacing: 0; color: var(--muted); }
+  .g-sec-head > p { max-width: 68ch; color: var(--muted); text-wrap: pretty; }
+  .g-sec-body > .g-row:first-child, .g-sec-body > .g-type:first-child, .g-sec-body > .g-stage:first-child { margin-top: var(--s-4); }
+  .g-group { margin-top: var(--s-5); min-width: 0; }
+  .g-group-h { margin-bottom: var(--s-3); padding-bottom: var(--s-2); box-shadow: inset 0 -1px 0 var(--hair); font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--ink-2); }
+  .g-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-5) var(--s-6); min-width: 0; }
+  .g-row + .g-row { margin-top: var(--s-5); }
+  .g-spec { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); justify-items: start; align-content: start; min-width: 0; max-width: 100%; }
+  .g-spec > figcaption { max-width: 100%; font-size: var(--t-12); line-height: 16px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-spec > code { order: 3; max-width: 100%; font-size: var(--t-12); line-height: 16px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-spec[data-fill] { flex: 1 1 280px; justify-items: stretch; }
+  .g-spec[data-wide] { flex: 1 1 100%; justify-items: stretch; }
+  .g-inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-width: 0; min-height: 32px; }
+  .g-box { width: 100%; min-width: 0; }
+  .g-spec:not([data-fill], [data-wide]) > .g-box[data-w="280"] { width: 280px; } .g-spec:not([data-fill], [data-wide]) > .g-box[data-w="340"] { width: 340px; }
+  .g-spec:not([data-fill], [data-wide]) > .g-box[data-w="400"] { width: 400px; } .g-spec:not([data-fill], [data-wide]) > .g-box[data-w="460"] { width: 460px; }
+  .g-box[data-w] { max-width: 100%; }
+  .g-spec[data-fill] > .g-box[data-w="280"] { max-width: 280px; } .g-spec[data-fill] > .g-box[data-w="340"] { max-width: 340px; } .g-spec[data-fill] > .g-box[data-w="400"] { max-width: 400px; }
+  .g-spec[data-fill] > .g-box[data-w="460"] { max-width: 460px; } .g-spec[data-fill] > .g-box[data-w="560"] { max-width: 560px; }
+
+  /* Type: a role a line. */
+  .g-type { display: grid; min-width: 0; }
+  .g-type > div { display: grid; gap: 6px; padding: 14px 0; min-width: 0; }
+  .g-type > div + div { box-shadow: inset 0 1px 0 var(--hair); }
+  .g-type-role { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-2); font-size: var(--t-12); color: var(--muted); }
+  .g-type-role > b { font-weight: 500; color: var(--ink-2); }
+
+  /* A stage: the page's ground with the canvas's dots, for what floats. */
+  .g-stage {
+    position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-5); min-width: 0; padding: var(--s-3) var(--s-2);
+    border-radius: var(--r-2); background-color: var(--bg); box-shadow: inset 0 0 0 1px var(--hair);
+    background-image: radial-gradient(circle at 1px 1px, rgb(var(--ink-rgb) / .13) 1px, transparent 1.4px); background-size: 18px 18px;
+  }
+  .g-stage[data-scrim]::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--scrim); }
+  .g-stage[data-center] { justify-content: center; }
+  .g-stage > * { position: relative; }
+  /* A floating thing, shown standing still. */
+  .g-pinned { position: relative; left: auto; top: auto; opacity: 1; visibility: visible; pointer-events: auto; transform: none; z-index: auto; }
+  .g-still .toast { animation: none; max-width: 100%; }
+  .g-still + .g-row { margin-top: var(--s-5); }
+  .g-still .toast::after { animation: none; transform: scaleX(.62); }
+  .g-stage > .g-spec { flex: 0 1 auto; }
+  .g-dialog { display: flex; flex-direction: column; width: 560px; max-width: 100%; max-height: 540px; overflow: hidden; }
+  .g-phone {
+    position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: 390px; max-width: 100%; height: 620px; overflow: hidden;
+    border-radius: var(--r-3); background: var(--surface); box-shadow: 0 0 0 1px var(--hair-2);
+  }
+  .g-phone::before { content: ""; position: absolute; inset: 0; background: var(--scrim); }
+  .g-bottom { position: relative; display: flex; flex-direction: column; max-height: 86%; overflow: hidden; border-radius: var(--r-3) var(--r-3) 0 0; }
+  .g-grip { flex: none; align-self: center; width: 36px; height: 4px; margin: var(--s-2) 0; border-radius: var(--r-full); background: var(--tint-3); }
+  .g-dock { display: flex; flex-direction: column; width: 400px; max-width: 100%; height: 680px; overflow: hidden; }
+  .g-toasts { position: fixed; left: 0; right: 0; bottom: var(--s-5); z-index: var(--z-toast); display: flex; flex-direction: column-reverse; align-items: center; gap: var(--s-2); padding: 0 var(--s-3); pointer-events: none; }
+
+  /* The one small drawing of this page's own (the path that draws once), and a day as a calendar would show it. */
+  .g-draw { display: block; overflow: visible; }
+  .g-day { display: grid; justify-items: center; gap: 6px; width: 64px; padding: var(--s-2) 0 10px; border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--raise); font-weight: 500; cursor: default; }
+  .g-day > small { font-weight: 400; color: var(--muted); }
+  .g-swatch { display: grid; gap: 6px; }
+  .g-swatch > i { display: block; width: 100%; height: 40px; border-radius: var(--r-1); box-shadow: inset 0 0 0 1px var(--hair); }
+  .g-slot { display: grid; place-items: center; min-height: 32px; padding: 0 var(--s-3); border-radius: var(--r-1); background: var(--tint-2); font-size: var(--t-12); color: var(--muted); }
+  .g-flip { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; gap: var(--s-3); min-height: 104px; }
+  .g-flip > .k-card { display: grid; gap: var(--s-1); }
+
+  @media (min-width: 720px) {
+    .g-top-said { display: block; }
+    .g-page { padding: var(--s-4) var(--s-4) var(--s-7); }
+    .g-sec { padding: var(--s-5) 28px var(--s-6); }
+    .g-type > div { grid-template-columns: 220px minmax(0, 1fr); align-items: baseline; gap: var(--s-5); }
+    .g-type-role { flex-direction: column; gap: 2px; }
+    .g-stage { padding: var(--s-5); }
+  }
+  @media (min-width: 960px) {
+    .g-page { grid-template-columns: 196px minmax(0, 1fr); gap: var(--s-5); padding: var(--s-5) var(--s-5) 96px var(--s-4); }
+    .g-nav { position: sticky; top: 76px; align-self: start; display: grid; gap: 2px; max-height: calc(100dvh - 100px); overflow-y: auto; }
+    .g-nav > h2 { padding: 0 var(--s-2) var(--s-2); font-size: var(--t-12); font-weight: 500; color: var(--muted); }
+    .g-nav > a { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 var(--s-2); border-radius: var(--r-1); font-weight: 500; color: var(--ink-2); transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease); }
+    .g-nav > a > span { width: 16px; font-family: var(--mono); font-size: var(--t-12); font-weight: 400; color: var(--muted); text-align: right; }
+    .g-nav > a:hover { background: var(--tint-2); color: var(--ink); }
+    .g-nav > a[aria-current] { background: var(--tint-3); color: var(--ink); }
+    .g-main { gap: var(--s-4); }
+  }
+</style>
+</head>
+<body>
+
+<header class="g-top">
+  <span class="g-mark"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 14.8a5.8 5.8 0 0 1 7 0 5.8 5.8 0 0 0 7 0M5 9.2a5.8 5.8 0 0 1 7 0 5.8 5.8 0 0 0 7 0"/></svg></span>
+  <span class="g-top-name">The kit</span>
+  <span class="g-top-said">Every shared control and surface, in every state</span>
+  <span class="spacer"></span>
+  <span id="g-theme"></span>
+</header>
+
+<div class="g-page">
+  <nav class="g-nav" id="g-nav" aria-label="Contents"><h2>Contents</h2></nav>
+  <main class="g-main" id="g-main"></main>
+</div>
+
+<div class="g-toasts" id="g-toasts" aria-live="polite"></div>
+
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/core.js"></script>
+<script src="js/state.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/charts.js"></script>
+<script>
+(function () {
+  'use strict';
+  const h = App.h, svg = App.svg, fmt = App.fmt;
+  const main = document.getElementById('g-main'), nav = document.getElementById('g-nav');
+
+  // ------------------------------------------------------------------------------- the facts shown, from State ----
+  // Each scenario is started in turn and what it says is kept: selectors return plain objects of their own.
+  App.start({ toasts: document.getElementById('g-toasts') });        // so that App.toast has somewhere to put a toast
+
+  State.start('month-end');
+  const march = State.month('2024-03');
+  const told = { day: State.day('2024-03-11'), note: march.notes.find((n) => n.d === '2024-03-11'), file: State.file('backup_jobs', '2024-03-11'), before: State.file('backup_jobs', '2024-03-10') };
+  const decidedDays = march.days.filter((d) => d.outcome === 'decided').filter((d, i, all) => all.findIndex((x) => x.how === d.how) === i);
+  const change = State.change('sbom-declared');
+
+  State.start('new-files');
+  const offered = State.build.start('files').offered;
+  offered.forEach((f) => State.build.confirm({ file: State.build.readFile(f.name).file }));
+  const trial = State.build.proposeChecks('access_reviews');
+  State.build.join({ left: 'access_reviews', right: 'cmdb_apps', on: 'app_id' });
+  State.build.output({ name: 'Overdue access reviews', where: { column: 'status', value: 'fail' }, contract: { purpose: 'Follow up reviews that are overdue' } });
+  State.build.runFirstDay();
+  const saved = State.build.save();
+
+  State.start('today-shift');
+  const ownerOnly = State.people().find((p) => p.may.indexOf('accept') >= 0).name + ' only';
+  State.actAs('ciso');
+  const leadChoices = State.day().choices, leadDay = State.day(), leadFile = State.file(leadDay.cause.file);
+
+  State.start('today-mislabel');
+  const paused = { day: State.day(), file: State.file('backup_jobs'), before: State.file('backup_jobs', '2024-03-10') };
+  const nameOfOutput = (id) => (State.outputs().list.find((o) => o.id === id) || { name: id }).name;
+  const heldHere = State.canvas('top').hold.waits.map(nameOfOutput);        // what waits on the estate's own level that day
+
+  State.start('today-empty');
+  const decidedToast = State.decide({ choice: 'keep' }).toast;
+  State.start('today-empty');
+  const verdict = State.verdict(), day = State.day(), kpis = State.kpis(), outputs = State.outputs(), files = State.files(), neededDays = State.needed();
+  const people = State.people(), lead = people.find((x) => x.id !== State.who().id) || people[0];
+  const versioned = outputs.list.filter((o) => o.contract && o.contract.version).pop();
+  const file = State.file('access_reviews'), lastGood = State.file('access_reviews', file.readers.day);
+  const score = kpis.find((k) => k.id === 'score'), own = kpis.find((k) => k.id === 'auto'), needed = kpis.find((k) => k.id === 'paused');
+  const recommended = day.recommended.label.charAt(0).toLowerCase() + day.recommended.label.slice(1);
+
+  State.start('today-rule');                                           // it stays on: the slider below tries a band live
+  const band = State.file('waf').rules.find((r) => r.id === 'waf/status/band=fail');
+  const tryBand = (percent) => State.tryRule({ file: 'waf', rule: band.id, value: percent / 100, days: 14 });
+
+  // ------------------------------------------------------------------------------------------ the page's parts ----
+  const sections = [];
+  const section = (id, title, said, build) => sections.push({ id: id, title: title, said: said, build: build });
+  /** A specimen: a small label over the thing. fill: it takes a share of the row; wide: the whole row. */
+  const spec = (label, thing, o) => h('figure.g-spec', { 'data-fill': o && o.fill ? '' : null, 'data-wide': o && o.wide ? '' : null },
+    label ? h('figcaption', null, label) : null, thing, o && o.call ? h('code.mono', null, o.call) : null);
+  const row = (...kids) => h('div.g-row', null, kids);
+  const topRow = row;
+  const group = (title, ...kids) => h('div.g-group', null, h('h3.g-group-h', null, title), kids);
+  const inline = (...kids) => h('div.g-inline', null, kids);
+  const box = (width, ...kids) => h('div.g-box', { 'data-w': width }, kids);
+  /** A pointer state shown at rest: twin(button, 'is-hover'). */
+  const twin = (el, cls) => { el.classList.add(cls); return el; };
+  const stage = (attrs, ...kids) => h('div.g-stage', attrs, kids);
+  const later = (ms) => new Promise((done) => setTimeout(done, ms));
+
+  // The Charts' own drawings, for the kit's picture slots (CHARTS.md). A slot stays empty where charts.js is not
+  // loaded or a drawing cannot be made: this page is the kit's, and stands without them.
+  const drawn = function (make) {
+    try { return window.Charts ? make(window.Charts) : null; } catch (error) { return null; }
+  };
+  /** What readers get under a choice, as seven bars: the six days before, then the day as the choice leaves it. */
+  const sevenOf = (ofFile, choice) => drawn((C) => C.seven(C.sevenDays(ofFile, choice)));
+
+  // The choices of the paused day, as Kit.choices takes them. Two fills share a choice: the day filled from tells them apart.
+  const counted = (c) => c.rows !== undefined && c.rows !== null;           // "Wait for the file" gives readers no rows to count
+  const choiceRows = () => day.choices.map((c) => ({
+    id: c.choice + (c.from ? ':' + c.from : ''), title: c.label, recommended: !!c.recommended, hint: c.estimate ? 'an estimate' : null,
+    figure: counted(c) ? fmt.n(c.rows) : null, unit: counted(c) ? c.noun : null, consequence: c.said, picture: sevenOf(file, c),
+  }));
+  const chosenFirst = () => choiceRows().find((c) => c.recommended).id;
+
+  // ------------------------------------------------------------------------------------------------ 1 · type ----
+  section('type', 'Type', 'Geist in seven sizes and three weights. Large sizes are set tight; a number that can change is tabular; mono is for identifiers and times.', function () {
+    const role = (name, cls, spec2, sample) => h('div', null, h('div.g-type-role', null, h('b', null, name), h('code.mono', null, cls), h('span', null, spec2)), sample);
+    return h('div.g-type', null,
+      role('Headline, two tones', 'Kit.headline()', '32 / 600 · 24 on a phone', Kit.headline('Today is paused.', verdict.cause.human + '.', { tag: 'p' })),
+      role('Page title', '.t-page', '24 / 600 · −0.02em', h('p.t-page', null, fmt.month(march.month || '2024-03'))),
+      role('Section title', '.t-section', '15 / 600', h('p.t-section', null, needed.label)),
+      role('Lead', '.t-lead', '15 / 400', h('p.t-lead', null, verdict.waits.said + '. ' + verdict.readersSaid + '.')),
+      role('Body', '.t-body', '13 / 400', h('p.t-body', { style: 'max-width: 62ch' }, day.recommended.why)),
+      role('Label', '.t-label', '12 / 500, muted', h('p.t-label', null, score.label)),
+      role('Figure', '.t-fig · .t-fig-24 · .t-fig-20', '32, 24 or 20 / 600, tabular', inline(h('span.t-fig', null, score.said), h('span.t-fig.t-fig-24', null, fmt.n(file.readers.rows)), h('span.t-fig.t-fig-20', null, own.said))),
+      role('Mono', '.mono', 'identifiers and times', h('p.mono', null, file.sample.path + ' · ' + fmt.timeUTC(verdict.waits.since))),
+      role('Tabular', '.num', 'figures that line up', h('div', { style: 'max-width: 240px' }, Kit.defs(files.slice(6, 10).map((f) => [f.name, h('span.num', null, fmt.n(f.rows))])))));
+  });
+
+  // --------------------------------------------------------------------------------------------- 2 · buttons ----
+  section('buttons', 'Buttons', 'One filled button a screen, and some screens have none. A key hint sits inside the control it belongs to.', function () {
+    const states = function (name, make) {
+      const busy = Kit.busy(make('Decide'), true), off = make('Decide');
+      off.disabled = true;
+      return row(spec(name, make('Decide')), spec('Hover', twin(make('Decide'), 'is-hover')), spec('Pressed', twin(make('Decide'), 'is-active')),
+        spec('Focus', twin(make('Decide'), 'is-focus')), spec('Disabled', off), spec('Busy', busy));
+    };
+    const on = Kit.button('The hold', { kind: 'ghost', icon: 'filter', pressed: true });
+    on.addEventListener('click', () => on.setAttribute('aria-pressed', String(on.getAttribute('aria-pressed') !== 'true')));
+    return [
+      group('Kinds',
+        row(spec('Primary, with its key', Kit.button('Decide', { kind: 'primary', keys: 'D' }), { call: "Kit.button('Decide', { kind: 'primary', keys: 'D' })" }),
+          spec('Line', Kit.button('New', { icon: 'plus', keys: 'N' })),
+          spec('Ghost', Kit.button('Status page', { kind: 'ghost', icon: 'presentation' })),
+          spec('Icon only, named by its tip', inline(Kit.button('Replay the day', { kind: 'ghost', icon: 'play', iconOnly: true, keys: 'R' }), Kit.button('More', { icon: 'more-horizontal', iconOnly: true }))),
+          spec('Small', inline(Kit.button('Open day', { sm: true, iconEnd: 'arrow-up-right' }), Kit.button('Compare versions', { sm: true, kind: 'ghost', icon: 'git-compare' }), Kit.button('Next day', { sm: true, kind: 'ghost', icon: 'chevron-right', iconOnly: true }))))),
+      group('States',
+        states('Primary', (t) => Kit.button(t, { kind: 'primary', icon: 'check' })),
+        states('Line', (t) => Kit.button(t, { icon: 'check' })),
+        states('Ghost', (t) => Kit.button(t, { kind: 'ghost', icon: 'check' })),
+        row(spec('Stays on', on, { call: 'pressed: true' }),
+          spec('Busy while it works', Kit.button('Try it on 14 days', { icon: 'history', wait: true, onClick: () => later(1400) }), { call: 'wait: true, and onClick returns a promise' }),
+          spec('Busy, no icon', Kit.busy(Kit.button('Publish', { kind: 'primary' }), true)))),
+      group('What the filled button will do, said beside it',
+        row(spec('', inline(Kit.button(verdict.action.label, { kind: 'primary', keys: 'D' }), Kit.link('See why', { arrow: true }), Kit.will('Recommended:', recommended)), { call: "Kit.will('Recommended:', 'keep Tue 26')" }))),
+    ];
+  });
+
+  // ----------------------------------------------------------------------------------------------- 3 · links ----
+  section('links', 'Links', 'Two to four words in the action colour. An arrow says it goes somewhere; inside a sentence a link is underlined.', function () {
+    const off = Kit.link('Compare versions');
+    off.setAttribute('aria-disabled', 'true');
+    return [
+      row(spec('Link', Kit.link('See why', { arrow: true }), { call: "Kit.link('See why', { arrow: true })" }), spec('Hover', twin(Kit.link('See why', { arrow: true }), 'is-hover')),
+        spec('Pressed', twin(Kit.link('See why', { arrow: true }), 'is-active')), spec('Focus', twin(Kit.link('See why', { arrow: true }), 'is-focus')),
+        spec('Leaves the view', Kit.link('Open day', { arrow: 'out' })), spec('Plain', Kit.link('See Tue 26’s rows')), spec('Not on offer', off)),
+      row(spec('In a sentence', h('p.t-body', null, verdict.readersSaid + ' until someone decides: ', Kit.link('the brief', { inline: true, href: '#links' }), ' says why.')),
+        spec('The way back', Kit.back(fmt.monthName('2024-03')), { call: "Kit.back('March', { onClick })" }), spec('Hover', twin(Kit.back(fmt.monthName('2024-03')), 'is-hover'))),
+    ];
+  });
+
+  // ------------------------------------------------------------------------------------------- 4 · segmented ----
+  section('segmented', 'Segmented control', 'Two or three ways to see one thing. The thumb slides; the arrow keys move.', function () {
+    const off = Kit.segmented({ options: ['Calendar', 'Timeline'], label: 'Month as' });
+    off.setAttribute('aria-disabled', 'true');
+    return row(
+      spec('Month as', Kit.segmented({ options: [{ id: 'calendar', label: 'Calendar' }, { id: 'timeline', label: 'Timeline' }], value: 'calendar', label: 'Month as' }), { call: 'Kit.segmented({ options, value, onChange, label })' }),
+      spec('Pipeline shows', Kit.segmented({ options: [{ id: 'hold', label: 'The hold', icon: 'scan-search' }, { id: 'all', label: 'Everything' }], value: 'hold', label: 'Pipeline shows' })),
+      spec('Three, small', Kit.segmented({ options: ['Text', 'Link', 'Image'], value: 'Link', size: 'sm', label: 'Copy as' })),
+      spec('Icons only', Kit.segmented({ options: [{ id: 'rows', icon: 'rows-3', title: 'Rows' }, { id: 'columns', icon: 'columns-3', title: 'Columns' }], value: 'rows', size: 'sm', label: 'Lay out as' })),
+      spec('Not on offer', off));
+  });
+
+  // ------------------------------------------------------------------------------------------------ 5 · tabs ----
+  section('tabs', 'Tabs', 'The panel’s five. A count sits beside its name; the line slides to the tab chosen.', function () {
+    const five = (value) => Kit.tabs({ tabs: [{ id: 'summary', label: 'Summary' }, { id: 'data', label: 'Data' }, { id: 'checks', label: 'Checks', count: file.checks.length }, { id: 'history', label: 'History' }, { id: 'details', label: 'Details' }], value: value, label: file.name });
+    const focused = five('data');
+    twin(focused.querySelector('[data-tab=checks]'), 'is-focus');
+    twin(focused.querySelector('[data-tab=history]'), 'is-hover');
+    return [
+      row(spec('Tabs', box(460, five('summary')), { fill: true, call: 'Kit.tabs({ tabs, value, onChange, label })' }), spec('A tab hovered, another focused', box(460, focused), { fill: true })),
+      row(spec('With icons, one not on offer', box(460, Kit.tabs({ tabs: [{ id: 'rows', label: 'Rows', icon: 'rows-3' }, { id: 'columns', label: 'Columns', icon: 'columns-3', count: file.columns.length }, { id: 'versions', label: 'Versions', icon: 'git-compare', disabled: true }], value: 'rows', label: 'Data' })), { fill: true })),
+    ];
+  });
+
+  // --------------------------------------------------------------------------------------------- 6 · choices ----
+  section('choices', 'Choice rows', 'A radio group whose rows say what each choice gives. The recommended one comes first, in ink on a neutral chip.', function () {
+    const said = h('p.t-small.t-muted', { role: 'status' });
+    const live = Kit.choices({ options: choiceRows(), value: chosenFirst(), label: 'What readers get for ' + day.label, onChange: (id) => { said.textContent = 'el.value is “' + id + '”'; } });
+    said.textContent = 'el.value is “' + live.value + '”';
+    const asLead = leadChoices.filter((c) => c.choice !== 'fill' && c.choice !== 'wait').map((c) => ({
+      id: c.choice, title: c.label, recommended: !!c.recommended, figure: counted(c) ? fmt.n(c.rows) : null, unit: counted(c) ? c.noun : null, consequence: c.said, picture: sevenOf(leadFile, c), disabled: !c.may, hint: c.may ? null : (c.mayWho && c.mayWho.length ? fmt.list(c.mayWho) + ' only' : ownerOnly) }));
+    const shown = Kit.choices({ options: asLead, value: null, label: 'What readers get for ' + leadDay.label });
+    twin(shown.children[1], 'is-hover');
+    twin(shown.children[0], 'is-focus');
+    return topRow(
+      spec('The choices of ' + day.label, box(560, live, said), { fill: true, call: 'Kit.choices({ options, value, onChange, label })' }),
+      spec('Focus, hover, and one this person may not choose', box(400, shown), { fill: true }));
+  });
+
+  // ---------------------------------------------------------------------------------------------- 7 · fields ----
+  section('fields', 'Fields', 'One edge, one focus. A label above, a hint or what is wrong below.', function () {
+    const reason = () => Kit.textarea({ placeholder: 'What you saw, and why this is right', rows: 3 });
+    const wrong = Kit.field({ label: 'Why, for the record', control: reason(), error: 'Say why: the record keeps it with the decision.' });
+    const off = Kit.input({ value: file.sample.path, disabled: true, label: 'Read from' });
+    const tried = h('p.k-hint', { role: 'status' });
+    const limit = Kit.number({ value: band.numbers.high * 100, min: 0, max: 30, step: 0.5, unit: '%', label: 'Hold a day above', marks: [{ value: band.numbers.high * 100, label: 'now ' + fmt.pct(band.numbers.high) }],
+      onChange: (v) => { tried.textContent = tryBand(v).said; } });
+    tried.textContent = tryBand(limit.value).said;
+    const days = [0, 1, 2, 3].map((n) => App.date.add('2024-03-25', n));
+    const menuItems = () => [
+      { head: 'Copy the brief' },
+      { id: 'text', label: 'As text', icon: 'file-text', keys: 'T', onSelect: () => Kit.toast('Copied the brief as text', { tone: 'plain' }) },
+      { id: 'link', label: 'As a link', icon: 'link', keys: 'L', onSelect: () => Kit.toast('Copied the link', { tone: 'plain' }) },
+      { id: 'image', label: 'As an image', icon: 'image', sub: 'The picture first, then the sentence', onSelect: () => Kit.toast('Copied the brief as an image', { tone: 'plain' }) },
+      '-',
+      { id: 'owner', label: 'Acting as ' + State.who().name, icon: 'user', checked: true },
+      { id: 'lead', label: lead.name, icon: 'user', checked: false, hint: lead.role },
+      '-',
+      { id: 'audit', label: 'Open the audit log', icon: 'scroll-text', disabled: true },
+    ];
+    const menuShown = h('div.k-pop.k-menu.g-pinned', { role: 'menu', 'aria-label': 'Share, as it shows' }, Kit.menu.rows(menuItems()));
+    twin(menuShown.querySelector('[data-item=link]'), 'is-hover');
+    return [
+      group('Text',
+        topRow(spec('Text', box(280, Kit.field({ label: 'Name the output', hint: 'Plain words: readers see it.', control: Kit.input({ value: 'Overdue access reviews' }) })), { call: 'Kit.field({ label, hint, control: Kit.input({ … }) })' }),
+          spec('Focus', box(280, Kit.field({ label: 'Name the output', hint: 'Plain words: readers see it.', control: twin(Kit.input({ value: 'Overdue access reviews' }), 'is-focus') }))),
+          spec('With an icon and keys', box(280, Kit.input({ placeholder: 'Search or ask', icon: 'search', keys: 'Ctrl K', label: 'Search or ask' }))),
+          spec('Not on offer', box(280, off))),
+        topRow(spec('A longer text', box(340, Kit.field({ label: 'Why, for the record', note: 'optional', hint: 'In your words. It goes into the record with your name.', control: reason() })), { call: 'Kit.textarea({ placeholder, rows })' }),
+          spec('What is wrong', box(340, wrong)))),
+      group('A number, a choice from a list',
+        topRow(spec('A band’s limit, tried as it moves', box(460, Kit.field({ label: 'Hold a day when more than this share of WAF’s applications fail', control: limit }), tried), { fill: true, call: 'Kit.number({ value, min, max, step, unit, marks, onChange })' }),
+          spec('The system’s select', box(280, Kit.field({ label: 'From', control: Kit.select({ options: days.map((d) => ({ value: d, label: fmt.day(d) })), value: days[0] }) })), { call: 'Kit.select({ options, value, onChange })' }))),
+      group('A menu',
+        topRow(spec('Press it', Kit.menuButton('Share', menuItems, { icon: 'send' }), { call: 'Kit.menuButton(label, items) · Kit.menu(anchor, items)' }),
+          spec('Open: a head, keys, a second line, one of a set ticked, one not on offer', menuShown))),
+      group('Switch and checkbox',
+        topRow(spec('Switch', inline(Kit.switch({ ariaLabel: 'Hold the day' }), Kit.switch({ checked: true, ariaLabel: 'Hold the day' }), twin(Kit.switch({ checked: true, ariaLabel: 'Hold the day' }), 'is-focus'), Kit.switch({ checked: true, disabled: true, ariaLabel: 'Hold the day' })), { call: 'Kit.switch({ checked, onChange, label, hint })' }),
+          spec('With its words', Kit.switch({ checked: true, label: trial.checks[0].plain.charAt(0).toUpperCase() + trial.checks[0].plain.slice(1), hint: trial.checks[0].tried.said })),
+          spec('Checkbox', inline(Kit.checkbox({ ariaLabel: 'Later days too' }), Kit.checkbox({ checked: true, ariaLabel: 'Later days too' }), Kit.checkbox({ indeterminate: true, ariaLabel: 'Some of them' }), Kit.checkbox({ checked: true, disabled: true, ariaLabel: 'Later days too' })), { call: 'Kit.checkbox({ checked, onChange, label, hint })' }),
+          spec('With its words', Kit.checkbox({ checked: true, label: 'Later days too', hint: 'Until a corrected file arrives.' })))),
+    ];
+  });
+
+  // ------------------------------------------------------------------------------------- 8 · chips and states ----
+  section('states', 'Chips and states', 'One mark for one thing. Rose only on what waits now; amber on the glyph alone; a decision in ink; a normal day takes no colour.', function () {
+    const dayKeys = ['normal', 'unusual', 'waiting', 'kept', 'unjudged', 'toCome', 'notArrived'];
+    const thingKeys = ['fine', 'unusual', 'held', 'waiting', 'kept', 'notJudged', 'published', 'passed', 'refused', 'toCome'];
+    const filter = (text, icon, n, pressed) => Kit.chip(text, { icon: icon, count: n, pressed: pressed, onClick: () => {} });
+    return [
+      group('A day’s outcome',
+        row(dayKeys.map((k) => spec(k, inline(Kit.state(k)))), spec('decided, each with how', inline(decidedDays.map((d) => Kit.state.day(d))), { call: "Kit.state('decided', { how: day.mark }) · Kit.state.day(day)" })),
+        row(spec('Small', inline(dayKeys.slice(0, 4).map((k) => Kit.state(k, { size: 'sm' })), Kit.state.day(decidedDays[0], { size: 'sm' })), { call: "size: 'sm'" }),
+          spec('Large', inline(dayKeys.slice(0, 3).map((k) => Kit.state(k, { size: 'lg' })), Kit.state.day(decidedDays[0], { size: 'lg' })), { call: "size: 'lg'" }),
+          spec('The glyph alone, its word on hover', inline(dayKeys.slice(0, 5).map((k) => Kit.state(k, { bare: true })), Kit.state('waiting', { bare: true, size: 'lg' })), { call: 'bare: true' }))),
+      group('A thing’s state',
+        row(thingKeys.map((k) => spec(k, inline(Kit.state(k, { thing: true }))))),
+        row(spec('History is ink: nothing rose once it is decided', inline(Kit.state.thing(told.file, { now: false }), Kit.state('waiting', { now: false }), Kit.state('waiting', { thing: true, now: false })), { call: 'now: false' }),
+          spec('Rose words, no ground', inline(Kit.state('held', { thing: true, wash: false }), Kit.state('waiting', { wash: false })), { call: 'wash: false' }))),
+      group('What waits, and what the data cannot support',
+        row(spec('The names open on hover, focus or a tap', inline(Kit.waits(verdict.waits.n, day.waited.outputs.map((o) => o.name), { text: 'of ' + verdict.waits.of + ' outputs wait' })), { call: "Kit.waits(11, names, { text: 'of 40 outputs wait' })" }),
+          spec('A count alone', Kit.waits(heldHere.length, heldHere, { title: heldHere.length + ' outputs wait here, ' + paused.day.label })),
+          spec('It waited, it no longer does', Kit.waits(verdict.waits.n, day.waited.outputs.map((o) => o.name), { quiet: true, title: verdict.waits.n + ' outputs waited' })),
+          spec('Illustration, with why on hover', Kit.illustration(saved.why), { call: 'Kit.illustration(part.why)' }))),
+      group('Chips',
+        row(spec('Neutral', Kit.chip(file.flowName)), spec('Ink on a tint', Kit.chip('Recommended', { kind: 'ink' }), { call: "kind: 'ink'" }), spec('Line', Kit.chip('v' + versioned.contract.version, { kind: 'line' })),
+          spec('An identifier', Kit.chip(day.waited.names[1], { kind: 'mono' })), spec('With an icon and a count', Kit.chip('files', { icon: 's-file', count: files.length })),
+          spec('A count', Kit.count(file.checks.length)),
+          spec('Filters that stay pressed', inline(filter('Paused', 's-paused', needed.parts.waiting, true), filter('Decided', 's-decided', needed.parts.decided, false), filter('Unusual', 's-unusual', own.parts.unusual, false)), { call: "Kit.chip('Paused', { count, pressed, onClick })" }))),
+      group('People and type marks',
+        row(spec('Avatar', inline(Kit.avatar('Sloane Marsden'), Kit.avatar('Owner'), Kit.avatar(''), Kit.avatar('Sloane Marsden', { size: 'sm' }))),
+          spec('Type marks', inline(Kit.tile('s-file'), Kit.tile('s-step'), Kit.tile('s-output'), Kit.tile('s-flow'), Kit.tile('s-file', { size: 'lg' }), Kit.tile('s-file', { size: 'lg', tone: 'bad' }), Kit.tile('file-up', { size: 'xl' })), { call: "Kit.tile('s-file', { size: 'lg' })" }))),
+    ];
+  });
+
+  // -------------------------------------------------------------------------------------------- 9 · surfaces ----
+  section('surfaces', 'Surfaces', 'Page, raised card, sunk well. Group by space first: never a border, a shadow and a tint on one thing.', function () {
+    const cardOf = (attrs) => h('button.k-card', Object.assign({ type: 'button', style: 'width: 100%' }, attrs),
+      h('div.row', null, Kit.tile('s-file'), h('b', { style: 'font-weight: 600' }, file.name), h('span.spacer'), Kit.icon('chevron-right', { size: 14, cls: 't-muted' })),
+      h('div.row.row-base', { style: 'margin-top: 12px' }, h('span.t-fig.t-fig-24', { style: 'color: var(--bad)' }, fmt.n(file.rows)), h('span.t-small', { style: 'color: var(--bad); font-weight: 500' }, 'rows'), h('span.spacer'), h('span.t-small.t-muted.num', null, 'usual ' + file.usualSaid)));
+    const first = told.day.timeline.find((s) => s.why && s.who), feeds = files.filter((f) => f.flow === file.flow);
+    return [
+      group('Card and well',
+        topRow(spec('Card, raised', box(280, cardOf()), { call: '.k-card' }), spec('Hover: it lifts', box(280, twin(cardOf(), 'is-hover'))), spec('Selected', box(280, cardOf({ 'aria-pressed': 'true' }))),
+          spec('Well, sunk', box(280, h('div.k-well', null, h('p.t-label', null, 'The check that stopped the day'), h('p', { style: 'margin-top: 4px' }, file.issue.evidence[0].said + '. ' + file.issue.evidence[0].detail))), { call: '.k-well' }))),
+      group('Heads and rows',
+        topRow(spec('A section’s head, with an action', box(400, Kit.head(needed.label, { count: needed.value, action: Kit.link('Audit log', { arrow: true }) }), h('hr.k-hr', { style: 'margin: 8px 0 0' })), { fill: true, call: "Kit.head('Needed a decision', { count, action })" }),
+          spec('Small', box(280, Kit.head('What waits', { size: 'sm', action: Kit.waits(verdict.waits.n, day.waited.outputs.map((o) => o.name), { text: 'of ' + verdict.waits.of }) })), { call: "size: 'sm'" })),
+        topRow(spec('Definition rows', box(400, Kit.defs([['Flow', file.flowName], ['Exported', file.exported + ' UTC', { mono: true }], ['Read from', file.sample.path, { mono: true }], ['Usual rows', file.usualSaid], ['In scope', fmt.n(file.scope.inScope) + ' applications']])), { fill: true, call: 'Kit.defs([[label, value, { mono }], …])' }),
+          spec('Facts, with icons', box(400, Kit.facts([
+            { icon: 'clock', text: ['Exported at ', h('b', null, file.exported), ' UTC, taken in at ', fmt.time(verdict.waits.since)] },
+            { icon: 's-waiting', tone: 'bad', text: [h('b', null, verdict.waits.n), ' of ', verdict.waits.of, ' outputs wait'] },
+            { icon: 'eye', text: [verdict.readersSaid, ': ', h('b', null, fmt.n(file.readers.rows)), ' ' + file.noun.many] },
+            { icon: 'history', text: file.said.split(' · ')[1].charAt(0).toUpperCase() + file.said.split(' · ')[1].slice(1) }])), { fill: true, call: 'Kit.facts([{ icon, text, tone }])' }))),
+      group('A list of rows, a line of small facts, more on demand',
+        topRow(spec('Rows that open something', box(400, h('div.k-list', null, neededDays.slice(0, 4).map((n, i) => Kit.row({
+            mark: Kit.state.day(n, { bare: true, size: 'sm' }), title: n.name, sub: n.cause, end: h('span', null, fmt.dayShort(n.d)), chevron: true, current: i === 0, onClick: () => {} })))),
+            { fill: true, call: 'Kit.row({ mark, title, sub, end, chevron, current, onClick })' }),
+          spec('Hover, focus, one line, not on offer', box(340, h('div.k-list', null,
+            twin(Kit.row({ icon: 's-file', title: feeds[1].name, end: h('span', null, fmt.n(feeds[1].rows)), onClick: () => {} }), 'is-hover'),
+            twin(Kit.row({ icon: 's-file', title: feeds[2].name, end: h('span', null, fmt.n(feeds[2].rows)), onClick: () => {} }), 'is-focus'),
+            Kit.row({ icon: 's-file', title: feeds[3].name, end: h('span', null, fmt.n(feeds[3].rows)), onClick: () => {} }),
+            Kit.row({ icon: 's-file', title: feeds[4].name, end: h('span', null, fmt.n(feeds[4].rows)), onClick: () => {}, disabled: true }))), { fill: true }),
+          spec('Small facts, a dot between', h('div.stack', null, Kit.meta([file.flowName, 'exported ' + file.exported + ' UTC', [h('b', null, fmt.n(file.scope.inScope)), ' in scope']]),
+            Kit.fold(fmt.plural(day.waited.outputs.length - 3, 'more output'), h('div.cluster', { style: 'max-width: 300px' }, day.waited.outputs.slice(3).map((o) => Kit.chip(o.name))))), { call: 'Kit.meta([…]) · Kit.fold(summary, content)' }))),
+      group('Stat',
+        topRow(spec('With a spark line in its slot', box(340, h('div.k-card', null, Kit.stat({ label: score.label, value: score.said, unit: 'of ' + score.of, change: score.change, since: 'since ' + score.sinceLabel, spark: drawn((C) => C.spark(score.series, { label: score.label })) }))), { call: 'Kit.stat({ label, value, unit, change, since, spark })' }),
+          spec('Large', Kit.stat({ label: own.label, value: own.value, unit: 'of ' + own.of + ' days', size: 'lg' }), { call: "size: 'lg'" }),
+          spec('Small, falling', Kit.stat({ label: change.step.moved[0].measure.charAt(0).toUpperCase() + change.step.moved[0].measure.slice(1), value: fmt.n1(change.step.moved[0].with) + '%', change: fmt.signed(change.step.moved[0].with - change.step.moved[0].without), since: 'on ' + change.fromLabel, size: 'sm' }), { call: "size: 'sm'" }),
+          spec('A part the data cannot support', Kit.stat({ label: 'Folder saved', value: fmt.bytes(saved.total), unit: saved.files.length + ' files', mark: Kit.illustration(saved.why), size: 'sm' })))),
+      group('A reason, in their words',
+        topRow(spec('Quote', box(460, Kit.quote(first.why, { who: first.who.name, when: first.when })), { fill: true, call: 'Kit.quote(why, { who, when })' }))),
+    ];
+  });
+
+  // -------------------------------------------------------------------------------------------- 10 · overlays ----
+  section('overlays', 'Overlays', 'What floats takes the floating shadow and a caret; Esc and a press outside dismiss it, and the focus goes back where it was.', function () {
+    const story = function () {
+      return [
+        h('div.k-hc-top', null, h('span', null, told.day.label), Kit.state.day(told.day, { size: 'sm' })),
+        h('div.k-hc-title', null, told.day.cause.human),
+        h('div.k-hc-pic', null, drawn((C) => C.picture(told.file, { size: 'card', max: 2 }))),
+        h('div.k-hc-text', null, told.day.said),
+        h('div.k-hc-foot', null, Kit.avatar(told.note.done.by.name, { size: 'sm' }), h('b', null, told.note.done.by.name), h('span', null, '· held ' + told.note.done.after), Kit.keys('Enter')),
+      ];
+    };
+    const dayCell = h('button.g-day', { type: 'button', 'aria-label': told.day.label }, h('span.num', null, told.day.dom), Kit.state.day(told.day, { bare: true, size: 'sm' }));
+    Kit.hovercard(dayCell, story, { placement: 'top' });
+    const cardShown = h('div.k-pop.k-hc.g-pinned', { 'data-caret': '', 'data-side': 'top' }, story());
+
+    const tipped = Kit.button('Replay the day', { kind: 'line', icon: 'play', iconOnly: true, keys: 'R' });
+    const tipShown = h('div.k-tip.g-pinned', null, h('span', null, 'Replay the day'), Kit.keys('R'));
+    const tipLong = h('div.k-tip.g-pinned', null, h('span', null, saved.why));
+
+    const popBody = (el, close) => [
+      h('p.t-muted', { style: 'margin: 4px 0 12px' }, band.says + '.'),
+      Kit.number({ value: band.numbers.high * 100, min: 0, max: 30, step: 0.5, unit: '%', label: 'Hold a day above' }),
+      h('div.row.row-end', { style: 'margin-top: 16px' }, Kit.button('Cancel', { kind: 'ghost', sm: true, onClick: () => close() }), Kit.button('Try it', { sm: true, onClick: () => close() })),
+    ];
+    const popButton = Kit.button('Change the band', { icon: 'sliders-horizontal', onClick: () => { Kit.popover(popButton, popBody, { title: 'WAF holds a day above' }); } });
+    const popShown = h('div.k-pop.k-popover.g-pinned', { 'data-caret': '', 'data-side': 'bottom' }, h('div.k-popover-title', null, 'WAF holds a day above'), popBody(null, () => {}));
+
+    const decideSheet = function () {
+      const reason = Kit.field({ label: 'Why, for the record', note: 'the app’s own, unless you write one', control: Kit.textarea({ placeholder: day.recommended.why, rows: 2 }) });
+      return Kit.sheet({
+        title: 'Decide ' + day.label, sub: verdict.cause.human + ' · ' + verdict.waits.said,
+        body: [Kit.choices({ options: choiceRows(), value: chosenFirst(), label: 'What readers get' }), h('div', { style: 'margin-top: 16px' }, reason)],
+        foot: [Kit.will('Recommended:', recommended), h('span.spacer'), Kit.button('Cancel', { kind: 'ghost' }), Kit.button('Decide', { kind: 'primary', keys: 'D' })],
+        close: () => {},
+      });
+    };
+    const toastShown = (text, undo, tone) => h('div.toast', { role: 'status', 'data-tone': tone || null }, h('span.toast-text', null, text), undo ? h('button.toast-undo', { type: 'button' }, 'Undo') : null);
+    const decided = decidedToast;
+    return [
+      group('Tooltip',
+        row(spec('Rest the pointer, or focus it', tipped, { call: "Kit.tip(el, 'Replay the day', { keys: 'R' })" }), spec('As it shows', tipShown), spec('A longer one wraps at 260 px', tipLong))),
+      group('Hover card: a small story, the picture first',
+        topRow(spec('Point at the day, or focus it', dayCell, { call: 'Kit.hovercard(anchor, render, { placement })' }), spec('As it shows', cardShown))),
+      group('Popover',
+        topRow(spec('Press it', popButton, { call: 'Kit.popover(anchor, render, { title })' }), spec('As it shows', popShown))),
+      group('The sheet’s inside, as the frame hosts it',
+        stage({ 'data-scrim': '', 'data-center': '' }, spec('A centred dialog, from 720 px', h('div.k-float.g-dialog', null, decideSheet()), { call: 'Kit.sheet({ title, sub, body, foot, close })' })),
+        h('div', { style: 'height: 16px' }),
+        stage({ 'data-center': '' }, spec('A sheet from the bottom, on a phone', h('div.g-phone', null, h('div.k-float.g-bottom', null, h('span.g-grip'), decideSheet()))))),
+      group('Toast',
+        h('div.g-still', null, row(spec('Said and done, with the way back', toastShown(decided, true)), spec('A note', toastShown('Copied the link', false, 'plain')), spec('It did not work', toastShown('The file could not be read', false, 'bad')))),
+        row(spec('Live', inline(Kit.button('Decide, then say so', { onClick: () => { App.toast(decided, { undo: () => Kit.toast('Undone: ' + day.label + ' waits again', { tone: 'plain' }) }); } }),
+          Kit.button('A note', { kind: 'ghost', onClick: () => { Kit.toast('Copied the link', { tone: 'plain', ms: 3000 }); } })), { call: 'App.toast(text, { undo }) · Kit.toast(text, { tone, ms })' }))),
+    ];
+  });
+
+  // ------------------------------------------------------------------------------------------------ 11 · data ----
+  section('data', 'Data', 'Real rows, dense. Numbers to the right in tabular figures; a marked cell is told by more than colour.', function () {
+    const first = told.file.sample, again = told.file.sampleAgain;
+    const changed = (row, column, value, r) => (again.rows[r] && again.rows[r][column.key] !== value ? 'changed' : null);
+    const differ = first.rows.filter((r, i) => r.some((v, k) => again.rows[i][k] !== v)).length;
+    const now = paused.file.sample, was = paused.before.sample, off = paused.file.values.find((c) => c.column === 'last_state').values.filter((v) => v.off && v.share > v.usual[1]).map((v) => String(v.value).toLowerCase());
+    const sentAgain = told.day.versions.find((v) => v.is === 'sent');
+    const steps = told.day.timeline.map((s, i, all) => ({
+      day: fmt.wd(s.at), time: s.time, title: s.text, why: s.why, who: s.who ? s.who.name : null, when: s.after ? s.after + ' after it was held' : null,
+      icon: s.kind === 'held' ? 's-paused' : s.kind === 'sent' ? 'rotate-cw' : i === all.length - 1 ? 's-normal' : 's-filled', tone: i === all.length - 1 ? 'ok' : 'ink',
+    }));
+    const open = day.timeline.map((s) => ({ time: s.time, icon: 's-paused', tone: 'bad', title: s.text, open: true }))
+      .concat([{ title: 'Decide', text: 'Recommended: ' + recommended + '.', icon: 's-decided', pending: true }]);
+    return [
+      group('A dense table',
+        topRow(spec(told.file.name + ', ' + told.day.label, Kit.table({ columns: first.columns, rows: first.rows, mono: true, mark: changed, height: 228,
+          caption: [h('b', null, 'As first sent'), h('span.mono', null, first.path), Kit.chip(differ + ' of these ' + first.rows.length + ' differ', { kind: 'line' })],
+          more: 'The first ' + first.rows.length + ' of ' + fmt.n(first.total) + ' · a marked cell differs in the file sent again' }), { wide: true, call: 'Kit.table({ columns, rows, mark, caption, more, height })' }))),
+      group('Two tables side by side',
+        topRow(spec('The last good day’s rows beside the day’s', Kit.pair(
+          Kit.table({ columns: was.columns.slice(0, 4), rows: was.rows.slice(0, 5).map((r) => r.slice(0, 4)), mono: true, caption: [h('b', null, paused.before.label), Kit.state.thing(paused.before, { size: 'sm' })], more: 'The first 5 of ' + fmt.n(was.total) }),
+          Kit.table({ columns: now.columns.slice(0, 4), rows: now.rows.slice(0, 5).map((r) => r.slice(0, 4)), mono: true, mark: (row, c, v) => (now.columns[c.key] === 'last_state' && off.indexOf(String(v).toLowerCase()) >= 0 ? 'bad' : null),
+            caption: [h('b', null, paused.day.label), Kit.state.thing(paused.file, { size: 'sm' })], more: 'The first 5 of ' + fmt.n(now.total) })), { wide: true, call: 'Kit.pair(Kit.table(…), Kit.table(…))' })),
+        topRow(spec('A day with nothing', box(560, Kit.pair(
+          Kit.table({ columns: lastGood.sample.columns.slice(0, 3), rows: lastGood.sample.rows.slice(0, 3).map((r) => r.slice(0, 3)), mono: true, caption: lastGood.label, more: 'The first 3 of ' + fmt.n(lastGood.sample.total) }),
+          Kit.table({ columns: file.sample.columns.slice(0, 3), rows: file.sample.rows, mono: true, caption: [h('b', null, day.label), Kit.state.thing(file, { size: 'sm' })], empty: 'The file arrived with no rows' }))), { fill: true }))),
+      group('A day told as steps',
+        topRow(spec(told.day.label + ': held, filled, sent again, published', box(460, Kit.timeline(steps)), { fill: true, call: 'Kit.timeline([{ time, icon, title, why, who, when, tone }])' }),
+          spec('A step that has not happened yet is hollow', box(400, Kit.timeline(open)), { fill: true, call: 'pending: true · open: true' }))),
+    ];
+  });
+
+  // -------------------------------------------------------------------------------------------- 12 · feedback ----
+  section('feedback', 'Feedback and empty', 'Loading, nothing, something wrong, how far along. Each is designed, and each says one thing.', function () {
+    const wizard = [{ id: 'files', label: 'Files' }, { id: 'checks', label: 'Checks' }, { id: 'join', label: 'Join' }, { id: 'output', label: 'Output' }, { id: 'run', label: 'First day' }, { id: 'save', label: 'Save' }];
+    const bar = Kit.progress({ label: 'Trying each check on the days recorded', value: 21, max: trial.of, said: '21 of ' + trial.of });
+    const play = Kit.button('Try again', { sm: true, icon: 'rotate-cw', wait: true, onClick: async () => { for (let n = 0; n <= trial.of; n += 5) { bar.set(Math.min(n, trial.of), Math.min(n, trial.of) + ' of ' + trial.of); await later(90); } bar.set(trial.of, trial.checks[0].tried.said); } });
+    const over = Kit.dropzone({ title: 'Drop to add ' + fmt.plural(offered.length, 'file'), hint: offered.map((f) => f.file).join(', ') });
+    over.setAttribute('data-over', '');
+    return [
+      group('While it loads',
+        topRow(spec('Lines', box(280, Kit.skeleton('lines', { n: 3 })), { call: "Kit.skeleton('lines', { n: 3 })" }), spec('A figure', box(280, Kit.skeleton('figure')), { call: "'figure'" }),
+          spec('A row', box(280, Kit.skeleton('row')), { call: "'row'" }), spec('A block', box(280, Kit.skeleton('block', { height: 72 })), { call: "'block'" }),
+          spec('Spinner', inline(Kit.spinner(), Kit.spinner({ label: 'Reading 3 files' })), { call: "Kit.spinner({ label })" }))),
+      group('Nothing, and something wrong',
+        topRow(spec('Empty', box(340, h('div.k-well', null, Kit.empty({ icon: 'search', title: 'Nothing matches “sbom”', text: 'Try a file, a day or a person.', action: Kit.button('Clear the search', { sm: true }) }))), { call: 'Kit.empty({ icon, title, text, action })' }),
+          spec('Error', box(340, h('div.k-well', null, Kit.error({ title: 'The rows did not load', text: file.sample.path + ' could not be read.', retry: () => later(1200) }))), { call: 'Kit.error({ title, text, retry })' }))),
+      group('A banner',
+        topRow(spec('One line, an icon, perhaps an action', box(560, Kit.banner(change.said + ', from ' + change.fromLabel + '.', { icon: 'flag', action: Kit.link('See the change', { arrow: true }) })), { fill: true, call: 'Kit.banner(text, { icon, action })' }),
+          spec('Unusual', box(400, Kit.banner(trial.said + '.', { tone: 'warn', strong: 'Tried.' })), { call: "tone: 'warn'" }),
+          spec('It waits now', box(400, Kit.banner(verdict.waits.waited + ': ' + verdict.cause.human + '.', { tone: 'bad', action: Kit.button('Decide', { sm: true }) })), { call: "tone: 'bad'" }))),
+      group('How far along',
+        topRow(spec('The steps of a wizard', Kit.steps({ steps: wizard, at: 'join', onStep: () => {} }), { wide: true, call: "Kit.steps({ steps, at: 'join', onStep })" })),
+        topRow(spec('In less than 600 px, only the step you are on is named', box(340, Kit.steps({ steps: wizard, at: 'output' }))),
+          spec('Real progress', box(340, bar, h('div', { style: 'margin-top: 12px' }, play)), { call: 'Kit.progress({ label, value, max, said }).set(n, said)' }))),
+      group('Adding files',
+        topRow(spec('A place to drop them', box(340, Kit.dropzone({ title: 'Drop CSV files here', hint: 'or press to choose them', accept: '.csv', onFiles: (list) => Kit.toast(fmt.plural(list.length, 'file') + ' read', { tone: 'plain' }) })), { call: 'Kit.dropzone({ title, hint, onFiles })' }),
+          spec('While something is dragged over it', box(340, over)),
+          spec('A file, shown', box(560, Kit.file({ name: saved.folder + saved.files[2].name, text: saved.files[2].text, size: saved.files[2].size, mark: Kit.illustration(saved.why), height: 200 })), { fill: true, call: 'Kit.file({ name, text, size }) · Kit.copy(text)' }))),
+    ];
+  });
+
+  // ---------------------------------------------------------------------------------------------- 13 · motion ----
+  section('motion', 'Motion', 'Five uses, each with a job, on 100, 150, 250 and 400 ms. Transform and opacity only; nothing loops; less motion gets a fade.', function () {
+    const sayings = [verdict.waits.said, verdict.readersSaid];
+    const note = () => h('div.k-card', { style: 'width: 220px' }, h('p.t-label', null, score.label), h('p.t-fig.t-fig-24', { style: 'margin-top: 6px' }, score.said));
+    const arrives = h('div', { style: 'min-height: 76px' }, note());
+    const swapped = h('p.t-lead', null, sayings[0]);
+    let said = 0;
+    const flipHost = h('div.g-flip');
+    function showCell() {                    // the day as a calendar's cell
+      const cell = h('button.g-day', { type: 'button', 'aria-label': 'Open ' + day.label }, h('span.num', null, day.dom), Kit.state.day(day, { bare: true, size: 'sm' }));
+      cell.addEventListener('click', () => Kit.flip(cell, showDay));
+      App.put(flipHost, cell);
+      return cell;
+    }
+    function showDay() {                     // the same day, opened
+      const card = h('div.k-card', null, h('div.row', null, h('b.t-section', null, day.label), h('span.spacer'), Kit.state.day(day, { size: 'sm' })),
+        h('p.t-muted', null, verdict.cause.human + '.'), h('p', { style: 'margin-top: 8px' }, Kit.back(fmt.monthName(day.d), { keys: false, onClick: () => Kit.flip(card, showCell) })));
+      App.put(flipHost, h('span'), card);
+      return card;
+    }
+    showCell();
+    const path = svg('path', { d: 'M8 44H86c26 0 26-32 52-32h92', fill: 'none', stroke: 'var(--bad)', 'stroke-width': '1.75', 'stroke-linecap': 'round' });
+    const hold = svg('svg.g-draw', { viewBox: '0 0 240 56', width: 240, height: 56, role: 'img', 'aria-label': 'The hold’s path' }, path,
+      svg('circle', { cx: 8, cy: 44, r: 4, fill: 'var(--bad)' }), svg('circle', { cx: 232, cy: 12, r: 4, fill: 'var(--k-ground)', stroke: 'var(--bad)', 'stroke-width': '1.75' }));
+    return topRow(
+      spec('Arrive and leave', h('div.stack', null, arrives, inline(Kit.button('Arrive', { sm: true, onClick: () => { App.put(arrives, Kit.enter(note())); } }), Kit.button('Leave', { sm: true, kind: 'ghost', onClick: () => { if (arrives.firstChild) Kit.leave(arrives.firstChild); } }))), { call: 'Kit.enter(el) · Kit.leave(el)' }),
+      spec('One thing becomes another', h('div.stack', { style: 'width: 340px; max-width: 100%' }, flipHost, h('p.t-small.t-muted', null, 'Press the day.')), { call: 'Kit.flip(el, change)' }),
+      spec('A path draws once', h('div.stack', null, hold, inline(Kit.button('Draw', { sm: true, onClick: () => { Kit.draw(path); } }))), { call: 'Kit.draw(path, ms)' }),
+      spec('A state changes where it stands', h('div.stack', { style: 'width: 280px; max-width: 100%' }, h('div', { style: 'min-height: 44px' }, swapped), inline(Kit.button('Swap', { sm: true, onClick: () => { said = 1 - said; Kit.swap(swapped, (el) => { el.textContent = sayings[said]; }); } }))), { call: 'Kit.swap(el, next)' }));
+  });
+
+  // ---------------------------------------------------------------------------------------------- 14 · layout ----
+  section('layout', 'Layout', 'Space on 4, 8, 12, 16, 24, 32, 48. Small helpers lay things out; a scroll area says there is more.', function () {
+    const slot = (text, style) => h('div.g-slot', { style: style }, text);
+    const names = Kit.scroll(h('div', { style: 'padding: 0 14px' }, Kit.defs(files.map((f) => [f.name, f.rows === null || f.rows === undefined || f.rows === '' ? '–' : fmt.n(f.rows)]))));
+    const scrollBox = h('div.k-card.k-card-flush', { style: 'display: flex; flex-direction: column; height: 208px; width: 100%' }, names);
+    const tone = (name, value) => h('div.g-swatch', { style: 'width: 96px' }, h('i', { style: 'background: var(' + value + ')' }), h('code.mono.t-small.t-muted', null, name));
+    return [
+      group('Helpers',
+        topRow(spec('.stack', box(280, h('div.stack', null, slot('one'), slot('two'), slot('three'))), { call: 'a column, 12 apart' }),
+          spec('.row with a .spacer', box(280, h('div.row', null, slot('title'), h('span.spacer'), slot('action'))), { call: 'a line, 8 apart' }),
+          spec('.cluster', box(280, h('div.cluster', null, ['Findings', 'TLS', 'WAF', 'Pen tests', 'Encryption', 'Key rotation', 'Backups'].map((n) => Kit.chip(n)))), { call: 'wraps' }),
+          spec('.grid', box(340, h('div.grid', { style: '--min: 96px; --gap: 8px' }, slot('a'), slot('b'), slot('c'), slot('d'), slot('e'))), { call: 'as many columns as fit' }))),
+      group('A scroll area with soft edges, the focus ring, what is selected',
+        topRow(spec('Scroll it', box(280, scrollBox), { call: 'Kit.scroll(children)' }),
+          spec('The focus ring', inline(twin(Kit.button('Decide', { kind: 'primary' }), 'is-focus'), twin(Kit.link('See why', { arrow: true }), 'is-focus'), twin(Kit.chip('Paused', { icon: 's-paused', onClick: () => {} }), 'is-focus')), { call: ':focus-visible' }),
+          spec('For a screen reader only', h('p', null, h('span.sr', null, 'This is read, not seen. '), 'A .sr before these words is read, not seen.'), { call: '.sr' }))),
+      group('The surfaces, by role',
+        row(tone('--bg', '--bg'), tone('--surface', '--surface'), tone('--well', '--well'), tone('--raise-bg', '--raise-bg'), tone('--float-bg', '--float-bg'), tone('--sunk', '--sunk'), tone('--action-wash', '--action-wash'), tone('--bad-wash', '--bad-wash'))),
+    ];
+  });
+
+  // ------------------------------------------------------------------------------------------ the composition ----
+  section('composition', 'Together', 'A panel made of the parts above: a head with its state, a stat, facts, the choices and a foot that stays.', function () {
+    const tabs = [{ id: 'summary', label: 'Summary' }, { id: 'data', label: 'Data' }, { id: 'checks', label: 'Checks', count: file.checks.length }, { id: 'history', label: 'History' }, { id: 'details', label: 'Details' }];
+    const part = (title, ...kids) => h('div.k-sec', null, title ? Kit.head(title, { size: 'sm' }) : null, kids);
+    const bodies = {
+      summary: () => [
+        part(null, Kit.stat({ label: fmt.day(day.d) + ' against its usual', value: fmt.n(file.rows), unit: 'rows · ' + file.where, size: 'lg' }),
+          h('div', { style: 'margin-top: 12px' }, drawn((C) => C.usual(file, { size: 'card' })))),
+        part('The file', Kit.facts([
+          { icon: 'clock', text: ['Exported at ', h('b', null, file.exported), ' UTC'] },
+          { icon: 'scan-search', tone: 'bad', text: [h('b', null, fmt.n(file.scope.missing)), ' applications in scope have no row'] },
+          { icon: 'eye', text: [verdict.readersSaid, ': ', h('b', null, fmt.n(file.readers.rows)), ' ' + file.noun.many] }])),
+        part('What readers get for ' + fmt.wd(day.d), Kit.choices({ options: choiceRows().slice(0, 4), value: chosenFirst(), label: 'What readers get' })),
+      ],
+      data: () => Kit.pair(
+        Kit.table({ columns: lastGood.sample.columns.slice(0, 3), rows: lastGood.sample.rows.slice(0, 6).map((r) => r.slice(0, 3)), mono: true, caption: lastGood.label, more: 'The first 6 of ' + fmt.n(lastGood.sample.total) }),
+        Kit.table({ columns: file.sample.columns.slice(0, 3), rows: file.sample.rows, mono: true, caption: [h('b', null, day.label), Kit.state.thing(file, { size: 'sm' })], empty: 'The file arrived with no rows' })),
+      checks: () => Kit.facts(file.checks.map((c) => ({ icon: c.state === 'held' ? 's-paused' : c.state === 'notJudged' ? 's-notjudged' : 's-normal', tone: c.state === 'held' ? 'bad' : null, text: [h('b', null, c.plain.charAt(0).toUpperCase() + c.plain.slice(1)), ' · ' + c.word] }))),
+      history: () => Kit.timeline(day.timeline.map((s) => ({ time: s.time, icon: 's-paused', tone: 'bad', title: s.text, open: true })).concat([{ title: 'Decide', icon: 's-decided', pending: true }])),
+      details: () => Kit.defs([['Flow', file.flowName], ['Read from', file.sample.path, { mono: true }], ['One row', file.one.split(':')[0]], ['Key', file.key.join(', '), { mono: true }], ['Usual rows', file.usualSaid]]),
+    };
+    const panel = Kit.panel({
+      over: file.flowName, overIcon: 's-flow', icon: 's-file', title: file.name, state: Kit.state.thing(file),
+      sub: 'Each row is ' + file.one.split(':')[0] + ' in scope.',
+      tabs: { tabs: tabs, value: 'summary' }, body: (tab) => bodies[tab](),
+      foot: [Kit.input({ placeholder: 'Why, for the record', label: 'Why, for the record' }), Kit.button('Decide', { kind: 'primary', keys: 'D' })],
+      actions: Kit.button('Open the file', { kind: 'ghost', icon: 'maximize-2', iconOnly: true }), close: () => {},
+    });
+    return stage({ 'data-center': '' }, h('div.k-float.g-dock', { 'data-panel-mode': 'float' }, panel));
+  });
+
+  // ---------------------------------------------------------------------------------------------- draw the page ----
+  const kept = (() => { try { return localStorage.getItem('three-jobs:theme'); } catch (e) { return null; } })();
+  document.getElementById('g-theme').appendChild(Kit.segmented({
+    options: [{ id: 'light', label: 'Light', icon: 'sun' }, { id: 'dark', label: 'Dark', icon: 'moon' }, { id: 'auto', label: 'Auto' }],
+    value: kept === 'light' || kept === 'dark' ? kept : 'auto', size: 'sm', label: 'Theme',
+    onChange: function (theme) {
+      if (theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
+      try { if (theme === 'auto') localStorage.removeItem('three-jobs:theme'); else localStorage.setItem('three-jobs:theme', theme); } catch (e) { /* no storage */ }
+    },
+  }));
+
+  const also = [['charts.html', 'Charts'], ['icons.html', 'Icons'], ['index.html', 'The prototype']];
+  sections.forEach(function (s, i) {
+    const n = i + 1 === sections.length ? '' : String(i + 1);
+    App.add(nav, h('a', { href: '#' + s.id }, h('span', null, n), s.title));
+    App.add(main, h('section.g-sec', { id: s.id, 'aria-labelledby': s.id + '-h' },
+      h('div.g-sec-head', null, h('h2', { id: s.id + '-h' }, n ? h('span', null, n) : null, s.title), h('p', null, s.said)),
+      h('div.g-sec-body', null, s.build())));
+  });
+
+  App.add(nav, h('h2', { style: 'margin-top: 20px' }, 'Also'), also.map((a) => h('a', { href: a[0] }, h('span', null, Kit.icon('arrow-up-right', { size: 12 })), a[1])));
+
+  // Where the page is, said in the contents.
+  if ('IntersectionObserver' in window) {
+    const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+    const seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) links.forEach((a) => { if (a.getAttribute('href') === '#' + e.target.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); });
+    }, { rootMargin: '-72px 0px -70% 0px' });
+    document.querySelectorAll('.g-sec').forEach((s) => seen.observe(s));
+  }
+})();
+</script>
+</body>
+</html>

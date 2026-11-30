@@ -5,8 +5,12 @@
    the outer one less the gap between them, worked out from a token. Phone rules are the base; wider layouts come with
    min-width queries (720, 960, 1280). Motion runs on the tokens' durations and ease, and moves transform and opacity.
 
-   Order: 1 base · 2 type · 3 buttons, keys, links · 4 chips and states · 5 surfaces · 6 segmented, tabs, choices
-   · 7 fields · 8 overlays · 9 sheet and panel · 10 toasts · 11 data · 12 feedback · 13 layout · 14 motion.
+   Order: 1 base · 2 type · 3 buttons, keys, links · 4 chips and states · 5 surfaces (cards, heads, rows, stats)
+   · 6 segmented, tabs, choices · 7 fields · 8 overlays · 9 sheet and panel · 10 toasts · 11 data · 12 feedback
+   · 13 layout · 14 motion.
+
+   Widths: a table, a file's code, the choices, a pair, the steps and a sheet's inside take the width they are given
+   and never push it wider (containment): they belong in a parent that has a width, not a shrink-to-fit one.
 
    A pointer state has a class twin (.is-hover, .is-active, .is-focus) so that the gallery can show states side by side.
    Names: what BUILD.md fixes is bare (.btn, .link, kbd, .keys, .num, .mono, .sr, .stack, .row, .cluster, .grid,
@@ -113,7 +117,8 @@ kbd > .ico { width: 10px; height: 10px; }
 .btn-primary:active, .btn-primary.is-active { --veil: transparent; --edge: 0 0 0 0 transparent; }
 .btn-primary kbd { color: inherit; background: var(--on-action-tint); box-shadow: none; }
 
-.btn-line { background: var(--surface); --edge: inset 0 0 0 1px var(--edge-control); }
+/* A line button stands flush on its ground (a card, a sheet, a popover), with its edge. */
+.btn-line { background: var(--k-ground); --edge: inset 0 0 0 1px var(--edge-control); }
 .btn-line:hover, .btn-line.is-hover { --veil: var(--tint-1); --edge: inset 0 0 0 1px var(--ink-2); }
 .btn-line:active, .btn-line.is-active { --veil: var(--tint-2); }
 
@@ -128,13 +133,15 @@ kbd > .ico { width: 10px; height: 10px; }
 .btn-sm.btn-icon { width: 26px; padding: 0; }
 .btn-sm > .ico { width: 14px; height: 14px; }
 
-/* On: a button that stays pressed (a filter, a tool). */
+/* On: a button that stays pressed (a filter, a tool). Open: its menu or popover is showing. */
 .btn[aria-pressed="true"] { --veil: var(--tint-3); color: var(--ink); }
 .btn[aria-pressed="true"] > .ico { color: var(--ink); }
+.btn[aria-expanded="true"] { --veil: var(--tint-2); color: var(--ink); }
+.btn-primary[aria-expanded="true"] { --veil: var(--on-action-tint); color: var(--on-action); }
 
 /* Busy: the spinner takes the icon's place. With no icon it covers the label, so the button keeps its width. */
 .btn[aria-busy="true"] { pointer-events: none; }
-.btn[aria-busy="true"] > .ico:first-child { display: none; }
+.btn[aria-busy="true"] > .k-spin + .ico { display: none; }
 .btn[data-busy="cover"] > :not(.k-spin) { visibility: hidden; }
 .btn[data-busy="cover"] > .k-spin { position: absolute; left: calc(50% - 8px); top: calc(50% - 8px); margin: 0; }
 .btn > .k-spin:first-child { margin-left: -2px; }
@@ -209,6 +216,7 @@ button.k-chip > .ico { width: 14px; height: 14px; }
 button.k-chip:hover, button.k-chip.is-hover { background: var(--tint-2); }
 button.k-chip:active, button.k-chip.is-active { background: var(--tint-3); }
 button.k-chip[aria-pressed="true"] { background: var(--tint-3); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge-control); }
+button.k-chip:disabled { opacity: .45; cursor: default; }
 
 /* A count, as beside a tab's name. */
 .k-count {
@@ -259,10 +267,15 @@ button.k-chip[aria-pressed="true"] { background: var(--tint-3); color: var(--ink
 .k-waits > .ico { width: 14px; height: 14px; }
 .k-waits > span { font-weight: 500; }
 .k-waits:hover, .k-waits.is-hover, .k-waits[aria-expanded="true"] { background: var(--tint-2); }
+.k-waits:active, .k-waits.is-active { background: var(--tint-3); }
 .k-waits[data-quiet] { color: var(--ink-2); }
-.k-waits-names { display: grid; gap: 2px; }
-.k-waits-names > li { font-family: var(--mono); font-size: var(--t-12); line-height: 18px; color: var(--ink-2); }
-.k-waits-names[data-cols="2"] { grid-template-columns: 1fr 1fr; column-gap: var(--s-4); }
+.k-waits-names { display: grid; margin-top: 6px; }
+.k-waits-names > li { display: flex; align-items: flex-start; gap: var(--s-2); min-width: 0; padding: 2px 0; line-height: 18px; color: var(--ink); }
+.k-waits-names > li > span { min-width: 0; overflow-wrap: anywhere; }
+/* Each name has the mark of an output that waits: a small ringed square. */
+.k-waits-names > li::before { content: ""; flex: none; width: 7px; height: 7px; margin-top: 5.5px; border-radius: calc(var(--r-1) / 3); box-shadow: inset 0 0 0 1.5px var(--bad); }
+.k-waits-names[data-quiet] > li::before { box-shadow: inset 0 0 0 1.5px var(--edge-control); }
+.k-waits-names[data-cols="2"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-4); }
 
 /* The Illustration mark: a part the data cannot support. Why, on hover or focus. */
 .k-illus {
@@ -298,18 +311,17 @@ button.k-chip[aria-pressed="true"] { background: var(--tint-3); color: var(--ink
 
 /* A card: raised one step off the pane. As a link or a button it lifts on hover. */
 .k-card {
-  --k-ground: var(--raise-bg);
-  display: block; min-width: 0; padding: var(--s-4); border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--raise);
+  --k-ground: var(--raise-bg); --k-ring: 0 0 0 0 transparent;
+  display: block; min-width: 0; padding: var(--s-4); border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--k-ring), var(--raise);
 }
 a.k-card, button.k-card, .k-card-go {
   cursor: pointer; text-align: left;
   transition: box-shadow var(--k-d2) var(--ease), transform var(--k-d2) var(--ease);
 }
-a.k-card:hover, button.k-card:hover, .k-card-go:hover, .k-card.is-hover { box-shadow: var(--float); transform: translateY(-1px); }
-a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { box-shadow: var(--raise); transform: none; }
-.k-card[aria-current="true"], .k-card[aria-pressed="true"], .k-card[aria-selected="true"] {
-  box-shadow: 0 0 0 1.5px rgb(var(--ink-rgb) / .62), var(--raise);
-}
+a.k-card:hover, button.k-card:hover, .k-card-go:hover, .k-card.is-hover { box-shadow: var(--k-ring), var(--float); transform: translateY(-1px); }
+a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { box-shadow: var(--k-ring), var(--raise); transform: none; }
+/* The one chosen, or on show, is ringed in ink; the ring stays while it is pointed at. */
+.k-card[aria-current="true"], .k-card[aria-pressed="true"], .k-card[aria-selected="true"] { --k-ring: 0 0 0 1.5px rgb(var(--ink-rgb) / .62); }
 .k-card-flush { padding: 0; overflow: hidden; }
 
 /* A well: sunk one step into the pane. */
@@ -341,9 +353,9 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 /* A stat: a label, the figure, how it changed and since when, and room for a spark line. */
 .k-stat { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-4); row-gap: 6px; align-items: center; min-width: 0; }
 .k-stat-label { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); }
-.k-stat-fig { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
-.k-stat-fig > b { font-size: var(--t-24); font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.k-stat-fig > span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.k-stat-fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
+.k-stat-fig > b { font-size: var(--t-24); font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.k-stat-fig > span { min-width: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
 .k-stat[data-size="lg"] .k-stat-fig > b { font-size: var(--t-32); }
 .k-stat[data-size="sm"] .k-stat-fig > b { font-size: var(--t-20); }
 .k-stat-spark { grid-column: 2; grid-row: 2 / span 2; align-self: center; justify-self: end; width: 120px; min-width: 0; }
@@ -367,6 +379,59 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 .k-facts > li[data-tone="bad"] > .ico { color: var(--bad); }
 .k-facts > li[data-tone="warn"] > .ico { color: var(--warn); }
 
+/* A list of rows: a mark, a name with perhaps a quieter line under it, something at its end. As a button or a link a
+   row answers the pointer; the one on show is aria-current, the one chosen aria-selected. Kit.row() makes one. */
+.k-list { display: grid; gap: 2px; min-width: 0; }
+.k-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px;
+  width: 100%; min-width: 0; min-height: 36px; padding: 5px 10px; border-radius: var(--r-2); color: var(--ink); text-align: left;
+  transition: background-color var(--k-d1) var(--ease);
+}
+.k-row-mark { display: grid; place-items: center; min-width: 20px; color: var(--muted); }
+.k-row-mark:empty { display: none; }
+.k-row-text { grid-column: 2; display: grid; min-width: 0; line-height: 18px; }
+.k-row-text > b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-row-text > span { font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-row-end { grid-column: 3; display: flex; align-items: center; gap: var(--s-2); min-width: 0; font-size: var(--t-12); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.k-row-end > .ico-chevron-right { margin-right: -4px; opacity: .7; transition: transform var(--k-d2) var(--ease), opacity var(--k-d1) var(--ease); }
+a.k-row, button.k-row { cursor: pointer; }
+a.k-row:hover, button.k-row:hover, .k-row.is-hover { background: var(--tint-1); }
+a.k-row:hover .ico-chevron-right, button.k-row:hover .ico-chevron-right, .k-row.is-hover .ico-chevron-right { transform: translateX(2px); opacity: 1; }
+a.k-row:active, button.k-row:active, .k-row.is-active { background: var(--tint-2); }
+.k-row[aria-current], .k-row[aria-selected="true"] { background: var(--tint-2); }
+.k-row[aria-current] > .k-row-mark, .k-row[aria-selected="true"] > .k-row-mark { color: var(--ink-2); }
+.k-row:focus-visible, .k-row.is-focus { outline-offset: -2px; }
+.k-row:disabled, .k-row[aria-disabled="true"] { cursor: default; background: none; }
+.k-row:disabled > *, .k-row[aria-disabled="true"] > * { opacity: .5; }
+.k-row[data-dense] { min-height: 28px; padding: 3px var(--s-2); border-radius: var(--r-1); }
+@media (pointer: coarse) {
+  .k-row { min-height: 44px; }
+}
+@media (hover: none) {
+  a.k-row:hover:not(.is-hover, :active, [aria-current], [aria-selected="true"]), button.k-row:hover:not(.is-hover, :active, [aria-current], [aria-selected="true"]) { background: none; }
+}
+
+/* A line of small facts with a dot between them: "Evidence feeds · arrived 05:25". */
+.k-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; min-width: 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.k-meta > * { white-space: nowrap; }
+.k-meta > * + *::before { content: "·"; margin: 0 6px; color: var(--muted); font-weight: 400; }
+.k-meta b { font-weight: 500; color: var(--ink-2); }
+
+/* More, on demand, in place: a <details> whose line says what it holds. */
+.k-fold { min-width: 0; }
+.k-fold > summary {
+  display: inline-flex; align-items: center; gap: var(--s-1); height: 28px; padding: 0 var(--s-2) 0 var(--s-1); margin-left: calc(var(--s-1) * -1);
+  border-radius: var(--r-1); font-weight: 500; color: var(--ink-2); cursor: pointer; list-style: none; user-select: none; -webkit-user-select: none;
+  transition: background-color var(--k-d1) var(--ease), color var(--k-d1) var(--ease);
+}
+.k-fold > summary::-webkit-details-marker { display: none; }
+.k-fold > summary > .ico { color: var(--muted); transition: transform var(--k-d2) var(--ease); }
+.k-fold > summary:hover, .k-fold > summary.is-hover { background: var(--tint-2); color: var(--ink); }
+.k-fold > summary:active { background: var(--tint-3); }
+.k-fold[open] > summary > .ico { transform: rotate(90deg); }
+.k-fold-body { padding-top: var(--s-2); }
+.k-fold[open] > .k-fold-body { animation: k-fade var(--k-d2) var(--ease) both; }
+
 /* A part of a panel or a sheet: a small head, then what it shows; a hairline between two of them. */
 .k-sec { padding: 14px 0; min-width: 0; }
 .k-sec + .k-sec { box-shadow: inset 0 1px 0 var(--hair); }
@@ -383,7 +448,7 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 }
 .k-seg-thumb {
   position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) / var(--n, 2));
-  border-radius: var(--r-1); background: var(--raise-bg); box-shadow: var(--raise);
+  border-radius: var(--r-1); background: var(--float-bg); box-shadow: var(--raise);
   transform: translateX(calc(var(--i, 0) * 100%)); transition: transform var(--k-d3) var(--ease);
 }
 .k-seg > button {
@@ -393,6 +458,7 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 }
 .k-seg > button > .ico { width: 14px; height: 14px; }
 .k-seg > button:hover, .k-seg > button.is-hover { color: var(--ink-2); }
+.k-seg > button:active, .k-seg > button.is-active { color: var(--ink); }
 .k-seg > button[aria-checked="true"] { color: var(--ink); }
 .k-seg > button:focus-visible { outline-offset: 0; }
 .k-seg[data-size="sm"] { height: 26px; }
@@ -409,9 +475,10 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 }
 .k-tab > .ico { width: 14px; height: 14px; }
 .k-tab:hover, .k-tab.is-hover { color: var(--ink); }
+.k-tab:active, .k-tab.is-active { color: var(--ink); background: var(--tint-1); }
 .k-tab[aria-selected="true"] { color: var(--ink); }
 .k-tab[aria-selected="true"] > .k-count { background: var(--tint-3); color: var(--ink); }
-.k-tab:focus-visible, .k-tab.is-focus { outline-offset: -3px; }
+.k-tab:focus-visible, .k-tab.is-focus { outline-offset: -4px; border-radius: var(--r-2); }
 .k-tab:disabled { opacity: .45; cursor: default; }
 .k-tabs-line {
   position: absolute; left: 0; bottom: 0; width: 1px; height: 2px; background: var(--action); pointer-events: none;
@@ -423,35 +490,38 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 /* Choice rows: a radio group whose rows say what each choice gives. The recommended one comes first. */
 .k-choices { display: grid; gap: 2px; min-width: 0; container: k-choices / inline-size; }
 .k-choice {
-  position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; column-gap: 10px; row-gap: 2px;
+  position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 10px; row-gap: 2px;
   align-items: center; padding: 9px 10px 10px; border-radius: var(--r-2); cursor: pointer;
   transition: background-color var(--k-d1) var(--ease);
 }
 .k-choice:hover, .k-choice.is-hover { background: var(--tint-1); }
 .k-choice:active, .k-choice.is-active { background: var(--tint-2); }
-.k-choice[aria-checked="true"] { background: var(--action-wash); }
+.k-choice[aria-checked="true"] { --k-ground: var(--action-wash); background: var(--action-wash); }
 .k-choice:focus-visible, .k-choice.is-focus { outline-offset: 1px; }
 .k-choice-dot {
-  grid-column: 1; grid-row: 1; width: 16px; height: 16px; border-radius: var(--r-full); background: var(--surface);
+  grid-column: 1; grid-row: 1; align-self: start; margin-top: 2px; width: 16px; height: 16px; border-radius: var(--r-full); background: var(--surface);
   box-shadow: inset 0 0 0 1.5px var(--edge-control); transition: box-shadow var(--k-d2) var(--ease);
 }
 .k-choice:hover > .k-choice-dot, .k-choice.is-hover > .k-choice-dot { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
 .k-choice[aria-checked="true"] > .k-choice-dot { box-shadow: inset 0 0 0 5px var(--action); }
-.k-choice-title { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: var(--s-2); min-width: 0; font-weight: 500; line-height: 18px; }
-.k-choice-title > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The first line is 20 px high with or without the chip, so the dot, the title and the figure share one centre line. */
+.k-choice-title { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-2); min-width: 0; min-height: 20px; font-weight: 500; line-height: 18px; }
+.k-choice-title > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .k-choice-hint { font-size: var(--t-12); font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .k-choice[aria-checked="true"] .k-chip { background: var(--surface); }
-.k-choice-fig { grid-column: 3; grid-row: 1; display: flex; align-items: baseline; justify-content: flex-end; gap: 4px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.k-choice-fig { grid-column: 3; grid-row: 1; align-self: start; display: flex; align-items: baseline; justify-content: flex-end; gap: 4px; line-height: 20px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .k-choice-fig > small { font-weight: 400; color: var(--muted); }
-.k-choice-pic { grid-column: 4; grid-row: 1; min-width: 0; }
-.k-choice-said { grid-column: 2 / -1; grid-row: 2; font-size: var(--t-12); line-height: 16px; color: var(--muted); text-wrap: pretty; }
+.k-choice-pic { grid-column: 4; grid-row: 1 / span 2; align-self: center; min-width: 0; margin-left: 6px; }
+.k-choice-said { grid-column: 2 / 4; grid-row: 2; align-self: start; font-size: var(--t-12); line-height: 16px; color: var(--muted); text-wrap: pretty; }
 .k-choice[aria-checked="true"] > .k-choice-said { color: var(--ink-2); }
 .k-choice[aria-disabled="true"] { cursor: default; }
 .k-choice[aria-disabled="true"] > :not(.k-choice-said) { opacity: .5; }
 .k-choice[aria-disabled="true"]:hover { background: none; }
-/* In a narrow place the picture drops under the words. */
+/* In a narrow place (the 400 px panel, a phone's sheet) the picture stands under the figure it draws, and the words
+   keep the room beside it: a row stays three lines high. */
 @container k-choices (max-width: 379px) {
-  .k-choice-pic { grid-column: 2 / -1; grid-row: 3; margin-top: 6px; justify-self: start; }
+  .k-choice-pic { grid-column: 3; grid-row: 2; align-self: start; justify-self: end; margin: 3px 0 0; }
+  .k-choice:has(> .k-choice-pic) > .k-choice-said { grid-column: 2; }
 }
 
 /* ────────────────────────────────────────────────────────────────────────────────────────── 7 · fields ──── */
@@ -488,6 +558,8 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 .k-input-wrap > .ico { position: absolute; left: 9px; top: calc(50% - 8px); color: var(--muted); pointer-events: none; }
 .k-input-wrap > .ico ~ .k-input { padding-left: 32px; }
 .k-input-wrap > kbd, .k-input-wrap > .keys { position: absolute; right: 7px; top: calc(50% - 9px); pointer-events: none; }
+.k-input-wrap:has(> kbd) > .k-input { padding-right: 34px; }
+.k-input-wrap:has(> .keys) > .k-input { padding-right: 66px; }
 
 /* A select: the system's own list, under the kit's edge. */
 .k-select { position: relative; display: inline-flex; min-width: 0; }
@@ -528,9 +600,18 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 }
 .k-slider:hover::-webkit-slider-thumb, .k-slider.is-hover::-webkit-slider-thumb { box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 4px var(--tint-2); }
 .k-slider:active::-webkit-slider-thumb { box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 5px var(--tint-3); }
-.k-slider:focus-visible { outline-offset: 4px; }
-/* A mark on the slider's track: where the limit stood. */
-.k-slider-mark { position: absolute; top: calc(50% + 7px); left: calc(8px + (100% - 16px) * var(--at, 0)); width: 0; display: grid; justify-items: center; pointer-events: none; }
+/* The keyboard's focus is shown on the thumb, the part that moves: the ring's own look, drawn as a shadow. */
+.k-slider:focus-visible { outline: 0; }
+.k-slider:focus-visible::-webkit-slider-thumb, .k-slider.is-focus::-webkit-slider-thumb { box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 2px var(--k-ground), 0 0 0 4px var(--action); }
+.k-slider:focus-visible::-moz-range-thumb { box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 2px var(--k-ground), 0 0 0 4px var(--action); }
+/* A mark on the slider's track: where the limit stood. Its tick stands under the thumb's centre at that value; a
+   mark near either end keeps its words inside the track (kit.js writes data-edge). */
+.k-slider-mark {
+  position: absolute; top: calc(50% + 7px); left: calc(8px + (100% - 16px) * var(--at, 0)); display: grid; justify-items: center;
+  width: max-content; transform: translateX(-50%); pointer-events: none;
+}
+.k-slider-mark[data-edge="start"] { justify-items: start; transform: translateX(-1px); }
+.k-slider-mark[data-edge="end"] { justify-items: end; transform: translateX(calc(1px - 100%)); }
 .k-slider-mark::before { content: ""; width: 1.5px; height: 5px; border-radius: var(--r-full); background: var(--edge-control); }
 .k-slider-mark > span { margin-top: 1px; font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .k-number[data-marks] { padding-bottom: 14px; }
@@ -540,13 +621,17 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
   position: relative; display: inline-block; flex: none; width: 30px; height: 18px; border-radius: var(--r-full);
   background: rgb(var(--ink-rgb) / .26); transition: background-color var(--k-d2) var(--ease);
 }
+/* The knob is the light part of a switch that is off: white in light, the second ink in dark (where the colour that
+   sits on the action colour is the page's own dark, and would read as a hole in the track). */
 .k-switch::after {
   content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: var(--r-full);
-  background: var(--on-action); transition: transform var(--k-d2) var(--ease);
+  background: var(--on-action); background: light-dark(var(--on-action), var(--ink-2));
+  transition: transform var(--k-d2) var(--ease), background-color var(--k-d2) var(--ease);
 }
+.k-switch::before { content: ""; position: absolute; inset: -8px -5px; }
 .k-switch:hover, .k-switch.is-hover { background: rgb(var(--ink-rgb) / .36); }
 .k-switch[aria-checked="true"] { background: var(--action); }
-.k-switch[aria-checked="true"]::after { transform: translateX(12px); }
+.k-switch[aria-checked="true"]::after { background: var(--on-action); transform: translateX(12px); }
 .k-switch:active::after { transform: scaleX(1.14); transform-origin: 0 50%; }
 .k-switch[aria-checked="true"]:active::after { transform: translateX(12px) scaleX(1.14); transform-origin: 100% 50%; }
 .k-switch:disabled { opacity: .45; cursor: default; }
@@ -569,8 +654,12 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
   box-shadow: inset 0 0 0 1.5px var(--edge-control);
   transition: background-color var(--k-d1) var(--ease), box-shadow var(--k-d1) var(--ease);
 }
-.k-check-box > .ico { width: 12px; height: 12px; }
+.k-check-box > .ico { grid-area: 1 / 1; width: 12px; height: 12px; }
+.k-check-box > .ico-minus, .k-check > input:indeterminate + .k-check-box > .ico-check { display: none; }
+.k-check > input:indeterminate + .k-check-box > .ico-minus { display: block; }
 .k-check:hover > .k-check-box, .k-check.is-hover > .k-check-box { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.k-check:active > .k-check-box, .k-check.is-active > .k-check-box { box-shadow: inset 0 0 0 1.5px var(--ink); background: var(--tint-2); }
+.k-check:active > input:checked + .k-check-box { box-shadow: none; background: var(--action); opacity: .85; }
 .k-check > input:checked + .k-check-box, .k-check > input:indeterminate + .k-check-box { background: var(--action); color: var(--on-action); box-shadow: none; }
 .k-check > input:focus-visible + .k-check-box, .k-check.is-focus > .k-check-box { outline: 2px solid var(--action); outline-offset: 2px; }
 .k-check > input:disabled + .k-check-box { opacity: .45; }
@@ -613,6 +702,7 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 .k-hc-title { margin-top: 6px; font-size: var(--t-13); font-weight: 600; line-height: 18px; letter-spacing: -0.005em; text-wrap: balance; }
 .k-hc-pic { margin-top: 10px; }
 .k-hc-text { margin-top: 6px; color: var(--ink-2); line-height: 18px; text-wrap: pretty; }
+.k-hc-pic + .k-hc-text { margin-top: 10px; }
 .k-hc-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 9px; box-shadow: inset 0 1px 0 var(--hair); font-size: var(--t-12); line-height: 16px; color: var(--muted); }
 .k-hc-foot > b { font-weight: 500; color: var(--ink-2); }
 .k-hc-foot > .ico { width: 12px; height: 12px; }
@@ -662,53 +752,66 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 
 /* ───────────────────────────────────────────────────────────────────────────────── 9 · sheet and panel ──── */
 
-/* The sheet's inside: a head, a body that scrolls, a foot that stays. The frame places it; on a phone it is a sheet
-   from the bottom with a grip, from 720 px a dialog in the middle. Kit.sheet() makes it. */
-.k-sheet {
-  --k-ground: var(--float-bg);
-  display: flex; flex-direction: column; width: 100%; min-width: 0; max-height: min(88dvh, 760px);
-  border-radius: var(--r-3) var(--r-3) 0 0; background: var(--float-bg); color: var(--ink); box-shadow: var(--float);
-  overflow: hidden;
-}
-.k-sheet::before { content: ""; flex: none; align-self: center; width: 36px; height: 4px; margin: var(--s-2) 0 0; border-radius: var(--r-full); background: var(--tint-3); }
-.k-sheet-head { display: flex; align-items: flex-start; gap: var(--s-3); flex: none; padding: var(--s-3) var(--s-3) var(--s-3) 20px; }
-.k-sheet-names { flex: 1; min-width: 0; padding-top: 3px; }
-.k-sheet-title { font-size: var(--t-17); font-weight: 600; line-height: 22px; letter-spacing: -0.012em; text-wrap: balance; }
+/* A floating surface, for something that is not in one of the frame's hosts (the frame's dialog and dock already
+   are one): the command bar, a tool bar on a canvas. */
+.k-float { --k-ground: var(--float-bg); border-radius: var(--r-3); background: var(--float-bg); color: var(--ink); box-shadow: var(--float); }
+
+/* The sheet's inside: a head, a body that scrolls, a foot that stays. It draws no surface of its own: the frame's
+   dialog is the surface (a sheet from the bottom on a phone, a centred dialog from 720 px) and this fills it.
+   Kit.sheet() makes it. */
+.k-sheet { --k-ground: var(--float-bg); display: flex; flex-direction: column; flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0; color: var(--ink); container: k-sheet / inline-size; }
+.k-sheet-head { display: flex; align-items: flex-start; gap: var(--s-3); flex: none; padding: var(--s-1) var(--s-3) var(--s-3) 20px; }
+.k-sheet-head > .k-tile { margin-top: 1px; }
+.k-sheet-names { flex: 1; min-width: 0; padding-top: 5px; }
+.k-sheet-title { font-size: var(--t-17); font-weight: 600; line-height: 22px; letter-spacing: -0.014em; text-wrap: balance; }
 .k-sheet-sub { margin-top: 2px; color: var(--muted); line-height: 18px; text-wrap: pretty; }
-.k-sheet-body { padding: 4px 20px 20px; overscroll-behavior: contain; }
+.k-sheet-body { padding: var(--s-1) 20px 20px; overscroll-behavior: contain; }
 .k-sheet-foot {
   display: flex; align-items: center; gap: var(--s-2); flex: none; min-width: 0;
   padding: var(--s-3) 20px calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); box-shadow: inset 0 1px 0 var(--hair);
 }
 .k-sheet-foot > .k-input, .k-sheet-foot > .k-field, .k-sheet-foot > .k-input-wrap { flex: 1; }
+@container k-sheet (max-width: 479px) {
+  .k-sheet-foot { flex-wrap: wrap; row-gap: 10px; }
+  .k-sheet-foot > .k-will { flex: 1 1 100%; }
+  .k-sheet-foot > .spacer { display: none; }
+  .k-sheet-foot > .btn-primary { flex: 1 1 auto; }
+}
 @media (min-width: 720px) {
-  .k-sheet { width: min(var(--k-sheet-w, 560px), calc(100vw - 48px)); max-height: min(calc(100dvh - 96px), 760px); border-radius: var(--r-3); }
-  .k-sheet::before { display: none; }
-  .k-sheet-head { padding-top: var(--s-4); }
-  .k-sheet-foot { padding-bottom: var(--s-4); }
-  .k-sheet[data-size="sm"] { --k-sheet-w: 440px; }
-  .k-sheet[data-size="lg"] { --k-sheet-w: 760px; }
-  .k-sheet[data-size="xl"] { --k-sheet-w: 980px; }
+  .k-sheet-head { padding-top: var(--s-3); }
+  .k-sheet-foot { padding-top: 14px; padding-bottom: 14px; }
 }
 
 /* The panel's inside: a small line over the title, the title with its state, tabs, a body that scrolls, a foot that
-   stays. It draws no surface of its own: it fills the host the frame gives it. Kit.panel() makes it. */
-.k-panel { display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0; color: var(--ink); }
-.k-panel-head { flex: none; padding: var(--s-3) var(--s-3) 0 20px; }
-.k-panel-over { display: flex; align-items: center; gap: 6px; min-height: 28px; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+   stays. It draws no surface of its own either: it fills the host the frame gives it. Kit.panel() makes it. */
+.k-panel { --k-ground: var(--float-bg); display: flex; flex-direction: column; flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0; color: var(--ink); }
+.k-panel-head { flex: none; padding: var(--s-2) var(--s-2) 0 20px; }
+.k-panel-over { display: flex; align-items: center; gap: 6px; min-height: 32px; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
 .k-panel-over > .ico { width: 12px; height: 12px; }
-.k-panel-over > .btn { margin-left: auto; }
-.k-panel-title { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding-right: var(--s-2); min-width: 0; }
-.k-panel-title > h2 { flex: 1; min-width: 0; font-size: var(--t-20); font-weight: 600; line-height: 26px; letter-spacing: -0.018em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.k-panel-sub { margin-top: 6px; padding-right: var(--s-2); color: var(--muted); line-height: 18px; text-wrap: pretty; }
-.k-panel-head > .k-tabs { margin: 10px calc(var(--s-3) * -1) 0 -20px; padding: 0 var(--s-3) 0 10px; }
-.k-panel-head:not(:has(.k-tabs)) { padding-bottom: var(--s-3); box-shadow: inset 0 -1px 0 var(--hair); }
+.k-panel-over > span:first-of-type { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-panel-acts { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; }
+.k-panel-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 2px; padding-right: var(--s-3); min-width: 0; }
+.k-panel-title > h2 { flex: 1 1 auto; min-width: 0; font-size: var(--t-20); font-weight: 600; line-height: 26px; letter-spacing: -0.018em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-panel-sub { margin-top: 6px; padding-right: var(--s-3); color: var(--muted); line-height: 18px; text-wrap: pretty; }
+.k-panel-head > .k-tabs { margin: 10px calc(var(--s-2) * -1) 0 -20px; padding: 0 var(--s-2) 0 10px; }
+.k-panel-head:not(:has(.k-tabs)) { padding-bottom: 14px; box-shadow: inset 0 -1px 0 var(--hair); }
 .k-panel-body { padding: var(--s-4) 20px 20px; overscroll-behavior: contain; }
 .k-panel-foot {
   display: flex; align-items: center; gap: var(--s-2); flex: none; min-width: 0;
   padding: var(--s-3) 20px calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); box-shadow: inset 0 1px 0 var(--hair);
 }
 .k-panel-foot > .k-input, .k-panel-foot > .k-field, .k-panel-foot > .k-input-wrap { flex: 1; }
+/* The frame floats the panel, or draws it as a phone's sheet, on the floating ground; from 1360 px a panel asked
+   for at the side stands beside the view, on the pane's own (css/shell.css, the dock). */
+@media (min-width: 1360px) {
+  [data-panel-mode="side"] .k-panel { --k-ground: var(--surface); }
+}
+
+/* Two of the kit's blocks handed to a sheet, a panel or a popover one after the other (body: [choices, reason])
+   stand 16 px apart. It weighs nothing (:where): any margin or layout of your own takes its place, and a .k-sec
+   keeps its own rhythm. */
+:where(.k-sheet-body, .k-panel-body, .k-popover) > :where(.k-choices, .k-field, .k-number, .k-table-wrap, .k-pair, .k-timeline, .k-facts, .k-defs, .k-list, .k-banner, .k-quote, .k-stat, .k-well, .k-card, .k-file, .k-drop, .k-progress, .k-steps, .k-empty, .k-skels, .k-meta, .k-fold)
+  + :where(.k-choices, .k-field, .k-number, .k-table-wrap, .k-pair, .k-timeline, .k-facts, .k-defs, .k-list, .k-banner, .k-quote, .k-stat, .k-well, .k-card, .k-file, .k-drop, .k-progress, .k-steps, .k-empty, .k-skels, .k-meta, .k-fold) { margin-top: var(--s-4); }
 
 /* ────────────────────────────────────────────────────────────────────────────────────────── 10 · toasts ──── */
 
@@ -754,10 +857,11 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 
 /* A dense table: a head that stays, numbers to the right in tabular figures, a marked cell said by more than colour. */
 .k-table-wrap { min-width: 0; }
-.k-table-cap { display: flex; align-items: baseline; gap: var(--s-2); padding: 0 0 var(--s-2); font-size: var(--t-12); line-height: 16px; color: var(--muted); }
-.k-table-cap > b { font-size: var(--t-13); font-weight: 600; color: var(--ink); }
-.k-table-cap > .k-state, .k-table-cap > .k-chip { margin-left: auto; align-self: center; }
-.k-table-scroll { max-height: var(--k-table-h, none); overflow: auto; border-radius: var(--r-1); }
+.k-table-cap { display: flex; align-items: center; gap: var(--s-2); min-height: 24px; margin-bottom: 6px; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.k-table-cap > b { font-size: var(--t-13); font-weight: 600; line-height: 18px; color: var(--ink); white-space: nowrap; }
+.k-table-cap > .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-table-cap > .k-state, .k-table-cap > .k-chip, .k-table-cap > .k-illus { margin-left: auto; }
+.k-table-scroll { max-height: var(--k-table-h, none); overflow: auto; contain: inline-size; border-radius: var(--r-1); }
 .k-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--t-12); line-height: 16px; }
 .k-table th {
   position: sticky; top: 0; z-index: 1; height: 30px; padding: 0 10px; background: var(--k-ground);
@@ -765,6 +869,7 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 }
 .k-table td { height: 30px; padding: 0 10px; box-shadow: inset 0 -1px 0 var(--hair); color: var(--ink-2); white-space: nowrap; }
 .k-table tbody tr:last-child > td { box-shadow: none; }
+.k-table tbody tr:last-child > td[data-mark="changed"] { box-shadow: inset 2px 0 0 var(--ink-2); }
 .k-table tbody tr:hover > td, .k-table tbody tr.is-lit > td { background: var(--tint-1); }
 .k-table :is(th, td):first-child { padding-left: var(--s-2); }
 .k-table :is(th, td):last-child { padding-right: var(--s-2); }
@@ -775,15 +880,20 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 .k-table tbody tr:hover > td[data-mark="changed"] { background: var(--tint-3); }
 .k-table td[data-mark="bad"] { color: var(--bad); font-weight: 600; text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .k-table td[data-mark="gone"] { color: var(--muted); text-decoration: line-through; }
+.k-table-blank { color: var(--muted); opacity: .7; }
+.k-table tr.k-table-go { cursor: pointer; }
+.k-table tr.k-table-go:active > td { background: var(--tint-2); }
+.k-table tr.k-table-go:focus-visible { outline-offset: -2px; }
 .k-table-none { padding: var(--s-5) var(--s-2); text-align: center; color: var(--muted); }
 .k-table-more { padding: var(--s-2) var(--s-2) 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Two tables side by side: the last good day's rows beside today's. Stacked on a phone. */
-.k-pair { display: grid; gap: var(--s-5); min-width: 0; container: k-pair / inline-size; }
-.k-pair > .k-table-wrap { min-width: 0; }
+.k-pair { min-width: 0; container: k-pair / inline-size; }
+.k-pair-in { display: grid; gap: var(--s-5); min-width: 0; }
+.k-pair-in > .k-table-wrap { min-width: 0; }
 @container k-pair (min-width: 560px) {
-  .k-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; }
-  .k-pair > .k-table-wrap + .k-table-wrap { padding-left: var(--s-4); margin-left: var(--s-4); box-shadow: inset 1px 0 0 var(--hair); }
+  .k-pair-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; }
+  .k-pair-in > .k-table-wrap + .k-table-wrap { padding-left: var(--s-4); margin-left: var(--s-4); box-shadow: inset 1px 0 0 var(--hair); }
 }
 
 /* A day told as steps, top to bottom: the time, a glyph, what happened, who, and why in their words.
@@ -803,7 +913,7 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 .k-tl-text { color: var(--muted); line-height: 18px; text-wrap: pretty; }
 .k-tl-who { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
 .k-tl-who > b { font-weight: 500; color: var(--ink-2); }
-.k-tl-body > .k-quote { margin-top: 6px; }
+.k-tl-body > .k-quote { margin-top: 6px; padding-left: 0; box-shadow: none; }
 .k-tl-pic { margin-top: var(--s-2); }
 .k-timeline > li[data-tone="bad"] .k-tl-pip { background: var(--bad-wash); color: var(--bad); }
 .k-timeline > li[data-tone="bad"] > .k-tl-node::after { background: var(--bad); }
@@ -811,7 +921,7 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 .k-timeline > li[data-tone="ink"] .k-tl-pip { background: var(--tint-3); color: var(--ink); }
 .k-timeline > li[data-pending] .k-tl-pip { background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--edge-control); }
 .k-timeline > li[data-pending] .k-tl-title { color: var(--ink-2); }
-.k-timeline > li[data-open] > .k-tl-node::after { background: none; width: 0; border-left: 1.5px dashed var(--bad); }
+.k-timeline > li[data-open] > .k-tl-node::after { border-radius: 0; background: repeating-linear-gradient(to bottom, var(--bad) 0 3px, transparent 3px 6px); }
 .k-timeline[data-dense] .k-tl-body { padding-bottom: var(--s-3); }
 
 /* ──────────────────────────────────────────────────────────────────────────────────────── 12 · feedback ──── */
@@ -834,6 +944,7 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 .k-skel-block { height: 96px; border-radius: var(--r-2); }
 .k-skel-dot { width: 24px; height: 24px; border-radius: var(--r-full); }
 .k-skels { display: grid; gap: 10px; min-width: 0; }
+.k-skel-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--s-3); }
 .k-skels > .k-skel-line + .k-skel-line { margin-top: 0; }
 
 /* Empty, and something went wrong: an icon, one line, one action. */
@@ -855,20 +966,21 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 .k-banner[data-tone="warn"] > .ico { color: var(--warn); }
 .k-banner[data-tone="ok"] > .ico { color: var(--ok); }
 .k-banner[data-tone="bad"] { background: var(--bad-wash); box-shadow: none; color: var(--ink); }
+.k-banner[data-tone="bad"] > .btn-line { background: var(--surface); }
 .k-banner[data-tone="bad"] > .ico { color: var(--bad); }
 
-/* The steps of a wizard: done, here, to come. On a phone only the step you are on is named. */
-.k-steps { display: flex; align-items: center; min-width: 0; }
-.k-step { display: flex; align-items: center; flex: none; min-width: 0; color: var(--muted); }
-.k-step + .k-step { flex: 1 1 auto; }
-.k-step + .k-step::before { content: ""; flex: 1 1 12px; min-width: 12px; max-width: 40px; height: 1.5px; margin: 0 6px; border-radius: var(--r-full); background: var(--hair-2); }
-.k-step-in { display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; border-radius: var(--r-full); font-weight: 500; white-space: nowrap; color: inherit; }
+/* The steps of a wizard: done, here, to come. Every step is named where there is room for it (600 px); in less,
+   only the one you are on. */
+.k-steps { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; container: k-steps / inline-size; }
+.k-step { display: flex; align-items: center; flex: none; color: var(--muted); }
+.k-step + .k-step::before { content: ""; flex: none; width: 16px; height: 1.5px; margin: 0 6px; border-radius: var(--r-full); background: var(--hair-2); }
+.k-step-in { display: inline-flex; align-items: center; gap: var(--s-2); border-radius: var(--r-full); font-weight: 500; white-space: nowrap; color: inherit; }
 .k-step-n {
   display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: var(--r-full);
   box-shadow: inset 0 0 0 1.5px var(--hair-2); font-size: var(--t-12); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums;
 }
 .k-step-n > .ico { width: 12px; height: 12px; }
-.k-step-name { display: none; overflow: hidden; text-overflow: ellipsis; }
+.k-step-name { display: none; }
 .k-step[data-state="done"] { color: var(--ink-2); }
 .k-step[data-state="done"] .k-step-n { background: var(--tint-3); color: var(--ink); box-shadow: none; }
 .k-step[data-state="done"] + .k-step::before { background: var(--ink-2); }
@@ -876,10 +988,12 @@ a.k-card:active, button.k-card:active, .k-card-go:active, .k-card.is-active { bo
 .k-step[data-state="here"] .k-step-n { background: var(--ink); color: var(--surface); box-shadow: none; }
 .k-step[data-state="here"] .k-step-name { display: block; }
 button.k-step-in { cursor: pointer; transition: color var(--k-d1) var(--ease); }
-button.k-step-in:hover { color: var(--ink); }
-@media (min-width: 720px) {
+button.k-step-in:hover, button.k-step-in.is-hover { color: var(--ink); }
+button.k-step-in:active { opacity: .78; }
+button.k-step-in:focus-visible { outline-offset: 3px; }
+@container k-steps (min-width: 600px) {
   .k-step-name { display: block; }
-  .k-step + .k-step::before { margin: 0 10px; }
+  .k-step + .k-step::before { width: 28px; margin: 0 10px; }
 }
 
 /* Real progress: how far along something is. */
@@ -899,7 +1013,9 @@ button.k-step-in:hover { color: var(--ink); }
 .k-drop-title { font-weight: 500; color: var(--ink); line-height: 18px; }
 .k-drop-hint { font-size: var(--t-12); line-height: 16px; color: var(--muted); }
 .k-drop > input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.k-drop { cursor: pointer; }
 .k-drop:hover, .k-drop.is-hover { border-color: var(--edge-control); }
+.k-drop:active, .k-drop.is-active { background: var(--tint-2); }
 .k-drop[data-over] { border-color: var(--action); border-style: solid; background: var(--action-wash); }
 .k-drop[data-over] > .k-tile { transform: translateY(-3px); }
 .k-drop[data-over] .k-drop-title { color: var(--action); }
@@ -908,16 +1024,23 @@ button.k-step-in:hover { color: var(--ink); }
 .k-file { --k-ground: var(--well); min-width: 0; border-radius: var(--r-2); background: var(--well); box-shadow: inset 0 0 0 1px var(--hair); overflow: hidden; }
 .k-file-head { display: flex; align-items: center; gap: var(--s-2); height: 38px; padding: 0 6px 0 var(--s-3); box-shadow: inset 0 -1px 0 var(--hair); }
 .k-file-head > .ico { width: 14px; height: 14px; color: var(--muted); }
-.k-file-name { font-family: var(--mono); font-size: var(--t-12); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* A path gives way from the start of its folders ("…follow-up/flow.json"): the file's own name is the last thing
+   to be cut. The folders are laid out from the right so that the cut falls on their left; <bdo> keeps their letters
+   in order. */
+.k-file-name { display: flex; min-width: 0; overflow: hidden; font-family: var(--mono); font-size: var(--t-12); white-space: nowrap; }
+.k-file-name > span { flex: 0 1 auto; min-width: 2.5ch; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; color: var(--muted); }
+.k-file-name > b { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.k-file-name > span + b { max-width: calc(100% - 2.5ch); }
 .k-file-size { font-size: var(--t-12); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .k-file-head > .btn { margin-left: auto; }
-.k-file-code { max-height: var(--k-file-h, 264px); overflow: auto; padding: var(--s-2) 0; font-family: var(--mono); font-size: var(--t-12); line-height: 18px; counter-reset: k-line; tab-size: 2; }
+.k-file-code { max-height: var(--k-file-h, 264px); overflow: auto; contain: inline-size; margin: 0; padding: var(--s-2) 0; font-family: var(--mono); font-size: var(--t-12); line-height: 18px; counter-reset: k-line; tab-size: 2; }
 .k-file-code > span { display: block; width: max-content; min-width: 100%; padding-right: var(--s-4); white-space: pre; color: var(--ink-2); }
 .k-file-code > span::before {
   counter-increment: k-line; content: counter(k-line); position: sticky; left: 0; display: inline-block; width: 44px; padding-right: var(--s-3);
   background: var(--well); text-align: right; color: var(--muted); opacity: .75; user-select: none; -webkit-user-select: none;
 }
 .k-file-code > span:hover { background: var(--tint-1); }
+.k-file-code:focus-visible { outline-offset: -2px; border-radius: 0 0 var(--r-2) var(--r-2); }
 
 /* The copy button says "Copied" for a moment. */
 .k-copy[data-copied] { color: var(--ok); }
@@ -945,6 +1068,28 @@ button.k-step-in:hover { color: var(--ink); }
 .k-scroll::before { top: 0; background: linear-gradient(var(--scrim), transparent); }
 .k-scroll::after { bottom: 0; background: linear-gradient(transparent, var(--scrim)); }
 .k-scroll[data-up]::before, .k-scroll[data-down]::after { opacity: .3; }
+
+/* In the kit's own column a control keeps its own width (a button, a chip, a state) instead of stretching across.
+   Written with :where, so one class of yours undoes it (align-self: stretch for a button as wide as its column). */
+.stack > :where(.btn, .link, .k-back, .k-seg, .k-chip, .k-count, .k-state, .k-waits, .k-illus, .k-switch, .k-avatar, .k-tile, kbd, .keys) { align-self: flex-start; }
+
+/* A finger wants larger targets than a pointer: the controls that are not buttons follow the buttons' 36 px (the
+   button's own rule is with the buttons, a row's with the rows). */
+@media (pointer: coarse) {
+  .k-seg { height: 36px; }
+  .k-seg[data-size="sm"] { height: 30px; }
+  .k-number-box, .k-slider-wrap { height: 36px; }
+  .k-back, .k-fold > summary { height: 32px; }
+  button.k-chip, .toast-undo { height: 30px; }
+  .k-menu-item { min-height: 40px; }
+  .k-menu-item[data-two] { min-height: 48px; }
+}
+/* And it has no hover to leave behind: what lifts or tints under a pointer stays as it was after a tap. */
+@media (hover: none) {
+  a.k-card:hover:not(.is-hover, :active), button.k-card:hover:not(.is-hover, :active), .k-card-go:hover:not(.is-hover, :active) { box-shadow: var(--k-ring), var(--raise); transform: none; }
+  .k-back:hover:not(.is-hover, :active), .k-fold > summary:hover:not(.is-hover, :active), button.k-chip:hover:not(.is-hover, :active, [aria-pressed="true"]), .toast-undo:hover:not(:active) { background: none; }
+  .k-waits:hover:not(.is-hover, :active, [aria-expanded="true"]) { background: none; }
+}
 
 /* Figures that can change line up; identifiers and times are set in mono. Written late and a step stronger, so a
    role class on the same element does not undo them. */

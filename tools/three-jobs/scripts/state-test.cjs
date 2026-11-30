@@ -248,6 +248,9 @@ journey('C1', 'month-end', 'can I quote March’s number?', () => {
   assert.equal(s.bad.length, 7); assert.ok(s.bad.filter((b) => b.outcome === 'decided').every((b) => b.done && b.done.by && b.done.why), 'what was done about each, by whom and why');
   const feb = State.month('2024-02');
   same(feb.counts, DATA.months[0].counts); assert.equal(feb.headline, DATA.months[0].headline); same(State.month('2024-03').card, m.card);
+  // February's card too: the data's card has no `waits` where no day waits; the engine's has it null
+  const said = (card) => { const o = {}; Object.keys(card).forEach((key) => { if (card[key] !== null) o[key] = card[key]; }); return o; };
+  same(said(feb.card), DATA.months[0].card); assert.equal(feb.card.waits, null);
   DATA.days.forEach((d) => { const k = State.day(d.d); assert.ok(k.outcome === d.outcome && (k.how || undefined) === d.how && k.said === d.said, `${d.label} is as the record has it`); });
   same(State.waiting().map((w) => [w.d, w.minutes, w.waited, w.human]), DATA.waiting.map((w) => [w.d, w.waitedMinutes, w.waited, w.human]));
   return `${s.answer} ${s.quote.said} (${s.quote.caveats.length} things to say with it)`;
@@ -308,6 +311,384 @@ journey('C4', 'today-empty', 'did everyone fail?', () => {
   assert.equal(b.lines[1].text, '11 of 40 outputs wait; the other 29 went out. Readers see Tue Mar 26.');
   assert.ok(b.text.split('\n').length === 4 && b.text.indexOf('Wed Mar 27: Paused') === 0);
   return b.lines.map((l) => l.text).join(' ');
+});
+
+// ------------------------------------------------------------------------- defects found in review, each held ----
+//
+// One line each, after the journeys. Each is a defect the review of 2026-11-30 found in the engine and fixed: a wrong
+// number, a dead end, two answers to one question, a field a screen needs that was not there.
+
+const defect = (id, scenario, what, fn) => journeys.push({ id, scenario, what, fn });
+const underscore = /[a-z]_[a-z]/;
+
+defect('R01', 'today-shift', 'a day’s cause is a file, or says what else it is', () => {
+  State.decide({ choice: 'asis', reason: 'planned' }); State.advance(); State.acceptLevel({ file: 'logging_coverage', reason: 'done' }); State.advance();
+  const v = State.verdict();
+  assert.ok(v.day.d === '2024-03-07' && v.state === 'unusual', 'B3 ends on Thu Mar 7');
+  assert.ok(v.cause.file === null && v.cause.kind === 'output' && v.cause.id === 'platform_impact', 'its cause is a published table: no file is named');
+  same(v.cause.subject, { kind: 'output', id: 'platform_impact', date: '2024-03-07' }); assert.ok(State.output(v.cause.subject.id, v.cause.subject.date), 'and its subject opens');
+  DATA.days.forEach((d) => { const c = State.day(d.d).cause; if (c && c.file) assert.ok(State.file(c.file, d.d), `${d.d}: cause.file answers`); });
+  assert.equal(State.month('2024-03').days[6].cause.file, null);
+  return `${v.day.label}: the cause is ${v.cause.name}, a published table (kind ${v.cause.kind}); cause.file is ${v.cause.file}`;
+});
+
+defect('R02', 'today-shift', 'what readers have of a file, once its day has gone out', () => {
+  const lg = file('logging_coverage');
+  assert.equal(State.file('logging_coverage').readers.day, '2024-03-04', 'held: the last good day');
+  State.decide({ choice: 'asis', reason: 'planned' });
+  const r = State.file('logging_coverage').readers;
+  assert.ok(r.day === '2024-03-05' && r.rows === lg.rows[ix('2024-03-05')] && r.own && r.how === 'as it arrived', 'published as is: readers have the day’s own rows');
+  assert.equal(r.meanwhile.rows, lg.rows[ix('2024-03-04')]);
+  State.start('today-mislabel'); State.decide({ choice: 'fill', from: '2024-03-10', reason: 'r' });
+  const f = State.file('backup_jobs').readers;
+  assert.ok(f.day === '2024-03-11' && f.rows === file('backup_jobs').rows[ix('2024-03-10')] && f.how === 'filled from Sun Mar 10');
+  return `as is: ${r.label}, ${n(r.rows)} rows (not ${n(r.meanwhile.rows)}); filled: ${f.label}, ${n(f.rows)} rows ${f.how}`;
+});
+
+defect('R03', 'today-mislabel', 'what readers had while a day was held, told once and truly', () => {
+  const then = (d) => State.day(d).readers.then;
+  assert.equal(then('2024-03-11'), 'Readers see Sun Mar 10.', 'while it is held: the present');
+  State.decide({ choice: 'fill', from: '2024-03-10', reason: 'r' });
+  assert.equal(then('2024-03-11'), 'Readers kept Sun Mar 10 until Mon Mar 11 went out.', 'once it is out: the past, and the day that relieved them');
+  assert.equal(State.replay().find((x) => x.step === 'readers').text, then('2024-03-11'));
+  State.start('month-end');
+  same(['2024-02-26', '2024-03-05', '2024-03-11', '2024-03-23', '2024-03-27', '2024-03-28'].map(then), ['Readers kept Sun Feb 25 until Mon Feb 26 went out.', 'Readers kept Mon Mar 4 until Tue Mar 5 went out.',
+    'Readers kept Sun Mar 10 until Mon Mar 11 went out.', 'Readers kept Fri Mar 22 until Sun Mar 24 went out.', 'Readers kept Tue Mar 26 until Thu Mar 28 went out.', 'Readers kept Tue Mar 26 until Thu Mar 28 went out.'],
+    'the first day to go out after it, by the clock: the day itself, or a later one');
+  assert.equal(then('2024-03-26'), null, 'a day that was never held has nothing to say');
+  return then('2024-03-23');
+});
+
+defect('R04', 'month-end', 'rose only on what waits now', () => {
+  const rose = [];
+  DATA.flow.months.forEach((ym) => {
+    State.files(undefined, ym).forEach((f) => (f.strip || []).forEach((c) => { if (c.tone === 'bad') rose.push(`${f.id}@${c.d}`); }));
+    State.flows(undefined, ym).forEach((f) => (f.strip || []).forEach((c) => { if (c.tone === 'bad') assert.equal(c.d, '2024-03-27', `flow ${f.id}`); }));
+    State.month(ym).days.forEach((d) => d.ticks.forEach((t) => { if (t.tone === 'bad') assert.equal(d.d, '2024-03-27'); }));
+  });
+  same(rose, ['access_reviews@2024-03-27'], 'one file on one day');
+  const old = State.file('backup_jobs', '2024-03-11');
+  assert.ok(old.state === 'held' && old.tone === 'ok', 'a file that held a day decided since keeps its state, in ink');
+  ['top', 'feeds'].forEach((lv) => assert.ok(State.canvas(lv, '2024-03-11').nodes.every((x) => x.tone !== 'bad'), 'and so does its canvas'));
+  State.decide({ choice: 'keep' });
+  assert.equal(State.file('access_reviews', '2024-03-27').tone, 'muted', 'kept back: muted');
+  return `${rose.join(', ')}; Backups on Mon Mar 11 ${old.state}, tone ${old.tone}`;
+});
+
+defect('R05', 'month-end', 'a table’s strip reads as the table does', () => {
+  const cell = (d) => State.output('org_posture', '2024-03-31').strip.find((c) => c.d === d);
+  assert.ok(cell('2024-03-27').state === 'waiting' && cell('2024-03-27').tone === 'bad' && State.output('org_posture', '2024-03-27').state === 'waiting', 'the day that still waits');
+  assert.ok(cell('2024-03-11').state === 'waited' && cell('2024-03-11').tone === 'muted', 'a day it waited and went out');
+  State.decide({ choice: 'keep' });
+  assert.equal(cell('2024-03-27').state, 'kept');
+  return `Wed Mar 27 ${cell('2024-03-27').state}, Mon Mar 11 ${cell('2024-03-11').state}`;
+});
+
+defect('R06', 'today-empty', 'a file described ahead is known once it is described', () => {
+  const known = () => [State.files().length, !!State.file('sbom_inventory'), State.search('sbom').some((x) => x.kind === 'file'), State.model().kinds.find((k) => k.id === 'control').files.length,
+    State.model().relations.find((r) => r.name === 'about' && r.to === 'application' && r.from === 'control').label];
+  same(known(), [22, false, false, 16, 'Findings and Exceptions name an application'], 'on Wed Mar 27 nobody has heard of it');
+  State.advance({ to: 'change/sbom-declared' });
+  same(known(), [23, true, true, 17, 'Findings, Exceptions and SBOM inventory name an application'], 'on Thu Mar 28, 09:10 it is described');
+  assert.equal(State.file('sbom_inventory').word, 'Planned');
+  return `22 files, then 23 from ${State.today().clock}`;
+});
+
+defect('R07', 'today-empty', 'a paused day that offers nothing is no dead end', () => {
+  State.decide({ choice: 'keep' }); State.advance();
+  let d = State.day();
+  assert.ok(d.d === '2024-03-28' && d.needs && d.decidable && d.choices.length === 1 && d.choices[0].choice === 'wait' && d.choicesNote, 'stopped at a rule of the data model: one thing to do');
+  assert.ok(/data model is changed or the file is sent again/.test(d.choices[0].said), 'and it says what it waits for');
+  assert.ok(State.decide({ choice: 'wait', reason: 'the board’s to declare' }).ok);
+  d = State.day(); const v = State.verdict();
+  assert.ok(d.needs && !d.decidable && d.choices.length === 0, 'it is still paused, and offers nothing');
+  assert.ok(v.paused && v.action === null && v.note === d.choicesNote && State.waiting()[0].decidable === false, 'so the page has no Decide, and says why');
+  const last = State.replay().pop(); assert.ok(last.step === 'decide' && last.text === d.choicesNote && last.choices.length === 0);
+  assert.ok(v.decided === null && v.noted.by.name === 'Owner', 'a note that someone waits is no decision');
+  State.advance({ to: '2024-03-28/2' });
+  assert.ok(State.day('2024-03-28').how === 'restated' && State.verdict().action === null);
+  return v.note;
+});
+
+defect('R08', 'today-empty', 'every field of a day is there on every day', () => {
+  const m = State.month('2024-03'), tomorrow = m.days[27], today = m.days[26], calm = m.days[25];
+  same([tomorrow.toCome, tomorrow.cause, tomorrow.files, tomorrow.ticks, tomorrow.results, tomorrow.score, tomorrow.versions, tomorrow.done, tomorrow.named, tomorrow.holiday], [true, null, [], [], null, null, 0, null, null, false]);
+  assert.ok(calm.toCome === false && calm.done === null && calm.ticks.length === 20 && calm.ticks.every((t) => t.state === 'fine' && t.tone === ''));
+  same(today.ticks.filter((t) => t.state !== 'fine').map((t) => [t.id, t.name, t.state, t.tone]), [['access_reviews', 'Access reviews', 'held', 'bad']], 'a tick a file, the one that was off in its state');
+  same(today.ticks.map((t) => t.id), calm.ticks.map((t) => t.id), 'each file at the same place every day');
+  assert.equal(State.month('2024-02').days[18].named, "Presidents' Day");
+  const far = State.day('2024-03-30');
+  ['done', 'sheet', 'noScore', 'choicesNote', 'decidable', 'unjudged', 'headline', 'declared', 'expected', 'notes', 'waitsFor', 'since'].forEach((key) => assert.ok(far[key] !== undefined, `day.${key}`));
+  const f = State.file('waf', '2024-03-30');
+  ['scope', 'readers', 'sent', 'filled', 'stands', 'levels', 'sampleAgain', 'samples', 'strip', 'usualSaid', 'picture', 'judged', 'sampleNote'].forEach((key) => assert.ok(f[key] !== undefined, `file.${key}`));
+  assert.ok(State.day().choices.every((c) => c.recommended !== undefined && c.rows !== undefined && c.from !== undefined && Array.isArray(c.mayWho)));
+  same(State.day().versions[0], Object.assign({}, State.day().versions[0], { file: null, rows: null, why: null, decided: null }));
+  return `${tomorrow.label}: to come, ${tomorrow.ticks.length} ticks; ${today.label}: ${today.ticks.length} ticks, ${today.ticks.find((t) => t.state === 'held').name} held`;
+});
+
+defect('R09', 'today-empty', 'the landing page’s two tones, in every state', () => {
+  const two = () => { const v = State.verdict(); return [v.lead, v.detail]; };
+  const seen = [two()];
+  same(seen[0], ['Today is paused', 'Access reviews arrived empty']);
+  State.decide({ choice: 'keep' }); same(two(), ['Today is not published', 'Access reviews arrived empty']);
+  State.start('today-rule'); seen.push(two()); same(two(), ['Today went out on its own', '20 files arrived and every check passed']);
+  State.start('month-end'); same(two(), ['Wed Mar 27 still waits for a decision', 'Access reviews arrived empty']); assert.equal(State.verdict().lead, State.verdict().headline);
+  State.decide({ choice: 'keep' }); same(two(), ['Nothing has arrived today', null]);
+  State.start('today-mislabel'); State.decide({ choice: 'fill', from: '2024-03-10', reason: 'r' }); same(two()[0], 'Today is decided: filled from Sun Mar 10');
+  State.advance(); same(two(), ['A corrected file for Mon Mar 11 waits for a decision', 'Backups was sent again Wed Mar 13, 03:10']);
+  State.publishCorrected({ reason: 'r' }); same(two(), ['Today’s files have not arrived yet', null]);
+  return seen.map((x) => x.join('. ')).join(' | ');
+});
+
+defect('R10', 'month-end', 'coverage is not set beside a count it is not the share of', () => {
+  const c = State.score().checks;
+  same([c.failingSaid, c.evidenceSaid, c.coverageSaid], ['1,139 of 19,164 checks failing (−64 since Thu Feb 1)', '19,164 of 21,314 checks have evidence', 'Coverage 90.8%, weighted by control and tier']);
+  assert.ok(Math.abs(c.evidence / c.applying * 100 - c.coverage) > 0.5, 'the count’s own share is another number');
+  assert.ok(!/have evidence/.test(c.coverageSaid) && !/overage/.test(c.evidenceSaid));
+  assert.equal(c.said, DATA.score.read.all.checks.said, 'the app’s own line is still there, as the app has it');
+  return `${c.failingSaid} · ${c.evidenceSaid} · ${c.coverageSaid}`;
+});
+
+defect('R11', 'month-end', 'one answer to which picture says what is wrong', () => {
+  const pic = (id, d) => { const p = State.file(id, d).picture; return p.kind === 'mix' ? `mix ${p.column}` : p.kind; };
+  const got = [pic('access_reviews', '2024-03-27'), pic('backup_jobs', '2024-03-11'), pic('logging_coverage', '2024-03-05'), pic('tls', '2024-03-21'), pic('mfa', '2024-02-26'), pic('waf', '2024-02-12'), pic('waf', '2024-03-31')];
+  same(got, ['usual', 'mix last_state', 'mix pipeline', 'usual', 'usual', 'mix mode', 'usual']);
+  return got.join(', ');
+});
+
+defect('R12', 'today-shift', 'a choice says who may take it', () => {
+  State.actAs('ciso');
+  const c = State.day().choices;
+  same(c.map((x) => [x.choice, x.may, x.mayWho.join(' and ')]), [['keep', true, 'Owner and Sloane Marsden'], ['fill', true, 'Owner and Sloane Marsden'], ['fill', true, 'Owner and Sloane Marsden'],
+    ['asis', true, 'Owner and Sloane Marsden'], ['accept', false, 'Owner'], ['wait', true, 'Owner and Sloane Marsden']]);
+  assert.equal(State.decide({ choice: 'accept', reason: 'r' }).why, 'Sloane Marsden may not accept a new level: Owner may');
+  return 'Accept the new level: Owner';
+});
+
+defect('R13', 'new-catalogue', 'undo takes back an act, not the person or the draft', () => {
+  State.build.start('catalogue');
+  const add = State.addFlow('certificates');
+  assert.equal(State.build.get().step, 'done');
+  State.actAs('ciso');
+  assert.ok(State.undo(add.undoToken).ok);
+  assert.ok(State.who().id === 'ciso', 'whoever acts still acts');
+  assert.ok(State.build.get().step === 'catalogue' && State.build.get().added === null && State.outputs().of === 40, 'the flow is off, and the draft says so');
+  State.start('new-files'); State.build.start('files');
+  State.build.readFile('cmdb_apps'); State.build.confirm({ file: 'cmdb_apps' });
+  const a = State.advance({ step: true });
+  State.build.readFile('exceptions'); State.build.confirm({ file: 'exceptions' });
+  assert.ok(State.undo(a.undoToken).ok && State.today().d === '2024-03-26');
+  same(State.build.get().files.map((f) => [f.file, f.confirmed]), [['cmdb_apps', true], ['exceptions', true]], 'what was built since is kept');
+  const t1 = State.advance({ step: true }).undoToken; State.undo(t1); const t2 = State.advance({ step: true }).undoToken;
+  assert.notEqual(t1, t2, 'a token is never used twice');
+  return 'the person, the draft and the tokens are untouched';
+});
+
+defect('R14', 'new-mismatch', 'the builder: all the checks in a line, and a hold that reaches what waits', () => {
+  State.build.start('files');
+  ['cmdb_apps', 'access_reviews', 'exceptions'].forEach((id) => { State.build.readFile(id); State.build.confirm({ file: id, readAs: true }); });
+  assert.equal(State.build.get().checks, null, 'no check asked for yet');
+  ['cmdb_apps', 'access_reviews', 'exceptions'].forEach((id) => State.build.proposeChecks(id));
+  const all = State.build.get().checks;
+  assert.ok(all.n === 39 && all.tried === 38 && all.untried.length === 1 && all.said === '38 checks: would have paused 6 of 55 days');
+  same(all.labels, ['Sat Feb 10', 'Sun Feb 25', 'Sun Mar 10', 'Tue Mar 12', 'Sat Mar 23', 'Tue Mar 26']);
+  State.build.join({ left: 'access_reviews', right: 'cmdb_apps', on: 'app_id' }); State.build.output({ name: 'overdue', where: { column: 'status', value: 'fail' } });
+  assert.equal(State.build.runFirstDay().published, false);
+  const c = State.build.get().canvas, h = c.hold;
+  same(h.waits, ['access_reviews_checked', 'overdue']); assert.ok(h.elsewhere === 0 && h.total === 2);
+  const reached = new Set([h.cause].concat(h.path.map((e) => e[1])));
+  assert.ok(h.waits.every((x) => reached.has(x)), 'the path reaches everything that waits');
+  same(c.nodes.filter((x) => x.state === 'waiting').map((x) => x.id), h.waits, 'and nothing else waits: the other files’ rows are fine');
+  const t = State.build.proposeChecks('access_reviews').checks.find((k) => k.tight);
+  State.build.setCheck({ file: 'access_reviews', check: t.id, low: t.loosen.low, high: t.loosen.high });
+  assert.equal(State.build.get().checks.said, '38 checks: would have paused 0 of 55 days');
+  State.start('new-files'); State.build.start('files');
+  const cm = State.build.readFile('cmdb_apps'), ex = State.build.readFile('exceptions'), ar = State.build.readFile('access_reviews');
+  same([cm.sample.said, ar.sample.said, ex.sample, ex.sampleNote], ['A sample: 5 of 2,416 rows', 'A sample: the first 5 of 1,438 rows', null, 'The data carries no rows of Exceptions for Tue Mar 26.']);
+  assert.ok(!cm.joinedBy.some((x) => x.file === 'sbom_inventory'), 'nothing joins it that nobody has described yet');
+  return `${all.said} (${all.labels.join(', ')}); held: ${h.waits.join(' and ')} wait`;
+});
+
+defect('R15', 'month-end', 'a change in plain words has no column ids', () => {
+  const said = State.changes().map((c) => c.said);
+  same(said, ['A new relation: a unit is acted for by a person', 'WAF holds a day when Fail is above 10% of apps (it was 15%)', 'The catalogue’s fifteenth control, a software bill of materials, is declared']);
+  said.concat(State.score().notes.map((x) => x.title)).forEach((x) => assert.ok(!underscore.test(x) && x.indexOf(' = ') < 0, x));
+  State.changes().forEach((c) => ['until', 'decided', 'agreed', 'note', 'step', 'cuts', 'bands', 'about'].forEach((key) => assert.ok(c[key] !== undefined, `${c.id}.${key}`)));
+  assert.equal(State.score().cuts[0].step, -8.3, 'a step is the number its sentence says');
+  return said[0];
+});
+
+defect('R16', 'today-rule', 'a rule changed again says what it changes', () => {
+  State.advance();                                          // the record's own change is written down: 10% from Mon Mar 25
+  assert.equal(State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.10, from: '2024-03-25', reason: 'r' }).why, 'That is the band as it will be from Mon Mar 25: Fail between 0% and 10% of apps. Give another bound to change it');
+  const r = State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.08, from: '2024-03-26', reason: 'tighter still' });
+  assert.equal(r.toast, 'Recorded: WAF holds a day when Fail is above 8% of apps (it was 10%), from Tue Mar 26');
+  const again = State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.06, from: '2024-03-27', reason: 'again' });
+  assert.ok(/It takes the place of the change recorded here from Tue Mar 26\.$/.test(again.entry.text) && State.changes().filter((c) => c.session).length === 1);
+  assert.equal(State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 1.5, reason: 'r' }).ok, false, 'a bound outside 0 to 1 is refused');
+  // the very same change said twice records nothing more; another reason, day or bound takes its place
+  const n = State.record().length;
+  const twice = State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.06, from: '2024-03-27', reason: 'again' });
+  assert.ok(twice.ok === false && twice.why === 'That change is recorded here already: Fail between 0% and 6% of apps, from Wed Mar 27' && State.record().length === n);
+  assert.equal(State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.06, from: '2024-03-27', reason: 'said better' }).ok, true);
+  // no day named: the next day to arrive
+  State.start('today-rule');
+  assert.equal(State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.10, reason: 'r' }).change.from, '2024-03-23');
+  return r.toast;
+});
+
+defect('R17', 'month-end', 'the status page counts each day once, and copies as text', () => {
+  const s = State.status('2024-03');
+  s.states.forEach((x) => assert.equal(s.bars.filter((b) => b.key === x.key).length, x.n, x.key));
+  assert.ok(s.text.split('\n')[0] === 'March 2024, as known Mon Apr 1, 08:00 UTC' && s.text.split('\n')[1] === s.answer && s.text.split('\n').length === 2 + 1 + s.quote.caveats.length + s.bad.length);
+  State.start('today-mislabel'); State.decide({ choice: 'fill', from: '2024-03-10', reason: 'r' }); State.advance();
+  const t = State.status();
+  assert.ok(t.again.length === 1 && t.bars.find((b) => b.d === '2024-03-11').key === 'decided', 'a day whose corrected file waits is out: it counts as decided');
+  const cmp = State.compare('backup_jobs', '2024-03-11').byValue.find((x) => x.value === 'COMPLETED');
+  same([cmp.title, cmp.label, cmp.first, cmp.second], ['Last job', 'Completed', 950, 1427]);
+  return `${s.states.map((x) => `${x.word} ${x.n}`).join(', ')}; ${s.text.split('\n').length} lines of text`;
+});
+
+defect('R18', 'today-empty', 'what the data does not carry is null, with a sentence, never an empty list', () => {
+  const seg = State.segments();
+  assert.ok(seg.day === '2024-03-01' && seg.detail === false && seg.detailNote === 'The data carries each segment’s units and failing controls for Sun Mar 31 only.');
+  assert.ok(seg.segments.every((x) => x.units === null && x.failing === null && x.change));
+  const a = State.applications({ segment: 'SEG-1', control: 'logging' });
+  assert.ok(a.illustration && a.failing === null && a.shown === 0 && a.partial === false && a.apps.length === 0 && /Sun Mar 31 only/.test(a.said));
+  State.start('month-end');
+  const f = State.file('logging_coverage', '2024-03-31');
+  assert.ok(f.sample === null && f.sampleNote === 'The data carries this file’s rows for Mon Mar 4, Tue Mar 5 and Wed Mar 6 only: its rows on Sun Mar 31 are not in it.');
+  assert.ok(State.segments().detail && State.segments().detailNote === null && State.file('access_reviews', '2024-03-27').sampleNote === null);
+  return seg.detailNote;
+});
+
+defect('R19', 'today-mislabel', 'a fixed file is there whatever the day; a level there is none of', () => {
+  State.decide({ choice: 'fill', from: '2024-03-10', reason: 'r' }); State.advance();
+  assert.equal(State.day().outcome, 'notArrived', 'Wed Mar 13, before its files');
+  const c = State.canvas('inventory');
+  c.nodes.filter((x) => x.kind === 'file').forEach((x) => assert.equal(x.state, State.file(x.id).state, x.id));
+  assert.equal(c.nodes.find((x) => x.id === 'platforms').state, 'fixed');
+  assert.ok(State.replay('2024-03-11', 'no such level').length > 0 && State.canvas('no such level') === null);
+  return 'Platform list is fixed on a day not arrived';
+});
+
+defect('R20', 'today-empty', 'a note that someone waits is not a decision; the record names its kinds', () => {
+  State.decide({ choice: 'wait', reason: 'a corrected file comes at noon' });
+  const v = State.verdict();
+  assert.ok(v.paused && v.action && v.decided === null && v.noted.why === 'a corrected file comes at noon' && v.lead === 'Today is paused: waiting for a corrected file');
+  same(State.day().choices.map((c) => c.choice), ['keep', 'fill', 'fill', 'asis'], 'it can still be decided, and cannot be waited on twice');
+  const words = {}; State.record().forEach((e) => { assert.ok(e.word && e.why !== undefined); words[e.kind] = e.word; });
+  same([words.noted, words.held, words.decided, words.sent, words.published], ['Waiting for a file', 'Paused', 'Decision', 'File sent again', 'Published']);
+  same(State.questions('what happened to coverage').map((q) => q.id), ['coverage-fell']);
+  return `noted by ${v.noted.by.name}; ${Object.keys(words).length} kinds of entry, each with a word`;
+});
+
+defect('R21', 'today-shift', 'a level accepted a day early: the note does not promise the days it changes', () => {
+  State.decide({ choice: 'accept', reason: 'done' });
+  const notes = State.diverged();
+  assert.equal(notes.length, 2);
+  assert.ok(/but for what follows from it\.$/.test(notes[0].said) && /inferred, not recorded/.test(notes[1].said));
+  State.advance();
+  assert.ok(State.day('2024-03-06').outcome === 'normal' && State.day('2024-03-06').illustration);
+  return notes[0].said;
+});
+
+defect('R22', 'new-mismatch', 'every proposed check says whether it is too tight, and has its days or null', () => {
+  let n = 0, bands = 0;
+  const tight = [];
+  ['new-mismatch', 'new-files'].forEach((scenario) => {
+    State.start(scenario); State.build.start('files');
+    ['cmdb_apps', 'access_reviews', 'exceptions'].forEach((id) => {
+      State.build.readFile(id); State.build.confirm({ file: id, readAs: true });
+      State.build.proposeChecks(id).checks.forEach((k) => {
+        n += 1;
+        ['id', 'plain', 'says', 'group', 'on', 'mode', 'tried', 'tight', 'tightSaid', 'loosen'].forEach((key) => assert.ok(k[key] !== undefined, `${id} ${k.id}: ${key}`));
+        ['n', 'of', 'days', 'labels', 'said', 'series'].forEach((key) => assert.ok(k.tried[key] !== undefined, `${id} ${k.id}: tried.${key}`));
+        if (k.column) { bands += 1; assert.equal(k.tried.series.length, k.tried.of, 'a band has a share a day'); } else assert.equal(k.tried.series, null, 'what is no band has none');
+        if (k.tight) tight.push(`${scenario} ${k.id}`); else assert.ok(k.tight === false && k.tightSaid === null && k.loosen === null);
+        const off = State.build.setCheck({ file: id, check: k.id, on: false });
+        assert.ok(off.tight === false && off.tightSaid === null && off.loosen === null && off.tried.said === 'switched off', 'switched off, it is not too tight');
+        State.build.setCheck({ file: id, check: k.id, on: true });
+      });
+    });
+  });
+  same(tight, ['new-mismatch band:status=pass'], 'one band is too tight, in the scenario that says so');
+  return `${n} checks proposed, ${bands} of them bands; too tight: ${tight.join(', ')}`;
+});
+
+defect('R23', 'month-end', 'the applications behind a score: every field whatever was asked, and counts that add up', () => {
+  const FIELDS = ['day', 'label', 'exact', 'segment', 'control', 'segments', 'controls', 'failing', 'shown', 'partial', 'said', 'apps'];
+  const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+  const all = State.applications(), seg = State.applications({ segment: 'SEG-1' }), cell = State.applications({ segment: 'SEG-1', control: 'logging' });
+  const none = State.applications({ segment: 'SEG-1', control: 'no such control' }), odd = State.applications({ segment: 'no such segment' });
+  [all, seg, cell, none, odd].forEach((a, i) => FIELDS.forEach((f) => assert.ok(a[f] !== undefined, `form ${i}: ${f}`)));
+  assert.equal(all.failing, State.score().checks.failing, 'with nothing: every failing check, the score’s own count');
+  assert.equal(all.failing, State.segments().failingRows);
+  assert.equal(sum(all.segments.map((s) => s.failing)), all.failing, 'the segments add up to it');
+  assert.equal(seg.failing, all.segments.find((s) => s.id === 'SEG-1').failing, 'a segment alone: its total');
+  assert.equal(sum(seg.controls.map((c) => c.failing)), seg.failing, 'its controls add up to it');
+  assert.equal(cell.failing, seg.controls.find((c) => c.control === 'logging').failing, 'a control in it: the applications failing it');
+  assert.ok(all.controls.length === 0 && all.apps.length === 0 && all.said === null && seg.apps.length === 0 && seg.control === null);
+  assert.ok(none.control === null && none.failing === 0 && none.apps.length === 0, 'a control the segment does not fail');
+  same(odd, all, 'a segment there is none of: every segment');
+  State.start('today-empty');
+  const early = State.applications({ segment: 'SEG-1', control: 'logging' }), sg = State.segments();
+  FIELDS.forEach((f) => assert.ok(early[f] !== undefined, `not carried: ${f}`));
+  assert.ok(early.failing === null && early.illustration && sg.controls === null && sg.failingRows === null && sg.detail === false && /Sun Mar 31 only/.test(sg.detailNote));
+  return `${all.failing} failing checks = ${all.segments.map((s) => s.failing).join(' + ')}; Retail Banking’s ${seg.failing} over ${seg.controls.length} controls; ${cell.failing} applications fail ${cell.control.name}`;
+});
+
+defect('R24', 'today-empty', 'a day’s story has the calendar day’s fields; a card and the three figures have theirs', () => {
+  let days = 0;
+  const walk = () => ['2024-02', '2024-03', '2024-04'].forEach((ym) => State.month(ym).days.forEach((m) => {
+    const d = State.day(m.d); days += 1;
+    Object.keys(m).forEach((key) => assert.ok(d[key] !== undefined, `${m.d}: the day’s story has no ${key}`));
+    same([d.files, d.ticks, d.results, d.done], [m.files, m.ticks, m.results, m.done], `${m.d}: files, ticks, results, done`);
+    assert.equal(Array.isArray(d.versions) ? d.versions.length || (m.versions && 1) : null, m.versions, `${m.d}: the calendar counts the versions the story lists`);
+    assert.equal(d.score ? d.score.value : null, d.noScore ? null : m.score, `${m.d}: the calendar has the number of the story’s score`);
+  }));
+  walk();
+  const cards = () => State.months().map((m) => m.card).concat(['2024-02', '2024-03', '2024-04'].map((ym) => State.month(ym).card));
+  cards().forEach((c) => ['said', 'more', 'waits', 'score'].forEach((key) => assert.ok(c[key] !== undefined, `a card’s ${key}`)));
+  same(State.months().map((m) => m.card.waits), [null, '1 waits']); assert.equal(State.month('2024-04').card.score, null);
+  const k = State.kpis();
+  assert.ok(Array.isArray(k) && k.length === 3, 'the three figures are a list');
+  same(k.map((x) => x.id), ['auto', 'paused', 'score']);
+  k.forEach((x) => ['id', 'label', 'value', 'of', 'said'].forEach((key) => assert.ok(x[key] !== undefined, `${x.id}: ${key}`)));
+  while (State.advance()) { /* to the record's end */ }
+  walk(); cards().forEach((c) => ['said', 'more', 'waits', 'score'].forEach((key) => assert.ok(c[key] !== undefined)));
+  same(State.day('2024-02-01').score, { value: 93.4, from: null, change: null, movers: null }, 'the record’s first day has no day to set its score against');
+  return `${days} day stories hold the calendar’s fields; Feb’s card waits: ${State.months()[0].card.waits}, March’s: ${State.months()[1].card.waits}`;
+});
+
+defect('R25', 'new-catalogue', 'a table of a flow added here has a strip, as its flow has', () => {
+  assert.equal(State.output('certs_expiring'), null, 'before the flow is added there is no such table');
+  State.addFlow('certificates');
+  const o = State.output('certs_expiring'), f = State.flows(undefined, '2024-03').find((x) => x.id === 'certificates');
+  same(o.strip, f.strip, 'the table’s month is its flow’s');
+  same(o.strip.filter((x) => x.dom >= 25 && x.dom <= 27).map((x) => `${x.dom} ${x.state}`), ['25 notBuilt', '26 fine', '27 toCome']);
+  assert.ok(o.state === 'published' && o.added && o.since === '2024-03-26' && o.contract === null && o.past === null);
+  const before = State.output('certs_expiring', '2024-03-20');
+  assert.ok(before.state === 'notBuilt' && before.word === 'Not built yet' && before.rows === null && before.strip.length === 31);
+  assert.ok(State.outputs('2024-03-20').of === 40 && State.outputs().of === 42, 'a day before it was added does not list it');
+  State.removeFlow('certificates');
+  assert.equal(State.output('certs_expiring'), null);
+  return `Certs expiring: ${o.strip.filter((x) => x.state === 'notBuilt').length} days not built, then ${o.word.toLowerCase()} from ${o.sinceLabel}`;
+});
+
+defect('R26', 'month-end', 'the day a selector takes where none is named, said as it is', () => {
+  const t = State.today();
+  same([t.d, t.shown.d, State.verdict().day.d], ['2024-04-01', '2024-03-31', '2024-03-27'], 'today, the day the page is about, the day that waits');
+  assert.ok(State.day().d === t.d && State.day().outcome === 'notArrived', 'day() is today itself');
+  same([State.file('access_reviews').date, State.outputs().date, State.canvas().date, State.flow('feeds').date, State.output('coverage').date],
+    [t.shown.d, t.shown.d, t.shown.d, t.shown.d, t.shown.d], 'files, outputs, the canvas, flows: the day the page is about');
+  same(State.files().map((f) => f.state), State.files(t.shown.d).map((f) => f.state));
+  assert.ok(State.brief().date === '2024-03-27' && State.replay().length === State.replay('2024-03-27').length && State.replay().length > 0, 'the brief and the replay: the day that waits');
+  const atEnd = `at the record’s end day() is ${State.day().label}, the page’s day ${t.shown.label}, the brief’s ${State.brief().label}`;
+  State.start('today-mislabel'); State.decide({ choice: 'fill', from: '2024-03-10', reason: 'r' }); State.advance(); State.publishCorrected({ date: '2024-03-11', reason: 'r' });
+  const e = State.today();
+  same([e.d, e.shown.d, e.arrived, State.day().outcome, State.outputs().date, State.brief().date], ['2024-03-13', '2024-03-12', null, 'notArrived', '2024-03-12', '2024-03-13'], 'before a day’s files arrive');
+  return `${atEnd}; where B2 ends day() is ${State.day().label}, the page’s day ${e.shown.label}`;
 });
 
 // ----------------------------------------------------------------------------------------------------------- run ----

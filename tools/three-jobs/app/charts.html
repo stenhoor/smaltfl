@@ -1,0 +1,407 @@
+<!doctype html>
+<!--
+  charts.html: every drawing of js/charts.js on real data, with the State call that fed it under each one.
+  Not a screen of the prototype: the check page for css/charts.css and js/charts.js (../CHARTS.md is their contract).
+  Light, dark or the system's scheme by the switch at the top. Each case starts its own scenario (State.start),
+  takes its data and draws; the data it took stays with the drawing when the next case starts another.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Charts · smaltfl prototype</title>
+<meta name="color-scheme" content="light dark">
+<script>
+  try { var kept = localStorage.getItem('three-jobs:theme'); if (kept === 'light' || kept === 'dark') document.documentElement.setAttribute('data-theme', kept); } catch (e) { /* no storage: the system's scheme decides */ }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/charts.css">
+<style>
+/* The page's own layout (prefix .cg-): tokens only. A phone's rules are the base. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 var(--t-13)/1.45 var(--sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+h1, h2, h3, p, figure { margin: 0; }
+button { font: inherit; color: inherit; margin: 0; }
+code { font-family: var(--mono); font-size: var(--t-12); }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+
+.cg-top { position: sticky; top: 0; z-index: var(--z-bar); display: flex; align-items: center; gap: var(--s-3); height: 52px; padding: 0 var(--s-4);
+  background: var(--glass); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); box-shadow: 0 1px 0 var(--hair); }
+.cg-top b { font-size: var(--t-15); font-weight: 600; letter-spacing: -.01em; }
+.cg-top span { color: var(--muted); display: none; }
+.cg-space { flex: 1; }
+.cg-seg { display: inline-flex; padding: 2px; border-radius: var(--r-1); background: var(--tint-2); }
+.cg-seg button { height: 26px; padding: 0 var(--s-3); border: 0; border-radius: 4px; background: none; font-size: var(--t-12); font-weight: 500; color: var(--muted); cursor: pointer; transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease); }
+.cg-seg button:hover { color: var(--ink); }
+.cg-seg button[aria-pressed="true"] { background: var(--raise-bg); color: var(--ink); box-shadow: var(--raise); }
+
+.cg-main { max-width: 1280px; margin: 0 auto; padding: var(--s-5) var(--s-4) var(--s-7); }
+.cg-lede { max-width: 72ch; margin-top: var(--s-2); font-size: var(--t-15); color: var(--ink-2); }
+h1 { font-size: var(--t-24); font-weight: 600; letter-spacing: -.02em; }
+.cg-nav { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); margin-top: var(--s-4); }
+.cg-nav a { color: var(--ink-2); font-family: var(--mono); font-size: var(--t-12); text-decoration: underline; text-decoration-color: var(--hair-2); text-underline-offset: 3px; border-radius: 3px; }
+.cg-nav a:hover { color: var(--ink); text-decoration-color: currentColor; }
+
+.cg-sec { margin-top: var(--s-7); scroll-margin-top: 68px; }
+.cg-sec > header { display: grid; gap: var(--s-1); margin-bottom: var(--s-4); }
+.cg-sec h2 { font-size: var(--t-17); font-weight: 600; letter-spacing: -.01em; }
+.cg-sec header code { color: var(--muted); overflow-wrap: anywhere; }
+.cg-sec header p { max-width: 80ch; color: var(--ink-2); }
+
+.cg-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+.cg-fig { --ch-ground: var(--raise-bg); display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; padding: var(--s-4); border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--raise); }
+.cg-head { display: grid; gap: 1px; }
+.cg-head b { font-weight: 500; }
+.cg-head span { color: var(--muted); font-size: var(--t-12); }
+.cg-body { min-width: 0; }
+.cg-cap { display: block; margin-top: auto; padding-top: var(--s-3); border-top: 1px solid var(--hair); color: var(--muted); overflow-wrap: anywhere; }
+.cg-pair { display: grid; gap: var(--s-4); }
+.cg-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-4) var(--s-5); }
+.cg-item { display: grid; gap: var(--s-2); min-width: 0; }
+.cg-item > span { font-size: var(--t-12); color: var(--muted); }
+.cg-w60 { width: 60px; } .cg-w96 { width: 96px; } .cg-w120 { width: 120px; } .cg-w168 { width: 168px; } .cg-w260 { width: 260px; max-width: 100%; }
+
+/* small drawings where they will be used: rows of files, a week of the calendar, the choices of a paused day */
+.cg-rows { display: grid; }
+.cg-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) 52px; align-items: center; gap: var(--s-3); min-height: 34px; padding: 0 var(--s-2); margin: 0 calc(-1 * var(--s-2)); border-radius: var(--r-1); }
+.cg-row + .cg-row { box-shadow: 0 -1px 0 var(--hair); }
+.cg-row > b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cg-row > .cg-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.cg-row > .cg-mini { display: none; }
+.cg-row[data-tone="bad"] > .cg-num { color: var(--bad); font-weight: 500; }
+.cg-week { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: var(--s-4) var(--s-3); }
+.cg-cell { display: grid; gap: var(--s-2); }
+.cg-cell b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.cg-cell b span { margin-left: var(--s-2); font-weight: 400; color: var(--muted); font-size: var(--t-12); }
+.cg-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-1) var(--s-4); padding: var(--s-3) 0; }
+.cg-choice + .cg-choice { box-shadow: 0 -1px 0 var(--hair); }
+.cg-choice b { font-weight: 500; }
+.cg-choice p { grid-column: 1; color: var(--muted); font-size: var(--t-12); }
+.cg-choice .ch { grid-row: 1 / span 2; grid-column: 2; }
+.cg-choice .cg-num { grid-row: 1 / span 2; grid-column: 3; min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+.cg-said { color: var(--ink-2); }
+.cg-note { color: var(--muted); font-size: var(--t-12); }
+
+@media (min-width: 720px) {
+  .cg-top span { display: inline; }
+  .cg-main { padding: var(--s-6) var(--s-5) var(--s-7); }
+  .cg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cg-wide { grid-column: 1 / -1; }
+  .cg-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cg-row { grid-template-columns: 120px minmax(0, 1fr) 96px 56px; }
+  .cg-row > .cg-mini { display: block; }
+}
+@media (min-width: 1280px) {
+  .cg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cg-grid.cg-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cg-span2 { grid-column: span 2; }
+}
+</style>
+</head>
+<body>
+
+<header class="cg-top">
+  <b>Charts</b><span>every drawing, on the record's own data</span>
+  <div class="cg-space"></div>
+  <div class="cg-seg" role="group" aria-label="Colour scheme" id="cg-theme">
+    <button type="button" data-theme="light" data-act="theme-light">Light</button>
+    <button type="button" data-theme="dark" data-act="theme-dark">Dark</button>
+    <button type="button" data-theme="auto" data-act="theme-auto">Auto</button>
+  </div>
+</header>
+
+<main class="cg-main" id="cg-main">
+  <h1>The drawings</h1>
+  <p class="cg-lede">Thirteen drawings, each computed from what <code>State</code> returns. Data is ink at a strength. Rose stands only on what waits now, amber on what was unusual, and what a person decided is ink. Point at any mark, or tab to a chart and use the arrow keys.</p>
+  <nav class="cg-nav" id="cg-nav" aria-label="Drawings"></nav>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/core.js"></script>
+<script src="js/state.js"></script>
+<script src="js/charts.js"></script>
+<script>
+(function () {
+  'use strict';
+  var h = App.h, fmt = App.fmt;
+  var main = document.getElementById('cg-main'), nav = document.getElementById('cg-nav');
+
+  // ---- the page's own parts -------------------------------------------------------------------------------------
+  /** Run fn with a scenario started: what it takes from State stays as it was taken. */
+  function at(scenario, fn) { State.start(scenario); return fn(); }
+  /** One case: what it shows, the drawing, and the State call that fed it. */
+  function fig(title, note, body, call, cls) {
+    return h('figure', { class: 'cg-fig' + (cls ? ' ' + cls : '') }, h('figcaption.cg-head', h('b', title), note ? h('span', note) : null), h('div.cg-body', body), h('code.cg-cap', call));
+  }
+  function section(id, call, said, figs, cls) {
+    nav.appendChild(h('a', { href: '#' + id }, id));
+    main.appendChild(h('section.cg-sec', { id: id }, h('header', h('h2', 'Charts.' + id), h('code', call), h('p', said)), h('div', { class: 'cg-grid' + (cls ? ' ' + cls : '') }, figs)));
+  }
+  /** A small drawing at a set width, with a word under it. */
+  function item(label, el, cls) { return h('div', { class: 'cg-item ' + (cls || '') }, el, h('span', label)); }
+  function inline() { return h('div.cg-inline', Array.prototype.slice.call(arguments)); }
+
+  // ---- usual ----------------------------------------------------------------------------------------------------
+  var usualOf = function (scenario, id, d, opts) { return at(scenario, function () { return Charts.usual(State.file(id, d), opts); }); };
+  section('usual', "Charts.usual(State.file(id, d), { size: 'hero' | 'card' | 'mini' })",
+    'The day against the 28 days before: each of those days a soft bump, summed; the usual range darker; the day a line in its state’s tone. The scale is fitted to the days before. A day far outside stands beyond a break in the axis, so the shape stays readable and the scale stays true.', [
+      fig('Far below: the axis is cut', 'Access reviews · Wed Mar 27 · it waits now, so the line is rose', usualOf('today-empty', 'access_reviews'), "State.file('access_reviews') · #today-empty"),
+      fig('Just outside its usual', 'Backups · Mon Mar 11 · held for its mix, not its count', usualOf('today-mislabel', 'backup_jobs'), "State.file('backup_jobs') · #today-mislabel"),
+      fig('Inside its usual', 'Logging · Tue Mar 5 · the count says nothing: the mix does', usualOf('today-shift', 'logging_coverage'), "State.file('logging_coverage') · #today-shift"),
+      fig('A quiet file on a quiet day', 'WAF · Tue Mar 26 · no tone', usualOf('new-catalogue', 'waf'), "State.file('waf') · #new-catalogue"),
+      fig('Far above, decided since', 'TLS · Thu Mar 21 · 815 listed twice; corrected, so ink', usualOf('month-end', 'tls', '2024-03-21'), "State.file('tls', '2024-03-21') · #month-end"),
+      fig('A day before stood far out', 'EDR · Tue Mar 26 · Sat Mar 23 arrived empty: set apart, the shape kept', usualOf('today-empty', 'edr_coverage', '2024-03-26'), "State.file('edr_coverage', '2024-03-26') · #today-empty"),
+      fig('Unusual: amber', 'Exceptions · Mon Mar 11', usualOf('today-mislabel', 'exceptions'), "State.file('exceptions') · #today-mislabel"),
+      fig('Every day before the same, the day one more', 'Control catalogue · Thu Mar 28 · 15 where 14 stood', usualOf('month-end', 'control_catalog', '2024-03-28'), "State.file('control_catalog', '2024-03-28') · #month-end"),
+      fig('Words where a shape would say nothing', 'The same every day; a fixed file; the record’s first day; a day to come',
+        h('div.cg-pair',
+          usualOf('today-empty', 'hr_org_units'), usualOf('today-empty', 'platforms'),
+          usualOf('today-empty', 'waf', '2024-02-01'), usualOf('today-empty', 'waf', '2024-03-29')),
+        "State.file('hr_org_units') · ('platforms') · ('waf', '2024-02-01') · ('waf', '2024-03-29') · #today-empty"),
+      fig('The card', 'About 260 × 64, for the landing page’s cause card and a hover card',
+        inline(item('Access reviews, Wed Mar 27', usualOf('today-empty', 'access_reviews', undefined, { size: 'card' }), 'cg-w260'),
+          item('TLS, Thu Mar 21', usualOf('month-end', 'tls', '2024-03-21', { size: 'card' }), 'cg-w260'),
+          item('Backups, Mon Mar 11', usualOf('today-mislabel', 'backup_jobs', undefined, { size: 'card' }), 'cg-w260'),
+          item('WAF, Tue Mar 26', usualOf('new-catalogue', 'waf', undefined, { size: 'card' }), 'cg-w260')),
+        "Charts.usual(State.file(id, d), { size: 'card' })", 'cg-span2'),
+      fig('The mini', '96 × 24, no labels: for a row',
+        inline(item('Access reviews', usualOf('today-empty', 'access_reviews', undefined, { size: 'mini' }), 'cg-w96'),
+          item('TLS, Mar 21', usualOf('month-end', 'tls', '2024-03-21', { size: 'mini' }), 'cg-w96'),
+          item('Backups', usualOf('today-mislabel', 'backup_jobs', undefined, { size: 'mini' }), 'cg-w96'),
+          item('Exceptions', usualOf('today-mislabel', 'exceptions', undefined, { size: 'mini' }), 'cg-w96'),
+          item('WAF', usualOf('new-catalogue', 'waf', undefined, { size: 'mini' }), 'cg-w96'),
+          item('Org units', usualOf('today-empty', 'hr_org_units', undefined, { size: 'mini' }), 'cg-w96')),
+        "Charts.usual(State.file(id, d), { size: 'mini' })"),
+    ]);
+
+  // ---- line -----------------------------------------------------------------------------------------------------
+  var lineOf = function (scenario, ym, opts, focus) { return at(scenario, function () { var el = Charts.line(State.score(ym), opts); if (focus) el.focus(focus); return el; }); };
+  var bars, pointed;
+  section('line', "Charts.line(State.score(ym), { size: 'panel' | 'wide', measure: 'score' | 'coverage', onHover })",
+    'A measure over days: round gridlines, a tick each Monday, the month before’s range as a band, the low and the last value labelled, a gap where a day has no value, a hollow point where one still waits. A change’s own step is a break under its flag, with the line that takes the step out dashed beside it. What was going on stands along the top wherever its title fits: no mark without its words.', [
+      fig('March’s score while today waits', 'The hollow point is Wed Mar 27: Tue 26’s score still stands', lineOf('today-empty', '2024-03'), "State.score('2024-03') · #today-empty"),
+      fig('March’s score at the month’s end', 'Wed Mar 27 still waits; the rule is el.focus(\'2024-03-18\')', lineOf('month-end', '2024-03', {}, '2024-03-18'), "State.score('2024-03') · #month-end"),
+      fig('February', 'The first month of the record: no month before, so no band', lineOf('month-end', '2024-02'), "State.score('2024-02') · #month-end"),
+      fig('Coverage, with its step on Thu Mar 28', 'A new control declared: coverage fell 8.3 points by the change alone', lineOf('month-end', '2024-03', { size: 'wide', measure: 'coverage' }), "State.score('2024-03'), { size: 'wide', measure: 'coverage' } · #month-end", 'cg-wide'),
+      fig('The whole record', 'Sixty days on one axis: no month before it, so no band; the events of both months along the top', lineOf('month-end', undefined, { size: 'wide' }), "State.score(), { size: 'wide' } · #month-end", 'cg-wide'),
+      fig('March, lit by the bar a day under it', 'Point at a bar: the line’s rule follows (onHover on one, el.focus on the other)',
+        h('div.cg-pair', { style: 'grid-template-columns:minmax(0,1fr)' },
+          pointed = lineOf('month-end', '2024-03', { size: 'wide' }),
+          bars = at('month-end', function () { return Charts.strip(State.status('2024-03').bars, { as: 'bars', height: 28, onHover: function (d) { pointed.focus(d); } }); })),
+        "Charts.line(State.score('2024-03'), { size: 'wide' }) · Charts.strip(State.status('2024-03').bars, { as: 'bars' }) · #month-end", 'cg-wide'),
+    ]);
+
+  // ---- spark ----------------------------------------------------------------------------------------------------
+  section('spark', 'Charts.spark(values, { band, key, label, height })',
+    'A line at a glance: no axis, a soft area, the last point marked. Its aria-label gives the first, last, low and high.', [
+      fig('Beside a figure', 'The landing page’s three figures',
+        at('today-empty', function () {
+          var k = State.kpis('2024-03')[2], sc = State.score('2024-03'), feb = State.score('2024-02');
+          return inline(
+            item('Posture score · ' + k.said, Charts.spark(k.series, { label: 'Posture score' }), 'cg-w120'),
+            item('with February’s range', Charts.spark(k.series, { band: feb.band, label: 'Posture score' }), 'cg-w120'),
+            item('Coverage · ' + sc.latest.coverage.toFixed(1), Charts.spark(sc.series, { key: 'coverage', label: 'Coverage' }), 'cg-w120'),
+            item('wider, taller', Charts.spark(k.series, { height: 44 }), 'cg-w168'));
+        }),
+        "State.kpis('2024-03')[2].series · State.score('2024-03').series, { key: 'coverage' } · #today-empty", 'cg-span2'),
+      fig('A series with a gap', 'Wed Mar 27 has no score: the line stops and starts',
+        at('month-end', function () { return inline(item('March, month-end', Charts.spark(State.kpis('2024-03')[2].series), 'cg-w168')); }),
+        "State.kpis('2024-03')[2].series · #month-end"),
+    ]);
+
+  // ---- strip ----------------------------------------------------------------------------------------------------
+  function fileRows(scenario, ym, ids) {
+    return at(scenario, function () {
+      var files = State.files(undefined, ym);
+      return h('div.cg-rows', ids.map(function (id, i) {
+        var f = files.filter(function (x) { return x.id === id; })[0], full = State.file(id), tone = Charts.tone(full);
+        return h('div.cg-row', { 'data-tone': tone }, h('b', f.name), Charts.strip(f.strip, { height: 14, today: i === ids.length - 1, labels: i === ids.length - 1 }), h('div.cg-mini', Charts.usual(full, { size: 'mini' })), h('span.cg-num', fmt.n(f.rows)));
+      }));
+    });
+  }
+  section('strip', "Charts.strip(days, { height, labels, as: 'bars', onHover })",
+    'A mark a day. Quiet ticks on one baseline; a day with something to say stands taller: rose only while it waits (two strokes, the pause mark, where there is room), amber if unusual, ink once decided. Today has a caret; days to come are faint dots.', [
+      fig('Files, each with its March', 'Today is Wed Mar 27. Rose is the one file that holds it; held days decided since are ink',
+        fileRows('today-empty', '2024-03', ['access_reviews', 'logging_coverage', 'backup_jobs', 'tls', 'edr_coverage', 'key_rotation', 'waf']),
+        "State.files(d, '2024-03')[i].strip · Charts.usual(State.file(id), { size: 'mini' }) · #today-empty", 'cg-span2'),
+      fig('The same files at the month’s end', 'Wed Mar 27 still waits: it stays rose though it is no longer today',
+        fileRows('month-end', '2024-03', ['access_reviews', 'logging_coverage', 'backup_jobs', 'tls', 'control_catalog']),
+        "State.files(d, '2024-03')[i].strip · #month-end"),
+      fig('Flows, with the first and last day named', 'A flow that only waited on another is ink at half height',
+        at('today-empty', function () {
+          return h('div.cg-rows', State.flows(undefined, '2024-03').map(function (f, i) {
+            return h('div.cg-row', { style: 'grid-template-columns:120px minmax(0,1fr)' }, h('b', f.name), Charts.strip(f.strip, { height: 16, labels: i === 4, today: i === 4 }));
+          }));
+        }),
+        "State.flows(d, '2024-03')[i].strip, { labels: true } · #today-empty"),
+      fig('An output', 'App scorecard: the days it was kept back, and today, when it waits',
+        at('today-empty', function () { return inline(item('height 12', Charts.strip(State.output('app_scorecard').strip, { height: 12 }), 'cg-w168'), item('height 24', Charts.strip(State.output('app_scorecard').strip, { height: 24 }), 'cg-w260'), item('a set gap: { gap: 2 }', Charts.strip(State.output('app_scorecard').strip, { gap: 2 }), 'cg-w260')); }),
+        "State.output('app_scorecard').strip · #today-empty"),
+      fig('A bar a day, for the status page', 'A paused day is the pause mark itself; an unusual day carries an amber cap; a decided day is ink. Tab here and use the arrow keys',
+        h('div.cg-pair', { style: 'grid-template-columns:minmax(0,1fr)' },
+          at('today-empty', function () { return Charts.strip(State.status('2024-03').bars, { as: 'bars' }); }),
+          at('month-end', function () { return Charts.strip(State.status('2024-02').bars, { as: 'bars' }); })),
+        "State.status('2024-03').bars · #today-empty   ·   State.status('2024-02').bars · #month-end", 'cg-span2'),
+    ]);
+
+  // ---- ticks ----------------------------------------------------------------------------------------------------
+  function week(scenario, from, n, focus) {
+    return at(scenario, function () {
+      var month = State.month(from.slice(0, 7));
+      var cells = [];
+      for (var i = 0; i < n; i++) {
+        var d = App.date.add(from, i), day = month.days.filter(function (x) { return x.d === d; })[0];
+        var el = Charts.ticks(day.ticks);
+        if (focus) el.focus(focus);
+        cells.push(h('div.cg-cell', h('b', String(day.dom), h('span', day.isToday ? 'Today' : day.mark || '')), el));
+      }
+      return h('div.cg-week', cells);
+    });
+  }
+  section('ticks', 'Charts.ticks(State.month(ym).days[i].ticks) · Charts.ticks(State.files(d))',
+    'The calendar cell’s strip: one tick a file, each file at the same place on every day (20 daily files in 84 px, a wider gap between flows). The file that was off stands taller, in its tone. Pointing at a tick names the file.', [
+      fig('Seven days of March', 'Mon 11 was decided (Backups, ink) with Exceptions unusual beside it', week('today-empty', '2024-03-11', 7), "State.month('2024-03').days[i].ticks · #today-empty", 'cg-span2'),
+      fig('One file lit across days', "el.focus('tls') on every cell: its tick stands out wherever it is", week('today-empty', '2024-03-18', 4, 'tls'), "el.focus('tls') · #today-empty"),
+      fig('Today, and a day to come', 'Rose is the file that holds today; a day to come draws nothing', week('today-empty', '2024-03-25', 4), "State.month('2024-03').days[i].ticks · #today-empty"),
+      fig('From a day’s own files', 'Taller, to fit a card', at('today-empty', function () { return inline(item('Wed Mar 27', Charts.ticks(State.files(), { height: 22 }), 'cg-w96'), item('Mon Mar 18', Charts.ticks(State.files('2024-03-18'), { height: 22 }), 'cg-w96'), item('in 60 px', Charts.ticks(State.files('2024-03-18'), { height: 22 }), 'cg-w60')); }),
+        "Charts.ticks(State.files(d), { height: 22 }) · #today-empty"),
+    ]);
+
+  // ---- squares --------------------------------------------------------------------------------------------------
+  section('squares', 'Charts.squares(State.outputs(d), { cols })',
+    'Outputs as small squares, each at its own place: the ones that wait ringed in rose on a wash, the rest quiet. Pointing at one names it.', [
+      fig('11 of 40 wait', 'Two rows of twenty', at('today-empty', function () { return Charts.squares(State.outputs()); }), 'State.outputs() · #today-empty'),
+      fig('Four rows of ten', 'For a narrow card', at('today-empty', function () { return h('div.cg-w120', Charts.squares(State.outputs(), { cols: 10 })); }), 'State.outputs(), { cols: 10 } · #today-empty'),
+      fig('Nothing waiting, and a day to come', 'No colour anywhere; a day to come is outlines',
+        at('new-catalogue', function () { return h('div.cg-pair', { style: 'grid-template-columns:minmax(0,1fr)' }, Charts.squares(State.outputs()), Charts.squares(State.outputs('2024-03-28'))); }),
+        "State.outputs() · State.outputs('2024-03-28') · #new-catalogue"),
+    ]);
+
+  // ---- mix ------------------------------------------------------------------------------------------------------
+  var mixOf = function (scenario, id, column, d, opts) {
+    return at(scenario, function () { var f = State.file(id, d); return Charts.mix(f.values.filter(function (c) { return c.column === column; })[0], Object.assign({ tone: Charts.tone(f) }, opts)); });
+  };
+  section('mix', 'Charts.mix(State.file(id, d).values[k], { tone: Charts.tone(file), max })',
+    'A change of mix. For each value two bars on one scale: the day’s, and its usual with the usual’s range as a bracket. Sorted by how far the day stands outside.', [
+      fig('A third of the logs moved pipeline', 'Logging · Tue Mar 5 · it waits now', mixOf('today-shift', 'logging_coverage', 'pipeline'), "State.file('logging_coverage').values → pipeline · #today-shift"),
+      fig('A third of the jobs mislabelled', 'Backups · Mon Mar 11 · it waits now', mixOf('today-mislabel', 'backup_jobs', 'last_state'), "State.file('backup_jobs').values → last_state · #today-mislabel"),
+      fig('Unusual, published', 'TLS · Mon Mar 18 · passes fell', mixOf('today-empty', 'tls', 'status', '2024-03-18'), "State.file('tls', '2024-03-18').values → status · #today-empty"),
+      fig('Decided since: ink', 'Backups · Mon Mar 11, seen from the month’s end', mixOf('month-end', 'backup_jobs', 'last_state', '2024-03-11'), "State.file('backup_jobs', '2024-03-11').values → last_state · #month-end"),
+      fig('Nothing off, and more values than shown', 'TLS protocol · Tue Mar 26 · max: 2', mixOf('new-catalogue', 'tls', 'protocol', undefined, { max: 2 }), "State.file('tls').values → protocol, { max: 2 } · #new-catalogue"),
+      fig('An empty file', 'Access reviews · Wed Mar 27 · no rows, so no share', mixOf('today-empty', 'access_reviews', 'status'), "State.file('access_reviews').values → status · #today-empty"),
+    ]);
+
+  // ---- range ----------------------------------------------------------------------------------------------------
+  function wafRange(changed) {
+    return at('today-rule', function () {
+      if (changed) State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.10, from: '2024-03-25', kind: 'business', reason: 'The control board’s standard' });
+      var f = State.file('waf'), r = f.rules.filter(function (x) { return x.id === 'waf/status/band=fail'; })[0];
+      var v = f.values.filter(function (c) { return c.column === r.column; })[0].values.filter(function (x) { return x.value === r.values[0]; })[0];
+      return Charts.range({ value: v.share, low: r.numbers.low, high: r.numbers.high, limit: r.numbers.high, limitNew: r.coming ? r.coming.numbers.high : null,
+        labels: r.coming ? { limitNew: fmt.pct(r.coming.numbers.high) + ' from ' + fmt.wd(r.coming.from) } : null });
+    });
+  }
+  section('range', 'Charts.range({ value, low, high, limit, limitNew, labels }, { tone })',
+    'A share against its band: a track from 0 to a round maximum, the allowed band as a soft bar, the value a dot, the limit a labelled tick. A limit to come is a second tick, and the stretch it takes away is hatched.', [
+      fig('WAF’s failing share against its limit', 'Fri Mar 22 · Fail between 0% and 15% of apps', wafRange(false), "State.file('waf').rules → band, .values → fail · #today-rule"),
+      fig('The limit tightened from Mon 25', 'After State.changeRule: the stretch from 10% to 15% will no longer pass', wafRange(true), "State.changeRule({ value: 0.10, from: '2024-03-25' }) → rule.coming · #today-rule"),
+      fig('A share against its usual', 'Backups, last job Completed · Mon Mar 11',
+        at('today-mislabel', function () {
+          var f = State.file('backup_jobs'), v = f.values.filter(function (c) { return c.column === 'last_state'; })[0].values.filter(function (x) { return x.value === 'COMPLETED'; })[0];
+          return Charts.range({ value: v.share, low: v.usual[0], high: v.usual[1] }, { tone: Charts.tone(f) });
+        }),
+        "State.file('backup_jobs').values → last_state → COMPLETED · #today-mislabel"),
+    ]);
+
+  // ---- tried ----------------------------------------------------------------------------------------------------
+  var triedOf = function (value) { return at('today-rule', function () { var t = State.tryRule({ file: 'waf', rule: 'waf/status/band=fail', value: value, days: 14 }); return h('div.cg-pair', { style: 'grid-template-columns:minmax(0,1fr)' }, Charts.tried(t), h('p.cg-said', t.said)); }); };
+  section('tried', 'Charts.tried(State.tryRule({ file, rule, value, days }))',
+    'A rule tried on the days recorded: a bar a day for the share, the limit as it is and as tried drawn across and named at the right. A day the tried limit would have paused is ink and carries the pause mark.', [
+      fig('WAF at a tenth', 'It would have paused none of the last 14 days', triedOf(0.10), "State.tryRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.10, days: 14 }) · #today-rule"),
+      fig('WAF at 3%', 'Too tight: six of the 14', triedOf(0.03), "State.tryRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.03 }) · #today-rule"),
+    ], 'cg-two');
+
+  // ---- seven ----------------------------------------------------------------------------------------------------
+  function choices(scenario, id) {
+    return at(scenario, function () {
+      var f = State.file(id), day = State.day();
+      return h('div', day.choices.map(function (c) {
+        return h('div.cg-choice', h('b', c.label + (c.recommended ? ' · recommended' : '')), h('p', c.said), Charts.seven(Charts.sevenDays(f, c)), h('span.cg-num', c.choice === 'wait' ? '' : fmt.n(c.rows)));
+      }));
+    });
+  }
+  section('seven', 'Charts.seven(Charts.sevenDays(State.file(id, d), choice), { which })',
+    'What readers get under a choice: the six days before and this day. A day kept back repeats the bar before, as an outline tied to it; a filled value is hatched; a value of none is a flat mark; a day with nothing published is three dots on the baseline.', [
+      fig('The choices of an empty file', 'Access reviews · Wed Mar 27', choices('today-empty', 'access_reviews'), "State.day().choices · State.file('access_reviews').past · #today-empty"),
+      fig('The choices of a mislabelled one', 'Backups · Mon Mar 11', choices('today-mislabel', 'backup_jobs'), "State.day().choices · State.file('backup_jobs').past · #today-mislabel"),
+    ], 'cg-two');
+
+  // ---- match ----------------------------------------------------------------------------------------------------
+  section('match', 'Charts.match(State.build.join({ left, right, on }))',
+    'A join’s match: each side a bar on one scale, the rows that match joined by a band, the rest set apart, the three figures said.', [
+      fig('Every review matches an application', 'Access reviews joined to the CMDB on app_id · Tue Mar 26',
+        at('new-files', function () {
+          var b = State.build.start('files');
+          b.offered.forEach(function (o) { State.build.confirm({ file: State.build.readFile(o.name).file }); });
+          return Charts.match(State.build.join({ left: 'access_reviews', right: 'cmdb_apps', on: 'app_id' }));
+        }),
+        "State.build.join({ left: 'access_reviews', right: 'cmdb_apps', on: 'app_id' }) · #new-files"),
+      fig('A match the data does not count', 'Exceptions joined to the CMDB: the two sides, and no band',
+        at('new-files', function () {
+          var b = State.build.start('files');
+          b.offered.forEach(function (o) { State.build.confirm({ file: State.build.readFile(o.name).file }); });
+          var j = State.build.join({ left: 'exceptions', right: 'cmdb_apps', on: 'app_id' });
+          return h('div.cg-pair', { style: 'grid-template-columns:minmax(0,1fr)' }, Charts.match(j), h('p.cg-note', 'Illustration: ' + j.why));
+        }),
+        "State.build.join({ left: 'exceptions', right: 'cmdb_apps', on: 'app_id' }) · #new-files"),
+    ], 'cg-two');
+
+  // ---- rank -----------------------------------------------------------------------------------------------------
+  var picked = h('p.cg-note', 'Pick a row.');
+  section('rank', 'Charts.rank(State.segments(), { onPick }) · Charts.rank(rows, { group })',
+    'A ranked dot plot: a row a name, a dot on one axis with round gridlines, the group’s value a labelled line, the change since the day before as a tail behind the dot. The lowest row is told by weight, not colour. With onPick a row is a button.', [
+      fig('The five segments, the lowest first', 'Sun Mar 31, with the change since Fri Mar 1',
+        at('month-end', function () {
+          return h('div.cg-pair', { style: 'grid-template-columns:minmax(0,1fr)' }, Charts.rank(State.segments(), { onPick: function (row) { picked.textContent = 'Picked ' + row.name + ': ' + row.counts; } }), picked);
+        }),
+        'State.segments() · #month-end'),
+      fig('The units of the lowest segment', 'Retail Banking’s business units against the segment’s own score',
+        at('month-end', function () { var s = State.segments().segments[0]; return Charts.rank(s.units.slice().sort(function (a, b) { return a.score - b.score; }), { group: { label: s.name, value: s.score } }); }),
+        'State.segments().segments[0].units, { group: { label, value } } · #month-end'),
+    ], 'cg-two');
+
+  // ---- rail -----------------------------------------------------------------------------------------------------
+  function railOf(scenario, selected, before) {
+    return at(scenario, function () {
+      if (before) before();
+      var said = h('p.cg-note', 'Selected ' + fmt.day(selected) + '. Click a day, or tab in and use the arrow keys.');
+      var days = State.month('2024-02').days.concat(State.month('2024-03').days);
+      var el = Charts.rail(days, { selected: selected, onSelect: function (d) { el.update(undefined, { selected: d }); said.textContent = 'Selected ' + fmt.day(d) + '.'; } });
+      return h('div.cg-pair', { style: 'grid-template-columns:minmax(0,1fr)' }, el, said);
+    });
+  }
+  section('rail', "Charts.rail(State.month('2024-02').days.concat(State.month('2024-03').days), { selected, onSelect })",
+    'Every day of the record as a bar: quiet for a day that went out, amber and taller for an unusual one, taller and hollow for a day that needed someone, the pause mark in rose only for a day that waits now. Events and rule changes are written over their days.', [
+      fig('Today is paused', 'Wed Mar 27 is today, selected, and the only rose', railOf('today-empty', '2024-03-27'), "State.month('2024-02').days.concat(State.month('2024-03').days) · #today-empty", 'cg-wide'),
+      fig('A rule change on its way', 'Fri Mar 22: the WAF limit recorded for Mon 25, drawn hollow until it holds', railOf('today-rule', '2024-03-22', function () { State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.10, from: '2024-03-25', kind: 'business', reason: 'The control board’s standard' }); }), "State.changeRule(…) · State.month(ym).days · #today-rule", 'cg-wide'),
+      fig('The record’s end', 'Wed Mar 27 still waits; Mon Mar 11 is on screen', railOf('month-end', '2024-03-11'), "State.month(ym).days · #month-end", 'cg-wide'),
+    ]);
+
+  // ---- the scheme -----------------------------------------------------------------------------------------------
+  var seg = document.getElementById('cg-theme');
+  function scheme(name) {
+    if (name === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', name);
+    try { if (name === 'auto') localStorage.removeItem('three-jobs:theme'); else localStorage.setItem('three-jobs:theme', name); } catch (e) { /* not kept */ }
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme') === name)); });
+  }
+  seg.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) scheme(b.getAttribute('data-theme')); });
+  scheme(document.documentElement.getAttribute('data-theme') || 'auto');
+})();
+</script>
+</body>
+</html>
