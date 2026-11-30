@@ -140,15 +140,15 @@
    * sentence beside a mark is worse than its readout.
    *
    * In order of rank each title takes the first place that is free: right of its mark; on the row above, starting
-   * over its mark; there, ending over it; there, as near as it can stand while it is still over its mark; left of
-   * its mark. Where none is free it may take the place of a mark that matters less (with `gentle`, only the one
+   * over its mark; there, ending over it; there, as near as it can stand while it is still over its mark; and, where
+   * there is one row only, left of its mark. Where none is free it may take the place of a mark that matters less (with `gentle`, only the one
    * note the drawing is about may). A mark whose title found no place, or whose place was taken, is left out, and
    * is read out with its day.
    * taken: what stands on each row already, [[{ l, r, soft }], [{ l, r }]]; soft is something a title keeps clear of
    * and a mark may stand over. Returns, for each mark, { row, x, anchor, lead, text } or null.
    */
   function placeTitles(marks, w, rows, cls, taken, gentle) {
-    const GAP = 6, SEP = 12, MIN = 64, LEAD = 'ch-t-ink ch-t-b';
+    const GAP = 6, SEP = 12, LONE = 60, MIN = 64, LEAD = 'ch-t-ink ch-t-b';
     const leadW = (mk) => (mk.lead ? textWidth(mk.lead, LEAD) + (mk.title ? 4 : 0) : 0);
     const need = (mk) => leadW(mk) + (mk.title ? textWidth(mk.title, cls) : 0);
     const own = marks.map((mk, i) => ({ l: mk.l, r: mk.r, mark: i }));
@@ -167,6 +167,8 @@
       }
       return [lo, hi];
     };
+    // whether a mark has its own title standing between it and x on the marks' row
+    const texted = (b, x) => busy[0].some((t) => t.mark === undefined && !t.soft && t.l >= b.r && t.r <= x);
     const whole = (mk, row, x, anchor, tw) => ({ row, x, anchor, lead: mk.lead || '', text: mk.title || '', l: anchor === 'end' ? x - tw : x, r: anchor === 'end' ? x : x + tw });
     const short = (mk, row, l, room) => {
       const t = mk.title && room - leadW(mk) >= MIN ? fitText(mk.title, room - leadW(mk), cls) : '';
@@ -181,7 +183,10 @@
         const gap = around(1, c, SEP);
         if (gap && gap[1] - gap[0] >= tw) return whole(mk, 1, clamp(mk.l, gap[0], gap[1] - tw), 'start', tw);
       }
-      if (free(0, mk.l - GAP - tw, mk.l - GAP, SEP, GAP, over)) return whole(mk, 0, mk.l - GAP, 'end', tw);
+      // Left of its mark only where there is one row: with two, the row of the marks always reads "mark, then its
+      // title". And never just after another mark, which would seem to own it.
+      const l = mk.l - GAP - tw;
+      if (rows === 1 && free(0, l, mk.l - GAP, SEP, GAP, over) && !busy[0].some((b) => b.mark !== undefined && b.r <= l && b.r > l - LONE && !texted(b, l))) return whole(mk, 0, mk.l - GAP, 'end', tw);
       return null;
     };
     // the one title that may be cut short: on the row above across what is free there, else beside its mark

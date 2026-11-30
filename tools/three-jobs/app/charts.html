@@ -60,6 +60,7 @@ h1 { font-size: var(--t-24); font-weight: 600; letter-spacing: -.02em; }
 .cg-body { min-width: 0; }
 .cg-cap { display: block; margin-top: auto; padding-top: var(--s-3); border-top: 1px solid var(--hair); color: var(--muted); overflow-wrap: anywhere; }
 .cg-pair { display: grid; gap: var(--s-4); }
+.cg-lit { align-items: end; }
 .cg-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-4) var(--s-5); }
 .cg-item { display: grid; gap: var(--s-2); min-width: 0; }
 .cg-item > span { font-size: var(--t-12); color: var(--muted); }
@@ -73,6 +74,9 @@ h1 { font-size: var(--t-24); font-weight: 600; letter-spacing: -.02em; }
 .cg-row > .cg-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .cg-row > .cg-mini { display: none; }
 .cg-row[data-tone="bad"] > .cg-num { color: var(--bad); font-weight: 500; }
+/* the one row whose strip names its first and last day: its name stays level with its ticks */
+.cg-row.cg-named { align-items: start; padding-top: 9px; padding-bottom: 2px; }
+.cg-rows.cg-plain .cg-row { grid-template-columns: 104px minmax(0, 1fr) 52px; }
 .cg-week { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: var(--s-4) var(--s-3); }
 .cg-cell { display: grid; gap: var(--s-2); }
 .cg-cell b { font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -94,6 +98,7 @@ h1 { font-size: var(--t-24); font-weight: 600; letter-spacing: -.02em; }
   .cg-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cg-row { grid-template-columns: 120px minmax(0, 1fr) 96px 56px; }
   .cg-row > .cg-mini { display: block; }
+  .cg-rows.cg-plain .cg-row { grid-template-columns: 120px minmax(0, 1fr) 56px; }
 }
 @media (min-width: 1280px) {
   .cg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -183,14 +188,15 @@ h1 { font-size: var(--t-24); font-weight: 600; letter-spacing: -.02em; }
   var lineOf = function (scenario, ym, opts, focus) { return at(scenario, function () { var el = Charts.line(State.score(ym), opts); if (focus) el.focus(focus); return el; }); };
   var bars, pointed;
   section('line', "Charts.line(State.score(ym), { size: 'panel' | 'wide', measure: 'score' | 'coverage', onHover })",
-    'A measure over days: round gridlines, a tick each Monday, the month before’s range as a band, the low and the last value labelled, a gap where a day has no value, a hollow point where one still waits. A change’s own step is a break under its flag, with the line that takes the step out dashed beside it. What was going on stands along the top wherever its title fits: no mark without its words.', [
+    'A measure over days: round gridlines, a tick each Monday, the month before’s range as a band, the low and the last value labelled, a gap where a day has no value, a hollow point where one still waits. A change’s own step is a break under its flag: the step is measured where it happened, and the line that takes it out runs on dashed. What was going on stands along the top wherever its title fits whole: no mark without its words, no title half said.', [
       fig('March’s score while today waits', 'The hollow point is Wed Mar 27: Tue 26’s score still stands', lineOf('today-empty', '2024-03'), "State.score('2024-03') · #today-empty"),
       fig('March’s score at the month’s end', 'Wed Mar 27 still waits; the rule is el.focus(\'2024-03-18\')', lineOf('month-end', '2024-03', {}, '2024-03-18'), "State.score('2024-03') · #month-end"),
       fig('February', 'The first month of the record: no month before, so no band', lineOf('month-end', '2024-02'), "State.score('2024-02') · #month-end"),
-      fig('Coverage, with its step on Thu Mar 28', 'A new control declared: coverage fell 8.3 points by the change alone', lineOf('month-end', '2024-03', { size: 'wide', measure: 'coverage' }), "State.score('2024-03'), { size: 'wide', measure: 'coverage' } · #month-end", 'cg-wide'),
+      fig('Coverage, with its step on Thu Mar 28', 'A new control declared: coverage fell 8.3 points by the change alone. Its title has the first claim on the room', lineOf('month-end', '2024-03', { size: 'wide', measure: 'coverage' }), "State.score('2024-03'), { size: 'wide', measure: 'coverage' } · #month-end", 'cg-span2'),
+      fig('The same step in a panel', 'One row of notes: the change that cut the line, cut to fit; the rest is read out with its day', lineOf('month-end', '2024-03', { measure: 'coverage' }), "State.score('2024-03'), { measure: 'coverage' } · #month-end"),
       fig('The whole record', 'Sixty days on one axis: no month before it, so no band; the events of both months along the top', lineOf('month-end', undefined, { size: 'wide' }), "State.score(), { size: 'wide' } · #month-end", 'cg-wide'),
-      fig('March, lit by the bar a day under it', 'Point at a bar: the line’s rule follows (onHover on one, el.focus on the other)',
-        h('div.cg-pair', { style: 'grid-template-columns:minmax(0,1fr)' },
+      fig('March, lit by the bar a day beside it', 'Point at a bar: the line’s rule follows (onHover on one, el.focus on the other)',
+        h('div.cg-pair.cg-lit',
           pointed = lineOf('month-end', '2024-03', { size: 'wide' }),
           bars = at('month-end', function () { return Charts.strip(State.status('2024-03').bars, { as: 'bars', height: 28, onHover: function (d) { pointed.focus(d); } }); })),
         "Charts.line(State.score('2024-03'), { size: 'wide' }) · Charts.strip(State.status('2024-03').bars, { as: 'bars' }) · #month-end", 'cg-wide'),
@@ -215,12 +221,14 @@ h1 { font-size: var(--t-24); font-weight: 600; letter-spacing: -.02em; }
     ]);
 
   // ---- strip ----------------------------------------------------------------------------------------------------
-  function fileRows(scenario, ym, ids) {
+  /** Files as rows: a name, its month as a strip, the day against its usual in small (left out where `plain`), its rows. */
+  function fileRows(scenario, ym, ids, plain) {
     return at(scenario, function () {
       var files = State.files(undefined, ym);
-      return h('div.cg-rows', ids.map(function (id, i) {
-        var f = files.filter(function (x) { return x.id === id; })[0], full = State.file(id), tone = Charts.tone(full);
-        return h('div.cg-row', { 'data-tone': tone }, h('b', f.name), Charts.strip(f.strip, { height: 14, today: i === ids.length - 1, labels: i === ids.length - 1 }), h('div.cg-mini', Charts.usual(full, { size: 'mini' })), h('span.cg-num', fmt.n(f.rows)));
+      return h('div', { class: 'cg-rows' + (plain ? ' cg-plain' : '') }, ids.map(function (id, i) {
+        var f = files.filter(function (x) { return x.id === id; })[0], full = State.file(id), tone = Charts.tone(full), last = i === ids.length - 1;
+        return h('div', { class: 'cg-row' + (last ? ' cg-named' : ''), 'data-tone': tone }, h('b', f.name), Charts.strip(f.strip, { height: 14, today: last, labels: last }),
+          plain ? null : h('div.cg-mini', Charts.usual(full, { size: 'mini' })), h('span.cg-num', fmt.n(f.rows)));
       }));
     });
   }
@@ -230,12 +238,12 @@ h1 { font-size: var(--t-24); font-weight: 600; letter-spacing: -.02em; }
         fileRows('today-empty', '2024-03', ['access_reviews', 'logging_coverage', 'backup_jobs', 'tls', 'edr_coverage', 'key_rotation', 'waf']),
         "State.files(d, '2024-03')[i].strip · Charts.usual(State.file(id), { size: 'mini' }) · #today-empty", 'cg-span2'),
       fig('The same files at the month’s end', 'Wed Mar 27 still waits: it stays rose though it is no longer today',
-        fileRows('month-end', '2024-03', ['access_reviews', 'logging_coverage', 'backup_jobs', 'tls', 'control_catalog']),
+        fileRows('month-end', '2024-03', ['access_reviews', 'logging_coverage', 'backup_jobs', 'tls', 'control_catalog'], true),
         "State.files(d, '2024-03')[i].strip · #month-end"),
       fig('Flows, with the first and last day named', 'A flow that only waited on another is ink at half height',
         at('today-empty', function () {
           return h('div.cg-rows', State.flows(undefined, '2024-03').map(function (f, i) {
-            return h('div.cg-row', { style: 'grid-template-columns:120px minmax(0,1fr)' }, h('b', f.name), Charts.strip(f.strip, { height: 16, labels: i === 4, today: i === 4 }));
+            return h('div', { class: 'cg-row' + (i === 4 ? ' cg-named' : ''), style: 'grid-template-columns:120px minmax(0,1fr)' }, h('b', f.name), Charts.strip(f.strip, { height: 16, labels: i === 4, today: i === 4 }));
           }));
         }),
         "State.flows(d, '2024-03')[i].strip, { labels: true } · #today-empty"),

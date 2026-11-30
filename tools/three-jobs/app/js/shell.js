@@ -783,10 +783,11 @@
     if (at.dock.contains(doc.activeElement) && back && back !== doc.body && back.isConnected && back.getClientRects().length) back.focus({ preventScroll: true });
   }
 
-  /** A panel or a sheet that nobody has built yet says so in the kit's own words, with a way out. */
-  function notBuilt(host, inside, close) {
+  /** A panel or a sheet that nobody has built yet says so as the view host does, with a way out. */
+  function notBuilt(host, inside, name, close) {
     if (host.firstChild) return;
-    App.put(host, inside({ title: 'Not built yet', body: Kit.empty({ icon: 'panel-right', title: 'Not built yet', text: 'Nothing is registered to draw this.' }), close: close }));
+    const title = String(name).charAt(0).toUpperCase() + String(name).slice(1);
+    App.put(host, inside({ title: title, body: Kit.empty({ icon: 'panel-right', text: 'Not built yet' }), close: close }));
   }
 
   function wireHosts() {
@@ -876,10 +877,10 @@
     App.on('panel', function (subject) {
       drawPanelMode();
       panelFocus(subject);
-      if (subject && !App.panel(subject.kind)) notBuilt(at.panel, Kit.panel, App.closePanel);
+      if (subject && !App.panel(subject.kind)) notBuilt(at.panel, Kit.panel, subject.kind, App.closePanel);
     });
     App.on('sheet', function (sheet) {     // the focus goes into a sheet that asked for none, so that Tab starts there
-      if (sheet && !App.sheet(sheet.name)) notBuilt(at.sheet, Kit.sheet, () => App.closeSheet());
+      if (sheet && !App.sheet(sheet.name)) notBuilt(at.sheet, Kit.sheet, sheet.name, () => App.closeSheet());
       if (sheet && !at.dialog.contains(doc.activeElement)) at.sheet.focus({ preventScroll: true });
     });
     App.on('registered', function (what) {

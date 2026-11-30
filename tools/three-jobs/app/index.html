@@ -3,7 +3,8 @@
   The prototype's only page: open it as index.html#<scenario> (today-empty where the address names none).
   It holds the frame's skeleton and the four hosts the runtime draws into (view, panel, sheet, toasts); js/shell.js
   fills the rail, the bars and the tabs and calls App.start. The order of the stylesheets and scripts is BUILD.md
-  section 2.
+  section 2. What stands in the rail, the bars and the view here (class sh-wait) is only the shape of what is
+  coming: the scripts take its place, and it is drawn only where they take a while to arrive.
 -->
 <html lang="en">
 <head>
@@ -39,16 +40,36 @@
 
 <div class="sh-app" id="sh-app">
   <!-- From 960 px: the rail, on the page's tone. -->
-  <aside class="sh-rail" id="sh-rail" aria-label="Larkspur estate"></aside>
+  <aside class="sh-rail" id="sh-rail" aria-label="Larkspur estate">
+    <div class="sh-wait" aria-hidden="true">
+      <div class="sh-wait-row sh-wait-head"><i class="k-skel sh-wait-mark"></i><i class="k-skel k-skel-line sh-wait-name"></i></div>
+      <i class="k-skel sh-wait-field"></i>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-gap"></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+    </div>
+  </aside>
 
   <!-- Below 960 px: the top bar. -->
-  <header class="sh-top" id="sh-top"></header>
+  <header class="sh-top" id="sh-top">
+    <div class="sh-wait sh-wait-row sh-wait-head" aria-hidden="true"><i class="k-skel sh-wait-mark"></i><i class="k-skel k-skel-line sh-wait-name"></i></div>
+  </header>
 
   <!-- The pane: one raised surface with a bar, the view and, beside or over it, the panel. -->
   <main class="sh-pane" id="sh-pane">
-    <header class="sh-bar" id="sh-bar"></header>
+    <header class="sh-bar" id="sh-bar"><div class="sh-wait" aria-hidden="true"><i class="k-skel k-skel-line sh-wait-name"></i></div></header>
     <div class="sh-body" id="sh-body" data-panel-mode="side">
-      <div class="sh-view" id="sh-view" data-mode="page"></div>
+      <div class="sh-view" id="sh-view" data-mode="page">
+        <div class="sh-wait sh-wait-page" aria-hidden="true"><i class="k-skel sh-wait-title"></i><i class="k-skel k-skel-line sh-wait-line"></i><i class="k-skel k-skel-line sh-wait-line"></i></div>
+      </div>
       <div class="sh-state" id="sh-state" role="status"></div>
       <div class="sh-ghost" id="sh-ghost" aria-hidden="true" inert></div>
       <div class="sh-veil" id="sh-veil"></div>
@@ -60,7 +81,9 @@
   </main>
 
   <!-- Below 960 px: five tabs. -->
-  <nav class="sh-tabs" id="sh-tabs" aria-label="Views"></nav>
+  <nav class="sh-tabs" id="sh-tabs" aria-label="Views">
+    <div class="sh-wait sh-wait-tabs" aria-hidden="true"><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i></div>
+  </nav>
 </div>
 
 <!-- A sheet: a dialog over everything, on a scrim. -->

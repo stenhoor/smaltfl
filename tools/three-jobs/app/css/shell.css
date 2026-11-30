@@ -40,8 +40,9 @@
 }
 .sh-skip:focus-within { transform: none; }
 
-/* Until js/shell.js has drawn the frame: the shape of what is coming, in the kit's skeleton. It shows only where the
-   scripts take a while to arrive (a page that starts at once never flashes it). */
+/* Until js/shell.js has drawn the frame: the shape of what is coming, in the kit's skeleton, each bar where its
+   row will stand. It shows only where the scripts take a while to arrive (a page that starts at once never
+   flashes it). */
 .sh-wait { display: grid; gap: var(--s-1); animation: sh-fade var(--d-3) var(--ease) .35s both; }
 .sh-wait-row { display: flex; align-items: center; gap: var(--s-2); height: 28px; padding: 0 var(--s-2); }
 .sh-wait-head { height: 40px; gap: var(--s-3); }
@@ -51,8 +52,9 @@
 .sh-wait-row:nth-child(even) > .sh-wait-word { width: 96px; }
 .sh-wait-row:nth-child(3n) > .sh-wait-word { width: 56px; }
 .sh-wait-name { flex: none; width: 104px; }
-.sh-wait-field { height: 32px; margin: var(--s-2) 0 var(--s-3); }
-.sh-wait-gap { height: var(--s-5); }
+.sh-wait-field { height: 32px; margin: var(--s-1) 0 var(--s-2); }
+.sh-wait-gap { height: 40px; }
+.sh-top > .sh-wait { padding-left: var(--s-1); }
 .sh-wait-page { gap: var(--s-2); max-width: 560px; }
 .sh-wait-title { width: 72%; height: 28px; margin-bottom: var(--s-2); }
 .sh-wait-line { width: 88%; }
@@ -197,10 +199,6 @@
 .sh-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
 .sh-panel:focus { outline: none; }      /* it takes the focus only so that Esc, pressed in one of its fields, has somewhere to go */
 .sh-panel > *, .sh-sheet > * { min-height: 0; }
-/* Open, with nobody registered to fill it. */
-.sh-panel[data-open]:empty::before, .sh-sheet[data-open]:empty::before {
-  content: "Not built yet"; display: grid; place-items: center; min-height: 160px; color: var(--muted);
-}
 
 /* The handle of a sheet from the bottom: it closes on a tap. */
 .sh-grab { display: grid; place-items: center; flex: none; width: 100%; height: 20px; border-radius: var(--r-3) var(--r-3) 0 0; }
