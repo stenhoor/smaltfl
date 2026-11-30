@@ -294,6 +294,9 @@
 .sh-demo-pick[aria-expanded="true"] { background: var(--tint-2); color: var(--ink); }
 .sh-demo-pick:active, .sh-demo-next:active { background: var(--tint-3); }
 .sh-demo-next[hidden] { display: none; }
+/* The way back to the page that presents the prototype: a link dressed as the control's other lines. */
+.sh-demo-back { text-decoration: none; }
+.sh-demo-back:hover { background: var(--tint-2); color: var(--ink-2); }
 /* In the More sheet it has room: the scenario is the kit's select, Next a full line. */
 .sh-demo[data-in="more"] { gap: var(--s-2); margin-top: var(--s-4); }
 .sh-demo[data-in="more"] > .sh-demo-h { padding-left: 0; }

@@ -596,6 +596,15 @@
     })), { label: 'Demo scenario', placement: 'top-start' });
   }
 
+  /**
+   * The way back to the page that presents the prototype, where there is one: that page's copy of index.html sets
+   * window.__walkthroughs to its address (scripts/site.cjs writes it). Opened as a file, there is no such link.
+   */
+  function walkthroughsLink(size) {
+    const href = typeof window.__walkthroughs === 'string' ? window.__walkthroughs : '';
+    return href ? h('a.sh-b.sh-demo-next.sh-demo-back', { href: href, 'data-act': 'demo-walkthroughs' }, ico('arrow-left', size), h('span', null, 'Walkthroughs')) : null;
+  }
+
   /** In the rail: a dashed rule that says "Demo", the scenario with its menu, and Next. */
   function railDemo() {
     const title = h('span');
@@ -607,7 +616,7 @@
     Kit.tip(pick, () => demo.said, { placement: 'right' });
     Kit.tip(next, () => demo.nextSaid, { placement: 'right' });
     demo.el = h('div.sh-demo', { role: 'group', 'aria-label': 'Demo: the prototype’s own controls' },
-      h('div.sh-demo-h', { 'aria-hidden': 'true' }, 'Demo'), pick, next);
+      h('div.sh-demo-h', { 'aria-hidden': 'true' }, 'Demo'), pick, next, walkthroughsLink(12));
     return demo;
   }
 
@@ -650,7 +659,7 @@
     return h('div.sh-demo', { 'data-in': 'more', role: 'group', 'aria-label': 'Demo: the prototype’s own controls' },
       h('div.sh-demo-h', { 'aria-hidden': 'true' }, 'Demo'), h('div.sh-demo-field', null, pick),
       next ? h('button.sh-b.sh-demo-next', { type: 'button', 'data-act': 'more-demo-next', onclick: function () { close(); playNext(); } },
-        ico('skip-forward', 14), h('span', null, 'Next: ' + next.said)) : null);
+        ico('skip-forward', 14), h('span', null, 'Next: ' + next.said)) : null, walkthroughsLink(14));
   }
 
   // ------------------------------------------------------------------------------------ the phone's two bars ----

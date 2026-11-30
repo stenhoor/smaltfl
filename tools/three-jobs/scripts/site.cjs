@@ -33,6 +33,11 @@ const content = JSON.parse(read('site/content.json')), videos = JSON.parse(read(
 
 // The prototype, as it is; and the same page without its outer tags.
 copyDir(path.join(here, 'app'), path.join(out, 'app'), (f) => /package\.json$/.test(f));
+// this copy of the prototype knows the way back to the page that presents it (the frame shows it by its Demo control)
+{
+  const f = path.join(out, 'app/index.html'), html = fs.readFileSync(f, 'utf8');
+  fs.writeFileSync(f, html.replace('<script src="js/data.js"></script>', '<script>window.__walkthroughs = "../index.html#walkthroughs";</script>\n<script src="js/data.js"></script>'));
+}
 const page = read('app/index.html');
 const head = (page.match(/<head>([\s\S]*?)<\/head>/) || [, ''])[1].replace(/<meta charset[^>]*>\s*/i, '').replace(/<meta name="viewport"[^>]*>\s*/i, '');
 const body = (page.match(/<body[^>]*>([\s\S]*?)<\/body>/) || [, ''])[1];
