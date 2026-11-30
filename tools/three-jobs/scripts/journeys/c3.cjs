@@ -16,6 +16,8 @@ const { session } = require('../vxkit.cjs');
   await v.title('“Which unit drags the score, and which applications?”', 'Mon Apr 1 · from a score down to a row', { ms: 4200 });
 
   // 1 · the landing page: the score, and the question
+  await v.tap('[data-act=side-month]', { after: 600 });      // the score is on the panel's March side
+  await v.p.waitForSelector('.ov-panel[data-face=month] .ov-score');
   let t = await say('The group scores 93.8 this month. Who drags it down?', 1);
   await v.ring('.ov-score'); await v.wait(t);
   await v.hover('[data-act=score]', { after: 700 });

@@ -42,7 +42,7 @@ Geist and Geist Mono (400, 500, 600) from Google Fonts. Then the stylesheets: `t
 
 | View | Params (all optional) |
 |---|---|
-| `overview` | `{ ym, day, mode: 'calendar' or 'timeline' }`. `day` selects a day: its story is told in place |
+| `overview` | `{ ym, day, mode: 'calendar' or 'timeline', side: 'day' or 'month' }`. `day` selects a day: the panel beside the calendar is about it; `side` is the panel's tab |
 | `pipeline` | `{ date, level, focus, mode: 'hold' or 'all' }`. `focus` is a node's id |
 | `outputs` | `{ date, output, segment, unit, control }`: each one step further into the data |
 | `status` | `{ ym }` |

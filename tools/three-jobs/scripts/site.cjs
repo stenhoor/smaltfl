@@ -3,7 +3,7 @@
 //
 //   node scripts/site.cjs [--out out/site] [--videos out]
 //
-// It reads site/index.html (the page, with {{changes}}, {{jobs}}, {{scenarios}}, {{real}}, {{acted}}, {{asks}} to fill),
+// It reads site/index.html (the page, with {{passes}}, {{changes}}, {{jobs}}, {{scenarios}}, {{real}}, {{acted}}, {{asks}} to fill),
 // site/content.json (the words for those) and site/videos.json (one entry a walkthrough: id, job, variation, title,
 // sub, scenario, steps), and writes OUT/index.html, OUT/app/ (a copy of app/), OUT/videos/<id>.mp4,
 // OUT/posters/<id>.jpg and OUT/shots/. A video over 14 MB is encoded again a little smaller, since a host may refuse
@@ -55,6 +55,8 @@ for (const v of videos) {
   const poster = path.join(vids, v.id + '.jpg'); if (fs.existsSync(poster)) fs.copyFileSync(poster, path.join(out, 'posters', v.id + '.jpg'));
 }
 if (fs.existsSync(path.join(here, 'site/shots'))) copyDir(path.join(here, 'site/shots'), path.join(out, 'shots'));
+// the pictures of a page as it was before a pass on it: kept in the repository, since they cannot be taken again
+if (fs.existsSync(path.join(here, 'site/before'))) copyDir(path.join(here, 'site/before'), path.join(out, 'shots'));
 
 // The page.
 const pic = (name, alt) => `<img class="only-light" src="shots/${name}-light.png" alt="${esc(alt)}" loading="lazy"><img class="only-dark" src="shots/${name}-dark.png" alt="" loading="lazy">`;
@@ -76,7 +78,31 @@ const jobs = content.jobs.map((j) => `<div class="job" id="job-${j.id}">
 const scenarios = content.scenarios.map((s) => `<tr><td><a href="app/index.html#${s.id}">${esc(s.title)}</a></td><td class="mono">${esc(s.today)}</td><td>${esc(s.find)}</td><td class="mono">${esc(s.walks)}</td></tr>`).join('\n        ');
 const li = (list) => list.map((t) => `<li>${esc(t)}</li>`).join('\n        ');
 const asks = content.asks.map((q) => `<li><b>${esc(q.ask)}</b><span>${esc(q.why)}</span></li>`).join('\n    ');
-const html = read('site/index.html').replace('{{changes}}', changes).replace('{{jobs}}', jobs).replace('{{scenarios}}', scenarios)
+// A pass on one page (content.passes, the latest first): the page before and now, what the owner said, what changed.
+const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const passes = (content.passes || []).map((p) => `<section class="wrap pass" id="pass-${p.id}">
+  <div class="sect-h"><span class="tag">${esc(p.tag)}</span><h2>${esc(p.title)}</h2><p>${esc(p.lead)}</p></div>
+  <div class="ba">
+    <figure><figcaption>${esc(p.beforeSaid)}</figcaption><div class="shot">${pic(p.before, p.beforeAlt)}</div></figure>
+    <figure><figcaption>${esc(p.afterSaid)}</figcaption><div class="shot">${pic(p.after, p.afterAlt)}</div></figure>
+  </div>
+  ${p.plan ? `<p class="plan"><b>The plan in one sentence.</b> ${esc(p.plan)}</p>` : ''}
+  <div class="after"><a class="btn" href="app/index.html#${p.scenario}">${esc(p.open)} ${arrow}</a>${(p.also || []).map((a) => `<a class="more" href="app/index.html#${a.scenario}">${esc(a.label)}</a>`).join('')}</div>
+  <ol class="said">
+    ${p.said.map((x) => `<li><blockquote>${esc(x.said)}</blockquote><p>${esc(x.now)}</p></li>`).join('\n    ')}
+  </ol>
+  ${p.states ? `<h3 class="sub">${esc(p.statesTitle || 'The other states')}</h3>
+  <div class="states">
+    ${p.states.map((x) => `<figure${x.phone ? ' class="phone"' : ''}><div class="shot">${pic(x.shot, x.alt)}</div><figcaption>${esc(x.said)}</figcaption></figure>`).join('\n    ')}
+  </div>` : ''}
+  ${p.found || p.rules ? `<div class="study">
+    ${p.found ? `<div><h3 class="sub">${esc(p.foundTitle || 'What the study found')}</h3><ul class="found">${p.found.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+    ${p.rules ? `<div><h3 class="sub">${esc(p.rulesTitle || 'What practice says')}</h3><ol class="rules">${p.rules.map((r) => `<li><b>${esc(r.rule)}</b><span>${esc(r.from)}</span></li>`).join('')}</ol></div>` : ''}
+  </div>` : ''}
+  ${p.method ? `<p class="note">${esc(p.method)}</p>` : ''}
+  ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
+</section>`).join('\n\n');
+const html = read('site/index.html').replace('{{passes}}', passes).replace('{{changes}}', changes).replace('{{jobs}}', jobs).replace('{{scenarios}}', scenarios)
   .replace('{{real}}', li(content.real)).replace('{{acted}}', li(content.acted)).replace('{{asks}}', asks);
 fs.writeFileSync(path.join(out, 'index.html'), html);
 

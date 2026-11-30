@@ -16,9 +16,9 @@ const { session } = require('../vxkit.cjs');
   await v.chapter('A3 · Something is off');
   await v.title('Building a flow when something is off', 'Tue Mar 26 · a column under another name, and a check that is too tight');
 
-  // 1. Landing: a calm day; start a new flow from files.
+  // 1. Landing: a calm day (the panel on the month, today's line first); start a new flow from files.
   await v.say('A calm day. I want a flow that follows up access reviews.', 1);
-  await v.ring('.ov-headline'); await v.wait(2400);
+  await v.ring('.ov-mline'); await v.wait(2400);
   await v.unring();
   await v.hover('[data-act=new]', { after: 200 });
   await v.tap('[data-act=new]', { ring: false });

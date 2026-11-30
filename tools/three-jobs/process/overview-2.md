@@ -147,11 +147,51 @@ the line to the panel and the panel's own marks.
 **What stays**: the calendar's drawing, its hover cards as previews, its keys, Timeline, the young month's companion,
 every hook the walkthroughs press.
 
+## As built, and where it departs from the plan
+
+Built by one designer from this plan, judged against the old page by three reviewers who had not seen the plan's
+reasoning (one held it to the owner's three concerns, one to craft, one to behaviour and to the record), finished by a
+fourth from their findings, then looked at by the lead at every size. All three reviewers said the structure answers
+the three concerns at 1440 and listed what did not yet; what they found changed the plan in these places:
+
+- **The line is the selection's, not the state's, and it ends where the day is named.** One stroke in the action
+  colour leaves the selected cell along its ring's own foot, runs along the foot of the week to the gutter, up the
+  gutter and into the panel's head, and ends in a notch at the tab that repeats the cell. The plan's line was in the
+  day's colour and ended level with the week: there the notch pointed at the middle of the panel, 490 px below the
+  line that names the day, and a rose line beside a blue ring read as two things. Rose stays on the cell's wash and
+  on the panel's state.
+- **Day | Month are the panel's own tabs, in its head.** The Day tab is in the cell's words ("Wed Mar 27 · Today",
+  "Wed Mar 27 · waiting 5 days"), the Month tab is the month's name, the day's state and the minutes waited stand at
+  the right. The plan's separate switch and title line made two look-alike switches on a diagonal.
+- ***Calendar | Timeline* stands beside the month's name**, in the head of what it changes.
+- **The count that waits names its day** ("‖ Wed Mar 27 waits" where the plan had "1 waits"), and a press on it
+  selects that day: the first words at the top left say what is wrong and lead to it.
+- **One link beside *Decide*.** *See why* and *Open the day* both went to the pipeline on that day, so a day that
+  waits says *See why* and any other day *Open the day*. The arrows that stepped to the day before or after that
+  needed someone are gone from the panel: the raised days and *Month*'s list do that.
+- **The day so far is folded to its latest step** ("05:25 20 files arrived. 2 steps"), so the panel ends at the
+  calendar's foot and its last strong thing is the button. A press opens every step.
+- **An ordinary day says more than ticks and squares**: its files flow by flow, "40 of 40 outputs published" as one
+  line, and the score with the month's line up to that day.
+- **Two columns hold from 860 px of room**, so a 1180 window keeps the calendar beside the panel. One column below
+  that (a tablet upright, a phone), the panel first under the week's strip.
+- **Smaller things**: the keyboard's place on a day is a dashed outline outside the cell, never like the ring; after
+  a decision, by the button or the D key, the page stays on that day; a day that is not the one waiting sets its
+  headline at 20, so the page's one 24 is the day that waits; a hover card opens inside the view on every column;
+  the counts never leave a dot alone at a line's end.
+
+Measured on the paused morning at 1440×900: 205 visible words, one filled button, the sizes 12, 13, 15, 20 and 24,
+nothing past the window's edge at any of the four sizes; `node scripts/smoke.cjs --only overview --all` passes on
+every scenario, light and dark.
+
+Left as it is: at month-end the line over the calendar says how today went and offers no way to April (the record
+holds February and March); a February day selected under a young March draws a long line up the gutter.
+
 ## The fork not taken, for the owner to overrule
 
 The headline leaves the page's top left, the spot read first. All three designers accepted that: the panel's headline
 is the largest type on the page, today's cell is the only filled rose, the line leads from one to the other, and the
-month's first line begins "1 waits". The other way round is possible with the same binding: **the panel at the left
+month's first line begins "Wed Mar 27 waits". The other way round is possible with the same binding: **the panel at the left
 and the calendar at the right**, which keeps "Today is paused." at the top left and makes the calendar the context
 beside it. It reads verdict-first, at the cost of the usual order (pick on the left, detail on the right) and of a
 heavy left side beside the rail. If the right-hand panel reads as secondary when walked, this is the next thing to

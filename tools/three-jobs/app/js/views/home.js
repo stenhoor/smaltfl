@@ -1,39 +1,82 @@
 /*
- * views/home.js: the landing page, App.view('overview') (BUILD.md section 3; DIRECTION.md sections 2 and 3).
- * Its styles are css/home.css (prefix .ov-). Every number, name and sentence of fact is State's.
+ * views/home.js: the landing page, App.view('overview') (BUILD.md section 3; DIRECTION.md sections 2 and 3;
+ * process/overview-2.md, "The plan"). Its styles are css/home.css (prefix .ov-). Every number, name and sentence of
+ * fact is State's.
  *
- * What it draws, top to bottom:
- *   the headline     State.verdict(): its lead and detail as two tones, what readers see, Decide with what it will do
- *   the hold         beside it, in small: the cause against its usual, a connector, the outputs as squares
- *                    (on a quiet day: today's files as ticks, and the outputs)
- *   the month        its name with previous and next, Calendar | Timeline, and three columns, each under its figure:
- *                      the calendar (or the timeline)   "21 of 27 went out on their own"
- *                      the notes, or a day's story      "6 needed a decision · 1 waits"
- *                      the score                        "93.6 of 100", its line, the checks
+ * One day in focus, in one panel bound to its cell in the calendar. A day is always selected: the one the params name,
+ * else the oldest day that waits, else today. What it draws:
  *
- * How it is called: App.go('overview', { ym, day, mode }). `ym` is the month on show (today's where left out), `day`
- * a selected day (its story takes the notes' place), `mode` 'calendar' (default) or 'timeline'. The view changes its
- * own params in place (replace), so the back button leaves the page rather than walking through days looked at.
+ *   over the calendar   a line saying how today went, where the page is about another day (month-end)
+ *   the month's head    its name with ‹ › and Calendar | Timeline beside them; one line of counts that also filter, the
+ *                       one that waits first and naming its day ("‖ Wed Mar 27 waits · 21 of 27 went out on their own ·
+ *                       5 decided · 5 unusual"; "went out" only where there is room, so the line never wraps a count);
+ *                       where one day waits its count is the way to it; what the page covers ("All four flows · 20
+ *                       files a day")
+ *   the calendar        at the left, as DIRECTION section 3 draws it (or the Timeline); the selected cell ringed in the
+ *                       action colour; the keyboard's place a dashed outline outside the cell, never like the ring
+ *   the panel           at the right, from the month's head down, on the tiles' raised surface. Its head is two tabs, the
+ *                       Day tab in the cell's own words ("Wed Mar 27 · Today", "Wed Mar 27 · waiting 5 days") and the
+ *                       Month tab the month's name, with the selected day's state and minutes waited at the right:
+ *     Day                 a pinned line where another day waits; the headline in two tones (24 for the day that waits,
+ *                         20 for any other); what it reaches; who decided and, in their words, why; Why (the file, its flow, its picture, a sentence: none
+ *                         under a mix); What waits (the squares, the ones that wait named) or, once settled, what it
+ *                         held back in words and a line to Outputs; the recommendation (Kit.will) and Decide with one
+ *                         link to the pipeline on that day (See why while it waits, Open the day otherwise: both went
+ *                         to the same place); the day so far folded to its latest step, a press opens every step.
+ *                         An ordinary day: its files flow by flow, what went out in a line, the score and its spark
+ *     Month               today's line (or the day that waits); the days that needed someone, a tight dated list; the
+ *                         score, named for what it covers, its line, the day that may be quoted, the checks
+ *   the binding         the ring; one line in the same colour from the ring's foot along the foot of its week, up the
+ *                       gutter and into the panel's head, ending in a notch at the Day tab (an SVG over the stage,
+ *                       measured in the page and placed again on every change, a ResizeObserver; it fades in where it
+ *                       moved); the Day tab that repeats the cell; the shared surface. Day face only
+ *   narrow (< 860 px of room) one column: the panel first, its tabs then the selected day's week as a strip of seven
+ *                       days (it does the line's work), then the month's head and the calendar. A 1180 window (948 px
+ *                       host, 884 of room) keeps two columns
  *
- * What it meets the others by (and checks is there before it calls): views pipeline and outputs; panels file, output
- * and day; sheets decide and compare; the page's own state hover:day, hover:file and hover:flow.
+ * How it is called: App.go('overview', { ym, day, mode, side }). `day` the day selected by the person (left out: the
+ * default day); `ym` the month on show (left out: the selected day's); `mode` 'calendar' (default) or 'timeline';
+ * `side` 'day' or 'month', the panel's face as the person chose it (left out: Day while a day waits or one was chosen,
+ * else Month). The view changes its own params in place (replace), so Back leaves the page. Esc puts out a count kept
+ * lit, else goes back to the default day. When the data changes and the default day that waited no longer does (it was
+ * decided: by the panel's button, the D key or elsewhere), the page stays on that day's Day face, chosen.
+ *
+ * What it meets the others by (and checks is there before it calls): views pipeline, outputs and status; the panel's
+ * file and output kinds; sheets decide and compare; the page's own state hover:day, hover:file and hover:flow.
  *
  * Hooks for the walkthroughs (data-act):
- *   decide          the one filled button: the decision sheet of the day that waits
- *   see-why         the link beside it: Pipeline on that day
- *   hold-cause      the cause's card: its panel          hold-outputs    the outputs' card: Outputs on that day
- *   hold-files      on a quiet day, today's files' card in the cause's place: Pipeline on that day
- *   month-prev      the month before                     month-next      the month after
- *   mode-calendar   the month as a calendar              mode-timeline   the month as files by days
- *   day             a day, in either mode, with data-day="YYYY-MM-DD": tells its story in place
- *   note            a note beside the calendar, with data-day (its first day): the same
- *   story-back      back to the notes (Esc)              story-prev, story-next   the day before or after that needed someone
- *   story-open-day  Pipeline on the day told             story-compare   the two versions of a file sent again
- *   story-decide    the decision sheet, from a story     score           the score's name: Outputs on the day it is from
- *   month-before    the month before's name, where a young month shows that month under its own (its days are
- *                   data-act="day" too, and its notes stand level with its weeks)
+ *   month-prev, month-next   the month before or after (Page Up, Page Down)
+ *   mode-calendar, mode-timeline   the month as a calendar or as files by days (Kit.segmented, beside the month's name)
+ *   count           a count of the month's head, with data-count (waits, auto, decided, unusual): pointing lights its
+ *                   days, a press keeps them lit until pressed again or Esc. Where one day waits, the waits count
+ *                   names it and its press selects it (Day face)
+ *   day             a day, in either mode, with data-day="YYYY-MM-DD": selects it (the panel follows)
+ *   month-before    the month before's name, where a young month shows it under its own (its days are data-act=day)
  *   flow-row        a flow's row of the timeline, with data-flow: opens it to its files
  *   file-row        a file's row of the timeline, with data-file: its panel
+ *   side-day, side-month   the panel's tabs (Kit.tabs: button.k-tab with data-tab and also data-seg="day|month")
+ *   week-day        a day of the week strip that heads the panel in one column, with data-day: selects it
+ *   back-to-waiting the pinned line's link: back to the day that waits
+ *   hold-cause      Why: the file and its flow, a link to the file's panel (or the table's, the step's)
+ *   hold-outputs    What waits: the outputs' squares, Outputs on that day; on a settled or ordinary day the line
+ *                   "40 of 40 outputs published" (button.ov-out)
+ *   hold-files      an ordinary day's files, flow by flow: Pipeline on that day
+ *   decide          the one filled button, while the selected day waits and can be decided: its decision sheet
+ *   see-why         beside it, while the day waits: Pipeline on that day (which opens the cause's panel)
+ *   story-open-day  Open the day, on any other day: Pipeline on that day
+ *   story-steps     the day so far's folded line (aria-expanded): opens or folds every step; there where it has two
+ *   story-compare   Compare versions, where a file of the day came twice
+ *   note            a day of Month's list, with data-day (its first day): selects it and shows Day
+ *   score           the score's name, on Month: Outputs on the day it is from
+ *   score-status    the Status page, under the score
+ * Classes the walkthroughs ring: ov-headline (the panel's headline), ov-lead (what it reaches), ov-fact (who decided,
+ * when), ov-say (the block from the headline to what it reaches), ov-going (what was going on), ov-score and ov-chart
+ * (the score and its line, on Month), ov-wire (the line, an SVG; [hidden] when off), ov-notch (its end), ov-p-head (the
+ * panel's head), ov-p-state (the day's state in it), ov-sofar (the day so far).
+ * Dropped with the old layouts: story-back, story-decide; story-prev and story-next (the calendar's raised days and
+ * Month's list are the way through the days that needed someone); i.ov-line (the line is the SVG ov-wire); ov-switch (the
+ * Day | Month switch is the panel's own tabs); ov-p-line and ov-rec-k (the first line is the Day tab; Recommended is
+ * the kit's line).
  */
 (function (root) {
   'use strict';
@@ -44,32 +87,47 @@
   const doc = root.document;
 
   // What is on the page now. p: the params read; at: the parts other functions reach for; open: the timeline's open flows.
-  const view = { host: null, root: null, p: { ym: null, day: null, mode: 'calendar' }, at: {}, open: null, line: null, lineOf: null, watch: null };
+  const view = { host: null, root: null, p: { ym: null, day: null, chosen: false, mode: 'calendar', side: null }, at: {}, open: null, line: null, lineOf: null, watch: null, lit: null };
 
   // ------------------------------------------------------------------------------------------- going elsewhere ----
   // By the names of BUILD.md section 3, and only where the other piece is there: a missing one is no error.
 
   const go = (name, params) => { if (App.view(name)) App.go(name, params || {}); };
   const openPanel = (subject) => { if (subject && App.panel(subject.kind)) App.openPanel(subject); };
-  const openSheet = (name, params) => { if (App.sheet(name)) App.openSheet(name, params || {}); };
+  const openSheet = (name, params) => (App.sheet(name) ? App.openSheet(name, params || {}) : Promise.resolve(null));
   const titleOf = (name, fallback) => { const v = ((root.Shell && root.Shell.views) || []).find((x) => x.name === name); return (v && v.title) || fallback; };
 
-  /** The page's own params, as they are: the month on show, a day selected, the month as a calendar or a timeline. */
+  /** The days that wait now, the oldest first. */
+  const waitingDays = () => (State.waiting() || []).map((w) => w.d);
+  /** The day selected where nobody chose one: the oldest that waits, else today (or the latest day that arrived). */
+  function defaultDay() {
+    const w = waitingDays();
+    if (w.length) { const v = State.verdict(); return v && v.day && w.indexOf(v.day.d) >= 0 ? v.day.d : w[0]; }
+    return State.today().shown.d;
+  }
+
+  /** The page's own params, as they are: the day selected, the month on show, the mode, the panel's face. */
   function read(params) {
     params = params || {};
     const months = State.months().map((m) => m.month);
-    const day = /^\d{4}-\d\d-\d\d$/.test(params.day || '') && months.indexOf(date.month(params.day)) >= 0 ? params.day : null;
-    const ym = day ? date.month(day) : months.indexOf(params.ym) >= 0 ? params.ym : State.today().month;
-    return { ym, day, mode: params.mode === 'timeline' ? 'timeline' : 'calendar' };
+    const given = /^\d{4}-\d\d-\d\d$/.test(params.day || '') && months.indexOf(date.month(params.day)) >= 0 ? params.day : null;
+    const day = given || defaultDay();
+    const ym = months.indexOf(params.ym) >= 0 ? params.ym : months.indexOf(date.month(day)) >= 0 ? date.month(day) : State.today().month;
+    return { ym, day, chosen: !!given, mode: params.mode === 'timeline' ? 'timeline' : 'calendar', side: params.side === 'day' || params.side === 'month' ? params.side : null };
   }
-  /** Show the same page otherwise: another month, a day, the other mode. In place, so Back leaves the page. */
+  /** Show the same page otherwise: another day, month, mode or face. In place, so Back leaves the page. */
   function show(change) {
     const p = Object.assign({}, view.p, change), params = {};
-    if (p.ym && p.ym !== State.today().month) params.ym = p.ym;
-    if (p.day) params.day = p.day;
+    if ('day' in change) p.chosen = !!change.day;
+    const day = p.chosen ? p.day : defaultDay();
+    if (p.chosen) params.day = p.day;
+    if (p.ym && p.ym !== date.month(day)) params.ym = p.ym;
     if (p.mode === 'timeline') params.mode = 'timeline';
+    if (p.side) params.side = p.side;
     App.go('overview', params, { replace: true });
   }
+  /** The panel's face: the person's choice, else Day while a day waits or one was chosen, else Month. */
+  const faceOf = (p) => p.side || (p.chosen || waitingDays().length ? 'day' : 'month');
 
   // ------------------------------------------------------------------------------------------- days, in words ----
 
@@ -79,13 +137,19 @@
   const arrived = (day) => !day.toCome && day.outcome !== 'toCome' && day.outcome !== 'notArrived';
   /** The tone a day's glyph takes: rose only while it waits, amber for unusual, ink for what was decided. */
   const toneOf = (day) => (day.tone === 'bad' ? 'bad' : day.outcome === 'unusual' ? 'warn' : 'ink');
+  const waitsNow = (day) => !!day && day.tone === 'bad';
   const dom = (d) => String(+d.slice(8));
   const sentence = (text) => (text ? (/[.!?]$/.test(text) ? text : text + '.') : '');
+  const upper = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : '');
   const firstWord = (text) => String(text || '').split(/[:\s]/)[0];
+  const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const inWords = (n) => WORDS[n] || fmt.n(n);
   /** A sentence for the headline, with what belongs together kept on one line: a day's name, a hyphened identifier. */
   function whole(text) {
     return text.split(/([A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2}|[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)+)/).map((part, i) => (i % 2 ? h('span.ov-keep', null, part) : part));
   }
+  /** A day of the record, or null for one it has no word on. */
+  function dayOf(d) { try { return State.day(d) || null; } catch (e) { return null; } }
 
   /** A day's glyph, alone: its word is in the cell's name, its hover card and its note. */
   function glyph(day, size) {
@@ -102,153 +166,86 @@
     return parts.join('. ');
   }
 
-  // =================================================================================================== the top ====
-
-  /** The headline's block: the verdict in two tones, what readers see, the one button with what it will do. */
-  function say(v, day) {
-    const head = Kit.headline(whole(sentence(v.lead)), v.detail ? whole(sentence(v.detail)) : null);
-    head.classList.add('ov-headline');
-    head.id = 'ov-headline';
-
-    const lead = h('p.t-lead.ov-lead', null, h('span', null, v.readersSaid));
-    const more = (el) => App.add(lead, h('span.ov-sep', { 'aria-hidden': 'true' }), el);
-    if (v.waits) more(Kit.waits(v.waits.n, ((day.waited && day.waited.outputs) || []).map((o) => o.name), { text: v.waits.said.replace(/^[\d,]+\s*/, '') }));
-    if (v.waits && !v.day.isToday) more(h('span.ov-fact', null, Kit.icon('clock', { size: 14 }), v.waits.waited));
-    if (v.decided && !v.paused) {
-      const by = h('span.ov-fact', { tabindex: '0' }, Kit.avatar(v.decided.by.name, { size: 'sm' }), h('span', null, v.decided.by.name), h('span.num', null, 'decided ' + fmt.time(v.decided.at)));
-      if (v.decided.why) Kit.tip(by, v.decided.why);
-      more(by);
-    }
-    // what was going on that day, said where the eye already is
-    const going = (v.going || []).map(function (e) {
-      const el = h('p.ov-going', { tabindex: '0' }, h('i.ov-mk-ev'), h('span', null, e.name));
-      if (e.note) Kit.tip(el, e.note);
-      return el;
-    });
-
-    const acts = [];
-    if (v.action) {
-      acts.push(Kit.button(v.action.label, { kind: 'primary', keys: 'D', act: 'decide', onClick: () => openSheet(v.action.sheet, v.action.params) }));
-      if (day.recommended) acts.push(Kit.will('Recommended:', day.recommended.label));
-    }
-    if (v.cause) acts.push(Kit.link('See why', { arrow: true, act: 'see-why', onClick: () => go('pipeline', { date: v.day.d }) }));
-
-    return h('div.ov-say', null, head, lead, going,
-      v.note ? h('p.ov-note-line', null, Kit.icon('info', { size: 14 }), v.note) : null,
-      acts.length ? h('div.ov-acts', null, acts) : null);
-  }
-
-  /** Whether the page has a phone's room: one column, a month of numerals and marks, the hold as one card. */
+  /** Whether the page has a phone's room: a month of numerals and marks. */
   const narrow = () => !!view.root && view.root.clientWidth > 0 && view.root.clientWidth < 560;
-
-  /** What a card of the hold holds: a type mark, a name, something at its end, and its picture. */
-  const cardInside = (o) => h('span.ov-card-in', null,
-    h('span.ov-card-h', null, Kit.tile(o.icon), h('b', null, o.name), o.end || null, Kit.icon('chevron-right', { size: 14, cls: 'ov-card-go' })),
-    o.note || null,
-    o.picture ? h('span.ov-card-pic', null, o.picture) : null);
-  /** A card of the hold. A button: it opens what it shows. */
-  const card = (o) => h('button.k-card.k-card-flush.ov-card', { type: 'button', 'data-act': o.act, 'aria-label': o.label, onclick: o.go }, cardInside(o));
-  /** The same, as one part of a phone's single card. */
-  const part = (o) => h('button.ov-part', { type: 'button', 'data-act': o.act, 'aria-label': o.label, onclick: o.go }, cardInside(o));
-
-  /**
-   * What a table's day looked like: the share that moved against its usual band, on a scale from 0 (the engine's own
-   * numbers for the finding); where it said no share, its days of the month as a strip, captioned with what a mark is.
-   */
-  function outputPicture(output, day, small) {
-    const found = (output.found || []).map((f) => f.numbers && f.numbers.cause).find((n) => n && n.scale === 'share' && typeof n.value === 'number' && n.usual);
-    if (found) {
-      const name = (found.values || []).join(' · ');
-      return Charts.range({ value: found.value, low: found.usual[0], high: found.usual[1], labels: { value: (name ? name + ' ' : '') + fmt.pct(found.value) } },
-        { tone: toneOf(day), height: small ? 48 : 56 });
-    }
-    if (!output.strip) return null;
-    const strip = Charts.strip(output.strip, { height: small ? 20 : 24, today: day.d, labels: true });
-    return small ? strip : h('span.ov-card-strip', null, strip, h('span.ov-card-cap', null, 'A mark a day of ' + fmt.monthName(date.month(day.d))));
-  }
-
-  /** The cause: a file against its usual (or its mix), a table by the share that moved, a step by its month. */
-  function causeOf(v) {
-    const c = v.cause, d = v.day.d;
-    const file = c.file ? State.file(c.file, d) : null;
-    const output = !file && c.kind === 'output' ? State.output(c.id, d) : null;
-    const day = State.day(d), picture = file ? Charts.picture(file, { size: 'card', max: 2 }) : output ? outputPicture(output, day) : null;
-    // a file sent again that waits for a decision: what waits now is that version, said over the picture of what held
-    const sent = day.waitsFor === 'sent' ? (day.versions || []).filter((x) => x.is === 'sent' && !x.published).pop() : null;
-    const note = sent ? h('span.ov-card-note', null, Kit.icon('rotate-cw', { size: 12 }), h('span.num', null, 'Sent again ' + fmt.wd(date.of(sent.at)) + ', ' + fmt.time(sent.at)),
-      Kit.state('waiting', { thing: true, size: 'sm', now: day.tone === 'bad', wash: false })) : null;
-    return { act: 'hold-cause', note, icon: file ? 's-file' : c.kind === 'step' ? 's-step' : 's-output', name: c.name, picture,
-      label: c.human + (sent ? '. Sent again ' + sent.when + ': ' + sent.went : '') + '. Open ' + c.name, go: () => openPanel(c.subject) };
-  }
-
-  /** The outputs: every table a square, at its own place. */
-  function outputsOf(d, waits) {
-    const o = State.outputs(d);
-    const end = o.waiting ? Kit.state('waiting', { thing: true, size: 'sm', word: fmt.n(o.waiting), now: waits })
-      : o.kept ? Kit.state('kept', { size: 'sm', word: fmt.n(o.kept) })
-      : o.published ? h('span.ov-card-n.num', null, fmt.n(o.published)) : null;
-    return { act: 'hold-outputs', icon: 's-output', name: titleOf('outputs', 'Outputs'), end, picture: Charts.squares(o),
-      label: (o.waiting ? fmt.n(o.waiting) + ' of ' + fmt.plural(o.of, 'output') + ' wait' : fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' published') + '. Open the outputs',
-      go: () => go('outputs', { date: d }) };
-  }
-
-  /** Today's files, a tick each: the quiet day's first card. */
-  function filesOf(day) {
-    const n = day.ticks.length;
-    return { act: 'hold-files', icon: 's-file', name: 'Files',
-      end: n ? h('span.ov-card-n.num', null, fmt.n(n)) : Kit.state('notArrived', { size: 'sm' }),
-      picture: n ? Charts.ticks(day.ticks, { height: 20, width: 188 }) : null,
-      label: n ? fmt.plural(n, 'file') + ' arrived. Open the pipeline' : 'No file has arrived. Open the pipeline', go: () => go('pipeline', { date: day.d }) };
-  }
-
-  /** The hold in small: what stopped the day, joined to what waits. On a quiet day, the files and the outputs. */
-  function hold(v, day) {
-    const waits = !!v.paused && !!v.waits;
-    const first = v.cause ? causeOf(v) : filesOf(day), second = outputsOf(v.day.d, waits);
-    const name = v.cause ? 'What held the day, and what waited on it' : 'Today’s files and outputs';
-    if (narrow()) return h('div.k-card.k-card-flush.ov-hold1', { role: 'group', 'aria-label': name }, part(first), part(second));
-    const tone = waits ? 'bad' : v.cause && day.outcome !== 'unusual' ? 'ink' : null;
-    const link = h('span.ov-link', { 'data-tone': tone, role: tone ? 'img' : null, 'aria-hidden': tone ? null : 'true' }, tone ? h('i.ov-stop') : null);
-    if (tone) {
-      const file = v.cause.file ? State.file(v.cause.file, v.day.d) : null;
-      const held = file ? file.checks.filter((k) => k.state === 'held') : [];
-      const said = held.length ? 'Its check: ' + held.map((k) => k.plain).join('; ') : v.cause.said;
-      link.setAttribute('aria-label', said);
-      link.tabIndex = 0;
-      Kit.tip(link, said);
-    }
-    return h('div.ov-hold', { role: 'group', 'aria-label': name, 'data-quiet': !v.cause }, card(first), link, card(second));
-  }
-
-  function hero() {
-    const v = view.v, day = State.day(v.day.d);
-    return h('section.ov-hero', { 'aria-labelledby': 'ov-headline', 'data-tone': v.paused ? 'bad' : null }, say(v, day), hold(v, day));
-  }
+  /** Whether the calendar and the panel stand in one column: under 71 px a day beside a panel of 360 (home.css's 860). */
+  const STACK = 860;
+  const stacked = () => !!view.root && view.root.clientWidth > 0 && view.root.clientWidth < STACK;
 
   // ================================================================================================= the month ====
 
-  /** The month's head: its name with the month before and after, and the two ways to see it. */
+  /** How today went, over the calendar, where the page is about another day (the month over, a day still waiting). */
+  function todayLine() {
+    const v = view.v, t = v && v.today;
+    if (!t || !v.day || t.d === v.day.d) return null;
+    const months = State.months(), next = months.find((m) => m.month === date.month(t.d) && m.month !== view.p.ym);
+    return h('p.ov-today', null, Kit.icon('calendar-days', { size: 14 }), h('b', null, 'Today, ' + t.label), h('span', null, t.said),
+      next ? Kit.link(next.name, { arrow: true, act: 'month-next', onClick: () => show({ ym: next.month }) }) : null);
+  }
+
+  /** The days a count of the month's head stands for. */
+  function daysOfCount(month, key) {
+    const out = (o) => month.days.filter((day) => arrived(day) && o.indexOf(day.outcome) >= 0).map((day) => day.d);
+    if (key === 'waits') return (month.waits || []).slice();
+    if (key === 'auto') return out(['normal', 'unusual', 'unjudged']);
+    if (key === 'decided') return out(['decided', 'kept']);
+    if (key === 'unusual') return out(['unusual']);
+    return [];
+  }
+
+  /** The month's head: its name with ‹ ›, the two ways to see it; the counts that filter; what the page covers. */
   function monthHead(month) {
     const months = State.months(), i = months.findIndex((m) => m.month === month.month);
     const before = months[i - 1] || null, after = months[i + 1] || null;
     const step = (to, icon, act, keys) => Kit.button(to ? to.name : icon === 'chevron-left' ? 'No earlier month' : 'No later month',
-      { kind: 'ghost', sm: true, iconOnly: true, icon, act, keys, disabled: !to, onClick: () => to && show({ ym: to.month, day: null }) });
+      { kind: 'ghost', sm: true, iconOnly: true, icon, act, keys, disabled: !to, onClick: () => to && show({ ym: to.month }) });
     const seg = Kit.segmented({ label: 'The month as', size: 'sm', value: view.p.mode,
       options: [{ id: 'calendar', label: narrow() ? null : 'Calendar', title: 'Calendar', icon: 'calendar-days' }, { id: 'timeline', label: narrow() ? null : 'Timeline', title: 'Timeline', icon: 'rows-3' }],
       onChange: (mode) => show({ mode }) });
     seg.querySelectorAll('[data-seg]').forEach((b) => b.setAttribute('data-act', 'mode-' + b.dataset.seg));
     view.at.seg = seg;
-    return h('header.ov-mhead', null,
-      h('h2.ov-mname', { id: 'ov-month' }, month.name),
-      h('div.ov-mnav', { role: 'group', 'aria-label': 'Month' }, step(before, 'chevron-left', 'month-prev', 'PageUp'), step(after, 'chevron-right', 'month-next', 'PageDown')),
-      h('span.spacer'), seg);
-  }
 
-  /** A figure with its words under it: one of the month's three, each at the head of its own column. */
-  function figure(value, unit, label, more) {
-    return h('div.ov-fig', null,
-      h('div.ov-fig-n', null, h('b.t-fig.num', null, value), unit ? h('span.num', null, unit) : null),
-      h('div.ov-fig-l', null, typeof label === 'string' ? h('span', null, label) : label, more || null));
+    // the counts, the one that waits first; each lights its days
+    const c = month.counts, k = State.kpis(month.month)[0];
+    const counts = [];
+    // the count that waits names its day where there is one, so the first words read at the top left say what is wrong
+    const waitsHere = (month.waits || []).map(dayOf).filter(Boolean);
+    if (c.waiting && month.card && month.card.waits) counts.push({ key: 'waits', icon: 's-paused', said: waitsHere.length === 1 ? waitsHere[0].label + ' waits' : month.card.waits });
+    counts.push({ key: 'auto', said: fmt.n(c.auto) + ' of ' + fmt.n(c.arrived) + ' ' + k.label.toLowerCase() });
+    if (c.decided + c.kept) counts.push({ key: 'decided', said: fmt.n(c.decided + c.kept) + ' decided' });
+    if (c.unusual) counts.push({ key: 'unusual', said: fmt.n(c.unusual) + ' unusual' });
+    // where one day waits, its count is the way to it; "went out" is said only where there is room for the whole line
+    const toDay = waitsHere.length === 1 ? waitsHere[0].d : null;
+    const roomy = function (said) { const at = said.indexOf('went out '); return at < 0 ? said : [said.slice(0, at), h('span.ov-roomy', null, 'went out '), said.slice(at + 9)]; };
+    const line = h('p.ov-counts', { role: 'group', 'aria-label': month.name + ', its days' }, counts.map(function (n, j) {
+      const goes = n.key === 'waits' && !!toDay;
+      const b = h('button.ov-count', { type: 'button', 'data-act': 'count', 'data-count': n.key, 'aria-pressed': goes ? null : String(view.lit === n.key), 'aria-label': n.said + (goes ? '. Show it' : '. Light these days') },
+        n.icon ? Kit.icon(n.icon, { size: 14 }) : null, h('span.num', null, roomy(n.said)));
+      return [j ? h('span.ov-dot', { 'aria-hidden': 'true' }) : null, b];
+    }));
+    const lightBy = (t) => { const b = t && t.closest ? t.closest('.ov-count') : null; lightDays(b ? daysOfCount(month, b.dataset.count) : view.lit ? daysOfCount(month, view.lit) : null); };
+    line.addEventListener('pointerover', (e) => lightBy(e.target));
+    line.addEventListener('pointerleave', () => lightBy(null));
+    line.addEventListener('focusin', (e) => lightBy(e.target));
+    line.addEventListener('focusout', (e) => { if (!line.contains(e.relatedTarget)) lightBy(null); });
+    line.addEventListener('click', function (e) {
+      const b = e.target.closest('.ov-count'); if (!b) return;
+      if (b.dataset.count === 'waits' && toDay) { show({ day: toDay, side: 'day' }); return; }
+      view.lit = view.lit === b.dataset.count ? null : b.dataset.count;
+      line.querySelectorAll('.ov-count').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.count === view.lit)));
+      lightBy(view.lit ? b : null);
+    });
+    view.at.counts = line;
+
+    const flows = State.flows().filter((f) => f.id), files = State.files().filter((f) => !f.fixed && !f.awaited);
+    const covers = h('p.ov-covers', null, 'All ' + inWords(flows.length) + ' flows · ' + fmt.plural(files.length, 'file') + ' a day');
+
+    return h('header.ov-mhead', null,
+      h('div.ov-mtop', null,
+        h('h2.ov-mname', { id: 'ov-month' }, month.name),
+        h('div.ov-mnav', { role: 'group', 'aria-label': 'Month' }, step(before, 'chevron-left', 'month-prev', 'PageUp'), step(after, 'chevron-right', 'month-next', 'PageDown')),
+        h('span.ov-mseg', null, seg)),
+      line, covers);
   }
 
   // ------------------------------------------------------------------------------------------------ calendar ----
@@ -272,7 +269,7 @@
     const ticks = here && day.ticks.length ? Charts.ticks(day.ticks, small ? { height: 8 } : undefined) : null;
     if (ticks) view.at.ticks.push(ticks);
     return h('button.ov-day', {
-      type: 'button', tabindex: '-1', 'data-act': 'day', 'data-day': day.d, 'data-out': day.outcome, 'data-row': at.row,
+      type: 'button', tabindex: '-1', 'data-act': 'day', 'data-day': day.d, 'data-out': day.outcome, 'data-row': at.row, 'data-col': at.col,
       'data-raised': needed(day), 'data-today': !!day.isToday, 'data-tone': day.tone === 'bad' ? 'bad' : null, 'data-later': !here,
       'aria-label': nameOfDay(day), 'aria-pressed': here ? String(view.p.day === day.d) : null, 'aria-disabled': here ? null : 'true',
       style: { gridColumn: at.col + 1, gridRow: at.row + 1 },
@@ -294,42 +291,25 @@
     return runs.map((r) => h('i.ov-ev', { 'aria-hidden': 'true', style: { gridRow: r.row + 1, gridColumn: (r.col + 1) + ' / span ' + r.span } }));
   }
 
-  /** The month's first figure: the days that went out on their own. Pointed at, it tells the month in full. */
-  function sumOf(month) {
-    const k = State.kpis(month.month)[0];
-    const sum = figure(k.said, null, k.label);
-    sum.classList.add('ov-sum');
-    sum.tabIndex = 0;
-    Kit.hovercard(sum, () => [h('div.k-hc-top', null, h('span', null, month.name)), h('div.k-hc-text', null, month.headline), month.against ? h('div.k-hc-text', null, month.against) : null],
-      { placement: 'bottom-start', width: 296 });
-    return sum;
-  }
-
-  /** The month as a calendar: weeks from Monday, the month's sentence in the empty cells before the 1st. */
+  /** The month as a calendar: weeks from Monday; under a young month, the month before. */
   function calendar(month) {
     const rows = rowsOf(month), live = lastLiveRow(month), young = isYoung(month);
-    const sum = sumOf(month);
-    const inGrid = month.lead >= 3 && !narrow();
-    if (inGrid) sum.style.gridColumn = '1 / span ' + month.lead;
     view.at.ticks = [];
-
     const grid = h('div.ov-grid', { role: 'group', 'aria-labelledby': 'ov-month', 'data-young': young });
     const tracks = [];
     for (let r = 0; r < rows; r++) tracks.push(r > live ? 'var(--ov-row-small)' : 'var(--ov-row)');           // a week wholly to come is a short row
     grid.style.gridTemplateRows = tracks.join(' ');
-    if (inGrid) grid.append(sum);
-    fill(grid, month, inGrid ? 7 : 0, false);
-
+    fill(grid, month, false);
     wireDays(grid);
     view.at.grid = grid;
     const dow = h('div.ov-dow', { 'aria-hidden': 'true' }, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => h('span', null, w)));
-    return h('div.ov-cal', null, inGrid ? null : sum, dow, grid, young ? monthBefore(month) : null);
+    return h('div.ov-cal', null, dow, grid, young ? monthBefore(month) : null);
   }
 
   /** A grid's days, the empty cells that keep the hairline between weeks whole, and what was going on. */
-  function fill(grid, month, from, small) {
+  function fill(grid, month, small) {
     const rows = rowsOf(month);
-    for (let n = from; n < rows * 7; n++) {
+    for (let n = 0; n < rows * 7; n++) {
       const i = n - month.lead;
       if (i >= 0 && i < month.days.length) continue;
       grid.append(h('i.ov-blank', { 'aria-hidden': 'true', 'data-row': Math.floor(n / 7), style: { gridColumn: (n % 7) + 1, gridRow: Math.floor(n / 7) + 1 } }));
@@ -339,19 +319,19 @@
   }
 
   /** The month before, under a month still young: its name and sentence, then its weeks as a smaller calendar of the
-   *  same seven columns (the same cells, a row lower), its notes level with its weeks beside it. */
+   *  same seven columns. */
   function monthBefore(month) {
     const before = State.months().find((m) => m.month === month.before.month);
     if (!before) return null;
     const m = State.month(before.month);
     const grid = h('div.ov-grid.ov-bgrid', { role: 'group', 'aria-label': before.name });
     grid.style.gridTemplateRows = 'repeat(' + rowsOf(m) + ', var(--ov-row-before))';
-    fill(grid, m, 0, true);
+    fill(grid, m, true);
     wireDays(grid);
     view.at.bgrid = grid;
     view.at.before = m;
-    const head = h('button.ov-before-h', { type: 'button', 'data-act': 'month-before', 'aria-label': before.name + ': ' + before.card.said + '. Open it', onclick: () => show({ ym: before.month, day: null }) },
-      h('b', null, before.name), h('span', null, before.card.said), Kit.icon('chevron-right', { size: 14, cls: 'ov-card-go' }));
+    const head = h('button.ov-before-h', { type: 'button', 'data-act': 'month-before', 'aria-label': before.name + ': ' + before.card.said + '. Open it', onclick: () => show({ ym: before.month }) },
+      h('b', null, before.name), h('span', null, before.card.said), Kit.icon('chevron-right', { size: 14, cls: 'ov-go' }));
     return h('div.ov-before', null, head, grid);
   }
 
@@ -364,10 +344,10 @@
     cells.forEach((c) => { c.tabIndex = c === stop ? 0 : -1; });
   }
   function focusDay(d) {
-    const host = view.at.grid;
+    const host = grids().find((g) => g.querySelector('[data-day="' + d + '"]'));
     const to = host && host.querySelector('[data-day="' + d + '"]');
     if (!to) return false;
-    host.querySelectorAll('[data-day][tabindex="0"]').forEach((c) => { c.tabIndex = -1; });
+    grids().forEach((g) => g.querySelectorAll('[data-day][tabindex="0"]').forEach((c) => { c.tabIndex = -1; }));
     to.tabIndex = 0;
     to.focus();
     return true;
@@ -380,7 +360,7 @@
     if (!to) return;
     const n = date.days(to.month).length;
     view.refocus = from ? to.month + '-' + ('0' + Math.min(+from.slice(8), n)).slice(-2) : null;
-    show({ ym: to.month, day: null });
+    show({ ym: to.month });
   }
 
   /** Pointing at a day, the arrow keys, and a press: the same for the calendar's cells and the timeline's. */
@@ -390,7 +370,7 @@
     host.addEventListener('pointerleave', () => App.set('hover:day', null));
     host.addEventListener('focusin', (e) => { const c = dayAt(e.target); if (c) App.set('hover:day', c.dataset.day); });
     host.addEventListener('focusout', (e) => { if (!host.contains(e.relatedTarget)) App.set('hover:day', null); });
-    host.addEventListener('click', (e) => { const c = dayAt(e.target); if (c && c.getAttribute('aria-disabled') !== 'true') select(c.dataset.day); });
+    host.addEventListener('click', (e) => { const c = dayAt(e.target); if (c && c.getAttribute('aria-disabled') !== 'true') select(c.dataset.day, true); });
     host.addEventListener('keydown', function (e) {
       const c = dayAt(e.target);
       if (!c) return;
@@ -399,21 +379,47 @@
       if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); stepMonth(e.key === 'PageUp' ? -1 : 1, d); return; }
       if (to === undefined || to === 0) return;
       e.preventDefault();
-      const all = date.days(view.p.ym), want = date.add(d, to);
+      const all = date.days(date.month(d)), want = date.add(d, to);
       focusDay(want < all[0] ? all[0] : want > all[all.length - 1] ? all[all.length - 1] : want);
     });
-    Kit.hovercard(host, dayCard, { within: '[data-day]', placement: 'top', width: 296 });
+    // The card opens over the day; a Monday's starts at the cell and a Sunday's ends at it, so that none leaves the view
+    // for the frame's rail; the first week's opens under it, clear of the month's head.
+    CARD_AT.forEach((at) => Kit.hovercard(host, dayCard, { within: at[0], placement: at[1], width: 296 }));
   }
+  const CARD_AT = [
+    ['.ov-day[data-row="0"][data-col="0"]', 'bottom-start'], ['.ov-day[data-row="0"][data-col="6"]', 'bottom-end'],
+    ['.ov-day[data-row="0"]:not([data-col="0"]):not([data-col="6"])', 'bottom'],
+    ['.ov-day:not([data-row="0"])[data-col="0"]', 'top-start'], ['.ov-day:not([data-row="0"])[data-col="6"]', 'top-end'],
+    ['.ov-day:not([data-row="0"]):not([data-col="0"]):not([data-col="6"])', 'top'],
+    ['.ov-tl-day', 'top'],
+  ];
 
-  /** A press on a day: its story, in place. On a phone it goes to the day's panel where there is one. */
-  function select(d) {
-    const day = State.day(d);                                              // the month on show, or the month before beside it
+  /** A press on a day: it becomes the selected day, and the panel shows it. The month on show stays. */
+  function select(d, fromCalendar) {
+    const day = dayOf(d);
     if (!day || !arrived(day)) return;
-    if (narrow() && App.panel('day')) { App.openPanel({ kind: 'day', id: d, date: d }); return; }
-    show({ day: view.p.day === d ? null : d });
+    if (d === view.p.day && view.p.chosen && faceOf(view.p) === 'day') return;
+    view.scrollPanel = !!fromCalendar && stacked();
+    show({ day: d, ym: view.p.ym, side: null });
   }
 
   // ------------------------------------------------------------------------------------------- a day's card ----
+
+  /**
+   * What a table's day looked like: the share that moved against its usual band, on a scale from 0 (the engine's own
+   * numbers for the finding); where it said no share, its days of the month as a strip, captioned with what a mark is.
+   */
+  function outputPicture(output, day, small) {
+    const found = (output.found || []).map((f) => f.numbers && f.numbers.cause).find((n) => n && n.scale === 'share' && typeof n.value === 'number' && n.usual);
+    if (found) {
+      const name = (found.values || []).join(' · ');
+      return Charts.range({ value: found.value, low: found.usual[0], high: found.usual[1], labels: { value: (name ? name + ' ' : '') + fmt.pct(found.value) } },
+        { tone: toneOf(day), height: small ? 48 : 56 });
+    }
+    if (!output.strip) return null;
+    const strip = Charts.strip(output.strip, { height: small ? 20 : 24, today: day.d, labels: true });
+    return small ? strip : h('span.ov-strip', null, strip, h('span.ov-cap', null, 'A mark a day of ' + fmt.monthName(date.month(day.d))));
+  }
 
   /** The picture that says what was wrong on a day: the cause against its usual, or its mix; a table by its month. */
   function pictureOf(day, size) {
@@ -426,16 +432,16 @@
   const marksOf = (day) => day.events.map((e) => h('div.ov-hc-mark', null, h('i.ov-mk-ev'), h('span', null, e.name)))
     .concat(day.changes.filter((c) => c.role === 'from').map((c) => h('div.ov-hc-mark', null, Kit.icon('flag', { size: 12 }), h('span', null, c.said))));
 
-  /** A day's hover card: a small story, the picture first. An ordinary day says that it went out, with what and how. */
+  /** A day's hover card, a preview: a small story, the picture first. The selected day, told in the panel, has none. */
   function dayCard(el, anchor) {
-    const d = anchor.dataset.day, day = State.day(d);
-    if (!day || (d === view.p.day && anchor.matches('.ov-day, .ov-tl-day'))) return null;     // the day told beside needs no card
+    const d = anchor.dataset.day, day = dayOf(d);
+    if (!day || (d === view.p.day && anchor.matches('.ov-day, .ov-tl-day, .ov-wk-day'))) return null;
     const top = h('div.k-hc-top', null, h('span', null, day.label), Kit.state.day(day, { size: 'sm', now: day.tone === 'bad' }));
     if (!arrived(day)) {
       const marks = marksOf(day);
       return marks.length ? [top, h('div.ov-hc-marks', null, marks)] : null;
     }
-    const go = h('span.ov-hc-go', null, 'Its story', Kit.keys('Enter'));
+    const go = h('span.ov-hc-go', null, 'Select', Kit.keys('Enter'));
     if (!needed(day)) {
       const o = State.outputs(d);
       return [top, h('div.k-hc-pic', null, Charts.ticks(day.ticks, { height: 20, width: 264 })), h('div.k-hc-text', null, day.said),
@@ -456,174 +462,7 @@
         go)];
   }
 
-  // ------------------------------------------------------------------------------------------------- notes ----
-
-  /**
-   * The notes beside the calendar: one a cause. A day that did not go out on its own (days in a row with one cause are
-   * one note), what was going on, and a rule change on the day it takes effect. Each knows its days and its week.
-   * What was going on, or a change, about the very file of a day's own note is a mark on that note, not a note more.
-   */
-  function notesOf(month) {
-    const at = {};
-    month.days.forEach((day, i) => { at[day.d] = { day, row: placeOf(month, i).row }; });
-    const notes = [];
-    let last = null;
-    month.notes.forEach(function (n) {
-      const day = at[n.d].day;
-      if (last && last.what === n.what && date.diff(last.days[last.days.length - 1], n.d) === 1) {
-        last.days.push(n.d); last.day = day;
-        if (n.mark && n.mark !== last.words[last.words.length - 1]) last.words.push(n.mark);
-        last.word = wordsSaid(last.words);
-        return;
-      }
-      last = { kind: 'day', days: [n.d], what: n.what, name: day.cause ? day.cause.name : n.what, word: n.mark, words: n.mark ? [n.mark] : [], day, file: day.cause && day.cause.file, marks: [], order: 1 };
-      notes.push(last);
-    });
-    const own = (about, days) => notes.find((n) => n.kind === 'day' && n.file && about.indexOf(n.file) >= 0 && days.some((d) => n.days.indexOf(d) >= 0));
-    const known = State.events(), going = {};
-    month.days.forEach((day) => day.events.forEach((e) => { (going[e.id] = going[e.id] || { e, days: [] }).days.push(day.d); }));
-    Object.keys(going).forEach(function (id) {
-      const g = going[id], about = (known.find((x) => x.id === id) || {}).about || [], note = own(about, g.days);
-      if (note) note.marks.push({ kind: 'event', said: g.e.name });
-      else notes.push({ kind: 'event', id, days: g.days, name: g.e.name, said: g.e.name, marks: [], order: 0 });
-    });
-    month.days.forEach((day) => day.changes.filter((c) => c.role === 'from').forEach(function (c) {
-      const about = (State.change(c.id) || {}).about || [], note = own(about, [day.d]);
-      if (note) { note.marks.push({ kind: 'change', said: c.said }); return; }
-      const file = about.length ? State.file(about[0]) : null;
-      notes.push({ kind: 'change', id: c.id, days: [day.d], name: file ? file.name + ' rule' : titleOf('model', 'Data model'), said: c.said, marks: [], order: 2 });
-    }));
-    notes.forEach((n) => { n.row = at[n.days[0]].row; });
-    return notes.sort((a, b) => (a.days[0] < b.days[0] ? -1 : a.days[0] > b.days[0] ? 1 : a.order - b.order));
-  }
-
-  /** Days in a row decided in different ways, said in order from each day's own word: "As is, then new level". */
-  function wordsSaid(words) {
-    return words.map((w, i) => (i ? lower(w) : w)).join(', then ');
-  }
-  const lower = (w) => w.charAt(0).toLowerCase() + w.slice(1);
-
-  /** A note: its mark, its day, what it is about in a word, what was done. A press tells the day's story. */
-  function noteRow(n) {
-    const mark = n.kind === 'event' ? h('i.ov-mk-ev') : n.kind === 'change' ? Kit.icon('flag', { size: 14 }) : glyph(n.day, 14);
-    const days = n.days.length > 1 ? dom(n.days[0]) + '–' + dom(n.days[n.days.length - 1]) : dom(n.days[0]);
-    // rose only on the last day's word, and only while that day waits
-    const words = n.words || [], all = wordsSaid(words), tail = words.length > 1 ? lower(words[words.length - 1]) : all;
-    const word = n.kind !== 'day' ? null : n.day.tone !== 'bad' ? n.word : [all.slice(0, all.length - tail.length), h('span.ov-note-wait', null, tail)];
-    const said = [n.what || n.said || n.name].concat(n.kind === 'day' && n.word ? [n.word] : [], n.marks.map((m) => m.said));
-    const row = h('button.ov-note', { type: 'button', 'data-act': 'note', 'data-day': n.days[0], 'data-days': n.days.join(' '), 'data-kind': n.kind, 'data-id': n.id || null,
-      'aria-label': (n.days.length > 1 ? fmt.day(n.days[0]) + ' to ' + fmt.day(n.days[n.days.length - 1]) : fmt.day(n.days[0])) + ': ' + said.join('. ') },
-      h('span.ov-note-mark', null, mark),
-      h('span.ov-note-day.num', null, h('span.ov-note-wd', null, fmt.wd(n.days[0]).split(' ')[0] + ' '), days),
-      h('b.ov-note-name', null, n.name, n.marks.map(function (m) {           // what was going on, or a change, about its file
-        const el = m.kind === 'event' ? h('i.ov-mk-ev.ov-note-mk') : Kit.icon('flag', { size: 12, cls: 'ov-note-mk' });
-        Kit.tip(el, m.said);
-        return el;
-      })),
-      word ? h('span.ov-note-word', null, word) : null);
-    return h('li', { 'data-row': n.row }, row);
-  }
-
-  /** The days that went out with something unusual, as one quiet line: which, on demand. */
-  function unusualRow(month) {
-    const days = month.days.filter((day) => day.outcome === 'unusual');
-    if (!days.length) return null;
-    const row = h('button.ov-note.ov-note-all', { type: 'button', 'data-kind': 'unusual', 'data-days': days.map((x) => x.d).join(' ') },
-      h('span.ov-note-mark', null, glyph(days[0], 14)), h('span.ov-note-day.num', null, fmt.n(days.length)), h('span.ov-note-word', null, days[0].word.toLowerCase()));
-    Kit.hovercard(row, () => [h('div.k-hc-top', null, h('span', null, month.name), Kit.state('unusual', { size: 'sm', word: fmt.n(days.length) + ' ' + days[0].word.toLowerCase() })),
-      h('ul.ov-hc-list', null, days.map((day) => h('li', null, h('span.num', null, fmt.wd(day.d)), h('b', null, day.cause ? day.cause.name : day.word))))], { placement: 'top', width: 232 });
-    return h('li.ov-note-last', { 'data-row': 'after' }, row);
-  }
-
-  /** A note's hover card: the day's own card for a day; what was going on, or the change, in the record's words. */
-  function noteCard(el, anchor) {
-    const kind = anchor.dataset.kind, id = anchor.dataset.id;
-    if (kind === 'day') return dayCard(el, anchor);
-    if (kind === 'event') {
-      const e = State.events().find((x) => x.id === id);
-      return e ? [h('div.k-hc-top', null, h('span', null, fmt.day(e.from) + (e.until && e.until !== e.from ? ' to ' + fmt.day(e.until) : '')), h('span', null, e.kindSaid)),
-        h('div.k-hc-title', null, e.name), e.note ? h('div.k-hc-text', null, e.note) : null,
-        e.byName ? h('div.k-hc-foot', null, Kit.avatar(e.byName, { size: 'sm' }), h('b', null, e.byName), h('span', null, fmt.moment(e.recorded))) : null] : null;
-    }
-    if (kind === 'change') {
-      const c = State.change(id);
-      return c ? [h('div.k-hc-top', null, h('span', null, 'From ' + c.fromLabel), h('span', null, c.kindSaid)),
-        h('div.k-hc-title', null, c.said || (c.what || []).join(' ')), c.why ? h('div.k-hc-text', null, c.why) : null,
-        c.byName ? h('div.k-hc-foot', null, Kit.avatar(c.byName, { size: 'sm' }), h('b', null, c.byName), h('span', null, fmt.moment(c.recorded))) : null] : null;
-    }
-    return null;
-  }
-
-  /** The month before's notes, where a young month shows it: each level with its own week of the smaller calendar. */
-  function notesBefore() {
-    const m = view.at.before;
-    if (!m) return [];
-    const rows = notesOf(m).map(function (n) { const li = noteRow(n); li.dataset.row = 'b' + n.row; return li; });
-    return [h('li.ov-notes-sub', { 'data-row': 'bh' }, m.name)].concat(rows);
-  }
-
-  /** The notes' column: the days that needed a decision as a figure, then a note a cause, level with its week. */
-  function notes(month) {
-    const k = State.kpis(month.month)[1], model = notesOf(month);
-    const waits = month.card && month.card.waits ? h('span.ov-fig-wait', null, Kit.icon('s-paused', { size: 12 }), month.card.waits) : null;
-    const list = h('ol.ov-notes', { 'aria-label': 'What needed someone in ' + month.name }, model.map(noteRow), unusualRow(month), view.p.mode === 'calendar' ? notesBefore() : null);
-    const lightBy = (target) => { const n = target && target.closest ? target.closest('.ov-note') : null; light(n ? n.dataset.days.split(' ') : null); };
-    list.addEventListener('pointerover', (e) => lightBy(e.target));
-    list.addEventListener('pointerleave', () => light(null));
-    list.addEventListener('focusin', (e) => lightBy(e.target));
-    list.addEventListener('focusout', (e) => { if (!list.contains(e.relatedTarget)) light(null); });
-    list.addEventListener('click', function (e) {
-      const n = e.target.closest('.ov-note[data-day]'); if (!n) return;
-      // A change on a day still to come has no story yet: its press opens the file it changes, on its checks.
-      const day = State.day(n.dataset.day), change = n.dataset.kind === 'change' && n.dataset.id ? State.change(n.dataset.id) : null;
-      if (change && change.file && (!day || !arrived(day))) { openPanel({ kind: 'file', id: change.file, tab: 'checks' }); return; }
-      select(n.dataset.day);
-    });
-    Kit.hovercard(list, noteCard, { within: '.ov-note[data-day]', placement: 'top', width: 296 });
-    view.at.notes = list;
-    return h('div.ov-side-in', null, figure(k.said, null, k.label, waits), list);
-  }
-
-  /** Light the days a note is about and step the other raised days back; null puts it out. */
-  function light(days) {
-    lightDays(days && days.length ? days : null);
-    App.set('hover:day', days && days.length === 1 ? days[0] : null);
-  }
-  /** The grids of days on the page: the month's (calendar or timeline), and the month before where it shows. */
-  const grids = () => [view.at.grid, view.at.bgrid].filter((g) => g && g.isConnected);
-  const cellsOf = (d) => grids().map((g) => g.querySelector('[data-day="' + d + '"]')).filter(Boolean);
-
-  /**
-   * Set each note level with its own week's row. Where a week has more notes than room they run on, and where the
-   * month's last notes would pass the calendar's foot they move up together. Only where the notes stand beside the grid.
-   */
-  function level() {
-    const list = view.at.notes, grid = view.at.grid;
-    if (!list || !grid || !list.isConnected) return;
-    const items = Array.from(list.children);
-    const beside = root.getComputedStyle(list).getPropertyValue('--ov-level').trim() === '1' && grid.classList.contains('ov-grid');
-    if (!beside) { items.forEach((li) => { li.style.top = ''; }); list.style.height = ''; return; }
-    const GAP = 2, INSET = 5, AFTER = 10;
-    const start = list.getBoundingClientRect().top;
-    const topOf = {}, rowsIn = function (g, prefix) {                         // each week's top, from the list's own top
-      if (!g || !g.isConnected) return 0;
-      const base = g.getBoundingClientRect().top - start;
-      g.querySelectorAll('.ov-day').forEach((c) => { const k = prefix + c.dataset.row; if (topOf[k] === undefined) topOf[k] = base + c.offsetTop; });
-      return base + g.offsetHeight;
-    };
-    const height = Math.max(rowsIn(grid, ''), rowsIn(view.at.bgrid, 'b'));
-    // a note sits level with its week; the month's unusual days follow the last note; a heading shows only in a list
-    const boxes = items.filter((li) => li.offsetHeight > 0).map((li) => ({ li, h: li.offsetHeight, after: li.dataset.row === 'after', want: (topOf[li.dataset.row] || 0) + INSET }));
-    let y = 0;
-    boxes.forEach((b) => { b.top = b.after ? y + AFTER : Math.max(b.want, y); y = b.top + b.h + GAP; });
-    let floor = height;                                                      // from the foot up: nothing passes the calendar's last row
-    for (let i = boxes.length - 1; i >= 0; i--) { const b = boxes[i]; b.top = Math.max(0, Math.min(b.top, floor - b.h)); floor = b.top - GAP; }
-    y = 0;
-    boxes.forEach((b) => { b.top = Math.max(b.top, y); y = b.top + b.h + GAP; b.li.style.top = Math.round(b.top) + 'px'; });
-    list.style.height = Math.max(height, y - GAP) + 'px';
-  }
-
-  // ------------------------------------------------------------------------------------------- a day's story ----
+  // ======================================================================================== the panel: Day ====
 
   const STEP_ICONS = { held: 's-paused', sent: 'rotate-cw', published: 's-normal', ranAgain: 'refresh-cw', restated: 's-decided', noted: 'clock' };
   const OPTION_ICONS = { fill: 's-filled', dont: 's-notpublished', accept: 's-decided', asis: 's-decided' };
@@ -653,117 +492,549 @@
       icon: s.kind === 'decided' ? OPTION_ICONS[s.option] || 's-decided' : STEP_ICONS[s.kind] || 'circle',
       title: did ? did.text : said[0],
       text: held && said.length > 1 ? said.slice(1).join(' ') : s.why ? reason(s.why) : null,
-      pic: held ? smallPicture(day) : null,
+      pic: held && !waits ? smallPicture(day) : null,
       who: s.who ? s.who.name : null, when: s.who && s.after ? 'after ' + s.after : null,
       tone: held ? (waits ? 'bad' : 'ink') : s.out && i === lastOut && !waits ? 'ok' : s.kind === 'decided' || s.kind === 'restated' ? 'ink' : null,
       open: held && waits && i === all.length - 1,
     };
   }
 
-  /** What was going on that day, and what changed from it, where it is about the very file that held it. */
-  function ownMarks(day) {
-    const file = day.cause && day.cause.file;
-    if (!file) return [];
-    const known = State.events();
-    return day.events.filter((e) => ((known.find((x) => x.id === e.id) || {}).about || []).indexOf(file) >= 0).map((e) => h('div.ov-hc-mark', null, h('i.ov-mk-ev'), h('span', null, e.name)))
-      .concat(day.changes.filter((c) => c.role === 'from' && ((State.change(c.id) || {}).about || []).indexOf(file) >= 0).map((c) => h('div.ov-hc-mark', null, Kit.icon('flag', { size: 12 }), h('span', null, c.said))));
+  /** The outputs that wait, said by name: the data product's first, then the rest. */
+  function waitNames(d, waited) {
+    const list = (State.outputs(d).list || []).filter((o) => o.state === 'waiting');
+    const ids = (waited && waited.outputs || []).map((o) => o.id);
+    const named = list.filter((o) => !ids.length || ids.indexOf(o.id) >= 0);
+    const product = named.filter((o) => o.section === 'Product').concat(named.filter((o) => o.section !== 'Product'));
+    return product.length ? product.map((o) => o.name) : (waited && waited.outputs || []).map((o) => o.name);
+  }
+  const namesSaid = (names) => (names.length > 2 ? names.slice(0, 2).join(', ') + ' and ' + fmt.n(names.length - 2) + ' more' : names.join(' and '));
+
+  /** How long a day has waited, in a few words ("15 min", "5 days"). */
+  const waitedFor = (day) => (day.since ? fmt.span(date.minutes(day.since, State.now())) : '');
+
+  /** A section of the panel: a small label in sentence case, then what it holds. */
+  const sec = (label, kids, attrs) => h('section.ov-sec', attrs || null, label ? h('h3.ov-sec-h', null, label) : null, kids);
+
+  /** The headline's two parts for a day: the verdict's for the day it is about, else built from the day itself. */
+  function headParts(day) {
+    const v = view.v;
+    if (v && v.day && v.day.d === day.d && v.lead) return { lead: v.lead, detail: v.detail };
+    const said = String(day.said || day.word || '');
+    const at = said.indexOf(': ');
+    if (day.cause) return { lead: at > 0 ? said.slice(0, at) : said, detail: day.cause.human };
+    return at > 0 ? { lead: said.slice(0, at), detail: upper(said.slice(at + 2)) } : { lead: said, detail: null };
   }
 
-  /** A selected day, told in the notes' place: a small timeline, who and why in their words, and the ways on. */
-  function story(d) {
-    const day = State.day(d), month = view.month;
-    const round = month.days.filter((x) => needed(x) && arrived(x)).map((x) => x.d);
-    const before = round.filter((x) => x < d).pop(), after = round.filter((x) => x > d)[0];
-    const hop = (to, icon, act) => Kit.button(to ? fmt.day(to) : 'No other day', { kind: 'ghost', sm: true, iconOnly: true, icon, act, disabled: !to, onClick: () => to && show({ day: to }) });
-    const steps = day.timeline.map((s, i, all) => stepOf(day, s, i, all));
-    if (day.tone === 'bad') steps.push({ title: 'Decide', icon: 's-decided', pending: true, text: day.recommended ? 'Recommended: ' + day.recommended.label : day.choicesNote || null });
+  /** The day as its cell says it ("Wed Mar 27 · Today", "Wed Mar 27 · waiting 5 days"): the Day tab's own words. */
+  function dayTitle(day) {
+    const now = waitsNow(day), long = now ? waitedFor(day) : '';
+    return day.label + (day.isToday ? ' · Today' : now && long ? ' · waiting ' + long : '');
+  }
+  /** The selected day's state, at the right end of the panel's head, with how long it has waited today. */
+  function dayState(day) {
+    const now = waitsNow(day), long = now ? waitedFor(day) : '';
+    return h('span.ov-p-state', null, Kit.state.day(day, { size: 'sm', now }), now && day.isToday && long ? h('span.ov-p-clock.num', null, long) : null);
+  }
 
-    const ways = [Kit.button('Open day', { sm: true, iconEnd: 'arrow-up-right', act: 'story-open-day', onClick: () => go('pipeline', { date: d }) })];
+  /** Where another day waits than the one on show: one line, pinned, with the way back. */
+  function pinLine(d) {
+    const w = (State.waiting() || []).find((x) => x.d !== d);
+    if (!w) return null;
+    return h('p.ov-pin', null, Kit.icon('s-paused', { size: 14 }), h('span', null, w.label + ' still waits'),
+      h('span.ov-dot', { 'aria-hidden': 'true' }),
+      Kit.link('Back to it', { act: 'back-to-waiting', onClick: () => show({ day: null, side: null }) }));
+  }
+
+  /** What the day reaches: what readers see, what waits; who decided, and what was going on. */
+  function reach(day, isV) {
+    const v = view.v, now = waitsNow(day);
+    const readers = isV ? v.readersSaid : day.readers ? (now ? day.readers.said : day.readers.then) : null;
+    const lead = h('p.ov-lead', null, readers ? h('span', null, sentence(readers).replace(/\.$/, '')) : null);
+    const more = (el) => App.add(lead, lead.childNodes.length ? h('span.ov-dot', { 'aria-hidden': 'true' }) : null, el);
+    if (now && day.waited && day.waited.n) more(Kit.waits(day.waited.n, waitNames(day.d, day.waited), { text: 'of ' + fmt.n(day.waited.of) + ' wait' }));
+    const done = day.done;
+    let fact = null, reason = null;
+    if (!now && done && done.by) {
+      fact = h('p.ov-fact', null, Kit.avatar(done.by.name, { size: 'sm' }), h('span', null, done.by.name), h('span.num', null, 'decided ' + done.when));
+      // the reason in their own words, on the page: a decision told without its why is half told
+      if (done.why) reason = h('p.ov-fact-why', null, '“' + done.why + '”');
+    }
+    const going = (day.events || []).map(function (e) {
+      const el = h('p.ov-going', { tabindex: '0' }, h('i.ov-mk-ev'), h('span', null, e.name));
+      if (e.note) Kit.tip(el, e.note);
+      return el;
+    });
+    return [lead.childNodes.length ? lead : null, fact, reason, going];
+  }
+
+  /** Why: the file and the flow it belongs to (where the problem is), its picture at the panel's width, a sentence. */
+  function why(day) {
+    const c = day.cause;
+    if (!c) return null;
+    const file = c.file ? State.file(c.file, day.d) : null;
+    const output = !file && c.kind === 'output' ? State.output(c.id, day.d) : null;
+    const flowName = (file && file.flowName) || c.flowName || (output && output.flowName) || '';
+    const link = h('button.ov-where', { type: 'button', 'data-act': 'hold-cause', 'aria-label': 'Open ' + c.name + (flowName ? ', in ' + flowName : ''), onclick: () => openPanel(c.subject) },
+      Kit.icon(file ? 's-file' : c.kind === 'step' ? 's-step' : 's-output', { size: 14 }), h('b', null, c.name),
+      flowName ? h('span', null, flowName) : null, Kit.icon('chevron-right', { size: 14, cls: 'ov-go' }));
+    const tone = waitsNow(day) ? undefined : 'ink';
+    const picture = file ? (file.picture && file.picture.kind === 'mix' ? Charts.picture(file, { max: 2, tone }) : Charts.picture(file, { size: 'hero', height: 104, tone }))
+      : output ? outputPicture(output, day) : null;
+    const sent = day.waitsFor === 'sent' ? (day.versions || []).filter((x) => x.is === 'sent' && !x.published).pop() : null;
+    // under a mix the picture and the headline say the share; the file's own sentence is about its rows, a second matter
+    const said = file && !(file.picture && file.picture.kind === 'mix') ? file.said : null;
+    return sec('Why', [link,
+      sent ? h('p.ov-note-line', null, Kit.icon('rotate-cw', { size: 14 }), h('span.num', null, 'Sent again ' + fmt.wd(date.of(sent.at)) + ', ' + fmt.time(sent.at))) : null,
+      picture ? h('div.ov-pic', null, picture) : null,
+      said ? h('p.ov-pic-said', null, sentence(upper(said.replace(/ · /, ', ')))) : null], { 'data-part': 'why' });
+  }
+
+  /** What waits: the outputs as squares, the ones that wait named. For a day decided: what it held back, how long. */
+  function waits(day) {
+    const now = waitsNow(day), w = day.waited;
+    let o = State.outputs(day.d);
+    // A file sent again: the day's outputs are out (the fill's) and the same ones wait in their corrected version, so
+    // the squares mark the ones the day's own count names.
+    if (now && w && w.n && !o.waiting && (w.outputs || []).length) {
+      const ids = w.outputs.map((x) => x.id);
+      o = Object.assign({}, o, { waiting: w.n, list: (o.list || []).map((x) => (ids.indexOf(x.id) >= 0 ? Object.assign({}, x, { state: 'waiting', word: 'Waits' }) : x)) });
+    }
+    const squares = h('button.ov-sq', { type: 'button', 'data-act': 'hold-outputs', 'aria-label': (o.waiting ? fmt.n(o.waiting) + ' of ' + fmt.plural(o.of, 'output') + ' wait' : fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' published') + '. Open the outputs',
+      onclick: () => go('outputs', { date: day.d }) }, Charts.squares(o));
+    if (now && w && w.n) {
+      return sec('What waits', [squares, h('p.ov-sq-said', null, h('b', null, namesSaid(waitNames(day.d, w))), h('span', null, ' wait; ' + fmt.n(w.others) + ' went out.'))], { 'data-part': 'waits' });
+    }
+    // Past the wait every square is published, and a grid of them all alike says nothing: the words and a line to Outputs.
+    if (w && w.n) {
+      const done = day.done, held = done && done.after ? ' Held ' + done.after + '.' : '';
+      return sec('What it held back', [h('p.ov-sq-said.ov-ink', null, sentence(upper(w.said)) + held), outLine(day)], { 'data-part': 'waits' });
+    }
+    return sec('What went out', outLine(day), { 'data-part': 'waits' });
+  }
+  /** What went out on a day, as one line that opens Outputs on it. */
+  function outLine(day) {
+    const o = State.outputs(day.d), all = o.published === o.of;
+    return h('button.ov-out', { type: 'button', 'data-act': 'hold-outputs', 'aria-label': fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' published. Open the outputs', onclick: () => go('outputs', { date: day.d }) },
+      Kit.icon(all ? 's-normal' : 's-notpublished', { size: 14 }), h('span.num', null, fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' published'), Kit.icon('chevron-right', { size: 14, cls: 'ov-go' }));
+  }
+
+  /**
+   * The way to act, last: the recommendation as a sentence, then Decide, with one link to the pipeline on that day.
+   * See why and Open the day went to the same place, so a day says one of them: See why while it waits (the pipeline
+   * opens on what holds it), Open the day otherwise.
+   */
+  function act(day) {
+    const now = waitsNow(day), d = day.d;
+    const toDay = now && day.cause ? Kit.link('See why', { arrow: true, act: 'see-why', onClick: () => go('pipeline', { date: d }) })
+      : Kit.link('Open the day', { arrow: true, act: 'story-open-day', onClick: () => go('pipeline', { date: d }) });
+    if (now) {
+      const rec = day.decidable && day.recommended ? h('p.ov-rec', { tabindex: day.recommended.why ? '0' : null }, Kit.will('Recommended:', day.recommended.label)) : null;
+      if (rec && day.recommended.why) Kit.tip(rec, day.recommended.why);
+      const button = day.decidable ? Kit.button('Decide', { kind: 'primary', keys: 'D', act: 'decide', onClick: () => openSheet('decide', { date: d }).then((r) => { if (r && view.root && view.root.isConnected) show({ day: d, side: 'day' }); }) })
+        : h('p.ov-note-line', null, Kit.icon('info', { size: 14 }), day.choicesNote || '');
+      return h('div.ov-act', null, rec, h('div.ov-acts', null, button, toDay));
+    }
+    return h('div.ov-act', null, h('div.ov-acts', null, toDay));
+  }
+
+  /** The day so far: its timeline, who and why in their words; Compare versions. */
+  function soFar(day) {
+    const steps = (day.timeline || []).map((s, i, all) => stepOf(day, s, i, all));
+    if (waitsNow(day)) steps.push({ title: 'Decide', icon: 's-decided', pending: true });
+    let compare = null;
     if (day.versions.length > 1) {
       const sent = day.versions.filter((x) => x.file).pop();
-      if (sent) ways.push(Kit.button('Compare versions', { sm: true, icon: 'git-compare', act: 'story-compare', onClick: () => openSheet('compare', { file: sent.file, date: d }) }));
+      if (sent) compare = Kit.link('Compare versions', { icon: 'git-compare', act: 'story-compare', onClick: () => openSheet('compare', { file: sent.file, date: day.d }) });
     }
-    if (day.tone === 'bad' && day.decidable) ways.push(Kit.button('Decide', { sm: true, act: 'story-decide', onClick: () => openSheet('decide', { date: d }) }));
-
-    const marks = ownMarks(day);
-    const head = h('div.ov-story-h', null,
-      h('div.ov-story-when', null, h('span', null, day.label), Kit.state.day(day, { size: 'sm', now: day.tone === 'bad', wash: false })),
-      h('h3.ov-story-what', null, day.cause ? day.cause.human : day.said),
-      marks.length ? h('div.ov-hc-marks', null, marks) : null);
-    const el = h('div.ov-story', { 'data-day': d },
-      h('div.ov-story-top', null, Kit.back(fmt.monthName(month.month), { act: 'story-back', onClick: () => show({ day: null }) }), h('span.spacer'),
-        hop(before, 'chevron-left', 'story-prev'), hop(after, 'chevron-right', 'story-next')),
-      head,
-      Kit.timeline(steps, { dense: true }),
-      h('div.ov-story-ways', null, ways));
-    el.head = head;
-    return el;
+    const label = day.isToday ? 'Today so far' : 'The day';
+    // Folded to its latest step, a press away from the whole story: the block above it ends in the action, and the
+    // panel keeps to the calendar's height. Open, it stays open from day to day until folded again.
+    const told = (day.timeline || []).length, last = (day.timeline || [])[told - 1];
+    const timeline = steps.length ? Kit.timeline(steps, { dense: true }) : null;
+    const open = !!view.sofarOpen || !last || steps.length < 2;          // one step is its own summary
+    let sum = null;
+    if (last && timeline && steps.length > 1) {
+      const id = 'ov-sofar-' + day.d;
+      timeline.id = id;
+      sum = h('button.ov-sofar-sum', { type: 'button', 'data-act': 'story-steps', 'aria-expanded': String(open), 'aria-controls': id,
+        onclick: function () {
+          view.sofarOpen = !view.sofarOpen;
+          sum.setAttribute('aria-expanded', String(view.sofarOpen));
+          timeline.hidden = !view.sofarOpen;
+          placeLine(false);
+        } },
+        h('span.ov-sofar-t.num', null, last.time),
+        h('span.ov-sofar-x', null, (last.text || '').split(/(?<=\.)\s+/)[0]),
+        h('span.ov-sofar-n', null, fmt.plural(steps.length, 'step')), Kit.icon('chevron-down', { size: 14, cls: 'ov-go' }));
+      timeline.hidden = !open;
+    }
+    return h('section.ov-sec.ov-sofar', { 'data-part': 'so-far' },
+      h('div.ov-sec-top', null, h('h3.ov-sec-h', null, label)),
+      sum, timeline,
+      compare ? h('div.ov-acts', null, compare) : null);
   }
 
-  /** The middle column: the notes, or the story of the day selected. */
-  function side(month) {
-    const el = h('div.ov-side', { 'data-told': view.p.day ? '' : null }, view.p.day ? story(view.p.day) : notes(month));
-    view.at.side = el;
-    return el;
+  /**
+   * An ordinary day: its files flow by flow (each flow's ticks and how many), what went out as one line, and the score
+   * with the month's line up to that day. Grey squares would read as not yet; a published day says so in words.
+   */
+  function ordinary(day) {
+    const s = day.score, n = day.ticks.length;
+    const all = State.flows();
+    const rows = all.filter((f) => f.id).concat(all.filter((f) => !f.id)).map(function (f) {
+      const own = day.ticks.filter((t) => (t.flow || '') === f.id);
+      if (!own.length) return null;
+      return h('span.ov-fl', null, h('span.ov-fl-n', null, f.name), h('span.ov-fl-t', null, Charts.ticks(own, { height: 14 })), h('span.ov-fl-c.num', null, fmt.plural(own.length, 'file')));
+    }).filter(Boolean);
+    const files = h('button.ov-sq.ov-fls', { type: 'button', 'data-act': 'hold-files', 'aria-label': fmt.plural(n, 'file') + ' arrived. Open the pipeline', onclick: () => go('pipeline', { date: day.d }) }, rows);
+    const out = outLine(day);
+    let score = null;
+    if (s && s.value !== null && s.value !== undefined) {
+      const series = (State.kpis(date.month(day.d))[2].series || []).filter((x) => x.d <= day.d);
+      score = h('div.ov-dscore', null,
+        h('p.ov-sq-said', null, 'Score ', h('b.num', null, fmt.n1(s.value)), s.change ? h('span.num', null, ' · ' + s.change + (s.from ? ' since ' + fmt.wd(s.from) : '')) : null),
+        series.length > 1 ? h('span.ov-dspark', null, Charts.spark(series, { height: 24, label: 'Score' })) : null);
+    }
+    return [sec('Files by flow', files, { 'data-part': 'files' }), sec(titleOf('outputs', 'Outputs'), [out, score], { 'data-part': 'waits' })];
   }
 
-  /** A day was selected, or let go: the cells say so, and the middle column changes in place. */
-  function retell(was) {
-    const d = view.p.day, host = view.at.grid, el = view.at.side;
-    grids().forEach((g) => g.querySelectorAll('[aria-pressed]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.day === d))));
-    if (!el) return;
-    const from = d && !was && host ? host.querySelector('[data-day="' + d + '"]') : null;
-    const change = function () {
-      view.at.notes = null;
-      App.put(el, d ? story(d) : notes(view.month));
-      if (d) el.setAttribute('data-told', ''); else el.removeAttribute('data-told');
-      level();
-      return d ? el.firstChild.head : null;
-    };
-    if (from) {                                                            // the day's cell becomes the head of its story
-      Kit.flip(from, function () { const head = change(); if (head) head.style.pointerEvents = 'none'; return head; })
-        .then((head) => { if (head) head.style.pointerEvents = ''; });
-    } else Kit.swap(el, change);
-    if (host) restStop(host);
+  /** The Day face: conclusion first, the action last. The head (the day's tab and its state) is the panel's. */
+  function dayFace(d) {
+    const day = dayOf(d);
+    if (!day) return [h('p.ov-sq-said', null, 'No day selected.')];
+    const v = view.v, isV = !!(v && v.day && v.day.d === d);
+    const parts = headParts(day);
+    const head = h('h2.ov-headline', { id: 'ov-headline', 'data-size': isV || waitsNow(day) ? null : 'past' }, h('b', null, whole(sentence(parts.lead))), parts.detail ? [' ', h('span', null, whole(sentence(parts.detail)))] : null);
+    const body = arrived(day) && (needed(day) || day.cause) ? [why(day), waits(day)] : arrived(day) ? ordinary(day) : [];
+    const note = isV && v.note ? h('p.ov-note-line', null, Kit.icon('info', { size: 14 }), v.note) : null;
+    return [
+      pinLine(d),
+      h('div.ov-say', null, head, reach(day, isV), note),
+      body,
+      arrived(day) ? act(day) : null,
+      arrived(day) ? soFar(day) : null,
+    ];
   }
 
-  // ------------------------------------------------------------------------------------------------- score ----
+  // ====================================================================================== the panel: Month ====
+
+  /**
+   * The notes: one a cause. A day that did not go out on its own (days in a row with one cause are one note), what was
+   * going on, and a rule change on the day it takes effect. What was going on, or a change, about the very file of a
+   * day's own note is a mark on that note, not a note more.
+   */
+  function notesOf(month) {
+    const at = {};
+    month.days.forEach((day) => { at[day.d] = day; });
+    const notes = [];
+    let last = null;
+    month.notes.forEach(function (n) {
+      const day = at[n.d];
+      if (last && last.what === n.what && date.diff(last.days[last.days.length - 1], n.d) === 1) {
+        last.days.push(n.d); last.day = day;
+        if (n.mark && n.mark !== last.words[last.words.length - 1]) last.words.push(n.mark);
+        last.word = wordsSaid(last.words);
+        return;
+      }
+      last = { kind: 'day', days: [n.d], what: n.what, name: day.cause ? day.cause.name : n.what, word: n.mark, words: n.mark ? [n.mark] : [], day, file: day.cause && day.cause.file, marks: [], order: 1 };
+      notes.push(last);
+    });
+    const own = (about, days) => notes.find((n) => n.kind === 'day' && n.file && about.indexOf(n.file) >= 0 && days.some((d) => n.days.indexOf(d) >= 0));
+    const known = State.events(), going = {};
+    month.days.forEach((day) => day.events.forEach((e) => { (going[e.id] = going[e.id] || { e, days: [] }).days.push(day.d); }));
+    Object.keys(going).forEach(function (id) {
+      const g = going[id], about = (known.find((x) => x.id === id) || {}).about || [], note = own(about, g.days);
+      if (note) note.marks.push({ kind: 'event', said: g.e.name });
+      else notes.push({ kind: 'event', id, days: g.days, name: g.e.name, said: g.e.name, marks: [], order: 0 });
+    });
+    month.days.forEach((day) => day.changes.filter((c) => c.role === 'from').forEach(function (c) {
+      const about = (State.change(c.id) || {}).about || [], note = own(about, [day.d]);
+      if (note) { note.marks.push({ kind: 'change', said: c.said }); return; }
+      const file = about.length ? State.file(about[0]) : null;
+      notes.push({ kind: 'change', id: c.id, days: [day.d], name: file ? file.name + ' rule' : titleOf('model', 'Data model'), said: c.said, marks: [], order: 2 });
+    }));
+    return notes.sort((a, b) => (a.days[0] < b.days[0] ? -1 : a.days[0] > b.days[0] ? 1 : a.order - b.order));
+  }
+
+  /** Days in a row decided in different ways, said in order from each day's own word: "As is, then new level". */
+  function wordsSaid(words) {
+    return words.map((w, i) => (i ? lower(w) : w)).join(', then ');
+  }
+  const lower = (w) => w.charAt(0).toLowerCase() + w.slice(1);
+
+  /** A note: its mark, its day, what it is about in a word, what was done. A press selects the day. */
+  function noteRow(n) {
+    const mark = n.kind === 'event' ? h('i.ov-mk-ev') : n.kind === 'change' ? Kit.icon('flag', { size: 14 }) : glyph(n.day, 14);
+    const days = n.days.length > 1 ? dom(n.days[0]) + '–' + dom(n.days[n.days.length - 1]) : dom(n.days[0]);
+    // rose only on the last day's word, and only while that day waits
+    const words = n.words || [], all = wordsSaid(words), tail = words.length > 1 ? lower(words[words.length - 1]) : all;
+    const word = n.kind !== 'day' ? null : n.day.tone !== 'bad' ? n.word : [all.slice(0, all.length - tail.length), h('span.ov-note-wait', null, tail)];
+    const said = [n.what || n.said || n.name].concat(n.kind === 'day' && n.word ? [n.word] : [], n.marks.map((m) => m.said));
+    const row = h('button.ov-note', { type: 'button', 'data-act': 'note', 'data-day': n.days[0], 'data-days': n.days.join(' '), 'data-kind': n.kind, 'data-id': n.id || null,
+      'aria-current': n.days.indexOf(view.p.day) >= 0 ? 'true' : null,
+      'aria-label': (n.days.length > 1 ? fmt.day(n.days[0]) + ' to ' + fmt.day(n.days[n.days.length - 1]) : fmt.day(n.days[0])) + ': ' + said.join('. ') },
+      h('span.ov-note-mark', null, mark),
+      h('span.ov-note-day.num', null, h('span.ov-note-wd', null, fmt.wd(n.days[0]).split(' ')[0] + ' '), days),
+      h('b.ov-note-name', null, n.name, n.marks.map(function (m) {           // what was going on, or a change, about its file
+        const el = m.kind === 'event' ? h('i.ov-mk-ev.ov-note-mk') : Kit.icon('flag', { size: 12, cls: 'ov-note-mk' });
+        Kit.tip(el, m.said);
+        return el;
+      })),
+      word ? h('span.ov-note-word', null, word) : null);
+    return h('li', null, row);
+  }
+
+  /** The days that went out with something unusual, as one quiet line: which, on demand. */
+  function unusualRow(month) {
+    const days = month.days.filter((day) => day.outcome === 'unusual');
+    if (!days.length) return null;
+    const row = h('button.ov-note.ov-note-all', { type: 'button', 'data-kind': 'unusual', 'data-days': days.map((x) => x.d).join(' ') },
+      h('span.ov-note-mark', null, glyph(days[0], 14)), h('span.ov-note-day.num', null, fmt.n(days.length)), h('span.ov-note-word', null, days[0].word.toLowerCase()));
+    Kit.hovercard(row, () => [h('div.k-hc-top', null, h('span', null, month.name), Kit.state('unusual', { size: 'sm', word: fmt.n(days.length) + ' ' + days[0].word.toLowerCase() })),
+      h('ul.ov-hc-list', null, days.map((day) => h('li', null, h('span.num', null, fmt.wd(day.d)), h('b', null, day.cause ? day.cause.name : day.word))))], { placement: 'top', width: 232 });
+    return h('li.ov-note-last', null, row);
+  }
+
+  /** A note's hover card: the day's own card for a day; what was going on, or the change, in the record's words. */
+  function noteCard(el, anchor) {
+    const kind = anchor.dataset.kind, id = anchor.dataset.id;
+    if (kind === 'day') return dayCard(el, anchor);
+    if (kind === 'event') {
+      const e = State.events().find((x) => x.id === id);
+      return e ? [h('div.k-hc-top', null, h('span', null, fmt.day(e.from) + (e.until && e.until !== e.from ? ' to ' + fmt.day(e.until) : '')), h('span', null, e.kindSaid)),
+        h('div.k-hc-title', null, e.name), e.note ? h('div.k-hc-text', null, e.note) : null,
+        e.byName ? h('div.k-hc-foot', null, Kit.avatar(e.byName, { size: 'sm' }), h('b', null, e.byName), h('span', null, fmt.moment(e.recorded))) : null] : null;
+    }
+    if (kind === 'change') {
+      const c = State.change(id);
+      return c ? [h('div.k-hc-top', null, h('span', null, 'From ' + c.fromLabel), h('span', null, c.kindSaid)),
+        h('div.k-hc-title', null, c.said || (c.what || []).join(' ')), c.why ? h('div.k-hc-text', null, c.why) : null,
+        c.byName ? h('div.k-hc-foot', null, Kit.avatar(c.byName, { size: 'sm' }), h('b', null, c.byName), h('span', null, fmt.moment(c.recorded))) : null] : null;
+    }
+    return null;
+  }
+
+  /** The month's list: the days that needed someone, tight and dated; the month before's under a young month. */
+  function notes(month) {
+    const model = notesOf(month);
+    const before = view.p.mode === 'calendar' && view.at.before ? view.at.before : null;
+    const list = h('ol.ov-notes', { 'aria-label': 'What needed someone in ' + month.name }, model.map(noteRow), unusualRow(month),
+      before ? [h('li.ov-notes-sub', null, before.name)].concat(notesOf(before).map(noteRow)) : null);
+    const lightBy = (target) => { const n = target && target.closest ? target.closest('.ov-note') : null; light(n ? n.dataset.days.split(' ') : null); };
+    list.addEventListener('pointerover', (e) => lightBy(e.target));
+    list.addEventListener('pointerleave', () => light(null));
+    list.addEventListener('focusin', (e) => lightBy(e.target));
+    list.addEventListener('focusout', (e) => { if (!list.contains(e.relatedTarget)) light(null); });
+    list.addEventListener('click', function (e) {
+      const n = e.target.closest('.ov-note[data-day]'); if (!n) return;
+      // A change on a day still to come has no story yet: its press opens the file it changes, on its checks.
+      const day = dayOf(n.dataset.day), change = n.dataset.kind === 'change' && n.dataset.id ? State.change(n.dataset.id) : null;
+      if (change && change.file && (!day || !arrived(day))) { openPanel({ kind: 'file', id: change.file, tab: 'checks' }); return; }
+      if (day && arrived(day)) show({ day: n.dataset.day, ym: view.p.ym, side: null });
+    });
+    Kit.hovercard(list, noteCard, { within: '.ov-note[data-day]', placement: 'left', width: 296 });
+    view.at.notes = list;
+    return list;
+  }
+
+  /** Light the days a note is about and step the other raised days back; null puts it out (or back to a kept count). */
+  function light(days) {
+    lightDays(days && days.length ? days : view.lit ? daysOfCount(view.month, view.lit) : null);
+    App.set('hover:day', days && days.length === 1 ? days[0] : null);
+  }
 
   const TREND_ICONS = { steady: 'arrow-right', up: 'trending-up', down: 'trending-down' };
 
-  /** The score's column: its figure and how it reads, its line with last month's range, the checks behind it. */
+  /** The score, named for what it covers: its figure and read, its line with last month's range, the quotable day, the checks. */
   function scorePart(month) {
     const ym = month.month, score = State.score(ym), k = State.kpis(ym)[2], read = score.read;
     const has = k.value !== null && k.value !== undefined;
+    const flows = State.flows().filter((f) => f.id).length;
+    const model = State.model(score.latest ? score.latest.d : undefined);
+    const apps = (model.kinds || []).find((x) => x.id === 'application');
+    const title = String(score.title || k.label).replace(/\s+v\d+$/, '');
     const name = h('button.ov-score-name', { type: 'button', 'data-act': 'score', onclick: () => go('outputs', score.latest ? { date: score.latest.d } : {}) },
-      h('span', null, k.label), Kit.icon('chevron-right', { size: 12 }));
-    const fig = figure(has ? k.said : '–', has ? 'of ' + fmt.n(k.of) : null,
-      read ? [Kit.icon(TREND_ICONS[read.verdict] || 'arrow-right', { size: 14 }), h('b', null, firstWord(read.said)), h('span.num', null, k.change + ' since ' + k.sinceLabel)] : 'No score yet');
-    fig.classList.add('ov-fig-score');
+      h('b', null, title), h('span', null, 'all ' + inWords(flows) + ' flows' + (apps ? ' · ' + fmt.plural(apps.count, apps.one || 'application', apps.many) : '')),
+      Kit.icon('chevron-right', { size: 14, cls: 'ov-go' }));
+
+    const fig = h('div.ov-fig', null,
+      h('b.ov-fig-n.num', null, has ? k.said : '–'), has ? h('span.ov-fig-of.num', null, 'of ' + fmt.n(k.of)) : null,
+      h('span.ov-fig-read', null, read ? [Kit.icon(TREND_ICONS[read.verdict] || 'arrow-right', { size: 14 }), h('b', null, firstWord(read.said)), h('span.num', null, ' · ' + k.change + ' since ' + k.sinceLabel)] : 'No score yet'));
 
     // one line for the whole of the month's chart, kept while the month stays: it never draws its entrance twice
     if (view.line && view.lineOf === ym) view.line.update(score);
-    else { view.line = Charts.line(score, { size: 'panel', height: 196, notes: false, onHover: (d) => App.set('hover:day', d || null) }); view.lineOf = ym; }
+    else { view.line = Charts.line(score, { size: 'panel', height: 120, notes: false, onHover: (d) => App.set('hover:day', d || null) }); view.lineOf = ym; }
 
-    const waits = (score.noScoreWhy || []).filter((x) => x.kind === 'waits');
-    const quote = waits.length && score.latest ? h('p.ov-quote', null, h('i.ov-hollow', { 'aria-hidden': 'true' }),
-      h('span', null, 'Quote ', h('b.num', null, score.latest.label))) : null;
-    if (quote) Kit.tip(quote, waits[0].said);
+    const waitsW = (score.noScoreWhy || []).filter((x) => x.kind === 'waits');
+    const quote = score.latest ? h('p.ov-quote', { tabindex: waitsW.length ? '0' : null }, h('i.ov-hollow', { 'aria-hidden': 'true' }),
+      h('span', null, 'The day to quote: ', h('b.num', null, score.latest.label))) : null;
+    if (quote && waitsW.length) Kit.tip(quote, waitsW[0].said);
 
     const c = score.checks;
     const stat = (label, value, tip) => { const el = Kit.stat({ label, value, size: 'sm' }); el.tabIndex = 0; Kit.tip(el, tip); return el; };
     const stats = c && c.failing !== null && c.failing !== undefined ? h('div.ov-stats', null,
       stat('Checks failing', fmt.n(c.failing), c.failingSaid), stat('With evidence', fmt.n(c.evidence), c.evidenceSaid + ' · ' + c.coverageSaid)) : null;
+    const status = App.view('status') ? Kit.link(titleOf('status', 'Status page'), { arrow: true, act: 'score-status', onClick: () => go('status', { ym }) }) : null;
 
-    return h('aside.ov-score', { 'aria-label': k.label }, name, fig, h('div.ov-chart', null, view.line), quote, stats);
+    return h('section.ov-sec.ov-score', { 'aria-label': title }, name, fig, h('div.ov-chart', null, view.line), quote, stats, status ? h('div.ov-acts', null, status) : null);
+  }
+
+  /** The Month face: today's line (or the day that waits), the days that needed someone, the score. */
+  function monthFace() {
+    const v = view.v, month = view.month, w = waitingDays();
+    const first = w.length ? pinLine(null)
+      : v && v.lead ? h('p.ov-mline', null, h('b', null, sentence(v.lead)), v.detail ? [' ', h('span', null, sentence(v.detail))] : null) : null;
+    const k = State.kpis(month.month)[1];
+    const list = notes(month);
+    return [first,
+      sec(k.label + ' in ' + fmt.monthName(month.month), list, { 'data-part': 'notes' }),
+      scorePart(month)];
+  }
+
+  // ====================================================================================== the panel, bound ====
+
+  /** The week of the selected day as seven days: the head of the panel in one column (it does the line's work). */
+  function weekStrip(d) {
+    const monday = date.add(d, -((date.dow(d) + 6) % 7));
+    const days = [0, 1, 2, 3, 4, 5, 6].map((i) => date.add(monday, i));
+    const el = h('div.ov-wk', { role: 'group', 'aria-label': 'The week of ' + fmt.day(d) }, days.map(function (x) {
+      const day = dayOf(x), here = !!day && arrived(day);
+      return h('button.ov-wk-day', { type: 'button', 'data-act': 'week-day', 'data-day': x, 'data-raised': !!day && needed(day), 'data-today': !!day && !!day.isToday,
+        'data-tone': day && day.tone === 'bad' ? 'bad' : null, 'data-later': !here, 'aria-pressed': String(x === d), 'aria-disabled': here ? null : 'true',
+        'aria-label': day ? nameOfDay(day) : fmt.day(x) },
+        h('span.ov-wk-w', null, fmt.day(x).slice(0, 3)), h('span.ov-wk-n.num', null, dom(x)),
+        h('span.ov-wk-m', null, day && needed(day) ? glyph(day, 12) : day && day.isToday ? h('i.ov-wk-now') : null));
+    }));
+    el.addEventListener('click', (e) => { const b = e.target.closest('.ov-wk-day'); if (b && b.getAttribute('aria-disabled') !== 'true') select(b.dataset.day, false); });
+    return el;
+  }
+
+  /**
+   * The panel's head: its two faces as tabs, the Day tab in the words of the selected cell ("Wed Mar 27 · Today") and
+   * the Month tab the month on show, and at the right the selected day's state. It is where the line from the cell ends.
+   */
+  function panelHead(face) {
+    const day = dayOf(view.p.day);
+    const tabs = Kit.tabs({ label: 'The panel shows', value: face,
+      tabs: [{ id: 'day', label: day ? dayTitle(day) : 'Day' }, { id: 'month', label: fmt.monthName(view.month.month) }],
+      onChange: (side) => show({ side }) });
+    tabs.querySelectorAll('[data-tab]').forEach((b) => { b.setAttribute('data-act', 'side-' + b.dataset.tab); b.setAttribute('data-seg', b.dataset.tab); });
+    const dayTab = tabs.querySelector('[data-tab="day"]');
+    if (dayTab && dayTab.firstElementChild) dayTab.firstElementChild.id = 'ov-p-day';
+    view.at.side = tabs;
+    view.at.dayTab = dayTab;
+    return [tabs, face === 'day' && day ? dayState(day) : null];
+  }
+
+  /** What the panel holds under its head: in one column the week, then the face. */
+  function panelInside() {
+    const face = faceOf(view.p), tab = view.at.side && view.at.side.querySelector('[data-tab="' + face + '"]');
+    return [stacked() ? weekStrip(view.p.day) : null,
+      h('div.ov-face', { 'data-face': face, role: 'tabpanel', 'aria-labelledby': tab ? tab.id : null }, face === 'day' ? dayFace(view.p.day) : monthFace())];
+  }
+
+  function panel() {
+    const face = faceOf(view.p);
+    const notch = h('i.ov-notch', { 'aria-hidden': 'true', hidden: true });
+    const head = h('div.ov-p-head', null, panelHead(face));
+    view.at.head = head;
+    const el = h('section.ov-panel', { 'aria-labelledby': face === 'day' ? 'ov-p-day' : null, 'aria-label': face === 'month' ? view.month.name : null, 'data-face': face },
+      notch, head, h('div.ov-panel-in', null, panelInside()));
+    view.at.panel = el;
+    view.at.notch = notch;
+    return el;
+  }
+
+  /** The selection or the face changed: the cells say so, the panel is drawn again in place, the line follows. */
+  function retell() {
+    const d = view.p.day, face = faceOf(view.p);
+    grids().forEach((g) => g.querySelectorAll('[aria-pressed]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.day === d))));
+    const el = view.at.panel;
+    if (el) {
+      el.setAttribute('data-face', face);
+      if (face === 'day') { el.setAttribute('aria-labelledby', 'ov-p-day'); el.removeAttribute('aria-label'); } else { el.removeAttribute('aria-labelledby'); el.setAttribute('aria-label', view.month.name); }
+      view.at.notes = null;
+      const kept = doc.activeElement && view.at.head.contains(doc.activeElement) ? face : null;   // a tab pressed by key keeps the focus
+      App.put(view.at.head, panelHead(face));
+      if (kept) { const t = view.at.side.querySelector('[data-tab="' + kept + '"]'); if (t) t.focus(); }
+      const inner = el.querySelector('.ov-panel-in');
+      Kit.swap(inner, (x) => { App.put(x, panelInside()); });
+      if (view.scrollPanel) { view.scrollPanel = false; el.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); }
+    }
+    grids().forEach(restStop);
+    placeLine(true);
+  }
+  const reduced = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /** Where the counts wrap, the dot before the count that starts a line is put out: no dot ends a line alone. */
+  function tidyCounts() {
+    const line = view.at.counts; if (!line) return;
+    const mid = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+    line.querySelectorAll('.ov-dot').forEach(function (dot) {
+      const next = dot.nextElementSibling;
+      dot.style.visibility = next && Math.abs(mid(next) - mid(dot)) > 8 ? 'hidden' : '';
+    });
+  }
+
+  /**
+   * The line: one stroke in the selection's colour, from the ring of the selected cell (it leaves along the ring's own
+   * foot), along the foot of the week to the gutter, up the gutter and into the panel's head, where it ends in a notch
+   * at the Day tab: the words that repeat the cell. So the cell's ring, the line, the notch and the tab's underline are
+   * one thing. In the timeline the day is a column: the same, from its foot. In one column there is none: the week
+   * strip binds. Measured in the page; placed again on every change; it fades in where it moved (opacity alone).
+   */
+  function placeLine(animate) {
+    tidyCounts();
+    const pn = view.at.panel, notch = view.at.notch, svg = view.at.wire, stage = view.at.stage;
+    if (!pn || !notch || !svg || !stage) return;
+    const off = () => { notch.hidden = true; svg.setAttribute('hidden', ''); };
+    if (stacked() || faceOf(view.p) !== 'day') return off();
+    const d = view.p.day, tl = view.p.mode === 'timeline';
+    const cell = tl ? (view.at.grid && view.at.grid.querySelector('.ov-tl-day[data-day="' + d + '"]')) : cellsOf(d).find((c) => c.classList.contains('ov-day'));
+    const tab = view.at.dayTab;
+    if (!cell || !cell.getClientRects().length || !tab) return off();
+    const sr = stage.getBoundingClientRect(), pr = pn.getBoundingClientRect(), cr = cell.getBoundingClientRect(), tr = tab.getBoundingClientRect();
+    const host = cell.closest('.ov-grid, .ov-tl'), hr = host.getBoundingClientRect();
+    const X = (x) => Math.round(x - sr.left) + 0.5, Y = (y) => Math.round(y - sr.top);
+    // the ring's foot: a calendar tile is inset 3 px with a 2 px ring outside it; a timeline day has its ring outside its box
+    const yf = tl ? Y(cr.bottom) + 1 : Y(cr.bottom) - 2;
+    const x0 = X(cr.left + cr.width / 2), xg = X((hr.right + pr.left) / 2), xp = X(pr.left), yt = Y(tr.top + tr.height / 2);
+    if (xp - xg < 6) return off();
+    const r = Math.max(0, Math.min(8, Math.abs(yf - yt) / 2, (xp - xg) - 2)), up = yt < yf ? -1 : 1;
+    const dpath = Math.abs(yf - yt) < 1 ? 'M' + x0 + ',' + yf + 'H' + xp
+      : 'M' + x0 + ',' + yf + 'H' + (xg - r) + 'Q' + xg + ',' + yf + ' ' + xg + ',' + (yf + up * r) + 'V' + (yt - up * r) + 'Q' + xg + ',' + yt + ' ' + (xg + r) + ',' + yt + 'H' + xp;
+    const path = svg.firstChild, was = path.getAttribute('d');
+    svg.setAttribute('width', Math.ceil(sr.width));
+    svg.setAttribute('height', Math.ceil(sr.height));
+    svg.removeAttribute('hidden');
+    notch.hidden = false;
+    notch.style.transform = 'translateY(' + Math.round(tr.top + tr.height / 2 - pr.top) + 'px) rotate(45deg)';
+    if (was === dpath) return;
+    path.setAttribute('d', dpath);
+    if (animate && !reduced() && was) {                       // it moved: it comes in where it now is
+      svg.classList.add('is-still'); svg.style.opacity = '0'; void svg.getBoundingClientRect();
+      svg.classList.remove('is-still'); svg.style.opacity = '';
+    }
+  }
+
+  /** The line's own drawing: an SVG over the stage that takes no pointer. */
+  function wire() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = doc.createElementNS(ns, 'svg'), path = doc.createElementNS(ns, 'path');
+    svg.setAttribute('class', 'ov-wire');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('hidden', '');
+    svg.appendChild(path);
+    view.at.wire = svg;
+    return svg;
   }
 
   // ---------------------------------------------------------------------------------------------- timeline ----
 
-  /** The flows whose rows start open: the one that holds the day told above, else the one most often off. */
+  /** The flows whose rows start open: the one that holds the selected day, else the one most often off. */
   function openFlows(flows) {
     if (view.open) return view.open;
-    const cause = view.v.cause && view.v.cause.flow;
+    const day = dayOf(view.p.day), cause = day && day.cause && (day.cause.flow !== undefined ? day.cause.flow : day.cause.file ? (State.file(day.cause.file) || {}).flow : undefined);
     const off = (f) => (f.strip || []).filter((x) => x.state !== 'fine' && x.state !== 'toCome' && x.state !== 'waited').length;
     const busiest = flows.filter((f) => f.files.length).sort((a, b) => off(b) - off(a))[0];
     view.open = {};
@@ -775,7 +1046,6 @@
   function timeline(month) {
     const days = month.days, n = days.length, ym = month.month;
     const flows = State.flows(undefined, ym), files = State.files(undefined, ym), open = openFlows(flows);
-    const sum = sumOf(month);
     const col = (i, span) => ({ gridColumn: (i + 1) + ' / span ' + (span || 1) });
     const label = (kids, attrs) => h('div.ov-tl-lab', attrs || null, kids);
     const plot = (kids, attrs) => h('div.ov-tl-plot', Object.assign({ style: { '--n': n } }, attrs || {}), kids);
@@ -825,28 +1095,28 @@
     wireDays(el);
     view.at.grid = el;
     view.at.ticks = [];
-    return h('div.ov-cal', null, sum, el);
+    return h('div.ov-cal', null, el);
   }
 
-  // ------------------------------------------------------------------------- the three columns, and redrawing ----
+  // ------------------------------------------------------------------------------------ the stage, and redrawing ----
 
   const slot = (month) => (view.p.mode === 'timeline' ? timeline(month) : calendar(month));
 
-  function monthPart() {
+  function stage() {
     const month = view.month;
-    view.at.slot = h('div.ov-slot', null, slot(month));
-    view.at.body = h('div.ov-body', { 'data-mode': view.p.mode }, view.at.slot, side(month), scorePart(month));
-    return h('section.ov-month', { 'aria-labelledby': 'ov-month' }, monthHead(month), view.at.body);
+    view.at.slot = h('div.ov-slot', null, slot(month));               // drawn first: the panel's Month reads the month before from it
+    const el = h('div.ov-stage', { 'data-mode': view.p.mode }, monthHead(month), view.at.slot, panel(), wire());
+    view.at.stage = el;
+    return el;
   }
 
-  /** The calendar gave way to the timeline, or a flow's rows opened: the middle and the score stay as they are. */
+  /** The calendar gave way to the timeline, or a flow's rows opened: the panel stays as it is. */
   function redrawSlot() {
     const focus = focusedDay();
-    view.at.body.setAttribute('data-mode', view.p.mode);
     if (view.at.seg) view.at.seg.value = view.p.mode;
     view.at.bgrid = view.at.before = null;
     App.put(view.at.slot, slot(view.month));
-    if (!view.p.day && view.at.side) { view.at.notes = null; App.put(view.at.side, notes(view.month)); }
+    if (view.root.querySelector('.ov-stage')) view.root.querySelector('.ov-stage').setAttribute('data-mode', view.p.mode);
     settle(focus);
   }
 
@@ -858,23 +1128,30 @@
     view.month = State.month(view.p.ym);
     view.at = {};
     view.narrow = narrow();
-    App.put(view.root, hero(), monthPart());
+    view.stacked = stacked();
+    App.put(view.root, todayLine(), stage());
+    if (view.watch) view.watch.observe(view.at.stage);
     settle(focus);
   }
 
-  /** After a draw: the days' one tab stop, the keyboard back where it was, the notes level, and what is pointed at lit. */
+  /** After a draw: the days' one tab stop, the keyboard back where it was, what is lit, and the line placed. */
   function settle(focus) {
-    if (view.at.grid) restStop(view.at.grid);
+    grids().forEach(restStop);
     if (focus) focusDay(focus);
-    level();
     lightFlow(App.get('hover:flow'));
+    if (view.lit) lightDays(daysOfCount(view.month, view.lit));
+    placeLine(false);
   }
 
   // ----------------------------------------------------------------------- what the page points at, together ----
 
+  /** The grids of days on the page: the month's (calendar or timeline), and the month before where it shows. */
+  const grids = () => [view.at.grid, view.at.bgrid].filter((g) => g && g.isConnected);
+  const cellsOf = (d) => grids().map((g) => g.querySelector('[data-day="' + d + '"]')).filter(Boolean);
+
   /** A day is pointed at, here or in the chart or the rail: the chart's rule, the day's cell and its note follow. */
   function onDay(d) {
-    if (view.line) view.line.focus(d || null);
+    if (view.line && view.line.isConnected) view.line.focus(d || null);
     grids().forEach((g) => g.querySelectorAll('.is-on').forEach((c) => c.classList.remove('is-on')));
     if (d) cellsOf(d).forEach((c) => c.classList.add('is-on'));
     const host = view.at.grid;
@@ -883,7 +1160,7 @@
       const band = host.querySelector('.ov-tl-band');
       if (band) { if (c) { band.style.setProperty('--i', view.month.days.findIndex((x) => x.d === d)); band.setAttribute('data-on', ''); } else band.removeAttribute('data-on'); }
     }
-    if (view.at.notes) view.at.notes.querySelectorAll('.ov-note').forEach((n) => n.classList.toggle('is-on', !!d && n.dataset.days.split(' ').indexOf(d) >= 0 && n.dataset.kind !== 'unusual'));
+    if (view.at.notes && view.at.notes.isConnected) view.at.notes.querySelectorAll('.ov-note').forEach((n) => n.classList.toggle('is-on', !!d && n.dataset.days.split(' ').indexOf(d) >= 0 && n.dataset.kind !== 'unusual'));
   }
 
   /** A file is pointed at: its tick stands out in every day of the calendar, its row and its days in the timeline. */
@@ -894,17 +1171,17 @@
     host.querySelectorAll('.ov-tl-row.is-on').forEach((r) => r.classList.remove('is-on'));
     const row = id ? host.querySelector('.ov-tl-row[data-row="file"][data-file="' + id + '"]') : null;
     if (row) row.classList.add('is-on');
-    lightDays(id ? shownDays().filter((day) => day.ticks.some((t) => t.id === id && t.state !== 'fine')).map((day) => day.d) : null);
+    lightDays(id ? shownDays().filter((day) => day.ticks.some((t) => t.id === id && t.state !== 'fine')).map((day) => day.d) : view.lit ? daysOfCount(view.month, view.lit) : null);
   }
 
   /** A flow is pointed at in the rail: the days on which one of its files was off are lit. */
   function lightFlow(id) {
     if (id === undefined) return;
-    lightDays(id === null ? null : shownDays().filter((day) => day.ticks.some((t) => (t.flow || '') === id && t.state !== 'fine')).map((day) => day.d));
+    lightDays(id === null ? (view.lit ? daysOfCount(view.month, view.lit) : null) : shownDays().filter((day) => day.ticks.some((t) => (t.flow || '') === id && t.state !== 'fine')).map((day) => day.d));
   }
   /** Every day drawn: the month's, and the month before's where a young month shows it. */
   const shownDays = () => view.month.days.concat(view.at.bgrid && view.at.before ? view.at.before.days : []);
-  /** Light days without moving the chart's rule: for a flow or a file, whose days are many. */
+  /** Light days without moving the chart's rule: for a count, a flow or a file, whose days are many. */
   function lightDays(days) {
     grids().forEach(function (g) {
       g.querySelectorAll('.is-lit').forEach((c) => c.classList.remove('is-lit'));
@@ -913,14 +1190,22 @@
     (days || []).forEach((d) => cellsOf(d).forEach((c) => c.classList.add('is-lit')));
   }
 
-  /** Esc, with a day's story told and nothing over the page: back to the notes. */
+  /** Esc, with nothing over the page: a count kept lit goes out; else back to the default day. */
   function onKey(e) {
-    if (e.key !== 'Escape' || e.defaultPrevented || !view.p.day) return;
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
     const r = App.route(), t = e.target;
     if (r.view !== 'overview' || r.sheet || r.panel) return;
     if (t && t.tagName && /^(input|textarea|select)$/i.test(t.tagName)) return;
+    if (view.lit) {
+      e.preventDefault();
+      view.lit = null;
+      if (view.at.counts) view.at.counts.querySelectorAll('.ov-count').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      lightDays(null);
+      return;
+    }
+    if (!view.p.chosen && !view.p.side) return;
     e.preventDefault();
-    show({ day: null });
+    show({ day: null, side: null, ym: null });
   }
 
   // ================================================================================================= the view ====
@@ -933,9 +1218,11 @@
       if (root.Shell) { root.Shell.viewMode('page'); root.Shell.panelMode('side'); root.Shell.bar(); }
       view.host = el;
       view.p = read(params);
+      view.waited = waitingDays();
       view.open = null;
       view.line = null;
       view.lineOf = null;
+      view.lit = null;
       view.root = h('div.ov');
       App.put(el, view.root);
       draw();
@@ -943,15 +1230,29 @@
       App.watch('hover:file', onFile);
       App.watch('hover:flow', lightFlow);
       doc.addEventListener('keydown', onKey);
-      if (root.ResizeObserver) { view.watch = new root.ResizeObserver(() => { if (narrow() !== view.narrow) draw(); else level(); }); view.watch.observe(view.root); }
+      if (root.ResizeObserver) {
+        view.watch = new root.ResizeObserver(() => { if (narrow() !== view.narrow || stacked() !== view.stacked) draw(); else placeLine(false); });
+        view.watch.observe(view.root);
+        if (view.at.stage) view.watch.observe(view.at.stage);           // the stage as drawn now; draw() watches each new one
+      }
+      if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => { if (view.root && view.root.isConnected) placeLine(false); });
     },
 
     update(params, change) {
-      const was = view.p;
+      const was = view.p, waited = view.waited || [];
       view.p = read(params);
+      // The data changed and the day on show by default was waiting and no longer is: it was just decided, by the
+      // panel's button, the D key or anywhere else. The page stays on that day's Day face, its receipt, until the
+      // person moves on; the address says so too.
+      if (change && !was.chosen && !params.day && waited.indexOf(was.day) >= 0 && waitingDays().indexOf(was.day) < 0 && dayOf(was.day)) {
+        view.p = Object.assign({}, view.p, { day: was.day, chosen: true, side: 'day', ym: was.ym });
+        Promise.resolve().then(() => { if (view.root && view.root.isConnected && view.p.day === was.day) show({}); });
+      }
+      view.waited = waitingDays();
       if (change || was.ym !== view.p.ym) { draw(); return; }
       if (was.mode !== view.p.mode) redrawSlot();
-      if (was.day !== view.p.day) retell(was.day);
+      if (was.day !== view.p.day || faceOf(was) !== faceOf(view.p)) retell();
+      else if (was.mode !== view.p.mode) placeLine(false);
     },
 
     unmount() {

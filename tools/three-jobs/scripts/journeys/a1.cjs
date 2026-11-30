@@ -14,9 +14,9 @@ const { session } = require('../vxkit.cjs');
   await v.chapter('A1 · Quick');
   await v.title('A new flow, from the catalogue', 'Tue Mar 26 · a flow made already, added in three taps');
 
-  // 1. The landing page: nothing waits.
+  // 1. The landing page: nothing waits, so the panel opens on the month, today's line first.
   await v.say('A quiet morning: today went out on its own, every check passed.', 1);
-  await v.ring('.ov-headline'); await v.wait(3000);
+  await v.ring('.ov-mline'); await v.wait(3000);
 
   // 2. New, with the key: three ways to start.
   await v.unring();

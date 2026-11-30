@@ -17,9 +17,9 @@ const { session } = require('../vxkit.cjs');
   await v.chapter('A2 · Detailed');
   await v.title('A new flow, from three files', 'Tue Mar 26 · from files to a published output, each step shown on a sample first');
 
-  // 1. The landing page: a quiet day. New, from files.
+  // 1. The landing page: a quiet day (the panel on the month, today's line first). New, from files.
   await v.say('A quiet Tuesday: everything went out. Time to build something new.', 1);
-  await v.ring('.ov-say'); await v.wait(2700);
+  await v.ring('.ov-mline'); await v.wait(2700);
   await v.unring();
   await v.say('The access team sent three files. Start a flow from them.', 2);
   await v.hover('[data-act=new]', { after: 300 });

@@ -85,6 +85,43 @@ section { padding-block: 56px 8px; }
 .change blockquote::after { content: "\201D"; color: var(--muted); }
 .change p { color: var(--ink-2); max-width: 54ch; }
 
+/* A pass on one page: before and now, then what was said and what changed */
+.pass .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--action-wash); color: var(--action); font-size: 12px; font-weight: 600; width: fit-content; }
+.ba { display: grid; gap: 20px 24px; margin-top: 28px; }
+@media (min-width: 760px) { .ba { grid-template-columns: 1fr 1fr; } }
+.ba figure { display: grid; gap: 10px; align-content: start; }
+.ba figcaption { font-size: 13px; font-weight: 500; color: var(--muted); }
+.ba .shot { border-radius: 12px; overflow: hidden; box-shadow: var(--raise); background: var(--surface); }
+.said { display: grid; gap: 0; margin-top: 28px; border-radius: 12px; background: var(--surface); box-shadow: var(--raise); }
+.said li { display: grid; gap: 6px 28px; padding: 18px 20px; }
+@media (min-width: 760px) { .said li { grid-template-columns: 5fr 7fr; } }
+.said li + li { border-top: 1px solid var(--hair); }
+.said blockquote { font-weight: 600; letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
+.said blockquote::before { content: "\201C"; color: var(--muted); }
+.said blockquote::after { content: "\201D"; color: var(--muted); }
+.said p { color: var(--ink-2); }
+.pass .plan { margin-top: 28px; max-width: 78ch; font-size: 17px; line-height: 1.5; color: var(--ink-2); }
+.pass .plan b { color: var(--ink); font-weight: 600; }
+.pass .sub { margin-top: 36px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.states { display: grid; gap: 20px 24px; margin-top: 14px; }
+@media (min-width: 760px) { .states { grid-template-columns: 1.6fr 1.6fr .462fr; } }
+.states figure { display: grid; gap: 10px; align-content: start; }
+.states .shot { border-radius: 12px; overflow: hidden; box-shadow: var(--raise); background: var(--surface); }
+.states figcaption { font-size: 13px; color: var(--ink-2); }
+@media (max-width: 759px) { .states .phone .shot { max-width: 260px; } }
+.study { display: grid; gap: 0 40px; }
+@media (min-width: 900px) { .study { grid-template-columns: 1fr 1fr; } }
+.found, .rules { display: grid; gap: 12px; margin-top: 14px; }
+.found li { position: relative; padding-left: 16px; color: var(--ink-2); }
+.found li::before { content: ""; position: absolute; left: 2px; top: .7em; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+.rules { counter-reset: r; }
+.rules li { counter-increment: r; display: grid; grid-template-columns: 22px 1fr; gap: 2px 6px; }
+.rules li::before { content: counter(r); grid-row: span 2; font: 500 13px/24px var(--mono); color: var(--muted); }
+.rules b { font-weight: 500; }
+.rules span { grid-column: 2; color: var(--muted); font-size: 13px; }
+.pass .after { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 28px; }
+.pass .note { margin-top: 16px; max-width: 78ch; color: var(--ink-2); font-size: 14px; }
+
 /* The walkthroughs */
 .jobs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .jobs a { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink); font-size: 13px; font-weight: 500; }
@@ -147,14 +184,17 @@ footer code { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
   <p class="lead">A working prototype of the next interface, on Larkspur’s recorded February and March, and eleven short walkthroughs of three engineers using it. Each walkthrough starts on the landing page and ends at an outcome.</p>
   <div class="acts">
     <a class="btn" href="app/index.html#today-empty">Open the prototype <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="more" href="#pass-overview-2">The overview’s second pass <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
     <a class="more" href="#walkthroughs">Watch the walkthroughs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
   </div>
   <figure class="hero">
-    <img class="only-light" src="shots/home-light.png" width="2880" height="1800" alt="The landing page on Wed Mar 27: today is paused because Access reviews arrived empty; March as an annotated calendar; the posture score beside it.">
+    <img class="only-light" src="shots/home-light.png" width="2880" height="1800" alt="The landing page on Wed Mar 27: March as an annotated calendar with today ringed, and joined to it by a line a panel that says today is paused because Access reviews arrived empty, what waits, and Decide.">
     <img class="only-dark" src="shots/home-dark.png" width="2880" height="1800" alt="The same landing page in the dark scheme.">
   </figure>
   <p class="cap">The landing page as the engineer on call finds it on Wed Mar 27. Every figure is from the record.</p>
 </header>
+
+{{passes}}
 
 <section class="wrap" id="changed">
   <div class="sect-h">

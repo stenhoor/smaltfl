@@ -1,99 +1,75 @@
-/* home.css: the landing page (js/views/home.js draws it; DIRECTION.md sections 2 and 3). Prefix .ov-.
+/* home.css: the landing page (js/views/home.js draws it; DIRECTION.md sections 2 and 3; process/overview-2.md). Prefix .ov-.
 
    Tokens only. The kit's parts (.k-…, .btn, .link) and the drawings (.ch-…) are used as they are: what stands here
-   is the page's own layout and its own marks (a day's cell, a note, the hold's connector, the timeline's rows).
+   is the page's own layout and its own marks (a day's cell, the line and notch that bind it to the panel, a note,
+   the timeline's rows).
 
-   The page lays itself out by the width it is given, not the window's (a container, .ov): a view's host is 358 px
-   on a phone, about 770 on a tablet, 880 in an 1180 px window, 1136 at 1440, and 736 with a panel beside it.
-     base        a phone: everything in one column, a month of numerals and marks
-     from 560    a day's files as ticks under its numeral; the notes and the score side by side under the calendar
-     from 840    the hold beside the headline; the notes beside the calendar, each level with its week
-     from 1040   three columns: the calendar, the notes, the score
+   One day in focus, in one panel bound to its cell. The page lays itself out by the width it is given (a container,
+   .ov): a view's host is 358 px on a phone, about 770 on a tablet, 884 inside a 1180 px window, 1136 at 1440.
+     base        one column: the panel first, headed by the selected day's week; then the month's head and the calendar
+     from 560    a day's files as ticks under its numeral
+     from 860    the calendar at the left (71 px a day at least), the panel at the right from the month's head down,
+                 bound by the ring, one line from the ring's foot up the gutter to the panel's head, a notch there and
+                 the Day tab that repeats the cell (a host of 948 in a 1180 window keeps both columns)
+     from 1040   taller weeks
 
    Depth: the calendar's ground is sunk one step (--well); a day that needed someone is raised on it (--raise); the
-   one wash on the page is the day that waits. Rose only from data-tone="bad", which the script sets from State's tone. */
+   panel stands on the same raised surface. The one wash on the page is the day that waits. Rose only from
+   data-tone="bad", which the script sets from State's tone. */
 
 .ov {
   container: ov / inline-size;
-  display: flex; flex-direction: column; gap: var(--s-5);
+  display: flex; flex-direction: column; gap: var(--s-4);
   max-width: 1240px; margin: 0 auto;
 }
-
-/* ───────────────────────────────────────────────────────────────────────────────────────── the headline ──── */
-
-.ov-hero { display: grid; gap: var(--s-4); align-items: center; min-width: 0; }
-.ov-say { min-width: 0; }
-/* Each tone keeps to a line of its own where the two do not fit on one: a sentence is never broken across tones. */
-.ov-headline > b, .ov-headline > span { display: inline-block; max-width: 100%; text-wrap: balance; }
 .ov-keep { white-space: nowrap; }
-.ov-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-2); margin-top: var(--s-2); }
-.ov-sep { flex: none; width: 3px; height: 3px; border-radius: var(--r-full); background: var(--muted); opacity: .6; }
-.ov-fact { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--r-1); font-size: var(--t-13); color: var(--ink-2); }
-.ov-fact > .ico { color: var(--muted); }
-.ov-going { display: flex; align-items: center; justify-self: start; gap: var(--s-2); width: fit-content; max-width: 100%; margin-top: 6px; border-radius: var(--r-1); color: var(--ink-2); }
-.ov-note-line { display: flex; gap: 6px; max-width: 64ch; margin-top: var(--s-2); color: var(--ink-2); text-wrap: pretty; }
-.ov-note-line > .ico { margin-top: 2px; color: var(--muted); }
-.ov-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); margin-top: var(--s-4); }
+.ov-dot { flex: none; display: inline-block; width: 3px; height: 3px; border-radius: var(--r-full); background: var(--muted); opacity: .6; }
+.ov-go { flex: none; color: var(--muted); transition: transform var(--d-2) var(--ease), color var(--d-1) var(--ease); }
 
-/* ─────────────────────────────────────────────────────────────────────────────────── the hold, in small ──── */
+/* ──────────────────────────────────────────────────────────── today, where the page is about another day ──── */
 
-.ov-hold { display: grid; grid-template-columns: minmax(0, 1.3fr) 28px minmax(0, 1fr); align-items: stretch; min-width: 0; }
-.ov-card { display: block; width: 100%; height: 100%; }
-.ov-card-in { display: flex; flex-direction: column; gap: 10px; height: 100%; padding: var(--s-3) 14px; }
-.ov-card-h { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
-.ov-card-h > b { flex: 1; min-width: 0; font-weight: 600; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ov-card-n { color: var(--muted); font-weight: 500; }
-.ov-card-go { color: var(--muted); transition: transform var(--d-2) var(--ease); }
-.ov-card:hover .ov-card-go, .ov-before:hover .ov-card-go { transform: translateX(2px); color: var(--ink); }
-.ov-card-pic { display: block; margin-top: auto; }
-.ov-card-note { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: -4px; font-size: var(--t-12); line-height: 16px; color: var(--ink-2); }
-.ov-card-note > .ico { color: var(--muted); }
-.ov-card-note > .k-state { margin-left: 2px; }
-.ov-card-strip { display: grid; gap: 4px; }
-.ov-card-cap { font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.ov-today { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-2); min-height: 32px; padding: var(--s-1) var(--s-3); border-radius: var(--r-2); background: var(--tint-1); color: var(--ink-2); }
+.ov-today > .ico { color: var(--muted); }
+.ov-today > b { font-weight: 500; color: var(--ink); }
+.ov-today > .link { margin-left: auto; }
 
-/* The connector: a short line from what stopped the day to what waits, with the stop on it. Rose only while it waits. */
-.ov-link { position: relative; align-self: center; height: 24px; --ov-line: rgb(var(--ink-rgb) / .28); border-radius: var(--r-1); }
-.ov-link[data-tone="bad"] { --ov-line: var(--bad); }
-.ov-link[data-tone="ink"] { --ov-line: rgb(var(--ink-rgb) / .5); }
-.ov-link::before { content: ""; position: absolute; left: 0; right: 4px; top: calc(50% - .75px); height: 1.5px; background: var(--ov-line); }
-.ov-link::after { content: ""; position: absolute; right: 0; top: calc(50% - 4px); border: 4px solid transparent; border-left: 5px solid var(--ov-line); border-right: 0; }
-.ov-stop { position: absolute; left: calc(50% - 7px); top: calc(50% - 4.5px); width: 9px; height: 9px; border-radius: calc(var(--r-1) / 3); background: var(--ov-line); box-shadow: 0 0 0 2px var(--surface); transform: rotate(45deg); }
-.ov-link[data-tone="ink"] > .ov-stop { background: var(--surface); box-shadow: 0 0 0 1.5px var(--ov-line), 0 0 0 3px var(--surface); }
-.ov-sum { border-radius: var(--r-1); cursor: default; }
+/* ─────────────────────────────────────────────────────────────────────────────────────────── the stage ──── */
+/* Three parts: the month's head, the calendar and the panel (its tabs in its head). One column below 860 px, the
+   panel first. */
 
-/* A phone's hold: one card, the cause over what waits. */
-.ov-hold1 { display: grid; }
-.ov-part { display: block; width: 100%; text-align: left; transition: background-color var(--d-1) var(--ease); }
-.ov-part + .ov-part { box-shadow: inset 0 1px 0 var(--hair); }
-.ov-part:active { background: var(--tint-2); }
-.ov-part:focus-visible { outline-offset: -2px; border-radius: var(--r-2); }
+.ov-stage { --ov-gap: var(--s-5); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); min-width: 0; }
+.ov-panel { order: 2; }
+.ov-mhead { order: 3; margin-top: var(--s-4); }
+.ov-slot { order: 4; min-width: 0; }
 
-/* ─────────────────────────────────────────────────────────────────────────────────────────── the month ──── */
+/* ── the month's head ── */
 
-.ov-month { --ov-row: 50px; --ov-row-small: 30px; --ov-pad: 0px; min-width: 0; }
-.ov-mhead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-height: 32px; }
-.ov-mname { font-size: var(--t-20); font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; }
-.ov-mnav { display: flex; align-items: center; gap: 2px; margin-left: var(--s-1); }
-.ov-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); margin-top: var(--s-3); }
-.ov-slot, .ov-side, .ov-score { min-width: 0; }
-
-/* A figure and its words: the month's three, each at the head of its own column. */
-.ov-fig { display: grid; gap: 6px; min-width: 0; }
-.ov-fig-n { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
-.ov-fig-n > span { color: var(--muted); }
-.ov-fig-l { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-2); color: var(--ink-2); line-height: 18px; }
-.ov-fig-l > .ico { color: var(--muted); }
-.ov-fig-l > b { font-weight: 500; color: var(--ink); }
-.ov-fig-wait { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-12); font-weight: 500; color: var(--bad); white-space: nowrap; }
+.ov-mhead { display: grid; gap: 2px; min-width: 0; }
+.ov-mtop { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; margin-bottom: 2px; }
+.ov-mname { font-size: var(--t-20); font-weight: 600; line-height: 28px; letter-spacing: -0.02em; white-space: nowrap; }
+.ov-mnav { display: flex; align-items: center; gap: 2px; }
+.ov-mseg { display: flex; margin-left: var(--s-3); }
+.ov-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-1); margin-left: calc(var(--s-1) * -1); font-size: var(--t-15); line-height: 24px; color: var(--ink-2); }
+.ov-count {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 var(--s-1); border-radius: var(--r-1);
+  font-size: var(--t-15); color: var(--ink-2); transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
+}
+.ov-count:first-child { font-weight: 500; color: var(--ink); }
+/* "went out", said only where the whole line has room (from 1040 px of the view) */
+.ov-roomy { display: none; }
+.ov-count > .ico { color: var(--ink-2); }
+.ov-count:hover { background: var(--tint-2); color: var(--ink); }
+.ov-count:active { background: var(--tint-3); }
+.ov-count[aria-pressed="true"] { background: var(--tint-3); color: var(--ink); box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / .16); }
+.ov-covers { font-size: var(--t-13); line-height: 18px; color: var(--muted); }
 
 /* ── the calendar ── */
 
-.ov-cal { display: grid; gap: var(--s-3); min-width: 0; }
-.ov-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-bottom: calc(var(--s-2) * -1); font-size: var(--t-12); line-height: 16px; color: var(--muted); text-align: center; }
+.ov-month { min-width: 0; }
+.ov-stage { --ov-row: 50px; --ov-row-small: 30px; }
+.ov-cal { display: grid; gap: var(--s-2); min-width: 0; margin-top: var(--s-3); }
+.ov-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); font-size: var(--t-12); line-height: 16px; color: var(--muted); text-align: center; }
 .ov-grid { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-radius: var(--r-2); background: var(--well); }
-.ov-sum { align-self: center; }
-.ov-grid > .ov-sum { grid-row: 1; padding: 0 var(--s-3); }
 
 /* A day. The button is the whole cell; its ::before is the tile, drawn only for a day that needed someone.
    What a state does to the tile is said in three properties, so that states combine without fighting:
@@ -136,16 +112,20 @@
 }
 .ov-day[data-tone="bad"]:hover, .ov-day[data-tone="bad"].is-on, .ov-grid[data-lit] .ov-day[data-tone="bad"].is-lit { --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .8); }
 .ov-day[data-tone="bad"][data-today], .ov-day[data-tone="bad"][data-today]:hover, .ov-day[data-tone="bad"][data-today].is-on, .ov-grid[data-lit] .ov-day[data-tone="bad"][data-today].is-lit { --ov-edge: 0 0 0 1.5px var(--bad); }
-/* a day selected: its story is told beside. The ring of what is chosen. */
-.ov-day[aria-pressed="true"], .ov-day[aria-pressed="true"]:hover, .ov-day[aria-pressed="true"].is-on { --ov-tile: var(--raise-bg); --ov-edge: 0 0 0 2px var(--action); }
-.ov-day[aria-pressed="true"][data-tone="bad"], .ov-day[aria-pressed="true"][data-tone="bad"]:hover, .ov-day[aria-pressed="true"][data-tone="bad"].is-on { --ov-tile: var(--bad-wash); --ov-edge: 0 0 0 2px var(--action); }
-.ov-day:focus-visible { outline-offset: -1px; border-radius: var(--r-2); z-index: 1; }
+/* the day selected: the ring of what is chosen, in the action colour (a selection, never a state); a wash stays under it */
+.ov-day[aria-pressed="true"], .ov-day[aria-pressed="true"]:hover, .ov-day[aria-pressed="true"].is-on { --ov-tile: var(--raise-bg); --ov-edge: 0 0 0 2px var(--action); --ov-lift: var(--raise); }
+.ov-day[aria-pressed="true"]:not([data-raised]):not([data-today]) { --ov-lift: 0 0 0 0 transparent; }
+.ov-day[aria-pressed="true"][data-tone="bad"], .ov-day[aria-pressed="true"][data-tone="bad"]:hover, .ov-day[aria-pressed="true"][data-tone="bad"].is-on { --ov-tile: var(--bad-wash); --ov-edge: 0 0 0 2px var(--action); --ov-lift: 0 0 0 0 transparent; }
+.ov-day[aria-pressed="true"] .ov-day-n { color: var(--ink); font-weight: 600; }
+/* the keyboard's place: an outline outside the cell, apart from the selection's ring on the tile, so that a day
+   focused and a day selected never look alike, and one both focused and selected shows both */
+.ov-day:focus-visible { outline-style: dashed; outline-offset: 1px; border-radius: var(--r-2); z-index: 2; }
 /* days to come: faint numerals, nothing under them */
 .ov-day[data-later] { cursor: default; }
 .ov-day[data-later] .ov-day-n, .ov-day[data-later] .ov-day-flag { opacity: var(--dim); }
 .ov-day[data-later]:hover, .ov-day[data-later].is-on { --ov-tile: transparent; }
-/* a note is pointed at: its days are lit, and the other raised days step back */
-.ov-grid[data-lit] .ov-day[data-raised]:not(.is-lit) { opacity: var(--dim); }
+/* a count or a note is pointed at: its days are lit, and the other raised days step back */
+.ov-grid[data-lit] .ov-day[data-raised]:not(.is-lit):not([aria-pressed="true"]) { opacity: var(--dim); }
 
 /* What was going on: a thin bar along the top of the days it covers. */
 .ov-ev { z-index: 1; align-self: start; height: 3px; margin: 3px 9px 0; border-radius: 0 0 calc(var(--r-1) / 3) calc(var(--r-1) / 3); background: var(--ink-2); pointer-events: none; }
@@ -155,34 +135,162 @@
 .ov-before { display: grid; gap: var(--s-2); margin-top: var(--s-4); }
 .ov-before-h { display: flex; align-items: baseline; gap: var(--s-2); justify-self: start; max-width: 100%; min-height: 24px; margin-left: calc(var(--s-1) * -1); padding: 2px var(--s-1); border-radius: var(--r-1); text-align: left; transition: background-color var(--d-1) var(--ease); }
 .ov-before-h:hover { background: var(--tint-2); }
+.ov-before-h:hover .ov-go { transform: translateX(2px); color: var(--ink); }
 .ov-before-h > b { font-weight: 600; white-space: nowrap; }
 .ov-before-h > span { min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-before-h > .ico { align-self: center; }
-.ov-bgrid { --ov-row-before: 42px; }
+.ov-stage { --ov-row-before: 42px; }
 .ov-bgrid .ov-day { padding-top: 4px; padding-bottom: 4px; }
 .ov-bgrid .ov-glyph { width: 12px; height: 12px; }
-.ov-notes-sub { margin: var(--s-3) 0 var(--s-1); padding: 0 var(--s-2); font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); }
 
-/* ── the notes ── */
+/* ── the binding: one line in the selection's colour from the ring's foot, up the gutter, into the panel's head ── */
+/* An SVG over the whole stage that takes no pointer; the script draws its path from the measured cell and tab. The
+   notch, on the panel's edge at the Day tab, is the line's end. */
 
-.ov-side-in { display: grid; gap: var(--s-3); }
-.ov-notes { --ov-level: 0; position: relative; display: grid; gap: 2px; margin: 0 calc(var(--s-2) * -1); }
+.ov-wire { position: absolute; left: 0; top: 0; z-index: 2; overflow: visible; pointer-events: none; transition: opacity var(--d-3) var(--ease); }
+.ov-wire.is-still { transition: none; }
+.ov-wire[hidden] { display: none; }
+.ov-wire > path { fill: none; stroke: var(--action); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ov-notch {
+  position: absolute; left: -6px; top: -6px; z-index: 1; width: 12px; height: 12px;
+  border-bottom-left-radius: 2px; background: var(--raise-bg);
+  box-shadow: inset 2px -2px 0 var(--action);
+  pointer-events: none;
+}
+.ov-notch[hidden] { display: none; }
+
+/* ── the panel: the day in focus, on the tiles' raised surface ── */
+
+.ov-panel {
+  --k-ground: var(--raise-bg);
+  position: relative; min-width: 0; border-radius: var(--r-3); background: var(--raise-bg); box-shadow: var(--raise);
+}
+.ov-panel-in { display: grid; align-content: start; gap: var(--s-4); min-width: 0; padding: var(--s-4); }
+.ov-face { display: grid; align-content: start; gap: var(--s-4); min-width: 0; }
+
+/* its head: the two faces as tabs (the Day tab in the cell's words), the selected day's state at the right */
+.ov-p-head { position: relative; min-width: 0; padding: var(--s-1) var(--s-2) 0; }
+.ov-p-state { position: absolute; right: var(--s-4); top: var(--s-1); bottom: 1px; display: flex; align-items: center; gap: var(--s-2); pointer-events: none; }
+.ov-p-state > * { pointer-events: auto; }
+.ov-p-clock { font-size: var(--t-12); font-weight: 500; color: var(--muted); white-space: nowrap; }
+/* another day waits: one line, pinned at the top */
+.ov-pin { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-2); padding: 6px var(--s-3); border-radius: var(--r-2); background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink-2); }
+.ov-pin > .ico { color: var(--ink-2); }
+
+/* the headline in two tones: the largest type on the page */
+.ov-say { display: grid; gap: var(--s-2); min-width: 0; }
+.ov-headline { font-size: var(--t-24); font-weight: 600; line-height: 30px; letter-spacing: -0.02em; text-wrap: pretty; }
+.ov-headline > b, .ov-headline > span { display: inline-block; max-width: 100%; text-wrap: balance; }
+.ov-headline > b { font-weight: 600; color: var(--ink); }
+.ov-headline > span { color: var(--muted); }
+/* a day that is not the one waiting now: one size down, so that the page's one largest line is the day that waits */
+.ov-headline[data-size="past"] { font-size: var(--t-20); line-height: 26px; letter-spacing: -0.015em; }
+.ov-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-2); font-size: var(--t-15); line-height: 24px; color: var(--ink-2); }
+.ov-fact { display: flex; justify-self: start; width: fit-content; align-items: center; gap: 6px; border-radius: var(--r-1); font-size: var(--t-13); color: var(--ink-2); }
+.ov-fact > .ico { color: var(--muted); }
+/* the decision's reason, in the decider's words: under who and when, three lines at most (the day's steps have it whole) */
+.ov-fact-why { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; max-width: 46ch; margin-top: -2px; padding-left: 26px;
+  font-size: var(--t-13); line-height: 18px; color: var(--ink-2); text-wrap: pretty; }
+.ov-going { display: flex; align-items: center; justify-self: start; gap: var(--s-2); width: fit-content; max-width: 100%; border-radius: var(--r-1); font-size: var(--t-13); color: var(--ink-2); }
+.ov-note-line { display: flex; gap: 6px; font-size: var(--t-13); line-height: 18px; color: var(--ink-2); text-wrap: pretty; }
+.ov-note-line > .ico { flex: none; margin-top: 2px; color: var(--muted); }
+
+/* a part of the panel: a small label in sentence case, then what it holds */
+.ov-sec { display: grid; gap: var(--s-2); min-width: 0; }
+.ov-sec-h { font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); }
+.ov-sec-top { display: flex; align-items: center; gap: 2px; min-height: 26px; margin-right: calc(var(--s-1) * -1); }
+
+/* Why: where the problem is, as a link; its picture at the panel's width; a sentence */
+.ov-where {
+  display: flex; align-items: center; gap: var(--s-2); justify-self: start; max-width: 100%; min-height: 28px;
+  margin-left: calc(var(--s-2) * -1); padding: 2px var(--s-2); border-radius: var(--r-1); text-align: left;
+  transition: background-color var(--d-1) var(--ease);
+}
+.ov-where > .ico:first-child { color: var(--ink-2); }
+.ov-where > b { min-width: 0; font-size: var(--t-15); font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-where > span { color: var(--muted); white-space: nowrap; }
+.ov-where > span::before { content: "·"; margin-right: var(--s-2); }
+.ov-where:hover { background: var(--tint-2); }
+.ov-where:hover > b { text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .35); text-underline-offset: 3px; }
+.ov-where:hover .ov-go { transform: translateX(2px); color: var(--ink); }
+.ov-where:active { background: var(--tint-3); }
+.ov-pic { min-width: 0; }
+.ov-pic-said { font-size: var(--t-13); line-height: 18px; color: var(--ink-2); }
+.ov-strip { display: grid; gap: 4px; }
+.ov-cap { font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+
+/* What waits: the squares (a press opens Outputs), the ones that wait named */
+.ov-sq { display: block; width: 100%; margin: -4px; padding: 4px; box-sizing: content-box; border-radius: var(--r-1); text-align: left; transition: background-color var(--d-1) var(--ease); }
+.ov-sq:hover { background: var(--tint-2); }
+.ov-sq:active { background: var(--tint-3); }
+.ov-sq-said { font-size: var(--t-13); line-height: 18px; color: var(--ink-2); }
+.ov-sq-said > b { font-weight: 600; color: var(--ink); }
+.ov-ink { color: var(--ink); }
+
+/* an ordinary day: its files flow by flow, what went out in a line, the score with the month's line to that day */
+.ov-fls { display: grid; gap: 2px; }
+.ov-fl { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3); min-height: 24px; font-size: var(--t-13); color: var(--ink-2); }
+.ov-fl-n { grid-column: 2; grid-row: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-fl-t { grid-column: 1; grid-row: 1; display: flex; align-items: center; }
+.ov-fl-c { font-size: var(--t-12); color: var(--muted); text-align: right; white-space: nowrap; }
+.ov-out { display: flex; align-items: center; gap: var(--s-2); justify-self: start; min-height: 28px; margin-left: calc(var(--s-2) * -1); padding: 2px var(--s-2); border-radius: var(--r-1); font-size: var(--t-13); color: var(--ink); transition: background-color var(--d-1) var(--ease); }
+.ov-out > .ico:first-child { color: var(--ink-2); }
+.ov-out:hover { background: var(--tint-2); }
+.ov-out:hover .ov-go { transform: translateX(2px); color: var(--ink); }
+.ov-out:active { background: var(--tint-3); }
+.ov-dscore { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-1) var(--s-4); }
+.ov-dspark { display: block; width: 160px; max-width: 100%; color: var(--ink-2); }
+
+/* the way to act, last: the recommendation as a sentence, then the one filled button and two links */
+.ov-act { display: grid; gap: var(--s-2); padding-top: var(--s-4); box-shadow: inset 0 1px 0 var(--hair); }
+.ov-rec { justify-self: start; max-width: 100%; border-radius: var(--r-1); font-size: var(--t-13); line-height: 18px; }
+.ov-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
+
+/* the day so far */
+.ov-sofar { gap: var(--s-1); padding-top: var(--s-3); box-shadow: inset 0 1px 0 var(--hair); }
+.ov-sofar-sum {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--s-3);
+  min-height: 30px; margin: 0 calc(var(--s-2) * -1); padding: 2px var(--s-2); border-radius: var(--r-1); text-align: left;
+  font-size: var(--t-13); line-height: 18px; color: var(--ink-2); transition: background-color var(--d-1) var(--ease);
+}
+.ov-sofar-t { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
+.ov-sofar-x { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-sofar-n { font-size: var(--t-12); color: var(--muted); white-space: nowrap; }
+.ov-sofar-sum:hover { background: var(--tint-2); color: var(--ink); }
+.ov-sofar-sum:active { background: var(--tint-3); }
+.ov-sofar-sum[aria-expanded="true"] .ov-go { transform: rotate(180deg); }
+.ov-sofar > .k-timeline[hidden] { display: none; }
+.ov-why { display: block; width: 100%; border-radius: var(--r-1); color: var(--ink-2); line-height: 18px; text-align: left; text-wrap: pretty; cursor: pointer; }
+.ov-why > q { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; quotes: "“" "”"; }
+.ov-why[aria-expanded="true"] > q { display: block; overflow: visible; }
+.ov-why:hover { color: var(--ink); }
+
+/* ── Month: today's line, the days that needed someone, the score ── */
+
+.ov-mline { font-size: var(--t-15); line-height: 22px; text-wrap: pretty; }
+.ov-mline > b { font-weight: 600; color: var(--ink); }
+.ov-mline > span { color: var(--muted); }
+.ov-face[data-face="month"] > .ov-pin { margin-top: 0; }
+
+.ov-notes { display: grid; gap: 0; margin: 0 calc(var(--s-2) * -1); }
 .ov-note {
-  display: grid; grid-template-columns: 16px auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-2);
+  display: grid; grid-template-columns: 16px 44px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-2);
   width: 100%; min-height: 28px; padding: 0 var(--s-2); border-radius: var(--r-1); text-align: left; color: var(--ink-2);
   transition: background-color var(--d-1) var(--ease);
 }
 .ov-note:hover, .ov-note.is-on { background: var(--tint-2); }
 .ov-note:active { background: var(--tint-3); }
+.ov-note[aria-current="true"] { box-shadow: inset 2px 0 0 var(--action); }
 .ov-note-mark { display: grid; place-items: center; width: 16px; color: var(--ink-2); }
-.ov-note-day { min-width: 30px; font-size: var(--t-12); color: var(--muted); white-space: nowrap; }
+.ov-note-day { font-size: var(--t-12); color: var(--muted); white-space: nowrap; }
 .ov-note-name { min-width: 0; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-note-mk { margin-left: var(--s-2); vertical-align: middle; color: var(--muted); }
 .ov-note-word { font-size: var(--t-12); color: var(--muted); white-space: nowrap; }
 .ov-note-wait { font-weight: 500; color: var(--bad); }
-.ov-note-all { grid-template-columns: 16px auto minmax(0, 1fr); }
-.ov-note-all > .ov-note-day { min-width: 0; font-weight: 500; color: var(--ink-2); }
+.ov-note-all { grid-template-columns: 16px 44px minmax(0, 1fr); }
+.ov-note-all > .ov-note-day { font-weight: 500; color: var(--ink-2); }
 .ov-note-last { margin-top: var(--s-1); }
+.ov-notes-sub { margin: var(--s-3) 0 var(--s-1); padding: 0 var(--s-2); font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); }
 
 /* The lists inside the kit's hover card. */
 .ov-hc-marks { display: grid; gap: 4px; margin-top: var(--s-2); font-size: var(--t-12); line-height: 16px; color: var(--ink-2); }
@@ -195,34 +303,51 @@
 .ov-hc-list > li > span { min-width: 44px; color: var(--muted); }
 .ov-hc-list > li > b { font-weight: 500; }
 
-/* ── a day's story, in the notes' place ── */
-
-.ov-story { display: grid; gap: var(--s-3); }
-.ov-story-top { display: flex; align-items: center; gap: 2px; margin: 0 calc(var(--s-1) * -1); }
-.ov-story-h { display: grid; gap: 6px; }
-.ov-story-when { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); font-size: var(--t-12); line-height: 16px; color: var(--muted); }
-.ov-story-what { font-size: var(--t-15); font-weight: 600; line-height: 20px; letter-spacing: -0.008em; text-wrap: balance; }
-.ov-story .ov-hc-marks { margin-top: 0; }
-/* A reason in their words: two lines, and a press for the rest. */
-.ov-why { display: block; width: 100%; border-radius: var(--r-1); color: var(--ink-2); line-height: 18px; text-align: left; text-wrap: pretty; cursor: pointer; }
-.ov-why > q { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; quotes: "“" "”"; }
-.ov-why[aria-expanded="true"] > q { display: block; overflow: visible; }
-.ov-why:hover { color: var(--ink); }
-.ov-story-ways { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-
-/* ── the score ── */
-
-.ov-score { display: grid; gap: var(--s-3); align-content: start; }
-.ov-score-name { display: inline-flex; align-items: center; justify-self: start; gap: 2px; min-height: 16px; margin-bottom: calc(var(--s-1) * -1); border-radius: var(--r-1); font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); transition: color var(--d-1) var(--ease); }
-.ov-score-name:hover { color: var(--ink); }
-.ov-score-name > .ico { transition: transform var(--d-2) var(--ease); }
-.ov-score-name:hover > .ico { transform: translateX(2px); }
+/* the score, named for what it covers */
+.ov-score { gap: var(--s-3); padding-top: var(--s-4); box-shadow: inset 0 1px 0 var(--hair); }
+.ov-score-name { display: flex; align-items: baseline; flex-wrap: wrap; justify-self: start; gap: 0; max-width: 100%; margin-left: calc(var(--s-2) * -1); padding: 2px var(--s-2); border-radius: var(--r-1); text-align: left; font-size: var(--t-13); line-height: 18px; color: var(--muted); transition: background-color var(--d-1) var(--ease); }
+.ov-score-name > b { font-weight: 600; color: var(--ink); }
+.ov-score-name > span::before { content: "·"; margin: 0 6px; }
+.ov-score-name > .ico { align-self: center; margin-left: 4px; }
+.ov-score-name:hover { background: var(--tint-2); }
+.ov-score-name:hover .ov-go { transform: translateX(2px); color: var(--ink); }
+.ov-fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-2); min-width: 0; }
+.ov-fig-n { font-size: var(--t-24); font-weight: 600; line-height: 30px; letter-spacing: -0.02em; color: var(--ink); }
+.ov-fig-of { color: var(--muted); }
+.ov-fig-read { display: inline-flex; align-items: center; gap: 6px; margin-left: var(--s-2); color: var(--ink-2); }
+.ov-fig-read > .ico { align-self: center; color: var(--muted); }
+.ov-fig-read > b { font-weight: 500; color: var(--ink); }
+.ov-fig-read > span { margin-left: -4px; }
 .ov-chart { min-width: 0; }
-.ov-quote { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-12); line-height: 16px; color: var(--ink-2); }
+.ov-quote { display: flex; align-items: center; justify-self: start; gap: var(--s-2); border-radius: var(--r-1); font-size: var(--t-13); line-height: 18px; color: var(--ink-2); }
 .ov-quote b { font-weight: 500; color: var(--ink); }
-.ov-hollow { flex: none; width: 8px; height: 8px; border-radius: var(--r-full); box-shadow: inset 0 0 0 1.5px var(--bad); }
-.ov-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); padding-top: var(--s-3); box-shadow: inset 0 1px 0 var(--hair); }
+.ov-hollow { flex: none; width: 8px; height: 8px; border-radius: var(--r-full); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.ov-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
 .ov-stats > * { border-radius: var(--r-1); }
+
+/* ── the week strip: the panel's head in one column ── */
+
+.ov-wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: calc(var(--s-2) * -1) calc(var(--s-2) * -1) 0; padding-bottom: var(--s-3); box-shadow: inset 0 -1px 0 var(--hair); }
+.ov-wk-day {
+  --ov-tile: transparent; --ov-edge: 0 0 0 0 transparent;
+  position: relative; display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 6px 0 4px; border-radius: var(--r-2);
+  background: var(--ov-tile); box-shadow: var(--ov-edge); color: var(--muted);
+  transition: background-color var(--d-1) var(--ease), box-shadow var(--d-2) var(--ease);
+}
+.ov-wk-w { font-size: var(--t-12); line-height: 16px; }
+.ov-wk-n { font-size: var(--t-15); font-weight: 500; line-height: 20px; color: var(--ink-2); }
+.ov-wk-m { display: grid; place-items: center; height: 14px; }
+.ov-wk-now { width: 4px; height: 4px; border-radius: var(--r-full); background: var(--ink); }
+.ov-wk-day:hover { --ov-tile: var(--tint-2); }
+.ov-wk-day[data-raised] .ov-wk-n, .ov-wk-day[data-today] .ov-wk-n { font-weight: 600; color: var(--ink); }
+.ov-wk-day[data-today] { --ov-edge: 0 0 0 1.5px rgb(var(--ink-rgb) / .72); }
+.ov-wk-day[data-tone="bad"] { --ov-tile: var(--bad-wash); --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .38); }
+.ov-wk-day[data-tone="bad"][data-today] { --ov-edge: 0 0 0 1.5px var(--bad); }
+.ov-wk-day[aria-pressed="true"], .ov-wk-day[aria-pressed="true"][data-today], .ov-wk-day[aria-pressed="true"][data-tone="bad"][data-today] { --ov-edge: 0 0 0 2px var(--action); }
+.ov-wk-day[aria-pressed="true"] .ov-wk-n { font-weight: 600; color: var(--ink); }
+.ov-wk-day[data-later] { cursor: default; }
+.ov-wk-day[data-later] > * { opacity: var(--dim); }
+.ov-wk-day[data-later]:hover { --ov-tile: transparent; }
 
 /* ── the timeline: days as columns, a row a flow, opening to a row a file ── */
 
@@ -239,18 +364,17 @@
 .ov-tl-day[data-out="waiting"] { background: var(--bad-wash); }
 .ov-tl-day[data-today] { box-shadow: 0 0 0 1.5px rgb(var(--ink-rgb) / .72); }
 .ov-tl-day[data-today][data-out="waiting"] { box-shadow: 0 0 0 1.5px var(--bad); }
-.ov-tl-day[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--action); }
+.ov-tl-day[aria-pressed="true"], .ov-tl-day[aria-pressed="true"][data-today] { z-index: 1; box-shadow: 0 0 0 2px var(--action); }
 .ov-tl-day[data-later] { cursor: default; }
 .ov-tl-day[data-later]:hover { background: none; }
-.ov-tl-day:focus-visible { z-index: 1; }
+.ov-tl-day:focus-visible { z-index: 1; outline-style: dashed; }
 .ov-tl-dot { width: 3px; height: 3px; border-radius: var(--r-full); background: rgb(var(--ink-rgb) / .3); }
 .ov-tl-day[data-later] > .ov-tl-dot { opacity: var(--dim); }
 .ov-tl[data-lit] .ov-tl-day[data-raised]:not(.is-lit) { opacity: var(--dim); }
-.ov-tl-run { display: flex; align-items: center; gap: 6px; min-width: 0; height: 18px; border-radius: var(--r-1); font-size: var(--t-12); line-height: 16px; color: var(--ink-2); white-space: nowrap; }
+.ov-tl[data-lit] .ov-tl-day.is-lit { background: var(--tint-3); }
+.ov-tl-run { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; height: 18px; border-radius: var(--r-1); font-size: var(--t-12); line-height: 16px; color: var(--ink-2); white-space: nowrap; }
 .ov-tl-run > .ov-mk-ev { width: 100%; min-width: 8px; }
-.ov-tl-run > .ico { justify-self: center; margin: 0 auto; color: var(--ink-2); }
 .ov-tl-run > span { position: absolute; left: 100%; margin-left: 6px; }
-.ov-tl-run { position: relative; }
 .ov-tl-run[data-end] > span { left: auto; right: 100%; margin: 0 6px 0 0; }
 .ov-tl-flag { display: grid; place-items: center; height: 18px; border-radius: calc(var(--r-1) / 2); color: var(--ink-2); }
 .ov-tl-strip { grid-column: 1 / -1; min-width: 0; }
@@ -272,76 +396,64 @@
 .ov-tl-band { position: absolute; top: var(--s-2); bottom: var(--s-2); left: calc(var(--ov-lab) + (100% - var(--ov-lab) - var(--s-2)) * var(--i, 0) / var(--n)); width: calc((100% - var(--ov-lab) - var(--s-2)) / var(--n)); border-radius: calc(var(--r-1) / 2); background: var(--tint-2); opacity: 0; pointer-events: none; transition: opacity var(--d-1) var(--ease); }
 .ov-tl-band[data-on] { opacity: 1; }
 
+/* On a phone the way to act comes straight after the picture, so that the first screen holds the headline, the
+   picture and Decide; what waits and the day so far follow. */
+.ov-face > [data-part="waits"] { order: 1; }
+.ov-face > .ov-sofar { order: 2; }
+
 /* ─────────────────────────────────────────────────── from 560 px of room: a day's files as ticks under it ──── */
 
 @container ov (min-width: 560px) {
-  .ov-month { --ov-row: 76px; --ov-row-small: 34px; }
-  .ov-hold { max-width: 520px; }
+  .ov-stage { --ov-row: 76px; --ov-row-small: 34px; --ov-row-before: 40px; }
+  .ov-panel-in { padding: var(--s-4) var(--s-5) var(--s-5); }
+  .ov-p-head { padding: var(--s-1) 14px 0; }
+  .ov-p-state { right: var(--s-5); }
+  .ov-wk { margin: calc(var(--s-3) * -1) calc(var(--s-3) * -1) 0; }
   .ov-dow { text-align: left; }
   .ov-dow > span { padding-left: 11px; }
-  .ov-day { align-items: stretch; justify-content: space-between; padding: 9px 10px 9px 11px; }
+  .ov-day { align-items: stretch; justify-content: flex-start; gap: 0; padding: 9px 10px 9px 11px; }
   .ov-day-top { gap: 6px; height: 16px; }
   .ov-day > .ov-glyph { position: absolute; top: 10px; right: 10px; }
   .ov-day-now { display: block; margin-top: 1px; }
   .ov-day-ticks { display: block; min-width: 0; margin-top: auto; }
-  .ov-bgrid { --ov-row-before: 40px; }
   .ov-bgrid .ov-day { padding: 5px 8px 6px 11px; }
   .ov-bgrid .ov-day > .ov-glyph { top: 6px; right: 8px; }
   /* the month before reads by its marks: an ordinary day there is its ticks alone, its numeral in its name and card */
-  .ov-bgrid .ov-day:not([data-raised]):not([data-later]) .ov-day-top { visibility: hidden; }
-  .ov-day { justify-content: flex-start; gap: 0; }
-  .ov-grid > .ov-sum { padding: 0 var(--s-4); }
-  .ov-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ov-slot { grid-column: 1 / -1; }
+  .ov-bgrid .ov-day:not([data-raised]):not([data-later]):not([aria-pressed="true"]) .ov-day-top { visibility: hidden; }
   .ov-tl { --ov-lab: 148px; }
-  .ov-note-wd { display: none; }
+  .ov-note-wd { display: inline; }
+  .ov-face > [data-part="waits"], .ov-face > .ov-sofar { order: 0; }
 }
+.ov-note-wd { display: none; }
 
-/* ─────────────────────────────────────────── from 840 px: the hold beside the headline, the notes beside the weeks ──── */
+/* ────────────────────────────────────── from 900 px: the calendar at the left, the panel bound to it at the right ──── */
 
-@container ov (min-width: 840px) {
-  .ov-hero { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-5); }
-  .ov-hold { grid-template-columns: 216px 24px 168px; max-width: none; }
-  .ov-card-h > .k-tile { display: none; }
-  .ov-hold[data-quiet] { grid-template-columns: 216px 28px 216px; }
-  .ov-month { --ov-row: 80px; --ov-line: 28px; }
-  .ov-body { grid-template-columns: minmax(0, 1fr) 256px; column-gap: var(--s-5); }
-  .ov-slot { grid-column: 1; }
-  .ov-side { grid-column: 2; }
-  .ov-score { grid-column: 1 / -1; grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--s-5); padding-top: var(--s-5); box-shadow: inset 0 1px 0 var(--hair); }
-  .ov-score > .ov-chart { grid-column: 2; grid-row: 1 / span 4; }
-  /* a line for each column's label, level with the weekdays; then its figure, level with the month's first week */
-  .ov-cal { gap: 0; }
-  .ov-dow { height: var(--ov-line); margin: 0; align-items: center; }
-  .ov-cal > .ov-sum { margin-bottom: var(--s-3); }
-  .ov-side-in { gap: 0; }
-  .ov-side-in > .ov-fig { height: calc(var(--ov-line) + var(--ov-row)); align-content: center; padding-top: var(--ov-line); }
-  .ov-notes { --ov-level: 1; display: block; margin-top: calc((var(--ov-line) + var(--ov-row)) * -1); pointer-events: none; }
-  .ov-notes > li { position: absolute; left: 0; right: 0; pointer-events: auto; }
-  .ov-notes > .ov-notes-sub { display: none; }
-  .ov-side[data-told] { padding-top: var(--s-1); }
-  /* with the timeline the first figure stands over it, on the others' line, and the notes are a plain list */
-  .ov-cal > .ov-sum { height: calc(var(--ov-line) + var(--ov-row)); align-content: center; margin: 0; padding: var(--ov-line) var(--s-4) 0; }
-  .ov-body[data-mode="timeline"] .ov-notes { --ov-level: 0; display: grid; margin-top: 0; pointer-events: auto; }
-  .ov-body[data-mode="timeline"] .ov-notes > li { position: static; }
-  .ov-month { --ov-row-small: 30px; }
+@container ov (min-width: 860px) {
+  .ov-stage {
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 42%, 480px);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--ov-gap); row-gap: var(--s-4);
+  }
+  .ov-mhead, .ov-slot, .ov-panel { order: 0; }
+  .ov-mhead { grid-column: 1; grid-row: 1; margin-top: 0; }
+  .ov-slot { grid-column: 1; grid-row: 2; }
+  /* the panel stands from the month's head down, so that its head, the day's tab, is level with the month's name */
+  .ov-panel { grid-column: 2; grid-row: 1 / span 2; }
+  /* under a young month the month before follows the calendar; the panel keeps to its own height beside them */
+  .ov-stage:has(.ov-before) > .ov-panel { align-self: start; }
+  .ov-cal { margin-top: 0; }
+  .ov-wk { display: none; }
+  .ov-stage { --ov-row: 84px; }
+  /* under 72 px a day, the cell keeps its numeral and mark and drops the ticks' last pixels of air */
+  .ov-day { padding-left: 8px; padding-right: 7px; }
 }
-
-/* ──────────────────────────────────────────────────────────── from 1040 px: the calendar, the notes, the score ──── */
 
 @container ov (min-width: 1040px) {
-  .ov-hero { gap: var(--s-6); }
-  .ov-hold { grid-template-columns: 264px 40px 168px; }
-  .ov-card-h > .k-tile { display: inline-grid; }
-  .ov-hold[data-quiet] { grid-template-columns: 216px 40px 216px; }
-  .ov-month { --ov-row: 88px; }
-  .ov-body { grid-template-columns: minmax(0, 1fr) 264px 251px; column-gap: 20px; }
-  .ov-score { grid-column: 3; grid-template-columns: minmax(0, 1fr); padding: 0; box-shadow: none; }
-  .ov-score > .ov-chart { grid-column: auto; grid-row: auto; }
-  .ov-score-name { height: var(--ov-line); margin: 0; }
-  .ov-score > .ov-fig { height: var(--ov-row); align-content: center; margin-top: calc(var(--s-3) * -1); }
+  .ov-roomy { display: inline; }
+  .ov-stage { --ov-row: 100px; }
+  .ov-day { padding: 9px 10px 9px 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ov-day, .ov-day::before, .ov-note, .ov-card-go, .ov-tl-day, .ov-tl-band, .ov-tl-flow > .ico, .ov-score-name > .ico { transition: none; }
+  .ov-day, .ov-day::before, .ov-note, .ov-go, .ov-tl-day, .ov-tl-band, .ov-tl-flow > .ico, .ov-wire, .ov-wk-day, .ov-count, .ov-sq, .ov-where { transition: none; }
 }

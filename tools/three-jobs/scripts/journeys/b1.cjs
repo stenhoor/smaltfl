@@ -19,7 +19,7 @@ const { session } = require('../vxkit.cjs');
 
   // 2. The cause, in small: none of the usual rows.
   await v.say('Zero rows this morning, where every day before had well over a thousand.', 2);
-  await v.ring('[data-act=hold-cause]'); await v.hover('[data-act=hold-cause]', { after: 600 }); await v.wait(2800);
+  await v.ring('.ov-panel [data-part=why]'); await v.hover('[data-act=hold-cause]', { after: 600 }); await v.wait(2800);
 
   // 3. What waits, and what readers still see.
   await v.say('Eleven of forty outputs wait. Readers still see Tuesday, Mar 26.', 3);
@@ -47,7 +47,7 @@ const { session } = require('../vxkit.cjs');
 
   // 8. The page redrawn: who decided, when and why; nothing waits.
   await v.say('Redrawn: readers keep Tuesday, and who decided, when and why is on record.', 7);
-  await v.ring('.ov-lead'); await v.hover('.ov-fact', { after: 600 }); await v.wait(3400);
+  await v.ring('.ov-say'); await v.hover('.ov-fact', { after: 600 }); await v.wait(3400);
 
   await v.unring();
   await v.title('Decided in two taps', 'Readers keep Tue Mar 26 until a corrected file arrives.', { stay: true });

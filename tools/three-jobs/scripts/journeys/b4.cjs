@@ -30,7 +30,7 @@ const BAND = `#sh-panel .pn-band:has([data-rule="${RULE}"])`;
 
   // 1 · A quiet Friday.
   await v.say('A quiet Friday: every file arrived and nothing waits for us.', 1);
-  await v.ring('.ov-say', 10);
+  await v.ring('.ov-mline', 10);                    // a quiet day: the panel opens on the month, today's line first
   await v.wait(3200); await v.unring();
 
   // 2 · Search for WAF.
@@ -90,7 +90,7 @@ const BAND = `#sh-panel .pn-band:has([data-rule="${RULE}"])`;
   await v.tap('#sh-panel [data-act=panel-close]', { after: 900 });
   await v.say('On the calendar, Monday carries a flag: the change is coming.', 14);
   await v.hover('[data-act=day][data-day="2024-03-25"]', { after: 2800 });
-  await v.say('Its note keeps the reason and who made the change.', 15);
+  await v.say('In March’s list, its note keeps the reason and who made the change.', 15);
   await v.hover('[data-act=note][data-day="2024-03-25"]', { after: 3200 });
 
   await v.title('A rule changed with its evidence', 'Tried on 14 days, dated, and written down with its reason.', { stay: true });

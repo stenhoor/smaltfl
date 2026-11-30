@@ -35,22 +35,27 @@ Screenshots of each are in `D/<id>/shots/`. The judges' full text is `process/ju
 Second pass, 2026-11-30, after the owner walked the first ([process/overview-2.md](process/overview-2.md) says why):
 **one day in focus, in one panel bound to its cell in the calendar.** Nothing is said twice on the screen.
 
-1. **The month's head**, over the calendar: its name with ‹ ›; one line of counts in body type that also filters
-   ("‖ 1 waits · 21 of 27 went out on their own · 5 decided · 5 unusual"); under it what the page covers ("All four
-   flows · 20 files a day"). *Calendar | Timeline* sits on the calendar. No large figures.
+1. **The month's head**, over the calendar: its name with ‹ › and *Calendar | Timeline* beside them; one line of
+   counts in body type that also filters, the one that waits first and naming its day ("‖ Wed Mar 27 waits · 21 of 27
+   went out on their own · 5 decided · 5 unusual"; a press on it selects that day); under it what the page covers
+   ("All four flows · 20 files a day"). No large figures.
 2. **The calendar** at the left, drawn as §3 says.
-3. **One panel** at the right, as tall as the calendar, always about the selected day; a day is always selected: the
-   oldest day that waits, else today. It is bound to its cell four ways at once: the cell is ringed (the action
-   colour: a selection, never a state); a thin line in the day's own colour (rose while it waits, ink otherwise) runs
-   from the cell along the foot of its week to the panel's edge and ends in a notch there; the panel's first line
-   repeats the cell ("WED MAR 27 · TODAY" and its mark); the two share the raised surface.
+3. **One panel** at the right, from the month's head down, always about the selected day; a day is always selected:
+   the oldest day that waits, else today. It is bound to its cell four ways at once: the cell is ringed (the action
+   colour: a selection, never a state); one line in the same colour leaves the ring's foot, runs along the foot of its
+   week, up the gutter and into the panel's head, where it ends in a notch; the panel's first tab repeats the cell
+   ("Wed Mar 27 · Today") under the same colour's underline, the day's state at its right; the two share the raised
+   surface. The ring, the line, the notch and the underline are one shape in one colour: the state's colour stays on
+   the cell and on the panel's state. (As built: the first draft's line was in the state's colour and ended level with
+   the week; three reviewers read a rose line beside a blue ring as two things, pointing at the middle of the panel.)
 4. **What the panel says, conclusion first and the action last**: the headline in two tones ("Today is paused." in
    ink, "Access reviews arrived empty." in muted) and what it reaches ("Readers see Tue Mar 26 · ⧗ 11 of 40 outputs
    wait"); *Why*: the file, the flow it belongs to, its picture at the panel's width; *What waits*: the forty outputs
-   as squares, the eleven named; the recommendation as a sentence, then the one filled button, *Decide*, with *See
-   why →* and *Open the day →*; the day so far as a short timeline. The button is there only while the selected day
-   waits.
-5. **Day | Month** switches the same panel. *Month* holds the days that needed someone as a tight dated list
+   as squares, the eleven named; the recommendation as a sentence, then the one filled button, *Decide*, with one link
+   to the pipeline on that day (*See why →* while it waits, *Open the day →* on any other day); the day so far folded
+   to its latest step, a press away from every step. The button is there only while the selected day waits. An
+   ordinary day says its files flow by flow, what went out in one line, and the score with the month's line so far.
+5. **Day | Month** are the panel's own two tabs, the day's in the cell's words and the month's its name. *Month* holds the days that needed someone as a tight dated list
    (pressing one selects it and returns to *Day*) and the score, named for what it covers ("Control Posture · all
    four flows · 2,416 applications") with its line, last month's range and the day that may be quoted (in ink).
 6. **A quiet morning**: today is selected, the panel opens on *Month* with today's line first ("Today went out on its
@@ -58,7 +63,7 @@ Second pass, 2026-11-30, after the owner walked the first ([process/overview-2.m
    **A past day selected while a day waits**: the panel is that day's; one line pinned at its top keeps the day that
    waits in sight ("‖ Wed Mar 27 still waits · Back to it"), a link. **The month over, a day still waiting**: the
    page opens on that day's month, on that day.
-7. **Below 1180 px**: one column, the panel first as a card whose head is the selected day's week as a strip of seven
+7. **Under 860 px of room** (a tablet upright, a phone; a 1180 window keeps two columns): one column, the panel first as a card whose head is the selected day's week as a strip of seven
    days with the day ringed; then the month's head and the calendar; *Month* folded under them.
 8. Ways into the other jobs are in the frame (*New*, *Status page*, *Search or ask*), not blocks on the page.
 
@@ -86,7 +91,8 @@ The judges' one shared complaint about all four: thirty-one rounded tiles are st
   "Select for its story · Enter".
 - **A day selected** is the panel's subject (§2): its title, its picture, and its story as a small vertical timeline,
   a glyph a step (arrived, held with its picture, filled, sent again, published), who and why in their words;
-  previous and next day that needed someone, *Open the day ↗*, and *Compare versions* where a file came twice.
+  *Open the day →*, and *Compare versions* where a file came twice. The raised days and *Month*'s list are the way
+  through the days that needed someone.
 - **Keys:** arrows move by day, Enter selects, Esc goes back, Page Up and Down change month.
 - **Timeline** (c-console): the same month with days as columns, reading down through *The day*, *Going on*, *Rules*
   and a strip for each flow and file, so it shows which file misbehaved on which days. Pointing at a file's row

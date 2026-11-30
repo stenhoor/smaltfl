@@ -118,14 +118,14 @@
       "Fill Monday from Sunday’s good rows, each one marked as filled.",
       "The reason goes on the record, and the foot says what will happen.",
       "Decided: eleven outputs went out, filled from Sun Mar 10.",
-      "On the calendar, Monday now says filled.",
+      "In March’s list, Monday’s backups now say filled.",
       "Wednesday morning: a corrected file for Monday waits for a decision.",
       "Monday’s story: held, filled from Sunday, then sent again.",
       "477 of 1,486 rows differ, all in one column.",
       "Partial as first sent, completed as sent again: the export’s mistake, fixed.",
       "Publish it, with the sender’s own words as the reason.",
       "Monday now stands on its own rows: decided, corrected.",
-      "And the calendar’s note says corrected."
+      "And March’s list now says Monday’s backups were corrected."
     ]
   },
   {
@@ -177,7 +177,7 @@
       "Record it: the change, who made it, when, and why.",
       "WAF’s checks now say what applies from Monday.",
       "On the calendar, Monday carries a flag: the change is coming.",
-      "Its note keeps the reason and who made the change."
+      "In March’s list, its note keeps the reason and who made the change."
     ]
   },
   {
@@ -203,6 +203,7 @@
     "sub": "Mon Apr 1 · a why, answered with its evidence",
     "scenario": "month-end",
     "steps": [
+      "The panel’s March tab holds the month’s score.",
       "March’s score held steady: 93.8, up 0.3 since the first.",
       "On the calendar, the 28th was a decided day: a fifteenth control arrived.",
       "A leader asks why coverage fell on the 28th. I ask it the same way.",

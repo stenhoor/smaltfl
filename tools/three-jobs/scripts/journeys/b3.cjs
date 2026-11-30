@@ -16,7 +16,8 @@ const { session } = require('../vxkit.cjs');
   const nextDay = async () => {
     const x = v.p.locator(panel('[data-act=panel-close]'));
     if (await x.count()) await x.first().click();
-    await v.p.evaluate(() => { State.advance(); });
+    // The page stays on the day just decided (chosen); a new morning opens on its own default day again.
+    await v.p.evaluate(() => { State.advance(); App.go('overview', {}, { replace: true }); });
     await v.p.waitForTimeout(500);
   };
 
@@ -109,8 +110,9 @@ const { session } = require('../vxkit.cjs');
   await v.title('The day after', 'Thu Mar 7', { during: nextDay });
 
   // 16. Thursday: no pause.
+  // Nothing waits, so the panel opens on March, today's line first.
   await v.say('Thursday went out with no pause: nothing waits, nothing to decide.', 16);
-  await v.ring('.ov-headline'); await v.wait(3000);
+  await v.ring('.ov-mline'); await v.wait(3000);
 
   // 17. Said honestly: one table downstream still shows the move, unusual and published.
   await v.say('One table downstream still shows the move: marked unusual, and published.', 17);

@@ -1,138 +1,260 @@
 {
-  "changes": [
+ "passes": [
+  {
+   "id": "overview-2",
+   "tag": "Second pass · the overview page",
+   "title": "Today’s problem now stands beside its day",
+   "lead": "You said the calendar is doing well, and named three concerns: today’s highlight feels cut off from the calendar, the two sections beside the calendar split the focus, and what is wrong is not tied to where it is or to the way to address it. Below: the page before and now, what a study of it found, what practice says, and what changed against each thing you said.",
+   "beforeSaid": "Before: today’s detail at the top right, three columns of equal weight",
+   "before": "overview-1",
+   "beforeAlt": "The overview as it was: a headline at the top left, two cards about today at the top right, and under them three columns: the calendar, a list of notes and the posture score.",
+   "afterSaid": "Now: one panel, joined to the selected day",
+   "after": "home",
+   "afterAlt": "The overview now: the calendar at the left with Wed Mar 27 ringed, a line from the ring to a panel at the right whose first tab reads Wed Mar 27 · Today, and in the panel the headline, why, what waits, the recommendation and Decide.",
+   "plan": "The day in focus gets one panel, bound to its cell in the calendar, and everything about that day lives there: what is wrong, where, what waits, and the button.",
+   "foundTitle": "What a study of the old page measured",
+   "found": [
+    "A day’s detail lived in three places: two cards at the top right for today, the middle column for a selected day, a floating card for a day pointed at.",
+    "Two selections at once. Select Mon Mar 11 and the page spoke of Wed 27 at the top and of Mon 11 in the middle.",
+    "Nothing joined the cards to the day. They stood about 820 px from today’s cell, on another surface, and Decide was 535 px from the day it decides.",
+    "Five things at the largest size and three columns of equal weight: after the headline the eye had no second step.",
+    "The score did not say what it covers, and it is about something else: what the data says, where the calendar is about whether the pipeline ran.",
+    "Today’s pause was said six to eight times, and rose stood in about eleven places, which reads as more than one problem."
+   ],
+   "rulesTitle": "What practice says, as rules for this page",
+   "rules": [
     {
-      "shot": "change-pipeline",
-      "alt": "The pipeline on Wed Mar 27 as a canvas: one file's hold drawn as a rose path to the outputs that wait, the file's panel floating over it with the day against its usual, and the rail of days along the foot.",
-      "said": "They just feel a little too simple and blocky. It doesn't feel like a modern UI that I want to utilize.",
-      "now": "Depth in place of boxes. One raised pane beside a quiet rail, panels that float over a canvas, drawings where there were tables of text, and a designed state for hover, focus, pressed, empty, loading and after an act. Light and dark are both drawn, not inverted."
+     "rule": "One detail pane that follows the selection, with something selected when the page opens.",
+     "from": "Material’s list-detail, PatternFly’s primary-detail, Airflow’s grid, SAP Fiori"
     },
     {
-      "shot": "change-calendar",
-      "alt": "March as an annotated calendar: ordinary days are numerals over a strip of ticks, the days that needed someone are raised tiles, a note beside each week says what happened, and the day pointed at shows its picture, its cause and who decided.",
-      "said": "I did like the calendar view. I get why you took it away because it was a little overwhelming, but maybe there's just a better way of doing it.",
-      "now": "The calendar is back as an annotated month. An ordinary day is a numeral and a strip of ticks, one tick a file, so a calm month stays calm. Only a day that needed someone is raised, and the note beside its week says the cause and what was done. Timeline turns the same month into files by days."
+     "rule": "Show the selection in both places: a selected state on the cell, and a pane whose title names it.",
+     "from": "Apple’s split views, PatternFly"
     },
     {
-      "shot": "change-explore",
-      "alt": "Search or ask, opened over the landing page: questions on offer, each with its answer in small, then places to go and things to do.",
-      "said": "It needs a lot more polish in terms of that modern UI design, look and feel, how to explore different things.",
-      "now": "Several ways into the same facts. Point at a day for its picture, select it for its story in place, open a file for its rows, replay a morning step by step, or press Ctrl K and ask in words. Every number opens what it is made of."
+     "rule": "Put the alert at the thing it is about.",
+     "from": "Carbon’s inline notifications, Grafana, Statuspage"
     },
     {
-      "shot": "change-status",
-      "alt": "The status page for March: one sentence a leader can repeat, the score that may be quoted with what to say with it, three figures, and the month as one row of days with the ones that needed someone named.",
-      "said": "Principles from applications that are developed with data engineering in mind, as well as that storytelling to executives.",
-      "now": "One product, two readers. The engineer gets lineage, checks, rows and a record of every decision. The leader gets a status page that leads with a sentence, the figure that may be quoted and what to say with it, and a brief of any day, cause first, ready to copy."
+     "rule": "A shared region binds harder than a line, and a line harder than nearness.",
+     "from": "Palmer, by way of Nielsen Norman Group"
+    },
+    {
+     "rule": "One accent in one region, and at most two things at the largest size.",
+     "from": "Healey and Enns, Ware, Nielsen Norman Group"
+    },
+    {
+     "rule": "Details on demand: what is on the first screen says it matters.",
+     "from": "Shneiderman, Nielsen Norman Group"
+    },
+    {
+     "rule": "Say what a figure covers, and keep “did it run” apart from “what the data says”.",
+     "from": "dbt’s health tiles, SRE practice"
+    },
+    {
+     "rule": "Conclusion first, action last, in one block.",
+     "from": "BLUF and SBAR, Datadog’s and PagerDuty’s incident pages"
     }
-  ],
-  "jobs": [
+   ],
+   "method": "How it was studied: two researchers searched for published practice. This machine can search the web but cannot open pages, so the plan marks each finding as resting on a search result’s own words or on memory. Three designers each read the page from screenshots through one lens (the engineer on call, an information designer, a product lead) and proposed a layout without seeing each other’s; all three proposed this one. It was then built, judged against the old page by three reviewers, and finished from what they found.",
+   "said": [
     {
-      "id": "a",
-      "title": "Creating a new flow",
-      "said": "From the landing page to a flow that runs: one that is made already, one built from the files a source sent, and one where the files do not match what the data model expects."
+     "said": "It just feels disconnected from the calendar.",
+     "now": "Today’s detail is one panel, joined to its day three ways: the selected day is ringed, a line runs from the ring to the panel’s head, and the panel’s first tab repeats the cell (“Wed Mar 27 · Today”). Select another day and all of it moves together. The two cards at the top right are gone."
     },
     {
-      "id": "b",
-      "title": "Finding what went wrong and correcting it",
-      "said": "From “Today is paused” to a decision on the record: the quick case, the detailed one, the day the data was right and the check was not, and the day the rule itself should change."
+     "said": "With the two sections on the right of the calendar, it's a little confusing as to like where your focus is. [...] Maybe only one should appear and you should be able to swap between the two views.",
+     "now": "One panel, two tabs. The day’s tab is everything about the selected day; the month’s tab holds the days that needed someone and the score. They swap in place, so the calendar never moves, and a quiet morning opens on the month."
     },
     {
-      "id": "c",
-      "title": "Answering a question from leadership",
-      "said": "From a question in someone's own words to a number that can be quoted, the reason behind a move, and the rows underneath it."
+     "said": "I'm not sure if it's one flow or all flows together.",
+     "now": "Said where it stands. Under the month’s name: “All four flows · 20 files a day”. On the score: “Control Posture · all four flows · 2,416 applications”. The score also left the first screen of a paused morning: it is about what the data says, and that morning is about whether the pipeline ran."
+    },
+    {
+     "said": "Hey, today something is wrong, can be more attached to where the problem is and how I can go address it.",
+     "now": "The panel reads top to bottom as one answer: what is wrong, what readers see, why (the file, its flow, its picture), what waits, the recommendation, then the page’s one filled button, Decide. The month’s first words name the day that waits (“Wed Mar 27 waits”), and pressing them takes you to it."
     }
-  ],
-  "scenarios": [
+   ],
+   "statesTitle": "The other states",
+   "states": [
     {
-      "id": "today-empty",
-      "title": "A file arrived empty",
-      "today": "Wed Mar 27, 05:40",
-      "find": "Today is paused: Access reviews arrived with no rows, and 11 of 40 outputs wait.",
-      "walks": "B1 · C4"
+     "shot": "pass-quiet",
+     "said": "A quiet morning opens on the month: today’s line, the days that needed someone, then the score.",
+     "alt": "Fri Mar 22 with nothing waiting: the panel shows March, with today’s line, the days that needed a decision and the score with its trend."
     },
     {
-      "id": "today-mislabel",
-      "title": "A file is mislabelled",
-      "today": "Mon Mar 11, 08:00",
-      "find": "Backups is held for its mix, not its count: a third of the jobs say PARTIAL.",
-      "walks": "B2"
+     "shot": "pass-past",
+     "said": "A past day selected: the panel is that day’s, and one pinned line keeps the day that waits in sight.",
+     "alt": "Mon Mar 11 selected while Wed Mar 27 waits: a line runs from the 11th to the panel, which says Corrected, who decided and what it held back, under a pinned line that reads Wed Mar 27 still waits · Back to it."
     },
     {
-      "id": "today-shift",
-      "title": "Paused, and the data is fine",
-      "today": "Tue Mar 5, 08:25",
-      "find": "A planned migration moved a third of the Logging file. A learned check holds the day.",
-      "walks": "B3"
-    },
-    {
-      "id": "today-rule",
-      "title": "A rule is about to change",
-      "today": "Fri Mar 22, 16:00",
-      "find": "Nothing is paused. The WAF band is to tighten from Mon Mar 25.",
-      "walks": "B4"
-    },
-    {
-      "id": "month-end",
-      "title": "March is complete",
-      "today": "Mon Apr 1, 08:00",
-      "find": "The month is over and one day still waits. Can March's number be quoted?",
-      "walks": "C1 · C2 · C3"
-    },
-    {
-      "id": "new-catalogue",
-      "title": "A new flow, made already",
-      "today": "Tue Mar 26, 09:00",
-      "find": "A calm day. Three flows wait in the catalogue.",
-      "walks": "A1"
-    },
-    {
-      "id": "new-files",
-      "title": "A new flow, from files",
-      "today": "Tue Mar 26, 09:00",
-      "find": "A calm day. Three files from a source, ready to become a flow.",
-      "walks": "A2"
-    },
-    {
-      "id": "new-mismatch",
-      "title": "Something is off while building",
-      "today": "Tue Mar 26, 09:00",
-      "find": "A key column arrives under another name, and one proposed check is too tight.",
-      "walks": "A3"
+     "shot": "pass-phone",
+     "said": "On a phone the panel comes first, under the selected day’s week.",
+     "phone": true,
+     "alt": "The phone layout: the panel first, headed by a strip of the week with Wed 27 ringed, then the headline, the cause’s picture and Decide."
     }
-  ],
-  "real": [
-    "Every day, file, row count, check, decision, reason and score is Larkspur's recorded February and March, as the app's own build records them.",
-    "Decisions you take change what the pages show from then on, by the same rules the record follows, with Undo.",
-    "A rule tried on the days recorded is counted on those days: “would have paused 6 of 55 days” is a count, not an estimate.",
-    "The rows shown for a file are the file's own rows on the days the data carries them."
-  ],
-  "acted": [
-    "The first day of a flow added from the catalogue: the record has each catalogue flow run on Sun Mar 31 only.",
-    "A file whose key column arrives under another name: no recorded file has one, so that step is scripted.",
-    "The check proposed too tight: the premise is scripted; the count and the days it would have paused are real.",
-    "What the app proposes for a new file: taken from the data model's own facts about it, not read from bytes.",
-    "The folder a new flow saves, and “Wait for the file” as a choice on a paused day: the product has neither today."
-  ],
-  "asks": [
+   ],
+   "scenario": "today-empty",
+   "open": "Open the new overview",
+   "also": [
     {
-      "ask": "Is the calendar now the right amount?",
-      "why": "Ordinary days lost their boxes on purpose. If you want more on each day, the tick strip can carry it; if less, Timeline can be the default."
+     "scenario": "today-rule",
+     "label": "A quiet morning"
     },
     {
-      "ask": "Should a paused day open on the pipeline or stay on the landing page?",
-      "why": "Today the landing page says what is wrong and offers Decide; “See why” goes to the canvas. The on-call engineer may want the canvas first."
+     "scenario": "today-mislabel",
+     "label": "A mix that is off"
     },
     {
-      "ask": "Is “Search or ask” something to build for real?",
-      "why": "The prototype answers a fixed set of questions from the record. Built for real it needs a decision on how questions are understood."
+     "scenario": "today-shift",
+     "label": "A young month"
     },
     {
-      "ask": "Does the status page say enough for leadership, or too much?",
-      "why": "It leads with one sentence and one figure. A leader may want the segments too; an engineer may want it to stay this short."
-    },
-    {
-      "ask": "“Wait for the file” as a recorded choice",
-      "why": "The product has no such option today. In the walkthroughs it is the honest choice when a corrected file is on its way."
+     "scenario": "month-end",
+     "label": "A day five days late"
     }
-  ]
+   ],
+   "note": "One thing left for you to overrule: the headline moved from the page’s top left into the panel. If the panel reads as secondary when you walk it, the same layout mirrored (the panel at the left, the calendar at the right) keeps “Today is paused.” at the top left, and is the next thing to try. The plan, the study and its sources are in tools/three-jobs/process/overview-2.md."
+  }
+ ],
+ "changes": [
+  {
+   "shot": "change-pipeline",
+   "alt": "The pipeline on Wed Mar 27 as a canvas: one file's hold drawn as a rose path to the outputs that wait, the file's panel floating over it with the day against its usual, and the rail of days along the foot.",
+   "said": "They just feel a little too simple and blocky. It doesn't feel like a modern UI that I want to utilize.",
+   "now": "Depth in place of boxes. One raised pane beside a quiet rail, panels that float over a canvas, drawings where there were tables of text, and a designed state for hover, focus, pressed, empty, loading and after an act. Light and dark are both drawn, not inverted."
+  },
+  {
+   "shot": "change-calendar",
+   "alt": "March as an annotated calendar: ordinary days are numerals over a strip of ticks, the days that needed someone are raised tiles, and the day pointed at shows its picture, its cause and who decided.",
+   "said": "I did like the calendar view. I get why you took it away because it was a little overwhelming, but maybe there's just a better way of doing it.",
+   "now": "The calendar is back as an annotated month. An ordinary day is a numeral and a strip of ticks, one tick a file, so a calm month stays calm. Only a day that needed someone is raised. Point at one for its picture; select it and the panel beside the calendar tells its story. Timeline turns the same month into files by days."
+  },
+  {
+   "shot": "change-explore",
+   "alt": "Search or ask, opened over the landing page: questions on offer, each with its answer in small, then places to go and things to do.",
+   "said": "It needs a lot more polish in terms of that modern UI design, look and feel, how to explore different things.",
+   "now": "Several ways into the same facts. Point at a day for its picture, select it for its story in place, open a file for its rows, replay a morning step by step, or press Ctrl K and ask in words. Every number opens what it is made of."
+  },
+  {
+   "shot": "change-status",
+   "alt": "The status page for March: one sentence a leader can repeat, the score that may be quoted with what to say with it, three figures, and the month as one row of days with the ones that needed someone named.",
+   "said": "Principles from applications that are developed with data engineering in mind, as well as that storytelling to executives.",
+   "now": "One product, two readers. The engineer gets lineage, checks, rows and a record of every decision. The leader gets a status page that leads with a sentence, the figure that may be quoted and what to say with it, and a brief of any day, cause first, ready to copy."
+  }
+ ],
+ "jobs": [
+  {
+   "id": "a",
+   "title": "Creating a new flow",
+   "said": "From the landing page to a flow that runs: one that is made already, one built from the files a source sent, and one where the files do not match what the data model expects."
+  },
+  {
+   "id": "b",
+   "title": "Finding what went wrong and correcting it",
+   "said": "From “Today is paused” to a decision on the record: the quick case, the detailed one, the day the data was right and the check was not, and the day the rule itself should change."
+  },
+  {
+   "id": "c",
+   "title": "Answering a question from leadership",
+   "said": "From a question in someone's own words to a number that can be quoted, the reason behind a move, and the rows underneath it."
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "today-empty",
+   "title": "A file arrived empty",
+   "today": "Wed Mar 27, 05:40",
+   "find": "Today is paused: Access reviews arrived with no rows, and 11 of 40 outputs wait.",
+   "walks": "B1 · C4"
+  },
+  {
+   "id": "today-mislabel",
+   "title": "A file is mislabelled",
+   "today": "Mon Mar 11, 08:00",
+   "find": "Backups is held for its mix, not its count: a third of the jobs say PARTIAL.",
+   "walks": "B2"
+  },
+  {
+   "id": "today-shift",
+   "title": "Paused, and the data is fine",
+   "today": "Tue Mar 5, 08:25",
+   "find": "A planned migration moved a third of the Logging file. A learned check holds the day.",
+   "walks": "B3"
+  },
+  {
+   "id": "today-rule",
+   "title": "A rule is about to change",
+   "today": "Fri Mar 22, 16:00",
+   "find": "Nothing is paused. The WAF band is to tighten from Mon Mar 25.",
+   "walks": "B4"
+  },
+  {
+   "id": "month-end",
+   "title": "March is complete",
+   "today": "Mon Apr 1, 08:00",
+   "find": "The month is over and one day still waits. Can March's number be quoted?",
+   "walks": "C1 · C2 · C3"
+  },
+  {
+   "id": "new-catalogue",
+   "title": "A new flow, made already",
+   "today": "Tue Mar 26, 09:00",
+   "find": "A calm day. Three flows wait in the catalogue.",
+   "walks": "A1"
+  },
+  {
+   "id": "new-files",
+   "title": "A new flow, from files",
+   "today": "Tue Mar 26, 09:00",
+   "find": "A calm day. Three files from a source, ready to become a flow.",
+   "walks": "A2"
+  },
+  {
+   "id": "new-mismatch",
+   "title": "Something is off while building",
+   "today": "Tue Mar 26, 09:00",
+   "find": "A key column arrives under another name, and one proposed check is too tight.",
+   "walks": "A3"
+  }
+ ],
+ "real": [
+  "Every day, file, row count, check, decision, reason and score is Larkspur's recorded February and March, as the app's own build records them.",
+  "Decisions you take change what the pages show from then on, by the same rules the record follows, with Undo.",
+  "A rule tried on the days recorded is counted on those days: “would have paused 6 of 55 days” is a count, not an estimate.",
+  "The rows shown for a file are the file's own rows on the days the data carries them."
+ ],
+ "acted": [
+  "The first day of a flow added from the catalogue: the record has each catalogue flow run on Sun Mar 31 only.",
+  "A file whose key column arrives under another name: no recorded file has one, so that step is scripted.",
+  "The check proposed too tight: the premise is scripted; the count and the days it would have paused are real.",
+  "What the app proposes for a new file: taken from the data model's own facts about it, not read from bytes.",
+  "The folder a new flow saves, and “Wait for the file” as a choice on a paused day: the product has neither today."
+ ],
+ "asks": [
+  {
+   "ask": "Does the panel beside the calendar read as the main thing?",
+   "why": "The verdict moved from the page’s top left into the panel at the right, joined to its day. If your eye still goes to the calendar first and stays there, the mirrored layout (panel left, calendar right) is the next thing to try."
+  },
+  {
+   "ask": "Is the calendar now the right amount?",
+   "why": "Ordinary days lost their boxes on purpose. If you want more on each day, the tick strip can carry it; if less, Timeline can be the default."
+  },
+  {
+   "ask": "Should a paused day open on the pipeline or stay on the landing page?",
+   "why": "Today the landing page says what is wrong and offers Decide; “See why” goes to the canvas. The on-call engineer may want the canvas first."
+  },
+  {
+   "ask": "Is “Search or ask” something to build for real?",
+   "why": "The prototype answers a fixed set of questions from the record. Built for real it needs a decision on how questions are understood."
+  },
+  {
+   "ask": "Does the status page say enough for leadership, or too much?",
+   "why": "It leads with one sentence and one figure. A leader may want the segments too; an engineer may want it to stay this short."
+  },
+  {
+   "ask": "“Wait for the file” as a recorded choice",
+   "why": "The product has no such option today. In the walkthroughs it is the honest choice when a corrected file is on its way."
+  }
+ ]
 }

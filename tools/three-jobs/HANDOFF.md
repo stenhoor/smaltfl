@@ -1,7 +1,8 @@
 # Where this stands
 
-Built, reviewed, walked and recorded on 2026-11-30. [README.md](README.md) says how to open the prototype and what is
-where; this file says what was done, what was decided on the way, and what is left.
+Built, reviewed, walked and recorded on 2026-11-30; the owner then walked it and is taking it **a page at a time**,
+the overview first (its second pass is built, below). [README.md](README.md) says how to open the prototype and what
+is where; this file says what was done, what was decided on the way, and what is left.
 
 ## What was asked
 
@@ -21,6 +22,19 @@ detailed, the data is fine, the rule should change). [BRIEF.md](BRIEF.md) has th
 | The screens | `app/js/views/` (landing page, pipeline, outputs, status page, new flow, data model, audit log, access), `app/js/panels/panel.js`, `app/js/sheets/` (decide, accept, compare, rule, share), `app/js/ask.js` | Each built, taken over or reviewed by a second designer (17 or more of 20), then polished from what the walkthroughs found. `node scripts/smoke.cjs`: 252 of 252 |
 | The walkthroughs | `scripts/journeys/a1.cjs` to `c4.cjs` | Each walked by hand first, rehearsed with snapshots, then recorded one at a time. Videos go to `out/`, which git ignores: record again with `node scripts/journeys/<id>.cjs` |
 | The page that presents it | `site/` (`index.html`, `content.json`, `videos.json`), `scripts/captions.cjs`, `scripts/site-shots.cjs`, `scripts/site.cjs` | Published for the owner as a private page with the prototype and the videos beside it. To build it again: record the videos, then run the three scripts in that order; `out/site/` is the result |
+
+## The owner's walk, a page at a time
+
+The owner's third message (2026-11-30): "a huge step in the right direction"; keep the demo that can be walked and
+the videos; go through the pages one at a time, updating only the page in hand. Each page gets the same round: what
+they said, a study of the page (published practice, and designers reading it through one lens each), a plan, the page
+rebuilt and judged against the one before, the walkthroughs brought in line and recorded again, and a section on the
+presenting page (`site/content.json`'s `passes`, the latest first, with the page before kept in `site/before/`).
+
+| Page | State |
+|---|---|
+| Overview | Second pass built: one day in focus, in one panel bound to its cell. [process/overview-2.md](process/overview-2.md) has their words, the study, the plan, what was built and where it departs, and the fork left for them to overrule (the panel at the left). `process/workflows/overview-study.js` and `overview-2.js` are the round's two scripts |
+| Pipeline, Outputs, Data model, Access, Audit log, Status page, New flow, Search or ask | As first built; each waits for the owner's walk |
 
 ## How it was built
 
@@ -47,7 +61,10 @@ times the pieces were taken over from what was on disk.
 
 ## What is left
 
-- **The owner's reading of it.** `site/content.json`'s last list is what I would ask them first.
+- **The owner's reading of the new overview**, then the next page they name. `site/content.json`'s last list is what
+  I would ask them first; its first question is the overview's fork.
+- **On the overview**: at month-end the line over the calendar says how today went and offers no way to April (the
+  record holds February and March); the D key's path through a decision has no case in `scripts/smoke.cjs`.
 - **Known rough edges**, none on a walkthrough's path: a decision on a file sent again still reads "47 h after it was
   held" in `State.day(d).done` (the timeline's own count is right); `State.file` on a day whose file was sent again
   draws the first version's mix; the builder's per-file tabs count 39 checks where its foot says 38 and 1 not tried;
