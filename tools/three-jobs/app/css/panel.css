@@ -1,1 +1,145 @@
-/* css/panel.css: not written yet (BUILD.md section 1 says whose it is). */
+/* css/panel.css: the panel's own layout (js/panels/panel.js draws it; BUILD.md says whose it is). Prefix .pn-.
+
+   The frame gives the panel its place and surface and the kit its chrome (head, tabs, body, foot) and every control;
+   the drawings are Charts'. What is here only lays those out inside a tab: the picture and its sentence, what waits
+   by step, a check with its evidence, a band against the day, the months of a file, its columns, its path.
+   Tokens only; nothing is a box inside a box: parts are told apart by space and the kit's hairline (.k-sec). */
+
+/* Another subject took the place of the one before: it fades in where that one stood. */
+.pn[data-arriving] { animation: pn-arrive var(--d-2) var(--ease) both; }
+@keyframes pn-arrive { from { opacity: 0; } }
+
+/* The back line's name gives way before the line over the title does. */
+.pn-crumb { display: inline-block; max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.pn-crumb-rule { align-self: center; min-height: 14px; height: 14px; margin: 0 2px; }
+.pn-crumb-row { flex: none; padding: var(--s-2) var(--s-2) 0 20px; }
+
+/* ------------------------------------------------------------------------------------------- the summary ---- */
+
+/* What a part of a tab holds stands 12 px apart, each thing the part's full width. */
+.pn-part { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-3); min-width: 0; }
+
+/* The picture leads: its label over it, its sentence under it, a size above the rest of the tab. */
+.pn-pic { min-width: 0; }
+.pn-said { font-size: var(--t-15); line-height: 22px; letter-spacing: -0.008em; color: var(--ink-2); text-wrap: pretty; }
+.pn-said > b { font-weight: 600; color: var(--ink); }
+.pn-done { color: var(--ink-2); line-height: 1.5; text-wrap: pretty; }
+.pn-id { font-size: var(--t-12); color: var(--muted); overflow-wrap: anywhere; }
+
+/* What waits, by step: the step, its outputs as squares, the hourglass with its count at the right. */
+.pn-waits { display: grid; row-gap: 2px; min-width: 0; }
+.pn-waits-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3); min-height: 28px; }
+.pn-waits-name { min-width: 0; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Outputs as squares: where a pointer can point, a press on one opens it. */
+.pn-squares { min-width: 0; }
+.pn-ticks { min-width: 0; }
+@media (hover: hover) { .pn-squares, .pn-ticks { cursor: pointer; } }
+
+/* What Decide will do, before it is pressed: what readers get under the recommended choice, beside its seven bars. */
+.pn-will { display: flex; align-items: flex-start; gap: var(--s-4); min-width: 0; }
+.pn-will-said { flex: 1 1 auto; min-width: 0; color: var(--ink-2); line-height: 18px; text-wrap: pretty; }
+.pn-will-pic { flex: none; }
+
+/* ----------------------------------------------------------------------------------------------- the data ---- */
+
+/* No rows arrived: said in the table's own place, with the file it came as. */
+.pn-none { display: grid; justify-items: center; row-gap: 6px; padding: var(--s-2) 0; color: var(--muted); }
+.pn-none > b { margin-top: 2px; font-weight: 500; color: var(--ink); }
+.pn-none > .mono { font-size: var(--t-12); overflow-wrap: anywhere; }
+.pn-versions { display: grid; justify-items: start; row-gap: var(--s-3); min-width: 0; }
+
+/* --------------------------------------------------------------------------------------------- the checks ---- */
+
+.pn-tally { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-4); }
+.pn-checks { display: grid; row-gap: 2px; min-width: 0; margin: 0 -10px; }
+.pn-check-item { display: grid; min-width: 0; }
+/* A check's row opens its evidence: a state's glyph, the check in plain words (it may take two lines), its word where
+   it did not pass, and a chevron that turns. The kit's list row, as a disclosure. */
+.pn-check {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: start; column-gap: 10px;
+  width: 100%; min-width: 0; min-height: 32px; padding: 7px 10px; border-radius: var(--r-2); color: var(--ink); text-align: left;
+  transition: background-color var(--d-1) var(--ease);
+}
+.pn-check:hover { background: var(--tint-1); }
+.pn-check:active { background: var(--tint-2); }
+.pn-check:focus-visible { outline-offset: -2px; }
+.pn-check-mark { display: grid; place-items: center; height: 18px; color: var(--muted); }
+.pn-check-name { min-width: 0; font-weight: 500; line-height: 18px; text-wrap: pretty; }
+.pn-check-end { display: flex; align-items: center; gap: var(--s-2); min-height: 18px; font-size: var(--t-12); line-height: 18px; color: var(--ink-2); white-space: nowrap; }
+.pn-check-word { color: var(--ink-2); }
+.pn-check-chev { color: var(--muted); transition: transform var(--d-2) var(--ease); }
+.pn-check[aria-expanded="true"] .pn-check-chev { transform: rotate(180deg); }
+@media (pointer: coarse) { .pn-check { min-height: 44px; padding-top: 13px; padding-bottom: 13px; } }
+@media (hover: none) { .pn-check:hover:not(:active) { background: none; } }
+/* A check's evidence, on a press: a second line under its row, in from the glyph. */
+.pn-check-more { display: grid; row-gap: var(--s-2); min-width: 0; padding: 2px 10px var(--s-3) 40px; animation: pn-arrive var(--d-2) var(--ease) both; }
+.pn-check-more[hidden] { display: none; }
+.pn-ev { display: grid; row-gap: 1px; line-height: 18px; text-wrap: pretty; }
+.pn-ev > b { font-weight: 500; color: var(--ink); }
+.pn-ev > span { color: var(--ink-2); }
+.pn-says { color: var(--muted); line-height: 18px; text-wrap: pretty; }
+.pn-rule { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: var(--s-2); color: var(--ink-2); line-height: 18px; text-wrap: pretty; }
+.pn-rule > .ico { margin: 2px 1px 0; color: var(--muted); }
+.pn-rule-off { color: var(--muted); }
+.pn-code { font-size: var(--t-12); color: var(--ink); overflow-wrap: anywhere; }
+/* A band a person may change stands under its check whether or not the check is open. */
+.pn-bands { display: grid; row-gap: var(--s-4); min-width: 0; padding: 2px 10px var(--s-3) 40px; }
+.pn-band { display: grid; row-gap: var(--s-2); min-width: 0; }
+.pn-band-top { display: flex; align-items: baseline; gap: var(--s-3); min-width: 0; }
+.pn-band-top > span { flex: 1 1 auto; min-width: 0; color: var(--ink-2); text-wrap: pretty; }
+.pn-flag { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 6px; font-size: var(--t-12); line-height: 16px; color: var(--ink-2); text-wrap: pretty; }
+.pn-flag > .ico { margin-top: 1px; color: var(--ink); }
+.pn-flag b { font-weight: 600; color: var(--ink); }
+.pn-flag[data-quiet] { color: var(--muted); }
+.pn-flag[data-quiet] > .ico { color: var(--muted); }
+.pn-flag[data-quiet] b { font-weight: 500; color: var(--ink-2); }
+
+/* -------------------------------------------------------------------------------------------- the history ---- */
+
+.pn-months { display: grid; row-gap: var(--s-3); min-width: 0; }
+.pn-month { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; column-gap: var(--s-3); min-width: 0; }
+.pn-month-name { padding-top: 3px; color: var(--ink-2); }
+.pn-line { display: grid; row-gap: var(--s-1); min-width: 0; }
+.pn-axis { display: flex; justify-content: space-between; gap: var(--s-3); font-size: var(--t-12); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pn-axis b { font-weight: 500; color: var(--ink-2); }
+
+/* -------------------------------------------------------------------------------------------- the details ---- */
+
+.pn-scope { display: grid; row-gap: 2px; }
+.pn-cols { display: grid; min-width: 0; }
+.pn-cols > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: 1px; padding: 7px 0; }
+.pn-cols > li + li { box-shadow: inset 0 1px 0 var(--hair); }
+.pn-col-name { font-size: var(--t-12); line-height: 18px; color: var(--ink); overflow-wrap: anywhere; }
+.pn-col-role { font-size: var(--t-12); line-height: 18px; color: var(--muted); }
+.pn-col-means { grid-column: 1 / -1; color: var(--ink-2); line-height: 18px; text-wrap: pretty; }
+.pn-path { display: flex; align-items: center; gap: var(--s-2); min-width: 0; padding: 3px 3px 3px 10px; border-radius: var(--r-1); background: var(--tint-1); }
+.pn-path > .mono { flex: 1 1 auto; min-width: 0; font-size: var(--t-12); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-rules { display: grid; row-gap: var(--s-2); min-width: 0; }
+.pn-rules > li { display: flex; align-items: baseline; gap: var(--s-3); min-width: 0; }
+.pn-rules code { flex: 1 1 auto; min-width: 0; font-size: var(--t-12); color: var(--ink-2); overflow-wrap: anywhere; }
+
+/* ----------------------------------------------------------------------------- an output, a flow, a day ---- */
+
+/* An output's rows today beside what readers have: two figures, then the days before as a line. */
+.pn-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); column-gap: var(--s-4); min-width: 0; }
+.pn-fig { display: grid; justify-items: start; row-gap: 6px; min-width: 0; }
+.pn-fig + .pn-fig { padding-left: var(--s-4); box-shadow: inset 1px 0 0 var(--hair); }
+.pn-fig-n { color: var(--muted); white-space: nowrap; }
+.pn-fig-n > b { color: var(--ink); }
+
+/* A flow's files: a row each, its month as a strip, its rows at the right, in one column of figures. */
+.pn-files { margin: 0 calc(var(--s-2) * -1); }
+.pn-file-strip { display: block; width: 128px; }
+.pn-file-rows { display: block; width: 44px; text-align: right; color: var(--ink-2); }
+.pn-owner { display: inline-flex; align-items: center; gap: 6px; }
+/* An output's contract, a quiet card: what it promises, its version, its id. */
+.pn-contract { display: grid; row-gap: var(--s-2); }
+.pn-contract-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pn-contract-top > .ico { color: var(--muted); }
+.pn-contract-top > b { font-weight: 500; }
+.pn-v { font-size: var(--t-12); color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pn-check-chev { transition: none; }
+  .pn-check-more { animation: none; }
+}

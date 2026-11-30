@@ -1,1 +1,300 @@
-/* css/pipeline.css: not written yet (BUILD.md section 1 says whose it is). */
+/* pipeline.css: the Pipeline view (js/views/pipeline.js). Prefix .pl-.
+
+   Phone rules are the base: the day as a column, the hold as a vertical spine, Decide pinned at the foot.
+   From 960 px the view is a canvas: .pl fills the frame's host (Shell.viewMode('canvas')), .pl-stage takes the
+   drags and the wheel, .pl-world is what moves (transform only), and the header, the foot (zoom and the rail of
+   days) and the replay bar float on it on the kit's floating surface.
+
+   What stands on the canvas (.pl-n, placed by left and top): a card of files (.pl-card, its rows .pl-row), a
+   notebook's pill (.pl-pill), an output's card (.pl-out), the rest of the outputs (.pl-rest), the stop mark
+   (.pl-stop). The lines are one SVG under them (.pl-edges, .pl-e).
+
+   States, all attributes: aria-current (selected: a ring), data-fade (not in what is pointed at, or not lit by the
+   replay), data-back (off the hold's path, in "The hold"), data-off (a part of the hold the replay has not reached),
+   data-lit (a line between two things that stay). On the root: data-mode, data-live (something waits now),
+   data-focusing, data-replaying, data-panning, data-panel.
+
+   Tokens only. Rose only on what waits now: every rose rule hangs on data-tone="bad" or on .pl[data-live]. */
+
+/* ------------------------------------------------------------------------------------------- shared parts ---- */
+
+.pl { --ch-ground: var(--surface); --pl-ring: 0 0 0 0 transparent; --pl-line: rgb(var(--ink-rgb) / .26); display: grid; gap: var(--s-4); padding: var(--s-4) var(--s-4) var(--s-5); }
+
+/* The day in the frame's bar: the day before, the day, the day after, and the way back to today. */
+.pl-bar { display: inline-flex; align-items: center; gap: 2px; }
+.pl-bar-day { min-width: 86px; padding: 0 var(--s-1); text-align: center; font-weight: 500; color: var(--ink); }
+.pl-bar > .btn-line { margin-left: var(--s-2); }
+
+/* The header's words: a state and how long, the day in a sentence, a line under it, what was going on, who decided. */
+.pl-head-state { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s-2); min-height: 20px; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.pl-clock, .pl-where, .pl-replaying { display: inline-flex; align-items: center; gap: var(--s-1); white-space: nowrap; }
+.pl-replaying { font-weight: 500; color: var(--ink-2); }
+.pl-title { font-size: var(--t-20); font-weight: 600; line-height: 26px; letter-spacing: -.018em; text-wrap: balance; }
+.pl-lead { color: var(--ink-2); line-height: 20px; text-wrap: pretty; }
+.pl-lead > b { font-weight: 500; color: var(--ink); }
+.pl-lead > .link { display: inline-flex; vertical-align: baseline; }
+.pl-facts { display: grid; gap: var(--s-1); }
+.pl-going, .pl-by { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-12); line-height: 18px; color: var(--muted); }
+.pl-going > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-by > b { font-weight: 500; color: var(--ink-2); }
+.pl-tools { display: flex; align-items: center; gap: var(--s-1); min-width: 0; margin-top: 6px; }
+.pl-check { font-weight: 500; color: var(--ink); }
+
+/* What a thing is pressed by: its mark, its name. */
+.pl-hit { display: flex; align-items: center; gap: var(--s-2); min-width: 0; border-radius: var(--r-1); font-weight: 500; color: var(--ink); white-space: nowrap; }
+.pl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.005em; }
+.pl-mark { display: inline-flex; align-items: center; flex: none; transition: opacity var(--k-d2) var(--ease); }
+.pl-mark:empty { display: none; }
+
+/* The stop mark: the check that stopped the day. Rose while the day waits, an ink ring once it is decided. */
+.pl-stop-mark {
+  position: relative; display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: var(--r-full);
+  background: var(--raise-bg); box-shadow: inset 0 0 0 1.5px rgb(var(--ink-rgb) / .55);
+  transition: transform var(--k-d1) var(--ease), opacity var(--k-d2) var(--ease);
+}
+.pl-stop-mark::before { content: ""; width: 8px; height: 2px; border-radius: 1px; background: rgb(var(--ink-rgb) / .62); }
+.pl[data-live] .pl-stop-mark { background: var(--bad); box-shadow: 0 0 0 3px var(--pl-ground, var(--surface)); }
+.pl[data-live] .pl-stop-mark::before { background: var(--raise-bg); }
+.pl-stop-word { font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); white-space: nowrap; transition: color var(--k-d1) var(--ease); }
+
+/* The replay bar: play, the steps as stops (one not happened yet is hollow), Done. */
+.pl-replay-host { display: flex; justify-content: center; min-width: 0; pointer-events: none; }
+.pl-replay-host:empty { display: none; }
+.pl-replay { display: flex; align-items: center; gap: var(--s-1); max-width: 100%; min-height: 40px; padding: 0 6px; pointer-events: auto; }
+.pl-replay > .btn:first-child { min-width: 68px; justify-content: flex-start; }
+.pl-stops { display: flex; align-items: center; min-width: 0; margin: 0 2px; }
+.pl-stops > li { display: flex; align-items: center; min-width: 0; }
+.pl-stops > li + li::before { content: ""; flex: none; width: 10px; height: 2px; border-radius: 1px; background: var(--hair-2); transition: background-color var(--k-d2) var(--ease); }
+.pl-stops > li:has(> [data-done]) + li::before { background: rgb(var(--ink-rgb) / .5); }
+.pl-stopkey {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 var(--s-2); border-radius: var(--r-1);
+  font-size: var(--t-12); font-weight: 500; line-height: 1; color: var(--muted); white-space: nowrap;
+  transition: background-color var(--k-d1) var(--ease), color var(--k-d1) var(--ease);
+}
+.pl-stopdot { flex: none; width: 8px; height: 8px; border-radius: var(--r-full); background: rgb(var(--ink-rgb) / .28); transition: background-color var(--k-d2) var(--ease), transform var(--k-d2) var(--ease); }
+.pl-stoptime { font-weight: 400; font-variant-numeric: tabular-nums; }
+.pl-stopword, .pl-stoptime { display: none; }
+.pl-stopkey[aria-current="step"] > .pl-stopword, .pl-stopkey[aria-current="step"] > .pl-stoptime { display: inline; }
+.pl-stopkey[data-done] { color: var(--ink-2); }
+.pl-stopkey[data-done] > .pl-stopdot { background: rgb(var(--ink-rgb) / .62); }
+.pl-stopkey[aria-current="step"] { background: var(--tint-2); color: var(--ink); }
+.pl-stopkey[aria-current="step"] > .pl-stopdot { background: var(--ink); transform: scale(1.12); }
+.pl-stopkey[data-pending] > .pl-stopdot { background: none; box-shadow: inset 0 0 0 1.5px var(--edge-control); }
+.pl-stopkey[data-pending][aria-current="step"] > .pl-stopdot { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.pl-stopkey:active { background: var(--tint-3); }
+
+/* ------------------------------------------------------------------------------------- the phone: a spine ---- */
+
+.pl-ph-head { display: grid; gap: 6px; }
+.pl-ph-head > .k-back { justify-self: start; }
+.pl-ph-rail { min-width: 0; }
+.pl-ph-sec { display: grid; gap: var(--s-2); min-width: 0; }
+.pl-ph-strip { display: block; flex: none; width: 62px; pointer-events: none; }
+.pl-ph-pills { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+/* The spine: one line down from the cause, through its check and each step that waits, to what waits. */
+.pl-spine { position: relative; display: grid; gap: var(--s-3); isolation: isolate; }
+.pl-spine::before {
+  content: ""; position: absolute; left: 19px; top: var(--s-5); bottom: var(--s-5); z-index: -1; width: 2px;
+  background-image: linear-gradient(to bottom, rgb(var(--ink-rgb) / .55) 2px, transparent 2px); background-size: 2px 6px;
+}
+.pl[data-live] .pl-spine::before { background: var(--bad); border-radius: 1px; }
+.pl-sp { display: flex; align-items: center; min-width: 0; transition: opacity var(--k-d2) var(--ease); }
+
+.pl-sp-cause { display: block; border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--pl-ring), var(--raise); --ch-ground: var(--raise-bg); --k-ground: var(--raise-bg); overflow: hidden; }
+.pl-sp-cause > .pl-hit { display: grid; gap: 10px; width: 100%; padding: 0 0 var(--s-3); border-radius: var(--r-2); white-space: normal; text-align: left; }
+.pl-sp-top { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px var(--s-3); }
+.pl-sp-cause[data-tone="bad"] .pl-sp-top { background: var(--bad-wash); color: var(--bad); }
+.pl-sp-names { flex: 1; min-width: 0; display: grid; line-height: 18px; }
+.pl-sp-names > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-sp-names > span { font-size: var(--t-12); font-weight: 400; line-height: 16px; color: var(--muted); }
+.pl-sp-cause[data-tone="bad"] .pl-sp-names > span { color: inherit; }
+.pl-sp-pic { display: block; padding: 0 var(--s-3); pointer-events: none; }
+.pl-sp-said { padding: 0 var(--s-3); font-weight: 400; color: var(--ink-2); }
+
+.pl-sp-stop > .pl-hit { gap: 10px; height: 28px; padding: 0 var(--s-2) 0 10px; margin-left: -1px; }
+.pl-sp-stop { --pl-ground: var(--surface); }
+
+.pl-sp-pill { justify-self: start; height: 34px; padding: 0 var(--s-3) 0 2px; border-radius: var(--r-full); background: var(--raise-bg); box-shadow: var(--pl-ring), var(--raise); }
+.pl-sp-pill > .pl-hit { height: 100%; gap: 6px; padding: 0 var(--s-1) 0 10px; border-radius: var(--r-full); }
+.pl-sp-pill > .pl-hit > .ico, .pl-sp-out > .pl-hit > .ico { color: var(--muted); }
+.pl-sp-pill > .pl-mark { margin-left: 2px; }
+
+.pl-sp-outs { display: grid; align-items: stretch; border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--raise); }
+.pl-sp-out { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-3) 0 2px; transition: opacity var(--k-d2) var(--ease); }
+.pl-sp-out + .pl-sp-out { box-shadow: inset 0 1px 0 var(--hair); }
+.pl-sp-out > .pl-hit { flex: 1; height: 44px; gap: 10px; padding: 0 var(--s-1) 0 10px; }
+.pl-sp-out[aria-current="true"], .pl-sp-pill[aria-current="true"], .pl-sp-cause[aria-current="true"] { --pl-ring: 0 0 0 1.5px rgb(var(--ink-rgb) / .62); }
+.pl-sp-out[aria-current="true"] { box-shadow: inset 0 0 0 1.5px rgb(var(--ink-rgb) / .62); border-radius: var(--r-2); }
+
+/* Decide, pinned above the tabs while the day waits. */
+.pl-ph-foot {
+  position: sticky; bottom: calc(var(--sh-tabs) + var(--s-2)); z-index: 2; display: grid; gap: var(--s-2);
+  margin: 0 calc(var(--s-2) * -1); padding: var(--s-3); border-radius: var(--r-3); background: var(--float-bg); box-shadow: var(--float);
+}
+.pl-ph-foot > .btn { width: 100%; height: 40px; }
+.pl > .pl-replay-host { position: sticky; bottom: calc(var(--sh-tabs) + var(--pl-foot, 0px) + var(--s-4)); z-index: 2; }
+
+.pl [data-fade] { opacity: var(--dim); }
+/* A part of the hold the replay has not reached yet is not there, whatever else is said of it. */
+.pl [data-off], .pl [data-off][data-fade] { opacity: 0; pointer-events: none; }
+
+/* ---------------------------------------------------------------------------- from 720 px: a reading width ---- */
+
+@media (min-width: 720px) {
+  .pl { max-width: 640px; margin: 0 auto; padding: var(--s-5) var(--s-5) var(--s-6); }
+  .pl-stopword, .pl-stoptime { display: inline; }
+}
+
+/* ------------------------------------------------------------------------------------ from 960 px: a canvas ---- */
+
+@media (min-width: 960px) {
+  .pl {
+    --ch-ground: var(--raise-bg); --pl-ground: var(--well);
+    position: absolute; inset: 0; display: block; max-width: none; margin: 0; padding: 0; overflow: hidden; background: var(--well);
+  }
+  .pl-stage { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pl[data-panning] .pl-stage { cursor: grabbing; }
+  .pl[data-panning] .pl-world { pointer-events: none; }
+  .pl-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+  .pl-world[data-glide] { transition: transform var(--k-d3) var(--ease); }
+  /* The ground's dots move with what stands on them. */
+  .pl-dots {
+    position: absolute; left: -2390px; top: -2390px; width: 6400px; height: 6400px; pointer-events: none;
+    background-image: radial-gradient(circle, var(--hair-2) 1px, transparent 1.4px); background-size: 20px 20px;
+  }
+
+  /* The lines. Quiet ink at low strength; lit by pointing they are ink, never the action colour. */
+  .pl-edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+  .pl-e { fill: none; stroke: var(--pl-line); stroke-width: 1.25; stroke-linecap: round; transition: opacity var(--k-d2) var(--ease), stroke var(--k-d2) var(--ease); }
+  .pl-e-read { stroke-dasharray: 1.5 4; }
+  .pl-e[data-lit] { stroke: var(--ink); stroke-width: 1.5; }
+  .pl-e-hold, .pl-e-hold[data-lit] { stroke: var(--bad); stroke-width: 2; }
+  .pl-e-was, .pl-e-was[data-lit] { stroke: rgb(var(--ink-rgb) / .58); stroke-width: 1.5; stroke-dasharray: 1 5; }
+  .pl[data-then] .pl-e-was { stroke-dasharray: none; }
+  .pl-dot { fill: var(--well); stroke: rgb(var(--ink-rgb) / .34); stroke-width: 1.25; transition: opacity var(--k-d2) var(--ease); }
+
+  .pl-n { position: absolute; left: 0; top: 0; transition: opacity var(--k-d2) var(--ease), box-shadow var(--k-d2) var(--ease), transform var(--k-d2) var(--ease); }
+  /* Off the hold's path, in "The hold": it steps back to a flat outline on the ground. */
+  .pl-card[data-back], .pl-pill[data-back] { background: none; box-shadow: var(--pl-ring), inset 0 0 0 1px var(--hair-2); }
+  .pl-card[data-back] .pl-hit, .pl-pill[data-back] .pl-hit { color: var(--ink-2); font-weight: 400; }
+  .pl-card[data-back] .k-tile { background: none; color: var(--muted); }
+
+  /* A card: a flow it reads, or its own files. Folded it is one line; open, its files are its rows. */
+  .pl-card { width: 276px; border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--pl-ring), var(--raise); --k-ground: var(--raise-bg); }
+  .pl-card-head { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 6px 0 6px; }
+  .pl-card-head > .pl-hit { flex: 1; height: 100%; }
+  .pl-card-head > .pl-hit > .k-illus { margin-left: 2px; }
+  .pl-card-side { position: relative; display: flex; align-items: center; justify-content: flex-end; flex: none; min-height: 20px; }
+  .pl-card-strip { display: block; width: 62px; pointer-events: none; transition: opacity var(--k-d1) var(--ease); }
+  .pl-count { display: inline-flex; align-items: center; gap: 3px; flex: none; min-width: 22px; justify-content: flex-end; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+  .pl-count > .ico { opacity: .8; }
+  .pl-count:last-child { margin-right: var(--s-2); }
+  /* Enter flow: the words wait in the card's corner until the card is pointed at, focused or selected. */
+  .pl-enter { font-size: var(--t-12); }
+  .pl-card-side > .pl-enter { opacity: 0; visibility: hidden; transition: opacity var(--k-d1) var(--ease), visibility 0s linear var(--k-d1); }
+  .pl-card-strip + .pl-enter { position: absolute; right: 0; top: 50%; margin-top: -9px; }
+  .pl-card:hover .pl-card-side > .pl-enter, .pl-card:focus-within .pl-card-side > .pl-enter, .pl-card[aria-current="true"] .pl-card-side > .pl-enter,
+  .pl-card[data-open] .pl-card-side > .pl-enter { opacity: 1; visibility: visible; transition: opacity var(--k-d2) var(--ease), visibility 0s; }
+  .pl-card:hover .pl-card-strip:not(:only-child), .pl-card:focus-within .pl-card-strip:not(:only-child), .pl-card[aria-current="true"] .pl-card-strip:not(:only-child) { opacity: 0; }
+  .pl-fold { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: var(--r-1); color: var(--muted); transition: background-color var(--k-d1) var(--ease), color var(--k-d1) var(--ease); }
+  .pl-fold > .ico { transition: transform var(--k-d2) var(--ease); }
+  .pl-fold[aria-expanded="true"] > .ico { transform: rotate(90deg); }
+  .pl-fold:active { background: var(--tint-3); }
+
+  .pl-rows { display: grid; padding: 0 6px 6px; }
+  .pl-row {
+    display: flex; align-items: center; gap: var(--s-2); width: 100%; height: 26px; padding: 0 var(--s-2); border-radius: var(--r-1); color: var(--ink-2);
+    transition: background-color var(--k-d1) var(--ease), color var(--k-d1) var(--ease), opacity var(--k-d2) var(--ease), box-shadow var(--k-d1) var(--ease);
+  }
+  .pl-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl-row-strip { display: block; flex: none; width: 62px; pointer-events: none; }
+  .pl-row-val { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; flex: none; min-width: 44px; font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap; }
+  .pl-row-val .k-state { pointer-events: none; }
+  .pl-row:active { background: var(--tint-3); }
+  .pl-row[aria-current="true"] { box-shadow: inset 0 0 0 1.5px rgb(var(--ink-rgb) / .62); color: var(--ink); }
+  /* The cause, while its day waits: the one wash on the canvas. */
+  .pl-row[data-tone="bad"] { background: var(--bad-wash); color: var(--bad); font-weight: 500; }
+  .pl-row[data-tone="bad"] > .pl-row-val { color: var(--bad); font-weight: 600; }
+  .pl-row[data-tone="bad"][aria-current="true"] { box-shadow: inset 0 0 0 1.5px var(--bad); color: var(--bad); }
+  .pl-card[data-tone="bad"] { background: var(--bad-wash); }
+  .pl-card[data-tone="bad"] .pl-hit, .pl-card[data-tone="bad"] .pl-count { color: var(--bad); }
+  .pl-card[data-tone="bad"] .k-tile { background: none; color: var(--bad); }
+  /* The replay, before the cause is known: it stands as any other file. */
+  .pl[data-cause-off] .pl-row[data-tone="bad"] { background: none; color: var(--ink-2); font-weight: 400; box-shadow: none; }
+  .pl[data-cause-off] .pl-row[data-tone="bad"] > .pl-row-val { color: var(--muted); font-weight: 400; }
+  .pl[data-cause-off] .pl-row[data-tone="bad"] .ico-s-paused, .pl[data-cause-off] .pl-card[data-tone="bad"] .ico-s-paused, .pl[data-cause-off] .pl-port, .pl[data-stop-off] .pl-stop { opacity: 0; }
+  .pl[data-cause-off] .pl-card[data-tone="bad"] { background: var(--raise-bg); }
+  .pl[data-cause-off] .pl-card[data-tone="bad"] .pl-hit { color: var(--ink); }
+
+  /* Where the hold leaves its card. */
+  .pl-port { position: absolute; right: -4px; width: 8px; height: 8px; margin-top: -4px; border-radius: var(--r-full); background: var(--raise-bg); box-shadow: inset 0 0 0 1.5px rgb(var(--ink-rgb) / .55); transition: opacity var(--k-d2) var(--ease); }
+  .pl[data-live] .pl-port { background: var(--bad); box-shadow: 0 0 0 2px var(--raise-bg); }
+
+  /* A notebook of steps: a pill. One that waits stays neutral and carries the hourglass with its count. */
+  .pl-pill { display: flex; align-items: center; height: 30px; padding: 0 var(--s-2) 0 2px; border-radius: var(--r-full); background: var(--raise-bg); box-shadow: var(--pl-ring), var(--raise); white-space: nowrap; }
+  .pl-pill > .pl-hit { height: 100%; gap: 6px; padding: 0 var(--s-1) 0 var(--s-2); border-radius: var(--r-full); }
+  .pl-pill > .pl-hit > .ico, .pl-out > .pl-hit > .ico, .pl-rest > .pl-hit > .ico { color: var(--muted); }
+  .pl-pill > .pl-mark { margin-left: 2px; }
+
+  /* An output with something to say: a named card. The rest of them: one quiet card, a square each. */
+  .pl-out { display: flex; align-items: center; gap: var(--s-1); width: max-content; min-width: 148px; height: 32px; padding: 0 var(--s-2) 0 2px; border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--pl-ring), var(--raise); }
+  .pl-out > .pl-hit { flex: 1; height: 100%; gap: 6px; padding: 0 var(--s-1) 0 var(--s-2); }
+  .pl-rest { display: grid; gap: 2px; width: max-content; min-width: 148px; padding: 2px 2px 10px; border-radius: var(--r-2); box-shadow: var(--pl-ring), inset 0 0 0 1px var(--hair-2); }
+  .pl-rest > .pl-hit { height: 30px; gap: 6px; padding: 0 var(--s-2); font-weight: 400; color: var(--ink-2); }
+  .pl-out .pl-name, .pl-rest .pl-name { overflow: visible; }
+  .pl-squares { width: 0; min-width: 100%; padding: 0 var(--s-2) 0 30px; pointer-events: none; }
+
+  .pl-stop { display: grid; justify-items: center; gap: 5px; padding: 0 var(--s-1) 2px; border-radius: var(--r-1); }
+  .pl-stop:active > .pl-stop-mark { transform: scale(.94); }
+  .pl-stop[aria-current="true"] > .pl-stop-word { color: var(--ink); }
+
+  /* Selected: a ring in ink. The flow the rail points at: a faint one. */
+  .pl-card[aria-current="true"], .pl-pill[aria-current="true"], .pl-out[aria-current="true"], .pl-rest[aria-current="true"] { --pl-ring: 0 0 0 1.5px rgb(var(--ink-rgb) / .62); }
+  .pl-card[data-lit] { --pl-ring: 0 0 0 1.5px rgb(var(--ink-rgb) / .3); }
+  /* The keyboard's ring goes round the whole of a small thing, not round the name inside it. */
+  .pl-pill > .pl-hit:focus-visible, .pl-out > .pl-hit:focus-visible, .pl-rest > .pl-hit:focus-visible { outline: 0; }
+  .pl-pill:has(> .pl-hit:focus-visible), .pl-out:has(> .pl-hit:focus-visible), .pl-rest:has(> .pl-hit:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
+  .pl-row:focus-visible { outline-offset: -2px; }
+
+  /* The header: floating at the top left. */
+  .pl-head {
+    position: absolute; left: var(--s-4); top: var(--s-4); z-index: 2; display: grid; align-content: start; gap: 6px;
+    width: 408px; max-width: calc(100% - 2 * var(--s-4)); padding: 14px var(--s-4) 10px;
+  }
+  .pl[data-panel] .pl-head { max-width: max(288px, calc(100% - var(--sh-panel) - var(--s-7))); }
+  .pl-head > .k-back { justify-self: start; margin-top: -4px; margin-bottom: -2px; }
+  .pl-head > .pl-tools { margin-right: calc(var(--s-2) * -1); }
+
+  /* The foot: the zoom control at its left, the rail of days along the rest. */
+  .pl-foot { position: absolute; left: var(--s-3); right: var(--s-3); bottom: var(--s-3); z-index: 2; display: flex; align-items: stretch; gap: var(--s-2); pointer-events: none; }
+  .pl-foot > * { pointer-events: auto; }
+  .pl-zoom { display: grid; align-content: space-between; justify-items: center; flex: none; width: 38px; padding: 6px 0; }
+  .pl-zoom-said { font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+  .pl-rail { flex: 1; min-width: 0; padding: 10px var(--s-4) 6px; --ch-ground: var(--float-bg); }
+
+  .pl-replay-host, .pl > .pl-replay-host { position: absolute; left: 0; right: 0; bottom: calc(var(--pl-foot, 118px) + 2 * var(--s-3)); z-index: 3; padding: 0 var(--s-4); }
+  .pl[data-panel] .pl-replay-host { right: calc(var(--sh-panel) + var(--s-3)); }
+}
+
+/* ----------------------------------------------------------------------- pointing, where a pointer can hover ---- */
+
+@media (hover: hover) {
+  .pl-stopkey:hover { background: var(--tint-2); color: var(--ink); }
+  .pl-stop:hover > .pl-stop-mark, .pl-sp-stop > .pl-hit:hover > .pl-stop-mark { transform: scale(1.1); }
+  .pl-stop:hover > .pl-stop-word, .pl-sp-stop > .pl-hit:hover > .pl-stop-word { color: var(--ink); }
+  .pl-row:hover { background: var(--tint-2); color: var(--ink); }
+  .pl-row[data-tone="bad"]:hover { background: var(--bad-wash); color: var(--bad); box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .5); }
+  .pl-row[data-tone="bad"][aria-current="true"]:hover { box-shadow: inset 0 0 0 1.5px var(--bad); }
+  .pl-fold:hover { background: var(--tint-2); color: var(--ink); }
+  .pl-card-head > .pl-hit:hover > .pl-name { text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .3); text-underline-offset: 3px; }
+  /* A small thing lifts when pointed at: a folded card, a pill, an output. */
+  .pl-card:not([data-open]):hover, .pl-pill:hover, .pl-out:hover { box-shadow: var(--pl-ring), var(--float); transform: translateY(-1px); }
+  .pl-card:not([data-open]):active, .pl-pill:active, .pl-out:active { box-shadow: var(--pl-ring), var(--raise); transform: none; }
+  .pl-rest:hover { --pl-ring: 0 0 0 1px var(--hair-2); }
+  .pl-rest:hover > .pl-hit { color: var(--ink); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-world[data-glide] { transition: none; }
+}

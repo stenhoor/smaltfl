@@ -394,9 +394,10 @@ h1 { font-size: var(--t-24); font-weight: 600; letter-spacing: -.02em; }
     });
   }
   section('rail', "Charts.rail(State.month('2024-02').days.concat(State.month('2024-03').days), { selected, onSelect })",
-    'Every day of the record as a bar: quiet for a day that went out, amber and taller for an unusual one, taller and hollow for a day that needed someone, the pause mark in rose only for a day that waits now. Events and rule changes are written over their days.', [
+    'Every day of the record as a bar: quiet for a day that went out, amber and taller for an unusual one, taller and hollow for a day that needed someone, the pause mark in rose only for a day that waits now. Events and rule changes are written over their days, each title whole or left to the day’s readout; a change still to come has the first claim on the room.', [
       fig('Today is paused', 'Wed Mar 27 is today, selected, and the only rose', railOf('today-empty', '2024-03-27'), "State.month('2024-02').days.concat(State.month('2024-03').days) · #today-empty", 'cg-wide'),
-      fig('A rule change on its way', 'Fri Mar 22: the WAF limit recorded for Mon 25, drawn hollow until it holds', railOf('today-rule', '2024-03-22', function () { State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.10, from: '2024-03-25', kind: 'business', reason: 'The control board’s standard' }); }), "State.changeRule(…) · State.month(ym).days · #today-rule", 'cg-wide'),
+      fig('A rule change on its way', 'Fri Mar 22: the WAF limit recorded for Mon 25, drawn hollow until it holds, and named whole at any width; today’s flag steps aside for it', railOf('today-rule', '2024-03-22', function () { State.changeRule({ file: 'waf', rule: 'waf/status/band=fail', value: 0.10, from: '2024-03-25', kind: 'business', reason: 'The control board’s standard' }); }), "State.changeRule(…) · State.month(ym).days · #today-rule", 'cg-wide'),
+      fig('Something is going on today', 'Tue Mar 5: the migration shares today’s day, so the flag takes the row above it', railOf('today-shift', '2024-03-05'), "State.month(ym).days · #today-shift", 'cg-wide'),
       fig('The record’s end', 'Wed Mar 27 still waits; Mon Mar 11 is on screen', railOf('month-end', '2024-03-11'), "State.month(ym).days · #month-end", 'cg-wide'),
     ]);
 

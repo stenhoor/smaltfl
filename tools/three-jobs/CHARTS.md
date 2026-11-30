@@ -25,8 +25,7 @@ host.append(el);
 
 Each element has `role="img"` and an `aria-label` built from its data as a sentence ("Access reviews, Wed Mar 27: 0
 rows · lower than all of the last 28 days; usual 1,433 to 1,437."). `rank` and `rail` hold real buttons, so they are
-`role="group"` with the same kind of label. A screen's own words still say the conclusion: the label is for a reader
-who cannot see the picture.
+`role="group"` with the same kind of label. It is for a reader who cannot see the picture: say the conclusion too.
 
 **A view gives a drawing a width, never a height.** In a flex row give its parent a width or `flex: 1`. Take the data
 from `State` when you draw: a drawing keeps what it was given, and redraws only when you call `update`.
@@ -40,7 +39,7 @@ Nothing in `charts.js` names a colour. Marks carry classes of `charts.css`, whic
   reads `bad` only while its day still waits, and `ok` once the day is decided (it stays `state: 'held'`). So a held
   day decided last week is ink, and the day that waits is rose whether or not it is today. Amber is for unusual.
 - **Never colour alone.** A paused mark is two strokes (the pause mark) wherever there is room; an unusual bar has a
-  cap; a filled value is hatched; a day kept back is an outline. Every mark has a readout.
+  cap; a filled value is hatched; a day kept back is outlined over a soft fill. Every mark has a readout.
 - `Charts.tone(file)` gives the tone of a file's mark from `State.file(id, d)`: `'bad'`, `'warn'`, `'ink'` (held, and
   decided since) or `''`. Pass it as `opts.tone` to `mix` and `range`, which only see numbers.
 - **The ground.** Dots carry a ring in the colour of what they stand on: the kit's `--k-ground` (a `.k-card`, the
@@ -48,7 +47,7 @@ Nothing in `charts.js` names a colour. Marks carry classes of `charts.css`, whic
   the drawing: `.my-card { --ch-ground: var(--raise-bg); }`.
 
 The readout is one small floating element for the whole page (`.ch-tip`, on the toast layer, so it shows over a sheet).
-On a phone a tap shows it and a tap elsewhere puts it out.
+On a phone a tap shows it; a tap elsewhere or a scroll puts it out (a mark the keyboard holds stays lit).
 
 ## 3. Which drawing, when
 
@@ -100,9 +99,9 @@ not flatten the shape of a month.
 
 **Words in place of a picture**, where a shape would say nothing: every day before the same as the day ("245 rows ·
 the same on all 28 days before", `file.where`); no day before ("498 rows · no earlier day to compare with"); a fixed
-file; no rows yet (`file.word`: "To come"). Every day before the same and the day different draws one spike and the day.
-
-`onHover` keys: `'day'`, `'v:1434'` (a value the days before took: the readout counts them), `'off:0'`, `'break'`.
+file; no rows yet (`file.word`: "To come"). Each has a small mark of its own in one slot, so a list of them lines up.
+Every day before the same and the day different draws one spike and the day. `onHover` keys: `'day'` (its dot is
+ringed), `'v:1434'` (a value the days before took: a rule, a dot, and the readout counts them), `'off:0'`, `'break'`.
 
 ### `Charts.picture(file, opts)`
 
@@ -124,13 +123,20 @@ where a day has no value), `noScore` and `noScoreWhy`, `notes`, `cuts`, `adjuste
 - The line is 1.5 px ink with its last point marked and labelled; the low is labelled under it. A day with no value
   is a gap. A day that has arrived and has no value is a **hollow point** at the value that still stands, rose while
   it waits (`noScoreWhy[].kind === 'waits'`).
-- **A cut** (`cuts`, for the measure drawn) breaks the line at its day under a small flag with the step ("−8.3") and
-  the change's title; `adjusted` is drawn dashed from the day before and named "step taken out".
+- **A cut** (`cuts`, for the measure drawn) breaks the line at its day: a dotted rule under a small flag, and on that
+  rule **the step itself**, a measure line from where the line would have stood (`adjusted`) to where it stands, with
+  its figure beside it ("−8.3"). `adjusted` runs on dashed from the day before, named "step taken out" on the side the
+  step did not go. Where the two levels are not both known, the figure leads the change's title instead.
 - **Notes** stand along the top: an event as a thin bar over its days, a rule change as a diamond (hollow while
-  `coming`), each with its title beside it. **No mark without its title:** `'panel'` writes a title only in full,
-  `'wide'` cuts it to no less than 96 px, on two rows; a note that finds no room is left off the drawing (a cut's flag
-  always stands) and is read out, in full, when its day is pointed at. `notes: 'all'` draws every mark, `false` none.
-- `el.focus(d)` draws a hairline rule, a dot on the line and "Mon 18 · 93.0" on the axis. `onHover(d)` is the day.
+  `coming`), each with its title. **No mark without its title, and no title half said:** a title is written whole, or
+  its note is left to the readout of its day. The one exception is the change that cut the measure drawn. The chart
+  is about it, so its flag always stands, its title has the first claim on the room, and it is cut short (at a word)
+  only where the whole width will not hold it. After it come a change still to come, what was going on, then the
+  other changes, the later first; a title that finds no place may take the place of a mark that matters less. On
+  the marks' row a title follows its mark; `'wide'` has a second row above, where a title stands over its mark;
+  `'panel'` has the one row. `notes: 'all'` draws every mark, titled or not; `false` none but a cut's flag and step.
+- `el.focus(d)` draws a hairline rule (it breaks around a label in its way), a dot on the line and "Mon 18 · 93.0" on
+  the axis. `onHover(d)` is the day.
 
 ```js
 const line = Charts.line(State.score(ym), { size: 'panel', onHover: (d) => App.set('hover:day', d) });
@@ -163,8 +169,9 @@ A mark a day. `days` is a strip of `State`, `[{ d, dom, state, word, tone, isTod
 - Ticks: `height` 8 to 32 (16). They spread over the width; `gap` sets the space between them instead and packs them
   left. `today: false` drops the caret under today (do that for all rows of a list but one); `today: '2024-03-27'`
   names the day. `labels: true` names the first and last day under it, where both fit.
-- `as: 'bars'`: a bar a day up to `bar` px wide (14), two pixels apart, four more between weeks, weekday initials under
-  it, today's in ink over a caret. `height` 16 to 48 (32). It takes the keyboard: arrow keys, Home, End.
+- `as: 'bars'`: a bar a day up to `bar` px wide (14), rounded all round (it stands on no baseline), two pixels apart,
+  four more between weeks, weekday initials under it (the Mondays only where the bars stand close), today's in ink
+  over a caret. `height` 16 to 48 (32). It takes the keyboard: arrow keys, Home, End.
 - `el.focus(d)`, `onHover(d)`. The readout names the day, its word and, for a day's own entry, its cause and what
   was done.
 
@@ -179,9 +186,10 @@ that file's tick in every cell you call it on; `onHover(fileId)`; pointing names
 ### `Charts.squares(outputs, { cols, size, noun })`
 
 Outputs as small squares, each at its own place. `outputs` is `State.outputs(d)` (it reads `list`: `id`, `name`,
-`state`, `word`), or the plain `{ of, n, names }` (`State.verdict().waits`), where the ones that wait come last. Those
-that wait are ringed in rose on a wash; kept back is an outline; a day to come is faint outlines. `cols` is 20 from
-150 px wide, else 10. `el.focus(id)`, `onHover(id)`.
+`state`, `word`), or the plain `{ of, n, names }`, where the ones that wait come last: `State.day(d).waited` (its
+`outputs` name them in plain words) or `State.verdict().waits` (its `names` are table ids). Those that wait are ringed
+in rose on a wash; kept back is an outline; a day to come is faint outlines. `cols` is 20 from 150 px wide, else 10.
+`el.focus(id)`, `onHover(id)`.
 
 ### `Charts.mix(column, { tone, max, labels })`
 
@@ -212,8 +220,9 @@ Charts.range({ value: v.share, low: r.numbers.low, high: r.numbers.high, limit: 
 A rule tried on the days recorded. `trial` is `State.tryRule({ file, rule, value, days })`: `days` (`d`, `label`, `n`,
 `of`, `share`, `was`, `now`), `was.high`, `now.high`, `most`, `said`. A bar a day on an axis from 0; the limit as it is
 ("15% now") a line, the limit tried ("10% tried") a dashed line, both named at the right; a day the tried limit would
-have paused is ink under the pause mark (an outlined one where only the old limit would have); a day named under every
-few bars; the highest day said where it stands ("4.0% · Thu 21"). Its label is `trial.said`. Arrow keys; `onHover(d)`.
+have paused is ink under the pause mark (outlined where only the old limit would have; one stroke of it where the
+days stand close); a day named under every few bars; the highest day said where it stands ("4.0% · Thu 21"). Its
+label is `trial.said`. Arrow keys; `onHover(d)`.
 
 ### `Charts.seven(days, { which, width, height })` and `Charts.sevenDays(file, choice)`
 
@@ -223,7 +232,7 @@ What readers get under a choice: seven bars 8 px wide, the six days before and t
 | `kind` | Drawn |
 |---|---|
 | `'real'` | a bar: the days before at half strength, the day in ink. A value of 0 is a flat mark on the baseline |
-| `'kept'` | the bar before, again: an outline tied to it by a line. `value` may be left out |
+| `'kept'` | the bar before, again: its soft fill under an outline, tied to it by a line; never an empty frame. `value` may be left out |
 | `'filled'` | a hatched bar |
 | `'missing'` | three dots on the baseline and nothing above them |
 
@@ -252,37 +261,40 @@ dot stood; the value and the change at the right. The lowest row is told by weig
 With `onPick(row)` each row is a button (`[data-act="pick"][data-key]`, 32 px high, 40 on a phone).
 `el.focus(key)`, `onHover(key)`: a row's `id`, else its `name`.
 
-### `Charts.rail(days, { selected, onSelect })`
+### `Charts.rail(days, { selected, onSelect, notes })`
 
 Every day of the record as a bar, for the Pipeline's foot. `days` is
 `State.month('2024-02').days.concat(State.month('2024-03').days)`. Quiet for a day that went out; taller with an amber
 cap for unusual; taller and hollow for a day that needed someone; the pause mark in rose for a day that waits now;
 an outline for a day to come. Each month is named under its first day, the Mondays numbered. An event (`events`) is a
 thin bar over its days and a rule change (`changes` with `role: 'from'`) a diamond on its day, hollow while `coming`,
-each with its title (two rows from 520 px wide; under that, and wherever a title finds no room, the mark is left to
-the day's readout); today has a flag. `selected` is ringed. Each day is a
-button (`[data-act="day"][data-d]`): a click or Enter calls `onSelect(d)` for a day that has arrived; the arrow keys,
-Home, End, Page Up and Page Down move. Redraw the selection with `el.update(undefined, { selected: d })`.
+each with its title, whole or not at all, as on `line`: first a change still to come (the one title that may be cut
+short), then what was going on, then the changes in force. Two rows of titles from 520 px wide, and at any width
+while a change is coming or something is going on today. Today has a flag: it steps aside for an event or a coming
+change beside it, and moves to the row above where one shares its day. `selected` is ringed; no title runs through
+the ring. Each day is a button (`[data-act="day"][data-d]`): a click or Enter calls `onSelect(d)` for a day that has
+arrived; the arrow keys, Home, End, Page Up and Page Down move from the day that has the focus. Redraw the selection
+with `el.update(undefined, { selected: d })`. `notes: 'all'` draws every mark, titled or not.
 
 ## 5. Motion
 
-A line is wiped in from the left once (400 ms) with its points and labels; bars rise once (250 ms). Only the first
-time a drawing is on the page, never on a redraw, and not at all under `prefers-reduced-motion`. Nothing else moves.
+A line is wiped in from the left once (400 ms) with its points, labels and steps; bars rise once (250 ms). Only the
+first time a drawing is on the page, never on a redraw, not at all under `prefers-reduced-motion`. Nothing else moves.
 
 ## 6. The drawings' own words
 
 Everything else on a drawing is `State`'s. These few are the scale's: "rows", "usual", "usually", "today", "Today",
-"matched", "unmatched", "now", "tried", "step taken out", "Group", "+3 more", "No value yet", "no earlier day to
-compare with", "a fixed file", "The axis is cut here".
+"matched", "unmatched", "now", "tried", "step taken out", "Group", "+3 more", "No value yet", "no earlier day to compare
+with", "a fixed file", "The axis is cut here".
 
 ## 7. What the drawings ask of `State` themselves
 
 Two things, so that the plain call is right: `Charts.line` asks `State.score` for the month before (its band), and
-`Charts.ticks` asks `State.files` which flow a file is of where its entries do not say (the wider gaps). Both are
-taken when the drawing is made or updated, never on a redraw.
+`Charts.ticks` asks `State.files` which flow a file is of where its entries do not say. Never on a redraw.
 
 ## 8. Checked
 
 `app/charts.html` at 390, 820, 1180 and 1440 wide, light and dark, at scale 1 and 2: no page error, nothing sideways.
-Every drawing was also drawn on every file of every scenario for every day of the record (about 21,000 drawings): none
-threw, none drew a number that was not one, no label left its drawing, each had its role and its sentence.
+Every drawing on every file of every scenario for every day of the record, at several widths (about 40,000 drawings):
+none threw, no number that was not one, no label out of its drawing or into another. `line` and `rail` at every 20 px
+from 280 to 1,400: no title over a mark, the flag or the ring, and never more than the one title cut short.

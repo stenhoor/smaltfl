@@ -10,7 +10,9 @@
 //   Shell.bar({ title, sub, actions })      the pane's bar. title: text (the view's own name where left out). sub: text
 //                                           or an element beside the title (today's date where left out; null for
 //                                           none). actions: elements, before Status page and New. Each call takes the
-//                                           place of the last; Shell.bar() is the plain bar again.
+//                                           place of the last; Shell.bar() is the plain bar again. Where the bar is
+//                                           short of room, Status page and New become icons first; what still does
+//                                           not fit is cut from the end of the sub line (fitBar, below).
 //   Shell.viewMode('page' | 'canvas')       'page' (the default): a padded column that scrolls; the view sets its own
 //                                           max-width. 'canvas': edge to edge, no padding, no scrolling, clipped.
 //   Shell.panelMode('side' | 'float', { foot })   where App.openPanel's panel stands. 'side' (the default): a column
@@ -28,7 +30,10 @@
 //
 // The frame's commands (App.run): new (N), decide (D, while a day waits), theme (T), shortcuts (?), and go.<view> for
 // overview, pipeline, model, outputs, access, audit, status and new. Its sheets (App.openSheet): shortcuts, more.
-// It keeps hover:flow (App.get, App.watch): the id of the flow pointed at in the rail, or null.
+// It keeps hover:flow (App.get, App.watch): the id of the flow pointed at in the rail, or null. It follows hover:day:
+// the day pointed at anywhere on the page stands out in every flow's strip in the rail.
+// Of the panel it keeps two things: Esc in one of its fields leaves the field (once more closes the panel), and the
+// focus goes back to what opened it. A panel or a sheet nobody has built says "Not built yet", with a way out.
 //
 // Hooks for the walkthroughs (data-act):
 //   the rail     flow-menu · ask · go-<view> · waiting (the rose count) · flow (with data-flow) · who-menu ·
@@ -308,11 +313,28 @@
   /** The frame's own two buttons: Status page and New. Where the bar is short of room each is its icon, with a tooltip. */
   function drawOwn() {
     const small = bar.tight;
-    bar.status = Kit.button('Status page', { kind: 'ghost', icon: 'presentation', iconOnly: small, act: 'status', onClick: () => App.go('status') });
-    bar.fresh = Kit.button(small ? 'New flow' : 'New', { kind: 'line', icon: 'plus', iconOnly: small, keys: 'N', act: 'new', onClick: () => App.go('new') });
+    bar.status = Kit.button('Status page', { kind: 'ghost', icon: 'presentation', iconOnly: small, act: 'status', onClick: () => ownGo('status') });
+    bar.fresh = Kit.button(small ? 'New flow' : 'New', { kind: 'line', icon: 'plus', iconOnly: small, keys: 'N', act: 'new', onClick: () => ownGo('new') });
     bar.fresh.setAttribute('aria-label', 'New flow');
     App.put(bar.own, bar.status, bar.fresh);
     markOwn();
+  }
+
+  // Each of the two stands for a view the rail does not name, so the one on screen is pressed. A press on the
+  // pressed one leaves it: back to the view the page came from, or to Overview where it came from none.
+  let cameFrom = null;       // the view last left for one of those two: { view, params }
+  const isOwnView = (name) => name === 'status' || name === 'new';
+  function ownGo(name) {
+    if (App.route().view !== name) { App.go(name); return; }
+    if (cameFrom) App.go(cameFrom.view, cameFrom.params); else App.go(HOME);
+  }
+  function markOwn() {
+    const name = said.view || App.route().view;
+    pressed(bar.status, name === 'status');
+    pressed(bar.fresh, name === 'new');
+  }
+  function pressed(button, on) {
+    if (on) button.setAttribute('aria-pressed', 'true'); else button.removeAttribute('aria-pressed');
   }
 
   /**
@@ -328,18 +350,13 @@
     const parts = Array.prototype.filter.call(at.bar.children, (el) => el.getClientRects().length > 0);
     const need = parts.reduce(function (sum, el) {
       const margins = window.getComputedStyle(el);
-      const width = el === bar.own ? bar.ownFull : el === bar.sub || el === bar.actions ? el.scrollWidth : el.offsetWidth;
+      const width = el === bar.space ? 0 : el === bar.own ? bar.ownFull : el === bar.sub || el === bar.actions ? el.scrollWidth : el.offsetWidth;
       return sum + width + parseFloat(margins.marginLeft) + parseFloat(margins.marginRight);
     }, (parseFloat(style.columnGap) || 0) * (parts.length - 1));
     const tight = need > room + 0.5;
     if (tight !== bar.tight) { bar.tight = tight; drawOwn(); }
     flag(at.bar, 'data-tight', tight);
     flag(at.bar, 'data-cut', bar.sub.scrollWidth > bar.sub.clientWidth + 1 || bar.actions.scrollWidth > bar.actions.clientWidth + 1);
-  }
-  function markOwn() {
-    const name = said.view || App.route().view;
-    pressed(bar.status, name === 'status');
-    pressed(bar.fresh, name === 'new');
   }
 
   const sameList = (a, b) => !!a && a.length === b.length && a.every((x, i) => x === b[i]);
@@ -362,9 +379,6 @@
     flag(at.bar, 'data-row', !view.tab || (own && !none) || actions.length > 0);
     markOwn();
     fitBar();
-  }
-  function pressed(button, on) {
-    if (on) button.setAttribute('aria-pressed', 'true'); else button.removeAttribute('aria-pressed');
   }
 
   // ----------------------------------------------------------------------------------------------- the rail ----
@@ -396,11 +410,12 @@
       rail.whoFace, h('span.sh-who-names', null, rail.whoName, rail.whoRole), ico('chevrons-up-down', 14));
     rail.demo = railDemo();
 
+    // The views and the flows scroll where the window is too short for them: the kit's scroll area says so at its edges.
     App.put(at.rail, rail.flow, search,
-      h('div.sh-rail-mid', null,
+      Kit.scroll([
         h('nav', { 'aria-label': 'Views' }, nav),
         h('h2#sh-flows-h.sh-rail-h', null, 'Flows'),
-        h('nav', { 'aria-labelledby': 'sh-flows-h' }, rail.flows)),
+        h('nav', { 'aria-labelledby': 'sh-flows-h' }, rail.flows)], { class: 'sh-rail-mid' }),
       h('div.sh-rail-foot', null, rail.who, rail.demo.el));
   }
 
@@ -434,12 +449,14 @@
     const sig = n + '|' + (n ? waits[0].d : '');
     if (rail.countSig === sig) return;
     rail.countSig = sig;
+    const stood = !rail.count.hidden && !!rail.count.firstChild;       // a count was showing: the new one takes its place
     showMark(rail.count, n > 0);
     showMark(tabs.dot, n > 0);
     if (!n) return;
     rail.countSaid = fmt.plural(n, 'day') + (n === 1 ? ' waits' : ' wait') + ' for a decision';
     rail.count.setAttribute('aria-label', rail.countSaid + ': open ' + waits[0].label);
-    App.put(rail.count, Kit.state('waiting', { size: 'sm', word: String(n) }));
+    const write = () => App.put(rail.count, Kit.state('waiting', { size: 'sm', word: String(n) }));
+    if (stood && drawn) Kit.swap(rail.count, write); else write();     // the number changes where it stands
   }
 
   /** A mark that comes and goes where it stands: it fades in when a day starts to wait (not with the page itself),
@@ -552,12 +569,18 @@
     return later.find((x) => !x.quiet) || later[0] || null;
   }
 
+  /** What happened, as State says it ("… from Sun Mar 10 · Mon Mar 11, 08:30"), set so that a toast never breaks a
+   * line inside a day or a moment, nor leaves the dot to start a line: the spaces within "Sun Mar 10" and
+   * "Mon Mar 11, 08:30", and the one before a dot, become ones that do not break. The words are State's, unchanged. */
+  const DAY_SAID = /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(, \d\d:\d\d)?/g;
+  const saidWhole = (thing) => String(thing.said || '').replace(DAY_SAID, (day) => day.replace(/ /g, '\u00a0')).replace(/ · /g, '\u00a0· ');
+
   /** Make the next thing in the record happen, and say what it was, with a way back. */
   function playNext() {
     const went = State.advance();
     if (!went || !went.happened || !went.happened.length) return;
     const last = went.happened[went.happened.length - 1];
-    Kit.toast(last.said, {
+    Kit.toast(saidWhole(last), {
       tone: 'plain',
       undo: function () {
         const back = State.undo(went.undoToken);
@@ -862,6 +885,7 @@
 
   function listen() {
     App.on('route', function (e) {
+      if (e.from && e.from.view !== e.view && !isOwnView(e.from.view)) cameFrom = e.from;
       if (said.view !== e.view) {          // no mount of ours ran for it: nobody has built this view yet
         resetFrame();
         Shell.toTop();
@@ -872,7 +896,7 @@
       left = null;
       drawAll();
     });
-    App.on('scenario', drawAll);
+    App.on('scenario', function () { cameFrom = null; drawAll(); });
     App.on('refresh', function () { drawData(); drawBar(); drawState(); });
     App.on('panel', function (subject) {
       drawPanelMode();
@@ -892,6 +916,12 @@
       const view = /^view (.+)$/.exec((e && e.where) || '');
       if (view) failed[view[1]] = String((e.error && e.error.message) || e.error || '');
     });
+    // Only the last act can be taken back (State.undo), so a toast that still offers Undo for an earlier one leaves
+    // when something else happens. (State says so while the act runs, before its own toast is made.)
+    State.on('change', function (change) {
+      if (!change || ['start', 'undo', 'actAs', 'build'].indexOf(change.type) >= 0) return;
+      App.toasts().forEach(function (toast) { if (toast.undo) App.dismissToast(toast.id); });
+    });
     App.watch('theme', showTheme);
     App.watch('hover:flow', lightFlow);
     App.watch('hover:day', lightDay);
@@ -906,6 +936,7 @@
     buildRail();
     buildTop();
     buildTabs();
+    markView();              // before anything is measured, so the row of the first view is marked from the first paint
     buildBar();
     wireHosts();
     registerCommands();

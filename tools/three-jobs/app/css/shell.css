@@ -1,10 +1,10 @@
 /* shell.css: the frame (prefix .sh-). js/shell.js fills it; SHELL.md says how a view uses it.
 
    What is here: the page's own layout, the rail, the pane and its bar, the phone's two bars, where the four hosts
-   sit (view, panel, sheet, toasts) with their surfaces, sizes and arrivals, and the frame's own two sheets
-   (Keyboard shortcuts, More).
-   What is not: buttons, keys, chips, menus, tooltips, and what is inside a panel, a sheet or a toast. Those are the
-   kit's (css/kit.css), and nothing here restyles one.
+   sit (view, panel, sheet, toasts) with their surfaces, sizes and arrivals, the frame's own two sheets (Keyboard
+   shortcuts, More), and the shapes that stand in the frame until the scripts have run (.sh-wait).
+   What is not: buttons, keys, chips, menus, tooltips, skeletons, and what is inside a panel, a sheet or a toast.
+   Those are the kit's (css/kit.css): no rule here names one of its classes.
 
    Phone rules are the base. From 720 px a sheet is a centred dialog; from 960 px the rail shows, the window stops
    scrolling and the panel sits over the view's right side; from 1360 px a panel asked for at the side stands beside
@@ -343,7 +343,8 @@
   .sh-search:active { background: var(--well); }
   .sh-search:focus-visible { outline-offset: 2px; }
 
-  .sh-rail-mid { flex: 1; min-height: 0; margin: 0 calc(var(--s-1) * -1); padding: 0 var(--s-1); overflow-y: auto; scrollbar-width: none; }
+  /* The views and the flows: the kit's scroll area (Kit.scroll), with room at its sides for a focus ring. */
+  .sh-rail-mid { margin: 0 calc(var(--s-1) * -1); padding: 0 var(--s-1) var(--s-2); scrollbar-width: none; }
   .sh-nav, .sh-flows { display: grid; gap: var(--s-1); }
   .sh-nav-item { position: relative; }
   .sh-nav-item:has(> .sh-count:not([hidden])) > .sh-row { padding-right: var(--s-7); }
@@ -390,7 +391,7 @@
     -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--s-6)), transparent);
     mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--s-6)), transparent);
   }
-  .sh-bar-actions { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; max-width: none; overflow: hidden; }
+  .sh-bar-actions { flex: 0 1 auto; flex-wrap: nowrap; justify-content: flex-start; min-width: 0; max-width: none; overflow: hidden; }
   .sh-bar-rule { display: block; flex: none; width: 1px; height: 16px; background: var(--hair-2); }
   .sh-bar-actions:empty, .sh-bar-actions:empty + .sh-bar-rule { display: none; }
   .sh-bar-own { display: flex; align-items: center; flex: none; gap: var(--s-1); }

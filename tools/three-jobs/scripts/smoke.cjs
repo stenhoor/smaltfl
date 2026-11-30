@@ -1,19 +1,24 @@
 // smoke.cjs: go through the whole prototype once and say what is broken. One line a case, a summary, exit 1 if any failed.
 //
-//   node scripts/smoke.cjs [--only view,view] [--scenario name] [--shots DIR] [--app DIR] [--page index.html]
+//   node scripts/smoke.cjs [--only view,view] [--scenario name] [--all] [--shots DIR] [--app DIR] [--page index.html]
 //
 // For every scenario (State.scenarios()), in each of three windows (1440x900 light, 1440x900 dark, 390x844 light):
-//   every view the frame knows or someone registered (Shell.views, App.views()): go there and wait until it is still;
+//   every view the frame knows or someone registered (Shell.views, App.views()): go there, wait until it is still,
+//   draw it once more as a change of the data would (App.refresh(): its update, where it has one), and judge it;
 //   then, where they are registered, the panel on a file (App.openPanel({ kind: 'file', id: State.files()[0].id }),
 //   from Overview and from Pipeline) and the decide sheet where a day waits.
-// A case fails on: a page error (a view that throws is one: core.js reports it to the console), a view the host marks
-//   data-error, a missing file, anything reaching past the window's right edge (or a page, a panel or a sheet that
-//   scrolls sideways inside the frame), a text size outside 12, 13, 15, 17, 20, 24 and 32 px or a weight outside
-//   400, 500 and 600 (text inside an SVG aside).
+// A case fails on: a page error (a view that throws, in its mount or in its update, is one: core.js reports it to
+//   the console), a view the host marks data-error, a missing file, anything reaching past the window's right edge
+//   (or a page, a panel or a sheet that scrolls sideways inside the frame), a pane's bar too full for its window (the
+//   view's sub line or its actions are cut off), a text size outside 12, 13, 15, 17, 20, 24 and 32 px or a weight
+//   outside 400, 500 and 600 (text inside an SVG aside).
 // A view nobody built yet (its host carries data-missing) is skipped, and counted.
+// On the 1440x900 light window each view's line ends with the words in view, and says so where they are more than
+// BRIEF section 2 allows (200; 250 where someone decides). It is a note, never a failure.
 //
 //   --only overview,pipeline   these cases only: view names, and "panel" and "sheet" for the two that follow the views
 //   --scenario today-empty     one scenario
+//   --all                      two more windows: 1180x820 and 820x1180, light (the four sizes of BRIEF section 2)
 //   --shots DIR                a screenshot of every case, DIR/<scenario>.<window>.<case>.png
 //   --app DIR, --page FILE     another copy of the app (default ../app beside this script), another page of it
 //
@@ -26,11 +31,16 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8' };
 
 const WINDOWS = [
-  { id: '1440-light', w: 1440, h: 900, scheme: 'light' },
+  { id: '1440-light', w: 1440, h: 900, scheme: 'light', words: true },
   { id: '1440-dark', w: 1440, h: 900, scheme: 'dark' },
   { id: '390-light', w: 390, h: 844, scheme: 'light' },
 ];
+const MORE_WINDOWS = [
+  { id: '1180-light', w: 1180, h: 820, scheme: 'light' },
+  { id: '820-light', w: 820, h: 1180, scheme: 'light' },
+];
 const SIZES = [12, 13, 15, 17, 20, 24, 32], WEIGHTS = [400, 500, 600];
+const WORDS = 200;                       // BRIEF section 2: the words a 1440x900 first screen may show
 
 function serve(root, missing) {
   const server = http.createServer((req, res) => {
@@ -56,9 +66,12 @@ const look = ({ w, sizes, weights }) => {
 
   // Past the window's right edge. Under phone emulation the window grows with an overflow, so w is the measure.
   const scrollW = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
-  const clipped = (e) => { for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) { if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(a).overflowX)) return true; } return false; };
-  // (What is fixed to the window only follows it when something else has made the page wider: it is not the cause.)
-  const past = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && r.right > w + 1 && r.left < w && !clipped(e) && !(scrollW > w + 1 && getComputedStyle(e).position === 'fixed'); });
+  const up = (e, test) => { for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) { if (test(getComputedStyle(a))) return true; } return false; };
+  const clipped = (e) => up(e, (cs) => /(auto|scroll|hidden|clip)/.test(cs.overflowX));
+  // (What is fixed to the window, and what is inside it, only follows a page that something else made wider: it is
+  // not the cause. So the frame's own bars and hosts are not named for a view's overflow.)
+  const follows = (e) => scrollW > w + 1 && (getComputedStyle(e).position === 'fixed' || up(e, (cs) => cs.position === 'fixed'));
+  const past = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && r.right > w + 1 && r.left < w && !clipped(e) && !follows(e); });
   if (scrollW > w + 1 || past.length) wrong.push('past the right edge' + (scrollW > w + 1 ? ' (the page is ' + scrollW + ' px wide)' : '') + (past.length ? ': ' + past.slice(0, 3).map(name).join(', ') : ''));
   // The frame's hosts clip what is too wide for them, so ask each one. A canvas is wider than its window by design.
   [['view', view, view && view.getAttribute('data-mode') !== 'canvas'], ['panel', document.getElementById('sh-panel'), true], ['sheet', document.getElementById('sh-sheet'), true]].forEach(([what, el, ask]) => {
@@ -67,6 +80,14 @@ const look = ({ w, sizes, weights }) => {
     const who = [...el.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > edge + 1 && !e.closest('svg') && ![...e.children].some((c) => c.getBoundingClientRect().right > edge + 1); });
     wrong.push('the ' + what + ' is too wide for its place by ' + (el.scrollWidth - el.clientWidth) + ' px' + (who.length ? ': ' + who.slice(0, 3).map(name).join(', ') : ''));
   });
+  // The pane's bar is one line from 960 px. The frame's own two buttons give way first (they become icons); a sub
+  // line of plain text may end in an ellipsis; anything else that is cut is too much for this window.
+  const bar = document.getElementById('sh-bar');
+  if (bar && bar.getClientRects().length && getComputedStyle(bar).flexWrap === 'nowrap') {
+    const cut = (el) => (el && el.getClientRects().length ? Math.max(0, el.scrollWidth - el.clientWidth) : 0);
+    const sub = bar.hasAttribute('data-sub-text') ? 0 : cut(bar.querySelector('.sh-bar-sub')), actions = cut(bar.querySelector('.sh-bar-actions'));
+    if (sub > 1 || actions > 1) wrong.push('the bar is too full for this window: ' + [sub > 1 ? 'its sub line is cut by ' + sub + ' px' : '', actions > 1 ? 'its actions are cut by ' + actions + ' px' : ''].filter(Boolean).join(', ') + ' (SHELL.md says how much room it has)');
+  }
 
   // Type: every text on the page that is drawn, outside drawings.
   const badSize = new Map(), badWeight = new Map();
@@ -89,13 +110,32 @@ const look = ({ w, sizes, weights }) => {
   return wrong;
 };
 
+// The words in view, counted as walk.cjs counts them: hidden, covered and folded text left out.
+const wordsInView = () => {
+  const count = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).length, W = innerWidth, H = innerHeight;
+  const onTop = (el, x, y) => { const t = document.elementFromPoint(Math.min(W - 1, Math.max(0, x)), Math.min(H - 1, Math.max(0, y))); return !!t && (t === el || el.contains(t) || t.contains(el)); };
+  let words = 0; const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (tw.nextNode()) {
+    const t = tw.currentNode, el = t.parentElement;
+    if (!el || !t.textContent.trim() || el.closest('script,style,noscript,template')) continue;
+    const fold = el.closest('details:not([open])'); if (fold && !el.closest('summary')) continue;
+    const st = getComputedStyle(el); if (st.visibility === 'hidden' || st.display === 'none' || +st.opacity === 0) continue;
+    const r = document.createRange(); r.selectNodeContents(t); const bb = r.getBoundingClientRect();
+    if (!bb.width || bb.bottom <= 0 || bb.top >= H || bb.right <= 0 || bb.left >= W) continue;
+    if (st.pointerEvents !== 'none' && !onTop(el, bb.left + Math.min(bb.width / 2, 8), bb.top + bb.height / 2)) continue;
+    words += count(t.textContent);
+  }
+  return words;
+};
+
 (async () => {
   const a = process.argv.slice(2);
   const take = (k, d) => { const i = a.indexOf(k); if (i < 0) return d; const v = a[i + 1]; a.splice(i, 2); return v; };
+  const has = (k) => { const i = a.indexOf(k); if (i < 0) return false; a.splice(i, 1); return true; };
   const app = path.resolve(take('--app', path.join(__dirname, '../app'))), file = take('--page', 'index.html');
   const only = (take('--only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
-  const oneScenario = take('--scenario', ''), shots = take('--shots', '');
-  if (a.length) { console.error('usage: smoke.cjs [--only view,view] [--scenario name] [--shots DIR] [--app DIR] [--page FILE]'); process.exit(2); }
+  const oneScenario = take('--scenario', ''), shots = take('--shots', ''), all = has('--all');
+  if (a.length) { console.error('usage: smoke.cjs [--only view,view] [--scenario name] [--all] [--shots DIR] [--app DIR] [--page FILE]'); process.exit(2); }
   if (shots) fs.mkdirSync(path.resolve(shots), { recursive: true });
   const wanted = (what) => !only.length || only.includes(what);
 
@@ -105,7 +145,7 @@ const look = ({ w, sizes, weights }) => {
   const tally = { ok: 0, failed: 0, skipped: 0 };
   const failures = [];
 
-  for (const win of WINDOWS) {
+  for (const win of WINDOWS.concat(all ? MORE_WINDOWS : [])) {
     const ctx = await browser.newContext({ viewport: { width: win.w, height: win.h }, colorScheme: win.scheme, hasTouch: win.w < 600, isMobile: win.w < 600, locale: 'en-US', timezoneId: 'UTC' });
     const page = await ctx.newPage();
     const errors = [];
@@ -122,16 +162,18 @@ const look = ({ w, sizes, weights }) => {
 
     // One case: what was done raised no error, asked for no missing file, and the window looks right.
     // A view nobody built yet is skipped, unless the frame itself is wrong around its empty place.
-    const judge = async (scenario, what, notBuilt) => {
+    const judge = async (scenario, what, notBuilt, countWords) => {
       const label = `${scenario.padEnd(15)} ${win.id.padEnd(10)} ${what}`;
       const wrong = await page.evaluate(look, { w: win.w, sizes: SIZES, weights: WEIGHTS }).catch((e) => ['the page could not be read: ' + String(e.message).split('\n')[0]]);
       [...new Set(errors)].slice(0, 3).forEach((e) => wrong.unshift('page error: ' + e));
       [...new Set(missing)].forEach((u) => wrong.unshift('missing file: ' + u));
       errors.length = 0; missing.length = 0;
+      const words = countWords && !notBuilt ? await page.evaluate(wordsInView).catch(() => null) : null;
+      const said = words === null ? '' : `  · ${words} words` + (words > WORDS ? `, over ${WORDS} (250 where someone decides)` : '');
       if (shots) await page.screenshot({ path: path.join(path.resolve(shots), `${scenario}.${win.id}.${what.replace(/[^a-z0-9]+/gi, '-')}.png`) }).catch(() => {});
-      if (wrong.length) { tally.failed++; failures.push(label); console.log('FAIL  ' + label + (notBuilt ? '  (not built yet; the frame around it)' : '') + '\n        ' + wrong.join('\n        ')); }
+      if (wrong.length) { tally.failed++; failures.push(label); console.log('FAIL  ' + label + (notBuilt ? '  (not built yet; the frame around it)' : '') + said + '\n        ' + wrong.join('\n        ')); }
       else if (notBuilt) { tally.skipped++; console.log('skip  ' + label + '  (not built yet)'); }
-      else { tally.ok++; console.log('ok    ' + label); }
+      else { tally.ok++; console.log('ok    ' + label + said); }
     };
 
     await open(oneScenario || 'today-empty');
@@ -146,11 +188,14 @@ const look = ({ w, sizes, weights }) => {
       const views = await page.evaluate(() => [...new Set(Shell.views.map((v) => v.name).concat(App.views().map((v) => v.name)))]);
       const built = (view) => page.evaluate((v) => !!App.view(v), view);
       const go = async (view) => { await page.evaluate((v) => App.go(v), view); await still(); };
+      // The view once more, as after a change of the data: its update where it has one, else a fresh mount.
+      const again = async () => { await page.evaluate(() => { App.refresh(); }); await still(); };
 
       for (const view of views.filter(wanted)) {
         await go(view);
         const notBuilt = await page.evaluate(() => document.getElementById('sh-view').hasAttribute('data-missing'));
-        await judge(scenario, view, notBuilt);
+        if (!notBuilt) await again();
+        await judge(scenario, view, notBuilt, !!win.words);
       }
 
       // The panel on a file, beside a page and over the canvas.

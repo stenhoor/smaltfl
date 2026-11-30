@@ -17,6 +17,9 @@
  * "warn" (unusual) only on the mark in that state. Words on a drawing are the data's, apart from a scale's own
  * (rows, usual, today, matched).
  *
+ * Notes over a line and over the rail (what was going on, the rules that changed) are placed by placeTitles: a
+ * title is written whole or its mark is left to the day's readout; what matters most is named first.
+ *
  * Controls a walkthrough presses: [data-act="pick"][data-key] (a row of Charts.rank) and [data-act="day"][data-d]
  * (a day of Charts.rail).
  *
@@ -133,21 +136,24 @@
   }
 
   /**
-   * Where the titles of marks along a row go. Each mark is { l, r, title, lead, rank, trim, stays }: l and r its left
-   * and right edge; lead a short part in ink that is never cut (a step's figure); rank how much it matters (0 first;
-   * of equals, the later first); trim marks the one note a drawing is about: its title may be cut short to fit;
-   * stays marks one that is drawn even with no title. Every other title is written whole or not at all: half a
-   * sentence beside a mark is worse than its readout.
+   * Where the titles of marks along a row go. Each mark is { l, r, title, lead, rank, trim, stays, either }: l and r
+   * its left and right edge; lead a short part in ink that is never cut (a step's figure); rank how much it matters
+   * (0 first; of equals, the later first); trim marks the one note a drawing is about: its title may be cut short to
+   * fit; stays marks one that is drawn even with no title; either marks one whose title may stand left of it even
+   * where there are two rows. Every other title is written whole or not at all: half a sentence beside a mark is
+   * worse than its readout.
    *
    * In order of rank each title takes the first place that is free: right of its mark; on the row above, starting
-   * over its mark; there, ending over it; there, as near as it can stand while it is still over its mark; and, where
-   * there is one row only, left of its mark. Where none is free it may take the place of a mark that matters less (with `gentle`, only the one
-   * note the drawing is about may). A mark whose title found no place, or whose place was taken, is left out, and
-   * is read out with its day.
+   * over its mark; there, ending over it; there, as near as it can stand while it is still over its mark; and last,
+   * left of its mark (never just after another mark, which would seem to own it). Where none is free it may take the
+   * place of a mark that matters less, so that what is named is what matters most. A mark whose title found no
+   * place, or whose place was taken, is left out, and is read out with its day. With `keep` every mark is drawn
+   * whatever becomes of its title (the caller asked for all of them): then no title takes a mark's place.
+   *
    * taken: what stands on each row already, [[{ l, r, soft }], [{ l, r }]]; soft is something a title keeps clear of
    * and a mark may stand over. Returns, for each mark, { row, x, anchor, lead, text } or null.
    */
-  function placeTitles(marks, w, rows, cls, taken, gentle) {
+  function placeTitles(marks, w, rows, cls, taken, keep) {
     const GAP = 6, SEP = 12, LONE = 60, MIN = 64, LEAD = 'ch-t-ink ch-t-b';
     const leadW = (mk) => (mk.lead ? textWidth(mk.lead, LEAD) + (mk.title ? 4 : 0) : 0);
     const need = (mk) => leadW(mk) + (mk.title ? textWidth(mk.title, cls) : 0);
@@ -183,17 +189,17 @@
         const gap = around(1, c, SEP);
         if (gap && gap[1] - gap[0] >= tw) return whole(mk, 1, clamp(mk.l, gap[0], gap[1] - tw), 'start', tw);
       }
-      // Left of its mark only where there is one row: with two, the row of the marks always reads "mark, then its
-      // title". And never just after another mark, which would seem to own it.
-      const l = mk.l - GAP - tw;
-      if (rows === 1 && free(0, l, mk.l - GAP, SEP, GAP, over) && !busy[0].some((b) => b.mark !== undefined && b.r <= l && b.r > l - LONE && !texted(b, l))) return whole(mk, 0, mk.l - GAP, 'end', tw);
-      return null;
+      // Left of its mark where there is one row, and with two rows only for a note that must not go unnamed (either):
+      // there the marks' row otherwise reads "mark, then its title". Never within LONE px after another mark that
+      // has no title of its own between.
+      const l = mk.l - GAP - tw, orphan = busy[0].some((b) => b.mark !== undefined && b.r <= l && b.r > l - LONE && !texted(b, l));
+      return (rows === 1 || mk.either) && !orphan && free(0, l, mk.l - GAP, SEP, GAP, over) ? whole(mk, 0, mk.l - GAP, 'end', tw) : null;
     };
     // the one title that may be cut short: on the row above across what is free there, else beside its mark
     const cutShort = (mk, i) => {
       const gap = rows > 1 ? around(1, (mk.l + mk.r) / 2, SEP) : null, above = gap ? short(mk, 1, gap[0], gap[1] - gap[0]) : null;
       if (above) return above;
-      const others = on(0, true).filter((b) => b !== own[i]);
+      const others = on(0, !keep).filter((b) => b !== own[i]);
       const right = minOf(others.filter((b) => b.l >= mk.r).map((b) => b.l - SEP).concat([w])) - (mk.r + GAP);
       const left = (mk.l - GAP) - maxOf(others.filter((b) => b.r <= mk.l).map((b) => b.r + SEP).concat([0]));
       if (right >= left) return short(mk, 0, mk.r + GAP, right);
@@ -206,11 +212,12 @@
       const mk = marks[i];
       waiting.delete(i);
       // a title that mattered more may stand where this mark would: then it is left out
-      const covered = !mk.stays && busy[0].some((b) => b.mark === undefined && !b.soft && mk.l < b.r + 2 && mk.r > b.l - 2);
-      const p = covered || !(mk.title || mk.lead) ? null : place(mk, false) || (gentle && !mk.trim ? null : place(mk, true)) || (mk.trim ? cutShort(mk, i) : null);
+      const stays = keep || mk.stays;
+      const covered = !stays && busy[0].some((b) => b.mark === undefined && !b.soft && mk.l < b.r + 2 && mk.r > b.l - 2);
+      const p = covered || !(mk.title || mk.lead) ? null : place(mk, false) || (keep ? null : place(mk, true)) || (mk.trim ? cutShort(mk, i) : null);
       out[i] = p;
       if (p) busy[p.row].push({ l: p.l, r: p.r });
-      else if (!mk.stays) busy[0].splice(busy[0].indexOf(own[i]), 1);         // it will not be drawn: its place is free again
+      else if (!stays) busy[0].splice(busy[0].indexOf(own[i]), 1);            // it will not be drawn: its place is free again
     });
     return out;
   }
@@ -326,6 +333,7 @@
         el.replaceChildren();
         el.setAttribute('aria-label', def.label(m, o));
         el.style.width = fixed ? fixed + 'px' : '';
+        el.style.flex = fixed ? 'none' : '';                                    // a set width holds in a flex row
         const words = def.words ? def.words(m, o) : null;
         el.classList.toggle('ch-worded', !!words);
         if (words) { el.style.height = ''; st.cx = null; st.geo = null; el.appendChild(words); return; }
@@ -722,14 +730,14 @@
       const cut = m.cuts.find((c) => c.change === nt.id && c.d === nt.d) || null;
       if (nt.kind === 'event') {
         const j = nt.until && at[nt.until] !== undefined ? at[nt.until] : i;
-        return { nt, i, l: X(i) - Math.max(slot / 2 - 1, 3), r: X(j) + Math.max(slot / 2 - 1, 3), title: nt.title, rank: 2 };
+        return { nt, i, l: X(i) - Math.max(slot / 2 - 1, 3), r: X(j) + Math.max(slot / 2 - 1, 3), title: nt.title, rank: 2, either: true };
       }
       if (cut) {
         // the step's figure stands on the step itself where its two levels are known; else it leads the title
         const xc = half(X(i) - slot / 2), step = stepOf(m, cut, i);
         return { nt, i, cut, step, xc, l: xc - 1, r: xc + 8, lead: step ? '' : fmt.signed(cut.step), title: nt.title, rank: 0, trim: true, stays: true };
       }
-      return { nt, i, l: X(i) - 4, r: X(i) + 4, title: nt.title, rank: nt.coming ? 1 : 3 };
+      return { nt, i, l: X(i) - 4, r: X(i) + 4, title: nt.title, rank: nt.coming ? 1 : 3, either: !!nt.coming };
     }).filter(Boolean).sort((p, q) => p.l - q.l);
   }
 
@@ -763,7 +771,7 @@
     // needs it, even where the caller wants no notes (it then stands alone, with the step's figure).
     const every = lineMarks(m, at, X, slot);
     const marks = o.notes === false ? every.filter((mk) => mk.cut).map((mk) => Object.assign({}, mk, { title: '' })) : every;
-    const titles = placeTitles(marks, w, LINE[m.size].rows, '', null, m.size === 'panel');      // a panel stays calm: no note pushes another out
+    const titles = placeTitles(marks, w, LINE[m.size].rows, '', null, o.notes === 'all');
     const stands = marks.map((mk, i) => !!titles[i] || !!mk.cut || o.notes === 'all');
     const T = !stands.some(Boolean) ? 10 : titles.some((p) => p && p.row) ? 41 : 26;
     const Y = (v) => T + ((sc.hi - v) / (sc.hi - sc.lo)) * (base - T);
@@ -774,8 +782,8 @@
     const steps = lineSteps(cx, g, marks, stands);          // measured first: the line's own labels keep clear of them
     const trace = lineTrace(cx, g);
     lineBandName(cx, g);
-    steps.forEach((el) => svg.appendChild(el()));           // drawn once those labels stand: a rule breaks around them
-    svg.appendChild(trace);
+    // the steps are drawn once those labels stand (a rule breaks around them), and arrive with the line, wiped in once
+    svg.appendChild(wiped(cx, steps.map((el) => el()).concat(trace)));
     lineNotes(cx, g, marks, titles, stands);
     return g;
   }
@@ -792,13 +800,18 @@
     const firstText = fmt.dayShort(m.pts[0].d), lastText = fmt.dayShort(m.pts[n - 1].d);
     svg.appendChild(text(L, base + 17, firstText));
     svg.appendChild(text(n1(R), base + 17, lastText, '', { 'text-anchor': 'end' }));
+    g.dayLabels = [[L, L + textWidth(firstText)], [R - textWidth(lastText), R]];      // where the days are named, for the readout to cover whole
     let free = L + textWidth(firstText) + 8;
     const stop = R - textWidth(lastText) - 8;
     m.pts.forEach((p) => {
       if (date.dow(p.d) !== 1) return;
       svg.appendChild(line(half(X(p.i)), base, half(X(p.i)), base + 4, 'ch-axis'));
       const dom = +p.d.slice(8), str = dom <= 7 && p.i > 6 ? fmt.dayShort(p.d) : String(dom), tw = textWidth(str);
-      if (X(p.i) - tw / 2 >= free && X(p.i) + tw / 2 <= stop) { svg.appendChild(text(n1(X(p.i)), base + 17, str, '', { 'text-anchor': 'middle' })); free = X(p.i) + tw / 2 + 8; }
+      if (X(p.i) - tw / 2 >= free && X(p.i) + tw / 2 <= stop) {
+        svg.appendChild(text(n1(X(p.i)), base + 17, str, '', { 'text-anchor': 'middle' }));
+        g.dayLabels.push([X(p.i) - tw / 2, X(p.i) + tw / 2]);
+        free = X(p.i) + tw / 2 + 8;
+      }
     });
   }
 
@@ -827,8 +840,8 @@
   }
 
   /**
-   * The line and what it carries, as one group that is wiped in once: a gap where a day has no value, a break where a
-   * change cut it, the line with that step taken out, the hollow points, the low and the last value.
+   * The line and what it carries, as a list of parts: a gap where a day has no value, a break where a change cut it,
+   * the line with that step taken out, the hollow points, the low and the last value.
    */
   function lineTrace(cx, g) {
     const { m } = cx, { L, R, X, Y, at, base } = g, drawn = [];
@@ -865,7 +878,14 @@
         const fits = (bx) => bx[0] >= L + 2 && bx[2] >= g.T && bx[3] <= base - 2 && clear(bx) && !g.texts.some((t) => bx[0] < t[1] + 4 && bx[1] > t[0] - 4 && bx[2] < t[3] && bx[3] > t[2]);
         const beside = ex - nw >= X(firstCut) - g.slot / 2 + 5;                      // it stands wholly after the cut
         const bx = fits(down ? over : under) ? (down ? over : under) : beside && fits(down ? under : over) ? (down ? under : over) : null;
-        if (bx) { drawn.push(text(n1(ex), n1(bx === over ? ey - 9 : ey + 16), name, 'ch-halo', { 'text-anchor': 'end' })); g.texts.push(bx); }
+        if (bx) {
+          // a gridline that would run through its words is broken across it (a halo alone leaves the line between words)
+          const struck = g.sc.grid.values.some((v) => Y(v) > bx[2] + 1 && Y(v) < bx[3] - 1);
+          const onBand = m.band && bx[3] > Y(m.band.high) && bx[2] < Y(m.band.low);
+          if (struck && !onBand) drawn.push(rect(n1(bx[0] - 3), n1(bx[2] + 1), n1(bx[1] - bx[0] + 6), n1(bx[3] - bx[2] - 2), 'ch-patch'));
+          drawn.push(text(n1(ex), n1(bx === over ? ey - 9 : ey + 16), name, 'ch-halo', { 'text-anchor': 'end' }));
+          g.texts.push(bx);
+        }
       }
     }
     g.hollow.forEach((p) => drawn.push(circle(n1(X(p.i)), n1(g.hollowY(p.i)), 3, 'ch-hollow', { 'data-tone': m.why[p.d] === 'waits' ? 'bad' : null })));
@@ -880,7 +900,7 @@
     }
     drawn.push(circle(n1(X(m.last.i)), n1(Y(m.last.v)), 3, 'ch-end'));
     drawn.push(text(n1(X(g.lastMark) + 8), n1(Y(m.last.v) + 4), g.endText, 'ch-t-ink ch-t-b'));
-    return wiped(cx, drawn);
+    return drawn;
   }
 
   /** The band's name at its edge: under it at the left, or at the right where another label stands at the left. */
@@ -915,7 +935,11 @@
     const none = p.toCome ? 'To come' : NO_VALUE[m.why[d]] || 'No value';
     if (p.v !== null) cx.over.appendChild(circle(n1(x), n1(geo.Y(p.v)), 3.5, 'ch-dot'));
     else if (m.why[d]) cx.over.appendChild(circle(n1(x), n1(geo.hollowY(i)), 4.5, 'ch-ring'));
-    cx.over.appendChild(pill(x, geo.base + 4, `${m.dayText(d)} · ${p.v !== null ? p.v.toFixed(1) : none}`, cx.w));
+    // the readout stands on the axis: a day's name it would half cover is covered whole
+    const said = `${m.dayText(d)} · ${p.v !== null ? p.v.toFixed(1) : none}`, pw = textWidth(said, 'ch-t-b') + 12, pl = Math.round(clamp(x - pw / 2, 0, Math.max(0, cx.w - pw)));
+    const under = (geo.dayLabels || []).filter((b) => b[0] < pl + pw + 3 && b[1] > pl - 3);
+    if (under.length) { const l = minOf(under.map((b) => b[0]).concat([pl])) - 2, r = maxOf(under.map((b) => b[1]).concat([pl + pw])) + 2; cx.over.appendChild(rect(n1(l), geo.base + 6, n1(r - l), 16, 'ch-patch')); }
+    cx.over.appendChild(pill(x, geo.base + 4, said, cx.w));
   }
   function lineHit(cx, geo, x) {
     if (geo.none || x < geo.L - 6 || x > geo.R + 6) return null;
@@ -1082,7 +1106,9 @@
         svg.appendChild(s('g', { class: 'ch-rise' }, bar, k === 'warn' ? column(x, 0, bw, 5, r, 'ch-day-cap') : null));
       }
       if (dy.today) svg.appendChild(path(`M${n1(x + bw / 2 - 3)},${H + 7}L${n1(x + bw / 2)},${H + 3}L${n1(x + bw / 2 + 3)},${H + 7}Z`, 'ch-caret'));
-      if (bw + GAP >= 9 || date.dow(dy.d) === 1) svg.appendChild(text(x + bw / 2, H + 20, INITIAL[date.dow(dy.d)], 'ch-t-s' + (dy.today ? ' ch-t-ink ch-t-b' : ''), { 'text-anchor': 'middle' }));
+      // every weekday's initial where the letters keep apart; else the Mondays, and today
+      const alone = bw + GAP < 11 && (date.dow(dy.d) === 1 || (dy.today && date.dow(dy.d) > 2));
+      if (bw + GAP >= 11 || alone) svg.appendChild(text(x + bw / 2, H + 20, INITIAL[date.dow(dy.d)], 'ch-t-s' + (dy.today ? ' ch-t-ink ch-t-b' : ''), { 'text-anchor': 'middle' }));
       x += bw;
     });
     return geo;
@@ -1222,12 +1248,14 @@
     let list;
     if (Array.isArray(data.list)) list = data.list.map((x) => ({ id: x.id, name: x.name || x.id, state: x.state, word: x.word || '' }));
     else {
-      // the plain form: how many of how many wait, with their names. Where every output is named, each keeps its place
+      // the plain form: how many of how many wait, with their names. Where every output is named, each keeps its place.
+      // `outputs` ([{ id, name }], as State.day(d).waited has them) names those that wait in plain words; `names` may be ids.
       const who = Array.isArray(data.waiting) ? data.waiting : null, names = data.names || who || [];
-      const n = known(data.n) ? data.n : who ? who.length : typeof data.waiting === 'number' ? data.waiting : names.length, of = data.of || n;
-      const waits = (name, i) => ({ id: name || 'o' + i, name: name || '', state: 'waiting', word: 'Waits' });
-      if (who && names.length === of && of > n) list = names.map((name) => (who.indexOf(name) >= 0 ? waits(name) : { id: name, name, state: 'published', word: 'Published' }));
-      else { list = []; for (let i = 0; i < of; i++) list.push(i < of - n ? { id: 'o' + i, name: '', state: 'published', word: '' } : waits((who || names)[i - (of - n)], i)); }
+      const plain = Array.isArray(data.outputs) && data.outputs.length ? data.outputs.map((x) => ({ id: x.id || x.name, name: x.name || x.id })) : null;
+      const n = known(data.n) ? data.n : who ? who.length : typeof data.waiting === 'number' ? data.waiting : (plain || names).length, of = data.of || n;
+      const waits = (x, i) => ({ id: (x && x.id) || x || 'o' + i, name: (x && x.name) || (typeof x === 'string' ? x : ''), state: 'waiting', word: 'Waits' });
+      if (!plain && who && names.length === of && of > n) list = names.map((name) => (who.indexOf(name) >= 0 ? waits(name) : { id: name, name, state: 'published', word: 'Published' }));
+      else { list = []; for (let i = 0; i < of; i++) list.push(i < of - n ? { id: 'o' + i, name: '', state: 'published', word: '' } : waits((plain || who || names)[i - (of - n)], i)); }
     }
     return { list, noun: o.noun || 'output' };
   }
@@ -1320,7 +1348,7 @@
       if (r.usual) {
         const mid = (r.usual[0] + r.usual[1]) / 2, b0 = X(r.usual[0]), b1 = X(r.usual[1]), by = yUs + 3.5;
         svg.appendChild(beam(x0, yUs, n1(Math.max(1, X(mid) - x0)), 6, 2, 'ch-usualbar'));
-        if (b1 - b0 >= 3) svg.appendChild(path(`M${half(b0)},${by - 5}V${by + 5}M${half(b0)},${by}H${half(b1)}M${half(b1)},${by - 5}V${by + 5}`, 'ch-bracket'));
+        if (b1 - b0 >= 6) svg.appendChild(path(`M${half(b0)},${by - 5}V${by + 5}M${half(b0)},${by}H${half(b1)}M${half(b1)},${by - 5}V${by + 5}`, 'ch-bracket'));
         else svg.appendChild(line(half((b0 + b1) / 2), by - 5, half((b0 + b1) / 2), by + 5, 'ch-bracket'));
         svg.appendChild(text(n1(Math.max(b1, X(mid)) + 7), yUs + 7.5, r.usualText));
       }
@@ -1411,9 +1439,12 @@
     }
     return { X, ty };
   }
+  /** The sentence of a range: the value and where it stands to its band, then the limit, then a limit to come. */
   function rangeLabel(m) {
-    return [m.value !== null ? m.labels.value : null, m.low !== null && m.high !== null ? `the band is ${m.say(m.low)} to ${m.say(m.high)}` : null,
-      m.limit !== null ? `the limit is ${m.labels.limit}` : null, m.limitNew !== null ? `a new limit: ${m.labels.limitNew}` : null].filter(Boolean).join('; ') + '.';
+    const band = m.low !== null && m.high !== null ? `${m.say(m.low)} to ${m.say(m.high)}` : '', kind = m.limit === null ? 'usual' : 'band of';
+    const where = m.value !== null && band ? (m.value >= m.low && m.value <= m.high ? 'within' : 'outside') : '';
+    const first = m.value !== null ? m.labels.value + (band ? `, ${where} the ${kind} ${band}` : '') : band ? `The ${m.limit === null ? 'usual is' : 'band is'} ${band}` : '';
+    return [first, m.limit !== null ? `the limit is ${m.labels.limit}` : null, m.limitNew !== null ? `a new limit: ${m.labels.limitNew}` : null].filter(Boolean).join('; ') + '.';
   }
   Charts.range = drawing('range', {
     model: rangeModel,
@@ -1457,9 +1488,10 @@
       const x = Math.round(X(i) - bw / 2), y = Math.round(Y(d.share)), would = !!d.now;
       svg.appendChild(column(x, y, bw, base - y, 2, 'ch-bar ch-rise' + (would ? ' ch-bar-i' : '')));
       if (would || d.was) {
+        // the pause mark over the bar; one stroke of it where the days stand too close for two
         const c = x + bw / 2, cls = would ? 'ch-would' : 'ch-would ch-would-was';
-        svg.appendChild(rect(n1(c - 3), y - 11, 2, 7, cls, { rx: 1 }));
-        svg.appendChild(rect(n1(c + 1), y - 11, 2, 7, cls, { rx: 1 }));
+        if (slot >= 9) { svg.appendChild(rect(n1(c - 3), y - 11, 2, 7, cls, { rx: 1 })); svg.appendChild(rect(n1(c + 1), y - 11, 2, 7, cls, { rx: 1 })); }
+        else { const pw = clamp(Math.floor(slot) - 1, 1, 2); svg.appendChild(rect(n1(c - pw / 2), y - 9, pw, 5, 'ch-would', { rx: pw / 2 })); }
       }
     });
     // the limits, drawn across and named at the right
@@ -1527,6 +1559,7 @@
 
   function sevenModel(days, o) {
     const list = (days || []).map((x) => ({ d: x.d, v: known(x.value) ? x.value : null, kind: x.kind || 'real', isToday: !!x.isToday }));
+    list.forEach((x, i) => { if (x.kind === 'kept' && x.v === null && i > 0) x.v = list[i - 1].v; });     // kept back: the value before stands
     const last = list[list.length - 1] || null;
     return { list, last, name: !last ? '' : o.which || (last.isToday ? 'today' : last.d ? fmt.wd(last.d) : '') };
   }
@@ -1756,8 +1789,15 @@
     notes.sort((p, q) => p.from - q.from || (p.kind === 'today' ? -1 : 1));
     return { list, notes, selected: o.selected || null, select: typeof o.onSelect === 'function' };
   }
-  /** Two rows of titles over the days where there is width for titles, and wherever a change is still to come: it must be named. */
-  const railRows = (m, w) => (w >= 520 || m.notes.some((nt) => nt.kind === 'change' && nt.coming) ? 2 : 1);
+  /**
+   * Two rows of titles over the days where there is width for titles, and at any width where one must be named: a
+   * change still to come, or what is going on today (it shares today's flag, which then takes the row above).
+   */
+  function railRows(m, w) {
+    if (w >= 520) return 2;
+    const today = m.notes.find((nt) => nt.kind === 'today');
+    return m.notes.some((nt) => (nt.kind === 'change' && nt.coming) || (nt.kind === 'event' && today && nt.from <= today.from && nt.to >= today.from)) ? 2 : 1;
+  }
 
   function railDraw(cx) {
     const { svg, w, m } = cx, n = m.list.length, geo = { xs: [], n };
@@ -1808,7 +1848,7 @@
     // reader was told to expect), then what was going on, then the changes in force. Where one of the first two
     // shares the flag's days the flag moves to the row above; any other mark under the flag is left to the readout.
     const flag = marks.find((mk) => mk.nt.kind === 'today'), notes = marks.filter((mk) => mk !== flag);
-    notes.forEach((mk) => { mk.rank = mk.nt.kind === 'event' ? 1 : mk.nt.coming ? 0 : 2; mk.trim = mk.rank === 0; });
+    notes.forEach((mk) => { mk.rank = mk.nt.kind === 'event' ? 1 : mk.nt.coming ? 0 : 2; mk.trim = mk.rank === 0; mk.either = mk.rank < 2; });
     // a mark that matters beside today: the flag steps aside, as long as it still stands over its day
     if (flag) notes.filter((mk) => mk.rank < 2 && mk.l < flag.r + 6 && mk.r > flag.l - 6).forEach((mk) => {
       const l = (mk.l + mk.r) / 2 < flag.x ? mk.r + 6 : mk.l - 6 - todayW;
@@ -1820,7 +1860,7 @@
     // no title runs through the ring round the day on screen
     const chosen = m.list.find((x) => x.d === m.selected), ringW = Math.max(bw + 6, 9);
     const ring = chosen ? [{ l: X(chosen.i) - ringW / 2 + 6, r: X(chosen.i) + ringW / 2 - 6, soft: true }] : [];
-    const titles = placeTitles(notes, w, rows, '', [ring.concat(flag && !up ? [flag] : []), flag && up ? [flag] : []]);
+    const titles = placeTitles(notes, w, rows, '', [ring.concat(flag && !up ? [flag] : []), flag && up ? [flag] : []], cx.o.notes === 'all');
     if (flag) svg.appendChild(pill((flag.l + flag.r) / 2, up ? ny - 23.5 : ny - 8.5, 'Today', w));
     notes.forEach((mk, k) => {
       if (!titles[k] && cx.o.notes !== 'all') return;                                    // no mark without its title

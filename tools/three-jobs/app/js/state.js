@@ -739,7 +739,7 @@
     let readersSaid = !readers ? null : k.outcome === 'kept' ? `readers keep ${readers.label}` : lowerFirst(readers.said);
     if (k.outcome === 'waiting') {
       const w = waitFacts(k);
-      if (k.holds) waitsOut = { n: w.outputs, of: w.of, names: rec.waited ? rec.waited.names.slice() : [], since: w.since, minutes: w.minutes, waited: w.waited, said: `${fmt.n(w.outputs)} of ${fmt.n(w.of)} outputs wait` };
+      if (k.holds) waitsOut = { n: w.outputs, of: w.of, names: rec.waited ? rec.waited.names.slice() : [], outputs: rec.waited ? rec.waited.names.map((id) => ({ id, name: nameOf(id) })) : [], since: w.since, minutes: w.minutes, waited: w.waited, said: `${fmt.n(w.outputs)} of ${fmt.n(w.of)} outputs wait` };
       if (k.waitsFor === 'sent') {
         const sent = all.filter((m) => m.kind === 'sent').pop();
         const fill = all.filter((m) => m.item.fill).pop();

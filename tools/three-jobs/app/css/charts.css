@@ -42,6 +42,8 @@
 .ch-t-b { font-weight: 500; }
 .ch-t-bb { font-weight: 600; }
 .ch-halo { paint-order: stroke; stroke: var(--ch-g); stroke-width: 3px; stroke-linejoin: round; }
+/* the ground behind a label of several words, where a gridline would otherwise run between them */
+.ch-patch { fill: var(--ch-g); }
 /* a label that stands on the band of a line takes the band's own tone around it, not a hole in it */
 .ch-halo-band { stroke: color-mix(in srgb, rgb(var(--ink-rgb)) 4.5%, var(--ch-g)); }
 

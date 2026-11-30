@@ -211,8 +211,8 @@ scenario (the address's `#name`), since the owner asked that problems show up *t
 | | Variation | Scenario | The walk |
 |---|---|---|---|
 | A1 | Quick: a flow made already | `new-catalogue` | New › From the catalogue › *Certificates* shown dashed where it would sit, with what it reads and gives › Add › its first day runs and publishes › its card on the canvas |
-| A2 | Detailed: from files | `new-files` | New › From files › three CSVs dropped › each file's proposal (what a row is, its key, its columns) confirmed, one of them uncertain › the map grows › checks proposed and tried on the days recorded ("would have paused 0 of 59 days") › a join with its result on a sample (matched, unmatched, five rows) › an output with its contract › the first day runs › published › Save to folder |
-| A3 | Something is off while building | `new-mismatch` | From files › a file whose key column is named `AppID` where the model has `app_id`: the app proposes reading one as the other, shows what joins on it › confirmed › a proposed check is too tight (it would have paused 9 of 59 days): loosened with the days shown › first day publishes |
+| A2 | Detailed: from files | `new-files` | New › From files › three CSVs dropped › each file's proposal (what a row is, its key, its columns) confirmed, one of them uncertain › the map grows › checks proposed and tried on the days recorded ("would have paused 0 of 55 days") › a join with its result on a sample (matched, unmatched, five rows) › an output with its contract › the first day runs › published › Save to folder |
+| A3 | Something is off while building | `new-mismatch` | From files › a file whose key column is named `AppID` where the model has `app_id`: the app proposes reading one as the other, shows what joins on it › confirmed › a proposed check is too tight (it would have paused 6 of 55 days): loosened with the days shown › first day publishes |
 
 **B. Diagnosing a problem and correcting it**
 
