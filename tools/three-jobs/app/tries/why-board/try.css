@@ -1,0 +1,170 @@
+/* why-board: Why as a board of the tests, the odd one large (try.js says what each tile and the large tile draw).
+   Tints, each made from the look's tokens, with its one job: */
+:root[data-try~="why-board"] {
+  --wb-band: color-mix(in oklab, var(--lk-data-strong, var(--chart-mid)) 34%, transparent);      /* the usual range on the large tile */
+  --wb-band-strong: color-mix(in oklab, var(--lk-data-strong, var(--chart-mid)) 52%, transparent); /* a usual range as a bar of its own */
+  --wb-dot: var(--lk-data-strong, var(--chart-ink));                                                /* a day before that counts */
+  --wb-line: color-mix(in oklab, var(--lk-data-strong, var(--chart-mid)) 70%, transparent);        /* the line through the days before */
+  --wb-tile: color-mix(in oklab, var(--ink) 4%, transparent);                                       /* a quiet tile */
+  --wb-tile-hover: color-mix(in oklab, var(--ink) 8%, transparent);
+  --wb-bad-wash: color-mix(in oklab, var(--bad) 16%, transparent);                                  /* a tile that waits now */
+  --wb-warn-wash: color-mix(in oklab, var(--warn) 15%, transparent);                                /* a tile that was unusual */
+  --wb-ink-wash: color-mix(in oklab, var(--ink) 9%, transparent);                                   /* a tile that held a decided day */
+  --wb-bad-ring: color-mix(in oklab, var(--bad) 70%, transparent);
+  --wb-warn-ring: color-mix(in oklab, var(--warn) 65%, transparent);
+  --wb-ink-ring: color-mix(in oklab, var(--ink) 45%, transparent);
+  --wb-here: var(--lk-here, var(--action));                                                         /* the tile drawn large: where you are */
+  --wb-big-bg: color-mix(in oklab, var(--ink) 3%, transparent);
+  --wb-lit-bad: color-mix(in oklab, var(--bad) 88%, transparent);
+  --wb-lit-warn: color-mix(in oklab, var(--warn) 88%, transparent);
+  --wb-off-edge: color-mix(in oklab, var(--ink) 22%, transparent);                                 /* a mark of the hundred not reached */
+}
+
+[data-try~="why-board"] .wb { display: grid; gap: 6px; min-width: 0; }
+[data-try~="why-board"] .wb-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-width: 0; min-height: 26px; }
+[data-try~="why-board"] .wb-where { min-width: 0; flex: 0 1 auto; overflow: hidden; }
+[data-try~="why-board"] .wb-where > b { flex: none; font-size: var(--t-13); }
+[data-try~="why-board"] .wb-fig { padding-left: 4px; }
+[data-try~="why-board"] .wb-where > span { display: none; }
+
+/* the switch: Over time | Spread, on the rows alone */
+[data-try~="why-board"] .wb-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-full); background: var(--tint-2); flex: none; }
+[data-try~="why-board"] .wb-switch:empty { display: none; }
+[data-try~="why-board"] .wb-seg {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 var(--s-2); border: 0; border-radius: var(--r-full);
+  background: transparent; color: var(--muted); font: inherit; font-size: var(--t-12); font-weight: 500; cursor: pointer;
+  transition: background var(--d-2) var(--ease), color var(--d-2) var(--ease);
+}
+[data-try~="why-board"] .wb-seg:hover { color: var(--ink); }
+[data-try~="why-board"] .wb-seg[aria-pressed="true"] { background: var(--raise-bg); color: var(--ink); box-shadow: var(--raise); }
+[data-try~="why-board"] .wb-seg:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
+
+/* the large tile: the check drawn in full, on a well of its own, edged where you are */
+[data-try~="why-board"] .wb-big { position: relative; display: grid; gap: 2px; min-width: 0; padding: 4px 10px 6px 6px; border-radius: var(--r-2); background: var(--wb-big-bg); box-shadow: inset 0 0 0 1px var(--hair); }
+[data-try~="why-board"] .wb-big[data-state="held"], [data-try~="why-board"] .wb-big[data-state="unusual"] { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--wb-here) 55%, transparent); }
+[data-try~="why-board"] .wb-fig { width: 100%; min-width: 0; }
+
+/* the board: two labelled groups of small tiles */
+[data-try~="why-board"] .wb-board { display: grid; gap: 5px; min-width: 0; container-type: inline-size; }
+[data-try~="why-board"] .wb-g { display: grid; gap: 2px; min-width: 0; }
+[data-try~="why-board"] .wb-gl { display: flex; gap: 6px; margin: 0; font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 13px; color: var(--muted); }
+[data-try~="why-board"] .wb-gn { color: var(--muted); opacity: .8; }
+[data-try~="why-board"] .wb-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; min-width: 0; }
+[data-try~="why-board"] .wb-g[data-g="learned"] .wb-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (min-width: 370px) {
+  [data-try~="why-board"] .wb-g[data-g="learned"] .wb-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@container (min-width: 396px) {
+  [data-try~="why-board"] .wb-tiles { grid-template-columns: repeat(var(--wb-cols, 9), minmax(0, 1fr)); }
+  [data-try~="why-board"] .wb-tiles[data-n="6"], [data-try~="why-board"] .wb-g[data-g="learned"] .wb-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+[data-try~="why-board"] .wb-t {
+  display: grid; grid-template-rows: 10px auto; gap: 2px; align-content: center; min-width: 0; padding: 4px 2px 2px; margin: 0;
+  border: 0; border-radius: var(--r-1); background: var(--wb-tile); color: var(--muted); font: inherit; text-align: left; cursor: pointer;
+  transition: background var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease);
+}
+[data-try~="why-board"] button.wb-t:hover { background: var(--wb-tile-hover); color: var(--ink-2); }
+[data-try~="why-board"] .wb-t:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
+[data-try~="why-board"] .wb-t-still { cursor: default; }
+[data-try~="why-board"] .wb-pic { display: block; min-width: 0; height: 10px; }
+[data-try~="why-board"] .wb-pic svg { display: block; }
+[data-try~="why-board"] .wb-n { display: block; min-width: 0; padding: 0 1px; font-size: var(--t-12); font-weight: 400; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: clip; letter-spacing: -.01em; }
+
+/* a tile that spoke: its state's colour as a wash and an edge, its name in ink */
+[data-try~="why-board"] .wb-t[data-tone="bad"] { background: var(--wb-bad-wash); box-shadow: inset 0 0 0 1px var(--wb-bad-ring); color: var(--ink); }
+[data-try~="why-board"] .wb-t[data-tone="warn"] { background: var(--wb-warn-wash); box-shadow: inset 0 0 0 1px var(--wb-warn-ring); color: var(--ink); }
+[data-try~="why-board"] .wb-t[data-tone="ink"] { background: var(--wb-ink-wash); box-shadow: inset 0 0 0 1px var(--wb-ink-ring); color: var(--ink); }
+[data-try~="why-board"] .wb-t[data-tone]:not([data-tone="quiet"]) .wb-n { font-weight: 600; }
+/* the tile drawn large: where you are, a cerulean edge and a notch above it */
+[data-try~="why-board"] .wb-t[aria-pressed="true"] { position: relative; box-shadow: inset 0 0 0 2px var(--wb-here); color: var(--ink); }
+
+/* marks, small and large: the shape is the state; the colour follows the tone */
+[data-try~="why-board"] .wb-m { fill: var(--muted); }
+[data-try~="why-board"] .wb-m-passed { fill: var(--muted); }
+[data-try~="why-board"] .wb-m-notRun { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 1.6 1.4; }
+[data-try~="why-board"] .wb-m-decided { fill: none; stroke: var(--ink-2); stroke-width: 1.3; }
+[data-try~="why-board"] .wb-m.wb-t-bad, [data-try~="why-board"] .wb-t-bad .wb-m, [data-try~="why-board"] .wb-t-bad > .wb-m { fill: var(--bad); }
+[data-try~="why-board"] .wb-m.wb-t-warn, [data-try~="why-board"] .wb-t-warn > .wb-m { fill: var(--warn); }
+[data-try~="why-board"] .wb-m.wb-t-ink, [data-try~="why-board"] .wb-t-ink > .wb-m { fill: var(--ink); }
+[data-try~="why-board"] .wb-m-held.wb-t-quiet { fill: var(--ink-2); }
+[data-try~="why-board"] .wb-m.wb-dot { fill: var(--wb-dot); }
+[data-try~="why-board"] .wb-m-unusual:not(.wb-t-quiet):not(.wb-t-bad):not(.wb-t-ink) { fill: var(--warn); }
+[data-try~="why-board"] .wb-m-held:not([class*="wb-t-"]) { fill: var(--ink-2); }
+
+[data-try~="why-board"] .wb-mtrack { stroke: var(--chart-axis); stroke-width: 1; }
+[data-try~="why-board"] .wb-mend { stroke: var(--muted); stroke-width: 1; }
+[data-try~="why-board"] .wb-mband { fill: var(--wb-band); }
+[data-try~="why-board"] .wb-t[data-tone="quiet"] .wb-mband { fill: var(--chart-soft); }
+[data-try~="why-board"] .wb-tick { fill: var(--chart-mid); }
+[data-try~="why-board"] .wb-tick-off { fill: var(--chart-mid); }
+
+/* the large tile's drawing */
+[data-try~="why-board"] .wb-svg { display: block; overflow: visible; }
+[data-try~="why-board"] .wb-band { fill: var(--wb-band); }
+[data-try~="why-board"] .wb-band-strong { fill: var(--wb-band-strong); }
+[data-try~="why-board"] .wb-grid { stroke: var(--chart-grid); stroke-width: 1; }
+[data-try~="why-board"] .wb-axis, [data-try~="why-board"] .wb-track { stroke: var(--chart-axis); stroke-width: 1; }
+[data-try~="why-board"] .wb-cut { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 2 3; }
+[data-try~="why-board"] .wb-break { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-linecap: round; }
+[data-try~="why-board"] .wb-line { fill: none; stroke: var(--wb-line); stroke-width: 1.25; stroke-linejoin: round; }
+[data-try~="why-board"] .wb-bar { fill: var(--wb-dot); }
+[data-try~="why-board"] .wb-scale { fill: var(--tint-2); }
+[data-try~="why-board"] .wb-hold { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+[data-try~="why-board"] .wb-lead { stroke-width: 1.4; stroke-dasharray: 1 3; stroke-linecap: round; }
+[data-try~="why-board"] .wb-lead.wb-t-bad, [data-try~="why-board"] .wb-gap.wb-t-bad { stroke: var(--bad); }
+[data-try~="why-board"] .wb-lead.wb-t-warn, [data-try~="why-board"] .wb-gap.wb-t-warn { stroke: var(--warn); }
+[data-try~="why-board"] .wb-lead.wb-t-ink, [data-try~="why-board"] .wb-gap.wb-t-ink, [data-try~="why-board"] .wb-lead.wb-t-quiet { stroke: var(--ink-2); }
+[data-try~="why-board"] .wb-gap { stroke-width: 2; stroke-dasharray: 1 3; stroke-linecap: round; }
+
+/* the day: its shape, ringed */
+[data-try~="why-board"] .wb-ring { fill: none; stroke-width: 1.5; }
+[data-try~="why-board"] .wb-day.wb-t-bad .wb-ring { stroke: var(--bad); }
+[data-try~="why-board"] .wb-day.wb-t-warn .wb-ring { stroke: var(--warn); }
+[data-try~="why-board"] .wb-day.wb-t-ink .wb-ring, [data-try~="why-board"] .wb-day.wb-t-quiet .wb-ring { stroke: var(--ink-2); }
+[data-try~="why-board"] .wb-day.wb-t-bad .wb-day-m { fill: var(--bad); }
+[data-try~="why-board"] .wb-day.wb-t-warn .wb-day-m { fill: var(--warn); }
+[data-try~="why-board"] .wb-day.wb-t-ink .wb-day-m, [data-try~="why-board"] .wb-day.wb-t-quiet .wb-day-m { fill: var(--ink); }
+[data-try~="why-board"] .wb-day .wb-day-m.wb-m-held rect { fill: inherit; }
+
+/* told apart: a hundred marks */
+[data-try~="why-board"] .wb-wf-off { fill: none; stroke: var(--wb-off-edge); stroke-width: 1; }
+[data-try~="why-board"] .wb-wf-coin { fill: var(--chart-mid); }
+[data-try~="why-board"] .wb-wf-floor { fill: var(--wb-band-strong); }
+[data-try~="why-board"] .wb-wf-lit.wb-t-bad { fill: var(--wb-lit-bad); }
+[data-try~="why-board"] .wb-wf-lit.wb-t-warn { fill: var(--wb-lit-warn); }
+[data-try~="why-board"] .wb-wf-lit.wb-t-ink, [data-try~="why-board"] .wb-wf-lit.wb-t-quiet { fill: var(--ink-2); }
+[data-try~="why-board"] .wb-coin { stroke: var(--ink-2); stroke-width: 1.5; }
+
+/* a pair's grid */
+[data-try~="why-board"] .wb-cell { fill: var(--tint-1); }
+[data-try~="why-board"] .wb-cell-dash { stroke: var(--chart-mid); stroke-width: 1; }
+[data-try~="why-board"] .wb-cell-hit { fill: var(--tint-2); stroke-width: 1.5; }
+[data-try~="why-board"] .wb-cell-hit.wb-t-bad { stroke: var(--bad); }
+[data-try~="why-board"] .wb-cell-hit.wb-t-warn { stroke: var(--warn); }
+[data-try~="why-board"] .wb-cell-hit.wb-t-ink, [data-try~="why-board"] .wb-cell-hit.wb-t-quiet { stroke: var(--ink-2); }
+[data-try~="why-board"] .wb-cell-more { stroke-dasharray: 3 2; }
+
+/* words inside a drawing: the check's name as a label, numbers in Geist Mono */
+[data-try~="why-board"] .wb-tag { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; fill: var(--ink-2); }
+[data-try~="why-board"] .wb-ax { font-family: var(--mono); font-size: 12px; fill: var(--chart-label); font-variant-numeric: tabular-nums; }
+[data-try~="why-board"] .wb-ax-strong { fill: var(--ink-2); }
+[data-try~="why-board"] .wb-ax-band { fill: var(--ink-2); }
+[data-try~="why-board"] .wb-cap { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+[data-try~="why-board"] .wb-lab { font-family: var(--sans); font-size: 12px; fill: var(--ink-2); }
+[data-try~="why-board"] .wb-val { font-family: var(--mono); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+[data-try~="why-board"] text.wb-num { font-family: var(--mono); font-size: 32px; font-weight: 600; }
+[data-try~="why-board"] .wb-val.wb-t-bad, [data-try~="why-board"] text.wb-t-bad { fill: var(--bad); }
+[data-try~="why-board"] .wb-val.wb-t-warn, [data-try~="why-board"] text.wb-t-warn { fill: var(--warn); }
+[data-try~="why-board"] .wb-val.wb-t-ink, [data-try~="why-board"] text.wb-t-ink { fill: var(--ink); }
+[data-try~="why-board"] .wb-val.wb-t-quiet, [data-try~="why-board"] text.wb-t-quiet { fill: var(--ink-2); }
+
+/* an ordinary day: the board alone */
+[data-try~="why-board"] .wb-ord { min-width: 0; }
+[data-try~="why-board"] .wb-ord .wb-t { grid-template-rows: 8px auto; padding-top: 3px; }
+[data-try~="why-board"] .wb-ord .wb-pic { height: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-try~="why-board"] .wb-seg, [data-try~="why-board"] .wb-t { transition: none; }
+}

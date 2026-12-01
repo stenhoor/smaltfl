@@ -7,11 +7,12 @@ name: Docs
 # other is); Larkspur's planted month at /larkspur/ (ADR 0020's answer key); the control estate at /estate/ (ADR 0014's
 # answer key, kept as a regression, Q-169) and the sign-in log at /signins/. Each demo's data is generated from its
 # fixed seed by the build (scripts/data/larkspur.mjs, scripts/data/estate.ts, scripts/data/security.ts), its histories
-# measured on the runtime.
+# measured on the runtime. Beside them, at /three-jobs/, the three-jobs prototype (tools/three-jobs/README.md): static
+# pages on a record made ahead, no engine and no build, a design under review and not the app.
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'src/**', 'examples/**', 'scripts/**', 'test/fixtures/**', 'packed.json', 'package.json', 'package-lock.json', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'src/**', 'examples/**', 'scripts/**', 'test/fixtures/**', 'tools/three-jobs/app/**', 'packed.json', 'package.json', 'package-lock.json', '.github/workflows/docs.yml']
   workflow_dispatch:
 
 permissions:
@@ -46,6 +47,8 @@ jobs:
       - run: npm run build:app -- --flow examples/larkspur/flow.json --out docs/.vitepress/dist/larkspur
       - run: npm run build:app -- --flow examples/control-estate/flow.json --out docs/.vitepress/dist/estate
       - run: npm run build:app -- --flow examples/security-signins/flow.json --out docs/.vitepress/dist/signins
+      # The three-jobs prototype (tools/three-jobs/README.md), copied as it is: it needs no build and reads no demo's data.
+      - run: cp -r tools/three-jobs/app docs/.vitepress/dist/three-jobs
       # Every page and file the demos load answers: a demo that can't load its data is a broken site.
       - run: |
           for d in app feeds larkspur estate signins; do
@@ -53,6 +56,10 @@ jobs:
             test -f docs/.vitepress/dist/$d/data/flow.json
             # The Data model's map, its own bundle, loaded when the view opens (ADR 0028 §9).
             grep -q '"datamodel"' docs/.vitepress/dist/$d/bundles.json
+          done
+          # The prototype's page, its record, its frame, its first view and the look in force.
+          for f in index.html js/data.js js/state.js js/shell.js js/views/home.js css/home.css looks/night/look.css looks/night/palettes.css; do
+            test -f docs/.vitepress/dist/three-jobs/$f
           done
       - uses: actions/configure-pages@v5
         with:

@@ -1,0 +1,109 @@
+/* cell-thumb: the cell is a thumbnail of the finding (try.js). Tokens only; tints from tokens here at the top.
+   The cell's body is its own container: the picture takes the middle and grows with the cell, the label and the foot
+   keep to the bottom, the numeral and glyph to the top (the page's). */
+
+[data-try~="cell-thumb"] {
+  --ct-data: var(--lk-data, rgb(var(--ink-rgb) / .5));
+  --ct-data-strong: var(--lk-data-strong, rgb(var(--ink-rgb) / .7));
+  --ct-band: color-mix(in srgb, var(--lk-data-strong, var(--ink-2)) 30%, transparent);
+  --ct-band-strong: color-mix(in srgb, var(--lk-data-strong, var(--ink-2)) 46%, transparent);
+  --ct-track: color-mix(in srgb, var(--ink) 16%, transparent);
+  --ct-cell: color-mix(in srgb, var(--ink) 10%, transparent);
+  --ct-cell-edge: color-mix(in srgb, var(--ink) 22%, transparent);
+  --ct-ink: var(--ink-2);
+}
+
+/* ----------------------------------------------------------------------------------------------- the body ---- */
+[data-try~="cell-thumb"] .ct-body {
+  display: none; flex: 1 1 auto; align-self: stretch; min-height: 0; min-width: 0;
+  flex-direction: column; gap: 3px; margin-top: 4px;
+}
+@container ov (min-width: 560px) {
+  [data-try~="cell-thumb"] .ct-body { display: flex; }
+}
+
+/* the picture: the middle of the cell, as tall as it is given */
+[data-try~="cell-thumb"] .ct-pic { display: block; flex: 1 1 0; min-height: 0; min-width: 0; position: relative; }
+[data-try~="cell-thumb"] .ct-pic > svg { position: absolute; inset: 0; overflow: visible; display: block; }
+[data-try~="cell-thumb"] .ct-unjudged { display: grid; place-items: center; color: var(--muted); }
+
+/* the label: one name, 12 px, whole or not at all; "+1" kept */
+[data-try~="cell-thumb"] .ct-lab {
+  flex: none; display: flex; align-items: baseline; gap: 4px; min-width: 0;
+  font-size: var(--t-12); line-height: 15px; max-height: 15px; overflow: hidden;
+}
+[data-try~="cell-thumb"] .ct-name { flex: 1 1 auto; min-width: 0; color: var(--ink-2); white-space: nowrap; overflow: hidden; font-weight: 500; }
+[data-try~="cell-thumb"] .ct-name[hidden] { display: block; visibility: hidden; }
+[data-try~="cell-thumb"] .ct-more { flex: none; margin-left: auto; line-height: 12px; color: var(--muted); font-family: var(--mono); font-size: var(--t-12); }
+
+/* the foot: the same place in every cell */
+[data-try~="cell-thumb"] .ct-foot { flex: none; margin-top: auto; display: flex; align-items: center; gap: 4px; height: 12px; color: var(--muted); }
+[data-try~="cell-thumb"] .ct-tick { color: var(--muted); opacity: .8; }
+[data-try~="cell-thumb"] .ct-how { flex: none; color: var(--ink-2); }
+
+/* how long a day waited to go out: a bar on the month's scale (the track is the month's longest) */
+[data-try~="cell-thumb"] .ct-late { position: relative; flex: 1 1 auto; height: 6px; border-radius: 3px; background: var(--ct-track); min-width: 0; }
+[data-try~="cell-thumb"] .ct-late-bar {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px;
+  width: max(4px, calc(var(--ct-late) * 100%)); background: var(--ct-ink);
+}
+/* today: the wait so far, rose, open at its end */
+[data-try~="cell-thumb"] .ct-late-now { background: color-mix(in srgb, var(--bad) 22%, transparent); }
+[data-try~="cell-thumb"] .ct-late-now .ct-late-bar { background: var(--bad); border-radius: 3px 0 0 3px; }
+
+/* ------------------------------------------------------------------------------------------- the drawings ---- */
+[data-try~="cell-thumb"] .ct-svg { color: var(--ct-ink); }
+[data-try~="cell-thumb"] .ct-t-bad { color: var(--bad); }
+[data-try~="cell-thumb"] .ct-t-warn { color: var(--warn); }
+[data-try~="cell-thumb"] .ct-t-ink { color: var(--ct-ink); }
+[data-try~="cell-thumb"] .ct-band { fill: var(--ct-band); }
+[data-try~="cell-thumb"] .ct-band-strong { fill: var(--ct-band-strong); }
+[data-try~="cell-thumb"] .ct-band-day { fill: var(--ct-band-strong); }
+[data-try~="cell-thumb"] .ct-line { fill: none; stroke: var(--ct-data-strong); stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round; }
+[data-try~="cell-thumb"] .ct-jump { stroke: currentColor; stroke-width: 1.25; stroke-dasharray: 1.5 2; fill: none; }
+[data-try~="cell-thumb"] .ct-track, [data-try~="cell-thumb"] .ct-axis { stroke: var(--ct-track); stroke-width: 1; }
+[data-try~="cell-thumb"] .ct-gapline { stroke: var(--ct-track); stroke-width: 1; stroke-dasharray: 1 2; }
+[data-try~="cell-thumb"] .ct-floor { stroke: var(--ct-track); stroke-width: 1; }
+[data-try~="cell-thumb"] .ct-break { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-linecap: round; }
+[data-try~="cell-thumb"] .ct-m { fill: currentColor; }
+[data-try~="cell-thumb"] .ct-ring { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: .7; }
+[data-try~="cell-thumb"] .ct-ring-sq { opacity: .9; }
+[data-try~="cell-thumb"] .ct-cell { fill: var(--ct-cell); stroke: var(--ct-cell-edge); stroke-width: .75; }
+[data-try~="cell-thumb"] .ct-cell-hit { fill: currentColor; stroke: none; }
+[data-try~="cell-thumb"] .ct-scale { fill: var(--ct-track); }
+[data-try~="cell-thumb"] .ct-notch { stroke: var(--muted); stroke-width: 1; opacity: .6; }
+[data-try~="cell-thumb"] .ct-fill { fill: currentColor; opacity: .55; }
+[data-try~="cell-thumb"] .ct-bar { fill: var(--ct-data); }
+[data-try~="cell-thumb"] .ct-cut { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
+[data-try~="cell-thumb"] .ct-ax { fill: var(--muted); font-family: var(--mono); font-size: var(--t-12); }
+[data-try~="cell-thumb"] .ct-rule { fill: none; stroke: var(--ct-data-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+[data-try~="cell-thumb"] .ct-rule .ct-hot { stroke: currentColor; stroke-width: 2; }
+[data-try~="cell-thumb"] .ct-rule.ct-t-ink .ct-hot { stroke: var(--ink); }
+
+/* -------------------------------------------------------------------------------------------------- the key ---- */
+[data-try~="cell-thumb"] .ct-key {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: var(--s-2);
+  font-size: var(--t-12); line-height: 16px; color: var(--muted);
+}
+[data-try~="cell-thumb"] .ct-key-i { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+[data-try~="cell-thumb"] .ct-key-svg { flex: none; overflow: visible; color: var(--ct-ink); }
+[data-try~="cell-thumb"] .ct-key-m { fill: var(--ink-2); }
+[data-try~="cell-thumb"] .ct-key-hit { fill: var(--ink-2); stroke: none; }
+[data-try~="cell-thumb"] .ct-key-late { flex: none; width: 20px; }
+
+/* ----------------------------------------------------------------------------------------- the hover card ---- */
+[data-try~="cell-thumb"] .ct-hc { display: flex; flex-direction: column; gap: var(--s-1); margin: 2px 0 var(--s-2); }
+[data-try~="cell-thumb"] .ct-hc-head { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; }
+[data-try~="cell-thumb"] .ct-hc-name { font-size: var(--t-13); font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-try~="cell-thumb"] .ct-hc-num { margin-left: auto; font-family: var(--mono); font-size: var(--t-13); font-weight: 600; }
+[data-try~="cell-thumb"] .ct-hc-usual { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
+[data-try~="cell-thumb"] .ct-pic-big { flex: none; height: 72px; }
+[data-try~="cell-thumb"] #k-hovercard[data-ct]:not([data-ct="rule"]) .k-hc-title,
+[data-try~="cell-thumb"] #k-hovercard[data-ct] .k-hc-text { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-try~="cell-thumb"] .ct-late-bar { transition: none; }
+}
+
+/* what waits now: its ring drawn full, with a wash inside, so the eye lands there first */
+[data-try~="cell-thumb"] .ct-svg.ct-t-bad .ct-ring { opacity: 1; stroke-width: 1.5; fill: color-mix(in srgb, var(--bad) 18%, transparent); }

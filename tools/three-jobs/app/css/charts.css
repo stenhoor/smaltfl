@@ -1,0 +1,208 @@
+/* charts.css: the styles of the drawings (js/charts.js draws them; ../CHARTS.md is the contract). Prefix .ch-.
+
+   Colour is decided here and nowhere else. Data is ink at a strength (--chart-ink, --chart-mid, --chart-soft and a
+   few tints of --ink-rgb between them). A state's colour stands only on the mark in that state: data-tone="bad"
+   while it waits now, "warn" for unusual; what was decided is ink. The action colour is the focus ring and the
+   ring round a selected day, never a mark. No green.
+
+   A drawing stands on a ground (--ch-g: the kit's --k-ground, else --surface), and the rings round its dots take that
+   colour. On a ground of another tone set --ch-ground on the card, or on any element around the drawing.
+   Text inside a drawing is 11 px, 10 px for the smallest labels. */
+
+.ch {
+  --ch-g: var(--ch-ground, var(--k-ground, var(--surface)));
+  --ch-quiet: rgb(var(--ink-rgb) / .26);
+  --ch-solid: var(--chart-ink);
+  position: relative; display: block; width: 100%; min-width: 0; box-sizing: border-box;
+  font-family: var(--sans); font-size: var(--t-12); line-height: 1.4; color: var(--ink); font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent; touch-action: pan-y;
+}
+/* A whole bar in ink is the darkest thing on a light page and would be the brightest on a dark one: there it steps back. */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ch { --ch-solid: rgb(var(--ink-rgb) / .62); } }
+:root[data-theme="dark"] .ch { --ch-solid: rgb(var(--ink-rgb) / .62); }
+.ch *, .ch *::before, .ch *::after { box-sizing: border-box; }
+.ch-svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+.ch-svg text { user-select: none; -webkit-user-select: none; }
+.ch:focus { outline: none; }
+.ch:focus-visible { outline: 2px solid var(--action); outline-offset: 4px; border-radius: var(--r-1); }
+.ch-ruler { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+
+/* a state's colour, on the mark that carries it */
+.ch [data-tone="bad"] { --ch-tone: var(--bad); }
+.ch [data-tone="warn"] { --ch-tone: var(--warn); }
+.ch [data-tone="ink"] { --ch-tone: var(--ink); }
+
+/* ── words in a drawing ── */
+.ch-t { font-family: var(--sans); font-size: 11px; font-weight: 400; letter-spacing: 0; fill: var(--chart-label); font-variant-numeric: tabular-nums; }
+.ch-t-s { font-size: 10px; }
+.ch-t-m { font-size: var(--t-12); }
+.ch-t-l { font-size: var(--t-13); }
+.ch-t-2 { fill: var(--ink-2); }
+.ch-t-ink { fill: var(--ink); }
+.ch-t-b { font-weight: 500; }
+.ch-t-bb { font-weight: 600; }
+.ch-halo { paint-order: stroke; stroke: var(--ch-g); stroke-width: 3px; stroke-linejoin: round; }
+/* the ground behind a label of several words, where a gridline would otherwise run between them */
+.ch-patch { fill: var(--ch-g); }
+/* a label that stands on the band of a line takes the band's own tone around it, not a hole in it */
+.ch-halo-band { stroke: color-mix(in srgb, rgb(var(--ink-rgb)) 4.5%, var(--ch-g)); }
+
+/* ── scales ── */
+.ch-axis { stroke: var(--chart-axis); stroke-width: 1; shape-rendering: crispEdges; }
+.ch-grid { stroke: var(--chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+
+/* ── what lights when a mark is pointed at, or focused from outside ── */
+.ch-rule { stroke: var(--chart-mid); stroke-width: 1; shape-rendering: crispEdges; }
+.ch-dot { fill: var(--ink); stroke: var(--ch-g); stroke-width: 2; }
+.ch-ring { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.ch-lift { fill: var(--tint-3); }
+.ch-pill rect { fill: var(--ink); }
+.ch-pill .ch-t { fill: var(--surface); }
+
+/* the readout, one for the page */
+.ch-tip {
+  position: fixed; left: 0; top: 0; z-index: var(--z-toast); max-width: 280px; padding: 6px 9px; border-radius: var(--r-1);
+  background: var(--float-bg); box-shadow: var(--float); pointer-events: none;
+  font-family: var(--sans); font-size: var(--t-12); line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums;
+  opacity: 0; visibility: hidden; transition: opacity var(--d-1) var(--ease), visibility 0s linear var(--d-1);
+}
+.ch-tip[data-on] { opacity: 1; visibility: visible; transition: opacity var(--d-1) var(--ease); }
+.ch-tip b { display: block; font-weight: 500; color: var(--ink); }
+.ch-tip span { display: block; }
+
+/* words in place of a picture: a file that is the same every day, a day with no rows yet */
+.ch-said { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); font-size: var(--t-13); line-height: 1.45; color: var(--muted); }
+.ch-said b { font-weight: 500; color: var(--ink); white-space: nowrap; }
+.ch-said[data-kind="flat"]::before {
+  content: ""; align-self: center; flex: none; width: 28px; height: 7px;
+  background: radial-gradient(circle at calc(100% - 3.5px) 50%, var(--chart-ink) 0 2.5px, transparent 3px), linear-gradient(var(--chart-axis), var(--chart-axis)) left center / calc(100% - 3px) 1px no-repeat;
+}
+.ch-said[data-kind="new"]::before {
+  content: ""; align-self: center; flex: none; width: 28px; height: 7px;
+  background: radial-gradient(circle at calc(100% - 3.5px) 50%, var(--chart-ink) 0 2.5px, transparent 3px);
+}
+.ch-said[data-kind="none"]::before {
+  content: ""; align-self: center; flex: none; width: 28px; height: 7px;
+  background: radial-gradient(circle at 3.5px 50%, rgb(var(--ink-rgb) / .3) 0 1px, transparent 1.5px) left center / 7px 100% repeat-x;
+}
+.ch-said[data-size="mini"] { font-size: var(--t-12); }
+
+/* ── usual: the day against the days before ── */
+.ch-hump-top { stop-color: rgb(var(--ink-rgb)); stop-opacity: .1; }
+.ch-hump-foot { stop-color: rgb(var(--ink-rgb)); stop-opacity: .035; }
+.ch-usual-top { stop-color: rgb(var(--ink-rgb)); stop-opacity: .2; }
+.ch-usual-foot { stop-color: rgb(var(--ink-rgb)); stop-opacity: .09; }
+.ch-hump-edge { fill: none; stroke: var(--chart-mid); stroke-width: 1; stroke-linejoin: round; }
+.ch-hump-edge-usual { stroke: var(--chart-ink); stroke-width: 1.25; }
+.ch-usual-axis { stroke: rgb(var(--ink-rgb) / .6); stroke-width: 2; }
+.ch-break { fill: none; stroke: var(--ink-2); stroke-width: 1.25; stroke-linecap: round; }
+.ch-stray { fill: var(--chart-mid); }
+.ch-dayline { stroke: var(--ch-tone, var(--chart-ink)); stroke-width: 1; stroke-linecap: round; }
+.ch-dayline[data-tone] { stroke-width: 2; }
+.ch-daydot { fill: var(--ch-tone, var(--chart-ink)); stroke: var(--ch-g); stroke-width: 2; }
+.ch-daylabel[data-tone="bad"] .ch-t-ink { fill: var(--bad); }
+.ch-daylabel[data-tone="warn"] .ch-t-ink { fill: var(--warn); }
+
+/* ── line and spark ── */
+.ch-band { fill: rgb(var(--ink-rgb) / .045); }
+.ch-trace { fill: none; stroke: var(--chart-ink); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.ch-trace-s { stroke-width: 1.25; }
+.ch-trace-adj { fill: none; stroke: var(--chart-mid); stroke-width: 1.25; stroke-dasharray: 4 3; stroke-linecap: round; }
+.ch-lone { fill: var(--chart-ink); }
+.ch-end { fill: var(--ink); stroke: var(--ch-g); stroke-width: 2; }
+.ch-hollow { fill: var(--ch-g); stroke: var(--ch-tone, var(--chart-ink)); stroke-width: 1.5; }
+.ch-event { fill: var(--chart-ink); }
+.ch-change { fill: var(--chart-ink); }
+.ch-coming { fill: var(--ch-g); stroke: var(--chart-ink); stroke-width: 1.25; }
+.ch-cut { stroke: var(--chart-mid); stroke-width: 1; stroke-dasharray: 2 3; shape-rendering: crispEdges; }
+.ch-step { fill: none; stroke: var(--ink-2); stroke-width: 1; shape-rendering: crispEdges; }
+.ch-area-top { stop-color: var(--ink); stop-opacity: .09; }
+.ch-area-foot { stop-color: var(--ink); stop-opacity: 0; }
+
+/* ── strip, ticks and the bar a day ── */
+.ch-tk { fill: var(--ch-tone, var(--ch-quiet)); }
+.ch-tk-m { fill: rgb(var(--ink-rgb) / .5); }
+.ch-tk-i { fill: var(--chart-ink); }
+.ch-tk-o { fill: none; stroke: var(--chart-mid); stroke-width: 1; }
+.ch-tk-f { fill: rgb(var(--ink-rgb) / .2); }
+.ch-tk-lit { fill: var(--ch-tone, var(--ink)); }
+.ch-caret { fill: var(--ink-2); }
+.ch-day { fill: var(--ch-tone, rgb(var(--ink-rgb) / .15)); }
+.ch-day-q { fill: var(--ch-quiet); }
+.ch-day-i { fill: var(--ch-solid); }
+.ch-day-o { fill: none; stroke: var(--chart-ink); stroke-width: 1.5; }
+.ch-day-d { stroke-dasharray: 2 2; }
+.ch-day-f { fill: none; stroke: var(--chart-axis); stroke-width: 1; }
+.ch-day-cap { fill: var(--warn); }
+
+/* ── squares ── */
+.ch-sq { fill: rgb(var(--ink-rgb) / .18); }
+.ch-sq-w { fill: var(--bad-wash); stroke: var(--bad); stroke-width: 1.25; }
+.ch-sq-k { fill: none; stroke: var(--chart-mid); stroke-width: 1.25; }
+
+/* ── mix ── */
+.ch-daybar { fill: var(--chart-mid); }
+.ch-daybar.ch-off { fill: var(--ch-tone, var(--ch-solid)); }
+.ch .ch-daybar[data-tone="ink"] { --ch-tone: var(--ch-solid); }
+.ch-usualbar { fill: rgb(var(--ink-rgb) / .16); }
+.ch-bracket { fill: none; stroke: var(--ink-2); stroke-width: 1; shape-rendering: crispEdges; }
+
+/* ── range ── */
+.ch-track { fill: var(--chart-soft); }
+.ch-allow { fill: rgb(var(--ink-rgb) / .22); }
+.ch-hatch { stroke: var(--chart-mid); stroke-width: 1.25; }
+.ch-hatch-strong { stroke: var(--chart-ink); stroke-width: 1.5; }
+.ch-limit { stroke: var(--ink-2); stroke-width: 1; shape-rendering: crispEdges; }
+.ch-limit-new { stroke: var(--ink); }
+.ch-valdot { fill: var(--ch-tone, var(--ink)); stroke: var(--ch-g); stroke-width: 2; }
+
+/* ── tried and seven: bars ── */
+.ch-bar { fill: var(--chart-mid); }
+.ch-bar-i { fill: var(--ch-solid); }
+.ch-bar-soft { fill: var(--chart-soft); }
+.ch-bar-kept { fill: var(--chart-soft); stroke: var(--chart-ink); stroke-width: 1; stroke-linejoin: round; }
+.ch-bridge { stroke: var(--chart-ink); stroke-width: 1; shape-rendering: crispEdges; }
+.ch-stub { fill: rgb(var(--ink-rgb) / .5); }
+.ch-would { fill: var(--ink); }
+.ch-would-was { fill: var(--ch-g); stroke: var(--ink-2); stroke-width: 1; }
+.ch-limitline { stroke: var(--chart-mid); stroke-width: 1; shape-rendering: crispEdges; }
+.ch-limitline-new { stroke: var(--ink); stroke-dasharray: 4 3; }
+
+/* ── match ── */
+.ch-matched { fill: var(--ch-solid); }
+.ch-join { fill: rgb(var(--ink-rgb) / .07); }
+.ch-only { fill: rgb(var(--ink-rgb) / .05); stroke: var(--chart-mid); stroke-width: 1; }
+
+/* ── rank ── */
+.ch-rowline { stroke: var(--hair); stroke-width: 1; shape-rendering: crispEdges; }
+.ch-tail { stroke: var(--chart-mid); stroke-width: 3; stroke-linecap: round; }
+.ch-rankdot { fill: var(--chart-ink); stroke: var(--ch-g); stroke-width: 2; }
+.ch-rankdot-low { fill: var(--ink); }
+.ch-groupline { stroke: var(--ink-2); stroke-width: 1; shape-rendering: crispEdges; }
+
+/* ── rail ── */
+.ch-selected { fill: none; stroke: var(--action); stroke-width: 1.5; }
+
+/* ── real controls over a picture: a row of rank, a day of the rail ── */
+.ch button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ch-row { position: absolute; left: 0; width: 100%; border-radius: var(--r-1); color: var(--muted); }
+.ch-row .ico { position: absolute; right: 4px; top: 50%; margin-top: -7px; opacity: .55; transition: opacity var(--d-1) var(--ease), transform var(--d-1) var(--ease); }
+.ch-row:hover .ico, .ch-row:focus-visible .ico { opacity: 1; transform: translateX(1px); }
+.ch-row:active .ico { transform: translateX(2px); }
+.ch-daykey { position: absolute; border-radius: 3px; }
+.ch-daykey[aria-disabled="true"] { cursor: default; }
+.ch-row:active { background: var(--tint-1); }
+.ch-daykey:active { background: var(--tint-2); }
+.ch-row:focus, .ch-daykey:focus { outline: none; }
+.ch-row:focus-visible, .ch-daykey:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+
+/* ── the one entrance: bars rise, a line draws, the first time a drawing is on the page ── */
+@keyframes ch-rise { from { transform: scaleY(0); } }
+@keyframes ch-grow { from { transform: scaleX(0); } }
+.ch-in .ch-rise { transform-box: fill-box; transform-origin: 50% 100%; animation: ch-rise var(--d-3) var(--ease) backwards; }
+.ch-in .ch-grow { transform-box: fill-box; transform-origin: 0 50%; animation: ch-grow var(--d-3) var(--ease) backwards; }
+.ch-in .ch-wipe { transform-box: fill-box; transform-origin: 0 50%; animation: ch-grow var(--d-4) var(--ease) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .ch-in .ch-rise, .ch-in .ch-grow, .ch-in .ch-wipe { animation: none; }
+  .ch-tip, .ch-row .ico { transition: none; }
+}

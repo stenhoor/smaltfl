@@ -1,0 +1,516 @@
+@import url('https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600&display=swap');
+
+/* looks/graphite/look.css: "Graphite", the restrained one. Written from scratchpad src.css by build.cjs.
+
+   The brand kit's graphite with a trace of smalt, razor hairlines and flat lit tiles. Colour is rare, so that what it
+   says is heard: on the paused morning the rose day is the one lit thing on the board; on a quiet morning the only
+   colour is cerulean, where you are (the corner brackets, the beak, the chip). The excitement is precision: the type
+   (Martian Mono labels, a 32 px masthead and headline), the light (one cobalt light, behind the rail and the frame),
+   and one confident filled button.
+
+   Colour, one job each:
+     smalt  --lk-fill / --action   do this: the one filled button (white on smalt, both schemes); links (lighter in dark)
+     cerulean --lk-here            where you are: the selected day's brackets, its band and beak, the chip, the active
+                                   tab, the rail's current place, the selected option and node elsewhere
+     rose   --bad                  waits now, and nothing else (the paused day, its tick, its pill, its band)
+     amber, green                  state marks only, bare glyphs and ticks
+     kiln   --lk-focus             the keyboard's focus ring in dark; smalt-700 in light
+     smalt grind --lk-grind        data that counts: ticks, squares, the usual range, the score's line (one hue)
+     cobalt --lk-cobalt            the one brand light, behind the rail and the frame, never under read text
+   Type: Geist for what is read; Martian Mono, uppercase 11 px at .06em, for short labels; Geist Mono, tabular, for
+   times, axis counts and the score. Radii 6, 10, 14. */
+
+/* ═════════════════════════════════════════════════════════════════════════════════════════ tokens: light ═══ */
+:root[data-look="graphite"] {
+  --lk-label: "Martian Mono", "Geist Mono", ui-monospace, monospace;
+  --lk-num: "Geist Mono", ui-monospace, monospace;
+  --r-1: 6px; --r-2: 10px; --r-3: 14px;
+
+  /* paper with a trace of smalt, ink hairlines */
+  --bg: #e9edf4; --surface: #f4f6fa; --sunk: #e8ecf3; --well: #f9fafc; --line: #d0d6e1; --edge-control: #737d92;
+  --muted: #566074; --ink-2: #39414f; --ink: #11151e;
+  --action: #003399; --action-wash: #e1e7f4; --on-action: #ffffff; --on-action-tint: rgb(255 255 255 / .16); --action-rgb: 0 51 153;
+  --bad: #a3195b; --bad-wash: #fac6d9; --warn: #8a5a12; --warn-wash: #f7eedb; --ok: #1d6b3a; --ok-wash: #e1efe5;
+  --ink-rgb: 17 21 30; --bad-rgb: 163 25 91; --warn-rgb: 138 90 18; --ok-rgb: 29 107 58;
+  --hair: rgb(16 28 64 / .085); --hair-2: rgb(16 28 64 / .14);
+  --tint-1: rgb(16 28 64 / .032); --tint-2: rgb(16 28 64 / .058); --tint-3: rgb(16 28 64 / .09);
+  --raise-bg: #ffffff; --float-bg: #ffffff;
+  --raise: 0 0 0 1px rgb(16 28 64 / .1), 0 1px 2px rgb(16 28 64 / .05), 0 8px 20px -12px rgb(16 28 64 / .22);
+  --float: 0 0 0 1px rgb(16 28 64 / .1), 0 2px 4px rgb(16 28 64 / .05), 0 18px 40px -10px rgb(16 28 64 / .26);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 0 0 1px rgb(0 31 102 / .55), 0 1px 2px rgb(0 31 102 / .3);
+  --glass: rgb(244 246 250 / .9); --scrim: rgb(14 20 36 / .34);
+  --dim: .44;
+  --chart-ink: rgb(17 21 30 / .78); --chart-mid: rgb(17 21 30 / .36); --chart-soft: rgb(17 21 30 / .12);
+  --chart-grid: rgb(16 28 64 / .07); --chart-axis: rgb(16 28 64 / .18); --chart-label: #566074;
+
+  --lk-here: #0b6a91; --lk-here-mark: #0e7fae; --lk-here-rgb: 14 127 174; --lk-on-here: #ffffff;
+  --lk-focus: #003399;
+  --lk-fill: #003399; --lk-fill-hover: #0a3fae; --lk-on-fill: #ffffff;
+  --lk-fill-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 0 0 1px rgb(0 31 102 / .6), 0 1px 2px rgb(0 31 102 / .3), 0 8px 18px -8px rgb(0 51 153 / .45);
+  --lk-grind: 47 91 183; --lk-grind-hi: 0 51 153;
+  --lk-cobalt: 47 91 183;
+  --lk-tile: #ffffff;
+  --lk-tile-lift: 0 0 0 1px rgb(16 28 64 / .1), 0 1px 2px rgb(16 28 64 / .07);
+  --lk-tile-hover: 0 0 0 1px rgb(16 28 64 / .16), 0 2px 6px -2px rgb(16 28 64 / .16);
+  --lk-rose: #fac6d9;
+  --lk-rose-edge: inset 0 0 0 1px rgb(163 25 91 / .72);
+  --lk-rose-glow: inset 0 0 14px rgb(163 25 91 / .16);
+  --lk-band: rgb(14 127 174 / .065);
+  --lk-card-edge: 0 0 0 1px rgb(16 28 64 / .1), 0 1px 2px rgb(16 28 64 / .04);
+  --lk-panel-lift: 0 0 0 1px rgb(16 28 64 / .1), 0 1px 2px rgb(16 28 64 / .05), 0 16px 36px -22px rgb(16 28 64 / .3);
+  --lk-beak-shadow: drop-shadow(-2px 2px 3px rgb(16 28 64 / .12));
+  --lk-head-wash: linear-gradient(180deg, rgb(163 25 91 / .1), rgb(163 25 91 / .025) 85%, rgb(163 25 91 / 0));
+  --lk-lit: inset 0 1px 0 rgb(255 255 255 / 0);
+  --lk-pane-light: 0 0 0 1px rgb(16 28 64 / .1), 0 1px 2px rgb(16 28 64 / .05);
+  --lk-rail-light: radial-gradient(220px 170px at 92px 66%, rgb(47 91 183 / .12), rgb(47 91 183 / 0) 74%);
+  --lk-tick-glow: drop-shadow(0 0 1.5px rgb(163 25 91 / .55));
+  --lk-tick: #6e7ea9; --lk-tick-rose: #56699b;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════ tokens: dark (written twice) ═══ */
+@media (prefers-color-scheme: dark) {
+:root[data-look="graphite"]:not([data-theme="light"]) {
+  /* graphite with a clear trace of smalt, a ladder from #0B0E14 up; never black */
+  --bg: #0b0e14; --surface: #10141b; --sunk: #191e28; --well: #13171f; --line: #3a414f; --edge-control: #7f899d;
+  --muted: #98a1b4; --ink-2: #c4cad7; --ink: #e9ecf3;
+  --action: #9db4f5; --action-wash: rgb(157 180 245 / .12); --on-action: #0b0e14; --on-action-tint: rgb(11 14 20 / .14); --action-rgb: 157 180 245;
+  --bad: #ff86b5; --bad-wash: #511f31; --warn: #e3b55f; --warn-wash: #2c2412; --ok: #67d391; --ok-wash: #11261a;
+  --ink-rgb: 233 236 243; --bad-rgb: 255 134 181; --warn-rgb: 227 181 95; --ok-rgb: 103 211 145;
+  --hair: rgb(190 206 245 / .075); --hair-2: rgb(190 206 245 / .13);
+  --tint-1: rgb(190 206 245 / .035); --tint-2: rgb(190 206 245 / .06); --tint-3: rgb(190 206 245 / .095);
+  --raise-bg: #171c25; --float-bg: #1d2330;
+  --raise: 0 0 0 1px rgb(190 206 245 / .1), inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .35), 0 10px 22px -12px rgb(0 0 0 / .6);
+  --float: 0 0 0 1px rgb(190 206 245 / .13), inset 0 1px 0 rgb(255 255 255 / .06), 0 2px 4px rgb(0 0 0 / .3), 0 20px 44px -10px rgb(0 0 0 / .7);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 1px 2px rgb(0 0 0 / .4);
+  --glass: rgb(16 20 27 / .9); --scrim: rgb(3 5 10 / .62);
+  --dim: .36;
+  --chart-ink: rgb(233 236 243 / .82); --chart-mid: rgb(233 236 243 / .38); --chart-soft: rgb(233 236 243 / .13);
+  --chart-grid: rgb(190 206 245 / .07); --chart-axis: rgb(190 206 245 / .18); --chart-label: #98a1b4;
+
+  --lk-here: #5cbde8; --lk-here-mark: #5cbde8; --lk-here-rgb: 92 189 232; --lk-on-here: #0b0e14;
+  --lk-focus: #ff8a5c;
+  --lk-fill: #3866d6; --lk-fill-hover: #3f6ddd; --lk-on-fill: #ffffff;
+  --lk-fill-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 0 0 1px rgb(24 54 140 / .9), 0 1px 2px rgb(0 0 0 / .45), 0 8px 22px -8px rgb(56 102 214 / .65);
+  --lk-grind: 123 151 212; --lk-grind-hi: 157 180 245;
+  --lk-cobalt: 47 91 183;
+  --lk-tile: #1d2331;
+  --lk-tile-lift: 0 0 0 1px rgb(190 206 245 / .075), inset 0 1px 0 rgb(220 230 255 / .075), 0 1px 2px rgb(0 0 0 / .4);
+  --lk-tile-hover: 0 0 0 1px rgb(190 206 245 / .14), inset 0 1px 0 rgb(220 230 255 / .09), 0 4px 10px -4px rgb(0 0 0 / .5);
+  --lk-rose: #511f31;
+  --lk-rose-edge: inset 0 0 0 1px rgb(255 134 181 / .7);
+  --lk-rose-glow: inset 0 0 18px rgb(255 134 181 / .2), inset 0 1px 0 rgb(255 190 215 / .1);
+  --lk-band: rgb(92 189 232 / .07);
+  --lk-card-edge: 0 0 0 1px rgb(190 206 245 / .085), inset 0 1px 0 rgb(220 230 255 / .035);
+  --lk-panel-lift: 0 0 0 1px rgb(190 206 245 / .11), inset 0 1px 0 rgb(220 230 255 / .055), 0 24px 48px -24px rgb(0 0 0 / .75);
+  --lk-beak-shadow: drop-shadow(-3px 3px 4px rgb(0 0 0 / .4));
+  --lk-head-wash: linear-gradient(180deg, rgb(255 134 181 / .16), rgb(255 134 181 / .04) 85%, rgb(255 134 181 / 0));
+  --lk-lit: inset 0 1px 0 rgb(220 230 255 / .05);
+  --lk-pane-light: 0 0 0 1px rgb(190 206 245 / .1), inset 0 1px 0 rgb(220 230 255 / .045), -10px 0 36px -18px rgb(47 91 183 / .75);
+  --lk-rail-light: radial-gradient(220px 170px at 92px 66%, rgb(47 91 183 / .32), rgb(47 91 183 / .09) 50%, rgb(47 91 183 / 0) 76%);
+  --lk-tick-glow: drop-shadow(0 0 2px rgb(255 134 181 / .95));
+  --lk-tick: #6378ae; --lk-tick-rose: #7487be;
+}
+}
+
+:root[data-look="graphite"][data-theme="dark"] {
+  /* graphite with a clear trace of smalt, a ladder from #0B0E14 up; never black */
+  --bg: #0b0e14; --surface: #10141b; --sunk: #191e28; --well: #13171f; --line: #3a414f; --edge-control: #7f899d;
+  --muted: #98a1b4; --ink-2: #c4cad7; --ink: #e9ecf3;
+  --action: #9db4f5; --action-wash: rgb(157 180 245 / .12); --on-action: #0b0e14; --on-action-tint: rgb(11 14 20 / .14); --action-rgb: 157 180 245;
+  --bad: #ff86b5; --bad-wash: #511f31; --warn: #e3b55f; --warn-wash: #2c2412; --ok: #67d391; --ok-wash: #11261a;
+  --ink-rgb: 233 236 243; --bad-rgb: 255 134 181; --warn-rgb: 227 181 95; --ok-rgb: 103 211 145;
+  --hair: rgb(190 206 245 / .075); --hair-2: rgb(190 206 245 / .13);
+  --tint-1: rgb(190 206 245 / .035); --tint-2: rgb(190 206 245 / .06); --tint-3: rgb(190 206 245 / .095);
+  --raise-bg: #171c25; --float-bg: #1d2330;
+  --raise: 0 0 0 1px rgb(190 206 245 / .1), inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .35), 0 10px 22px -12px rgb(0 0 0 / .6);
+  --float: 0 0 0 1px rgb(190 206 245 / .13), inset 0 1px 0 rgb(255 255 255 / .06), 0 2px 4px rgb(0 0 0 / .3), 0 20px 44px -10px rgb(0 0 0 / .7);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 1px 2px rgb(0 0 0 / .4);
+  --glass: rgb(16 20 27 / .9); --scrim: rgb(3 5 10 / .62);
+  --dim: .36;
+  --chart-ink: rgb(233 236 243 / .82); --chart-mid: rgb(233 236 243 / .38); --chart-soft: rgb(233 236 243 / .13);
+  --chart-grid: rgb(190 206 245 / .07); --chart-axis: rgb(190 206 245 / .18); --chart-label: #98a1b4;
+
+  --lk-here: #5cbde8; --lk-here-mark: #5cbde8; --lk-here-rgb: 92 189 232; --lk-on-here: #0b0e14;
+  --lk-focus: #ff8a5c;
+  --lk-fill: #3866d6; --lk-fill-hover: #3f6ddd; --lk-on-fill: #ffffff;
+  --lk-fill-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 0 0 1px rgb(24 54 140 / .9), 0 1px 2px rgb(0 0 0 / .45), 0 8px 22px -8px rgb(56 102 214 / .65);
+  --lk-grind: 123 151 212; --lk-grind-hi: 157 180 245;
+  --lk-cobalt: 47 91 183;
+  --lk-tile: #1d2331;
+  --lk-tile-lift: 0 0 0 1px rgb(190 206 245 / .075), inset 0 1px 0 rgb(220 230 255 / .075), 0 1px 2px rgb(0 0 0 / .4);
+  --lk-tile-hover: 0 0 0 1px rgb(190 206 245 / .14), inset 0 1px 0 rgb(220 230 255 / .09), 0 4px 10px -4px rgb(0 0 0 / .5);
+  --lk-rose: #511f31;
+  --lk-rose-edge: inset 0 0 0 1px rgb(255 134 181 / .7);
+  --lk-rose-glow: inset 0 0 18px rgb(255 134 181 / .2), inset 0 1px 0 rgb(255 190 215 / .1);
+  --lk-band: rgb(92 189 232 / .07);
+  --lk-card-edge: 0 0 0 1px rgb(190 206 245 / .085), inset 0 1px 0 rgb(220 230 255 / .035);
+  --lk-panel-lift: 0 0 0 1px rgb(190 206 245 / .11), inset 0 1px 0 rgb(220 230 255 / .055), 0 24px 48px -24px rgb(0 0 0 / .75);
+  --lk-beak-shadow: drop-shadow(-3px 3px 4px rgb(0 0 0 / .4));
+  --lk-head-wash: linear-gradient(180deg, rgb(255 134 181 / .16), rgb(255 134 181 / .04) 85%, rgb(255 134 181 / 0));
+  --lk-lit: inset 0 1px 0 rgb(220 230 255 / .05);
+  --lk-pane-light: 0 0 0 1px rgb(190 206 245 / .1), inset 0 1px 0 rgb(220 230 255 / .045), -10px 0 36px -18px rgb(47 91 183 / .75);
+  --lk-rail-light: radial-gradient(220px 170px at 92px 66%, rgb(47 91 183 / .32), rgb(47 91 183 / .09) 50%, rgb(47 91 183 / 0) 76%);
+  --lk-tick-glow: drop-shadow(0 0 2px rgb(255 134 181 / .95));
+  --lk-tick: #6378ae; --lk-tick-rose: #7487be;
+}
+
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════ everywhere ═══ */
+
+/* Kiln (dark) or smalt-700 (light) is the keyboard's place, and nothing else. */
+:root[data-look="graphite"] :focus-visible, :root[data-look="graphite"] .is-focus { outline-color: var(--lk-focus); }
+:root[data-look="graphite"] .ch:focus-visible, :root[data-look="graphite"] .ch-row:focus-visible, :root[data-look="graphite"] .ch-daykey:focus-visible,
+:root[data-look="graphite"] .dm-kind-main:focus-visible::after, :root[data-look="graphite"] .al-open:focus-visible::after { outline-color: var(--lk-focus); }
+:root[data-look="graphite"] .pl-pill:has(> .pl-hit:focus-visible), :root[data-look="graphite"] .pl-out:has(> .pl-hit:focus-visible), :root[data-look="graphite"] .pl-rest:has(> .pl-hit:focus-visible) { outline-color: var(--lk-focus); }
+:root[data-look="graphite"] .k-check > input:focus-visible + .k-check-box { outline-color: var(--lk-focus); }
+:root[data-look="graphite"] .sh-count:focus-visible { outline-color: var(--lk-focus); }
+
+/* The one filled button: white on smalt in both schemes, 40 px where it is the page's one act. */
+:root[data-look="graphite"] .btn-primary { background: var(--lk-fill); color: var(--lk-on-fill); --edge: var(--lk-fill-shadow); font-weight: 600; }
+:root[data-look="graphite"] .btn-primary:hover, :root[data-look="graphite"] .btn-primary.is-hover { background: var(--lk-fill-hover); --veil: transparent; }
+:root[data-look="graphite"] .btn-primary kbd { background: rgb(255 255 255 / .18); color: #ffffff; font-family: var(--lk-label); font-size: 11px; }
+:root[data-look="graphite"] .btn-primary[aria-expanded="true"] { color: var(--lk-on-fill); }
+:root[data-look="graphite"] .btn-primary:disabled, :root[data-look="graphite"] .btn-primary[aria-disabled="true"] { --edge: var(--lk-fill-shadow); }
+
+/* Where you are: the active tab's line, the phone's current tab, the rail's place, a selected option. */
+:root[data-look="graphite"] .k-tabs-line { background: var(--lk-here-mark); }
+:root[data-look="graphite"] .sh-tab::before { background: var(--lk-here-mark); }
+:root[data-look="graphite"] .k-choice[aria-checked="true"] { --k-ground: rgb(var(--lk-here-rgb) / .1); background: rgb(var(--lk-here-rgb) / .1); box-shadow: inset 0 0 0 1px rgb(var(--lk-here-rgb) / .55); }
+:root[data-look="graphite"] .k-choice[aria-checked="true"] > .k-choice-dot { box-shadow: inset 0 0 0 5px var(--lk-here-mark); }
+:root[data-look="graphite"] .ch-selected { stroke: var(--lk-here-mark); }
+:root[data-look="graphite"] ::selection { background: rgb(var(--lk-here-rgb) / .26); color: var(--ink); }
+:root[data-look="graphite"] .al-entry[aria-current] > .al-row, :root[data-look="graphite"] .al-item[aria-current] > .al-item-row { box-shadow: inset 2px 0 0 var(--lk-here-mark); }
+:root[data-look="graphite"] .out-bar[aria-current="true"], :root[data-look="graphite"] .out-row[aria-current="true"], :root[data-look="graphite"] .out-app[aria-current="true"] { box-shadow: inset 2px 0 0 var(--lk-here-mark); }
+
+/* the pipeline: a selected node held in cerulean; a row that waits keeps its rose */
+:root[data-look="graphite"] .pl-card[aria-current="true"], :root[data-look="graphite"] .pl-pill[aria-current="true"], :root[data-look="graphite"] .pl-out[aria-current="true"], :root[data-look="graphite"] .pl-rest[aria-current="true"],
+:root[data-look="graphite"] .pl-sp-out[aria-current="true"], :root[data-look="graphite"] .pl-sp-pill[aria-current="true"], :root[data-look="graphite"] .pl-sp-cause[aria-current="true"] { --pl-ring: 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="graphite"] .pl-sp-out[aria-current="true"], :root[data-look="graphite"] .pl-mini[aria-current="true"], :root[data-look="graphite"] .pl-row[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="graphite"] .pl-row[data-tone="bad"][aria-current="true"], :root[data-look="graphite"] .pl-row[data-tone="bad"][aria-current="true"]:hover { box-shadow: inset 0 0 0 1.5px var(--bad), 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="graphite"] .pl-stopkey[aria-current="step"] > .pl-stopdot { background: var(--lk-here-mark); }
+/* the builder: the step you are on */
+:root[data-look="graphite"] .k-step[data-state="here"] .k-step-n { background: var(--lk-here-mark); color: var(--lk-on-here); }
+
+/* Short labels in the brand's mono voice, at every width. */
+:root[data-look="graphite"] .ask-group-head, :root[data-look="graphite"] .k-head[data-size="sm"] > :is(h1, h2, h3, h4), :root[data-look="graphite"] .ov-dow, :root[data-look="graphite"] .ov-sec-h, :root[data-look="graphite"] .ov-notes-sub, :root[data-look="graphite"] .sh-rail-h, :root[data-look="graphite"] .sh-demo-h, :root[data-look="graphite"] .ov-wk-w, :root[data-look="graphite"] .k-eyebrow, :root[data-look="graphite"] .ov-day-now {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+}
+:root[data-look="graphite"] .sh-bar[data-sub] > .sh-bar-sub, :root[data-look="graphite"] .sh-top-date { font-family: var(--lk-label); font-size: 11px; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; }
+:root[data-look="graphite"] .ask-group-more { font-family: var(--sans); font-size: var(--t-12); letter-spacing: 0; text-transform: none; }
+/* times, counts and the score in Geist Mono */
+:root[data-look="graphite"] .ov-sofar-t, :root[data-look="graphite"] .ov-p-clock, :root[data-look="graphite"] .ov-fig-n, :root[data-look="graphite"] .ov-note-day, :root[data-look="graphite"] .ov-fl-c { font-family: var(--lk-num); font-variant-numeric: tabular-nums; }
+:root[data-look="graphite"] .ov-p-clock, :root[data-look="graphite"] .ov-sofar-t { font-size: var(--t-12); letter-spacing: 0; }
+:root[data-look="graphite"] :is(.ov-pic, .ov-chart, .sh-panel, .sh-sheet) .ch-t:not(.ch-t-m):not(.ch-t-l):not(.ch-daylabel) { font-family: var(--lk-num); letter-spacing: -.01em; }
+:root[data-look="graphite"] kbd { font-family: var(--lk-label); font-size: 11px; }
+
+/* ── drawings: data that counts in the smalt grind, one hue by lightness ── */
+:root[data-look="graphite"] .ch { --ch-quiet: var(--lk-tick); }
+:root[data-look="graphite"] .ch-tk-m { fill: rgb(var(--lk-grind) / .7); }
+:root[data-look="graphite"] .ch-tk-f { fill: rgb(var(--lk-grind) / .22); }
+:root[data-look="graphite"] .ch-sq { fill: rgb(var(--lk-grind) / .3); }
+:root[data-look="graphite"] .ch-sq-k { stroke: rgb(var(--lk-grind) / .7); }
+:root[data-look="graphite"] .ch-day-q { fill: var(--lk-tick); }
+:root[data-look="graphite"] .ch-band { fill: rgb(var(--lk-grind) / .08); }
+:root[data-look="graphite"] .ch-hump-top { stop-color: rgb(var(--lk-grind)); stop-opacity: .16; }
+:root[data-look="graphite"] .ch-hump-foot { stop-color: rgb(var(--lk-grind)); stop-opacity: .03; }
+:root[data-look="graphite"] .ch-usual-top { stop-color: rgb(var(--lk-grind)); stop-opacity: .42; }
+:root[data-look="graphite"] .ch-usual-foot { stop-color: rgb(var(--lk-grind)); stop-opacity: .12; }
+:root[data-look="graphite"] .ch-hump-edge { stroke: rgb(var(--lk-grind) / .5); }
+:root[data-look="graphite"] .ch-hump-edge-usual { stroke: rgb(var(--lk-grind-hi) / .9); }
+:root[data-look="graphite"] .ch-trace { stroke: rgb(var(--lk-grind-hi) / .95); }
+:root[data-look="graphite"] .ch-area-top { stop-color: rgb(var(--lk-grind)); stop-opacity: .22; }
+:root[data-look="graphite"] .ch-area-foot { stop-color: rgb(var(--lk-grind)); stop-opacity: 0; }
+:root[data-look="graphite"] .ch-usualbar { fill: rgb(var(--lk-grind) / .28); }
+
+/* ═════════════════════════════════════════════════════════════════════════════════════════════ the frame ═══ */
+
+:root[data-look="graphite"] body { background: var(--bg); }
+:root[data-look="graphite"] .sh-mark[data-lk="twin"] { background: none; box-shadow: none; border-radius: 0; }
+:root[data-look="graphite"] .lk-twin { display: block; width: 26px; height: 20px; overflow: visible; }
+:root[data-look="graphite"] .lk-wave { fill: var(--lk-wave, #003399); }
+:root[data-look="graphite"] .lk-chip { fill: var(--lk-here-mark); }
+@media (prefers-color-scheme: dark) {
+:root[data-look="graphite"]:not([data-theme="light"]) .lk-wave { fill: #9db4f5; }
+}
+
+:root[data-look="graphite"][data-theme="dark"] .lk-wave { fill: #9db4f5; }
+
+
+@media (min-width: 960px) {
+  /* the rail: the darker pane, the one cobalt light in its empty middle (no read text stands there) */
+  :root[data-look="graphite"] .sh-rail { background: var(--lk-rail-light), var(--bg); }
+  :root[data-look="graphite"] .sh-pane { box-shadow: var(--lk-pane-light); }
+  :root[data-look="graphite"] .sh-rail-h { padding-top: var(--s-5); color: var(--muted); }
+  :root[data-look="graphite"] .sh-row[aria-current] { position: relative; background: var(--tint-2); }
+  :root[data-look="graphite"] .sh-row[aria-current]::before {
+    content: ""; position: absolute; left: -7px; top: 7px; width: 3px; height: 14px; border-radius: 1.5px; background: var(--lk-here-mark);
+  }
+  :root[data-look="graphite"] .sh-search { background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--hair-2); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════ the overview ═══ */
+
+:root[data-look="graphite"] {
+  --lk-pad: var(--s-5);       /* a card's inside edge, both cards */
+  --lk-top: 18px;             /* a card's top to its head row */
+  --lk-head: 32px;            /* the head row of both cards, one centre line */
+  --lk-tin: 4px;              /* a tile's inset in its cell: the brackets stand in the 4 px around it */
+  --lk-row-min: 84px; --lk-row-max: 120px;
+  --lk-more: rgb(16 28 64 / .14);
+}
+@media (prefers-color-scheme: dark) {
+:root[data-look="graphite"]:not([data-theme="light"]) { --lk-more: rgb(0 0 0 / .5); }
+}
+
+:root[data-look="graphite"][data-theme="dark"] { --lk-more: rgb(0 0 0 / .5); }
+
+
+/* ── the month's head ── */
+:root[data-look="graphite"] .ov-mname { font-size: var(--t-24); line-height: 32px; letter-spacing: -.028em; }
+:root[data-look="graphite"] .ov-count[data-count="waits"] {
+  padding: 0 10px 0 8px; margin-right: 6px; border-radius: var(--r-full);
+  background: var(--bad-wash); box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .4); color: var(--bad); font-weight: 600;
+}
+:root[data-look="graphite"] .ov-count[data-count="waits"] > .ico { color: var(--bad); }
+:root[data-look="graphite"] .ov-count[data-count="waits"]:hover, :root[data-look="graphite"] .ov-count[data-count="waits"][aria-pressed="true"] { background: var(--bad-wash); box-shadow: inset 0 0 0 1px var(--bad); color: var(--bad); }
+:root[data-look="graphite"] .ov-covers { color: var(--muted); }
+
+/* ── the calendar: quiet days flat on the field, a day that needed someone a raised tile lit from above ── */
+:root[data-look="graphite"] .ov-day::before { inset: var(--lk-tin); border-radius: var(--r-1); }
+:root[data-look="graphite"] .ov-day-n { font-variant-numeric: tabular-nums; }
+:root[data-look="graphite"] .ov-day:hover, :root[data-look="graphite"] .ov-day.is-on { --ov-tile: var(--tint-2); }
+:root[data-look="graphite"] .ov-day[data-raised] { --ov-tile: var(--lk-tile); --ov-lift: var(--lk-tile-lift); }
+:root[data-look="graphite"] .ov-day[data-raised]:hover, :root[data-look="graphite"] .ov-day[data-raised].is-on, :root[data-look="graphite"] .ov-grid[data-lit] .ov-day[data-raised].is-lit { --ov-tile: var(--lk-tile); --ov-lift: var(--lk-tile-hover); }
+/* today: no ring; its word says it, cerulean where it does not wait */
+:root[data-look="graphite"] .ov-day[data-today] { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="graphite"] .ov-day[data-today]:not([data-tone="bad"]) > .ov-day-now { color: var(--lk-here); }
+:root[data-look="graphite"] .ov-day-now { margin-top: 3px; line-height: 14px; }
+/* the selection draws nothing on the tile: the brackets (look.js) are its one device */
+:root[data-look="graphite"] .ov-day[aria-pressed="true"], :root[data-look="graphite"] .ov-day[aria-pressed="true"]:hover, :root[data-look="graphite"] .ov-day[aria-pressed="true"].is-on { --ov-tile: transparent; --ov-edge: 0 0 0 0 transparent; --ov-lift: 0 0 0 0 transparent; }
+:root[data-look="graphite"] .ov-day[aria-pressed="true"][data-raised], :root[data-look="graphite"] .ov-day[aria-pressed="true"][data-raised]:hover, :root[data-look="graphite"] .ov-day[aria-pressed="true"][data-raised].is-on { --ov-tile: var(--lk-tile); --ov-lift: var(--lk-tile-lift); }
+/* the day that waits: rose, the one lit thing on the board */
+:root[data-look="graphite"] .ov-day[data-tone="bad"], :root[data-look="graphite"] .ov-day[data-tone="bad"]:hover, :root[data-look="graphite"] .ov-day[data-tone="bad"].is-on, :root[data-look="graphite"] .ov-grid[data-lit] .ov-day[data-tone="bad"].is-lit,
+:root[data-look="graphite"] .ov-day[data-tone="bad"][data-today], :root[data-look="graphite"] .ov-day[data-tone="bad"][data-today]:hover, :root[data-look="graphite"] .ov-day[data-tone="bad"][data-today].is-on, :root[data-look="graphite"] .ov-grid[data-lit] .ov-day[data-tone="bad"][data-today].is-lit,
+:root[data-look="graphite"] .ov-day[aria-pressed="true"][data-tone="bad"], :root[data-look="graphite"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover, :root[data-look="graphite"] .ov-day[aria-pressed="true"][data-tone="bad"].is-on {
+  --ov-tile: var(--lk-rose); --ov-edge: var(--lk-rose-edge); --ov-lift: var(--lk-rose-glow);
+}
+:root[data-look="graphite"] .ov-day[data-tone="bad"] .ov-day-n { color: var(--ink); }
+:root[data-look="graphite"] .ov-day[data-tone="bad"] .ch-tk[data-tone="bad"] { filter: var(--lk-tick-glow); }
+:root[data-look="graphite"] .ov-day[data-tone="bad"] .ch { --ch-quiet: var(--lk-tick-rose); }
+:root[data-look="graphite"] .ov-day:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; border-radius: calc(var(--r-1) + 6px); }
+:root[data-look="graphite"] .ov-glyph[data-tone="ink"] { color: var(--ink-2); }
+/* what was going on: a bar of ink, quiet */
+:root[data-look="graphite"] .ov-ev { background: rgb(var(--ink-rgb) / .55); }
+
+/* ── the join: brackets, band and beak (look.js places them; they move as one) ── */
+:root[data-look="graphite"] .lk-brackets, :root[data-look="graphite"] .lk-band, :root[data-look="graphite"] .lk-col { position: absolute; left: 0; top: 0; pointer-events: none; }
+:root[data-look="graphite"] .lk-brackets {
+  z-index: 3; --b: var(--lk-here-mark); --a: 10px; --t: 2px;
+  background:
+    linear-gradient(var(--b), var(--b)) 0 0 / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 0 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 100% 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 0 100% / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 100% 100% / var(--t) var(--a) no-repeat;
+}
+:root[data-look="graphite"] .lk-band { z-index: 0; border-radius: var(--r-2) 0 0 var(--r-2); background: var(--lk-band); }
+:root[data-look="graphite"] .lk-col { z-index: -1; border-radius: 4px; background: var(--raise-bg); box-shadow: 0 0 0 1px rgb(var(--lk-here-rgb) / .7), var(--lk-lit); }
+:root[data-look="graphite"] .lk-beak { position: absolute; left: -18px; top: 0; z-index: 4; width: 20px; height: 44px; overflow: visible; pointer-events: none;
+  filter: var(--lk-beak-shadow); clip-path: inset(-12px 2px -12px -12px); }
+:root[data-look="graphite"] .lk-beak > .lk-fill { fill: var(--raise-bg); }
+:root[data-look="graphite"] .lk-beak > .lk-line { fill: none; stroke: var(--lk-here-mark); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+:root[data-look="graphite"] .lk-brackets[hidden], :root[data-look="graphite"] .lk-band[hidden], :root[data-look="graphite"] .lk-beak[hidden], :root[data-look="graphite"] .lk-col[hidden] { display: none; }
+:root[data-look="graphite"] .lk-moving { transition: transform 200ms var(--ease), width 200ms var(--ease), height 200ms var(--ease); }
+/* the cells stand over the band; the brackets over the cells */
+:root[data-look="graphite"] .ov-slot { position: relative; z-index: 1; }
+:root[data-look="graphite"] .ov-tl { isolation: isolate; }
+:root[data-look="graphite"] .ov-tl-day[aria-pressed="true"], :root[data-look="graphite"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: none; }
+:root[data-look="graphite"] .ov-tl-day[aria-pressed="true"]:not([data-out="waiting"]) { background: transparent; }
+:root[data-look="graphite"] .ov-tl-day[data-today] { box-shadow: none; }
+:root[data-look="graphite"] .ov-tl-day[data-out="waiting"] { background: var(--lk-rose); box-shadow: var(--lk-rose-edge); }
+:root[data-look="graphite"] .ov-tl-dot { background: rgb(var(--lk-grind) / .5); }
+:root[data-look="graphite"] .ov-tl-day:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+:root[data-look="graphite"] .ov-tl-dom[data-today] { color: var(--ink); }
+
+/* the week strip (one column): the same brackets, drawn on the day itself */
+:root[data-look="graphite"] .ov-wk-day[aria-pressed="true"], :root[data-look="graphite"] .ov-wk-day[aria-pressed="true"][data-today], :root[data-look="graphite"] .ov-wk-day[aria-pressed="true"][data-tone="bad"][data-today], :root[data-look="graphite"] .ov-wk-day[data-today] { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="graphite"] .ov-wk-day[data-tone="bad"], :root[data-look="graphite"] .ov-wk-day[data-tone="bad"][data-today], :root[data-look="graphite"] .ov-wk-day[aria-pressed="true"][data-tone="bad"], :root[data-look="graphite"] .ov-wk-day[aria-pressed="true"][data-tone="bad"][data-today] { --ov-tile: var(--lk-rose); --ov-edge: var(--lk-rose-edge), var(--lk-rose-glow); }
+:root[data-look="graphite"] .ov-wk-day { margin: 2px; }
+:root[data-look="graphite"] .ov-wk-day[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: -4px; pointer-events: none;
+  --b: var(--lk-here-mark); --a: 8px; --t: 2px;
+  background:
+    linear-gradient(var(--b), var(--b)) 0 0 / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 0 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 100% 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 0 100% / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 100% 100% / var(--t) var(--a) no-repeat;
+}
+:root[data-look="graphite"] .ov-wk-day[data-today]:not([data-tone="bad"]) .ov-wk-now { background: var(--lk-here-mark); }
+
+/* ── the panel: one card, its head a masthead, its foot the way to act ── */
+:root[data-look="graphite"] .ov-panel { --k-ground: var(--raise-bg); border-radius: var(--r-3); background: var(--raise-bg); box-shadow: var(--lk-panel-lift); }
+:root[data-look="graphite"] .ov-notch { display: none !important; }
+
+/* its head: the Day tab is the date (look.js sets its own words as a date), the Month tab a mono label, the state at the right */
+:root[data-look="graphite"] .ov-p-head { position: relative; padding: var(--lk-top) var(--lk-pad) 0 calc(var(--lk-pad) - 6px); }
+:root[data-look="graphite"] .ov-p-head::before { content: ""; position: absolute; inset: 0 0 0 0; z-index: 0; border-radius: var(--r-3) var(--r-3) 0 0; pointer-events: none; }
+:root[data-look="graphite"] .ov-p-head > .k-tabs { position: relative; z-index: 1; }
+:root[data-look="graphite"] .ov-p-head > .ov-p-state { z-index: 1; }
+:root[data-look="graphite"] .ov-p-head .k-tabs { align-items: flex-end; gap: var(--s-4); overflow: visible; }
+:root[data-look="graphite"] .ov-p-head .k-tabs-line { display: none; }
+:root[data-look="graphite"] .ov-p-head .k-tab {
+  height: auto; min-height: var(--lk-head); padding: 0 6px 14px; align-items: flex-end;
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: .06em; text-transform: uppercase;
+}
+:root[data-look="graphite"] .ov-p-head .k-tab::after {
+  content: ""; position: absolute; left: 6px; right: 6px; bottom: -1px; height: 2px; border-radius: 1px;
+  background: var(--lk-here-mark); transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--d-3) var(--ease);
+}
+:root[data-look="graphite"] .ov-p-head .k-tab[data-tab="month"][aria-selected="true"]::after { transform: none; }
+:root[data-look="graphite"] .ov-p-head .k-tab:focus-visible { outline-offset: 0; border-radius: var(--r-1); }
+:root[data-look="graphite"] .lk-date { display: grid; grid-template-columns: auto auto; grid-template-rows: 16px 16px; column-gap: 12px; align-items: center; text-align: left; }
+:root[data-look="graphite"] .lk-date > .lk-n {
+  grid-column: 1; grid-row: 1 / span 2; display: inline-flex; align-items: center;
+  font-family: var(--sans); font-size: var(--t-32); font-weight: 600; line-height: 32px; letter-spacing: -.04em; text-transform: none;
+  color: var(--ink); font-variant-numeric: tabular-nums;
+}
+/* the chip: the logo's own, where the waves arrive; it is the selected day's mark, the twin of the brackets */
+:root[data-look="graphite"] .lk-date > .lk-n::after { content: ""; flex: none; width: 6px; height: 12px; margin-left: 8px; border-radius: 2px; background: var(--lk-here-mark); }
+:root[data-look="graphite"] .lk-date > .lk-dm { grid-column: 2; grid-row: 1; color: var(--ink-2); }
+:root[data-look="graphite"] .lk-date > .lk-tail { grid-column: 2; grid-row: 2; color: var(--muted); }
+:root[data-look="graphite"] .lk-date.lk-date-1 > .lk-dm { grid-row: 1 / span 2; }
+:root[data-look="graphite"] .lk-date > .lk-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root[data-look="graphite"] .ov-p-head .k-tab[data-tab="day"]:not([aria-selected="true"]) .lk-n { color: var(--muted); }
+:root[data-look="graphite"] .ov-p-head .k-tab[data-tab="day"]:not([aria-selected="true"]) .lk-n::after { background: rgb(var(--lk-here-rgb) / .4); }
+:root[data-look="graphite"] .ov-p-head .k-tab[data-tab="day"]:not([aria-selected="true"]) .lk-dm { color: var(--muted); }
+:root[data-look="graphite"] .ov-p-head .k-tab[data-tab="day"]:hover .lk-n { color: var(--ink); }
+:root[data-look="graphite"] .ov-p-head .k-tab[data-tab="month"] { color: var(--muted); }
+:root[data-look="graphite"] .ov-p-head .k-tab[data-tab="month"][aria-selected="true"], :root[data-look="graphite"] .ov-p-head .k-tab[data-tab="month"]:hover { color: var(--ink); }
+:root[data-look="graphite"] .ov-p-state { top: var(--lk-top); bottom: auto; right: var(--lk-pad); height: var(--lk-head); }
+:root[data-look="graphite"] .ov-p-state .k-state[data-wash] { box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .45); }
+
+/* while a day waits: a rose wash behind the masthead row only, fading, under a 2 px rose rule on the panel's top */
+:root[data-look="graphite"] .ov-panel[data-face="day"]:has(.ov-p-state .k-state[data-tone="bad"]) > .ov-p-head::before {
+  background: var(--lk-head-wash); box-shadow: inset 0 2px 0 var(--bad);
+}
+
+/* the headline: the verdict at 32, its cause at 24; two lines at most (look.js steps a long one down) */
+:root[data-look="graphite"] .ov-say { gap: var(--s-3); }
+:root[data-look="graphite"] .ov-headline { font-size: var(--t-32); line-height: 38px; letter-spacing: -.032em; }
+:root[data-look="graphite"] .ov-headline > span { display: block; margin-top: 2px; font-size: var(--t-24); line-height: 30px; letter-spacing: -.022em; font-weight: 500; }
+:root[data-look="graphite"] .ov-headline[data-size="past"] { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+:root[data-look="graphite"] .ov-headline[data-size="past"] > span { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+:root[data-look="graphite"] .ov-headline[data-lk-fit="1"] { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+:root[data-look="graphite"] .ov-headline[data-lk-fit="1"] > span { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+:root[data-look="graphite"] .ov-headline[data-lk-fit="2"], :root[data-look="graphite"] .ov-headline[data-lk-fit="3"], :root[data-look="graphite"] .ov-headline[data-lk-fit="4"] { text-wrap: pretty; }
+:root[data-look="graphite"] .ov-headline[data-lk-fit="2"] > *, :root[data-look="graphite"] .ov-headline[data-lk-fit="3"] > *, :root[data-look="graphite"] .ov-headline[data-lk-fit="4"] > * { display: inline; margin: 0; font-size: inherit; line-height: inherit; letter-spacing: inherit; text-wrap: inherit; }
+:root[data-look="graphite"] .ov-headline[data-lk-fit="2"] { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+:root[data-look="graphite"] .ov-headline[data-lk-fit="3"] { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+:root[data-look="graphite"] .ov-headline[data-lk-fit="4"] { font-size: var(--t-17); line-height: 24px; letter-spacing: -.01em; }
+
+/* parts: an eyebrow over a razor hairline */
+:root[data-look="graphite"] .ov-sec-h, :root[data-look="graphite"] .ov-notes-sub { color: var(--muted); line-height: 16px; }
+:root[data-look="graphite"] .ov-pin { background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--hair); }
+:root[data-look="graphite"] .ov-note[aria-current="true"] { box-shadow: inset 2px 0 0 var(--lk-here-mark); }
+:root[data-look="graphite"] .ov-act, :root[data-look="graphite"] .ov-sofar, :root[data-look="graphite"] .ov-score { box-shadow: inset 0 1px 0 var(--hair); }
+:root[data-look="graphite"] .ov-fig-n { letter-spacing: -.06em; }
+:root[data-look="graphite"] .ov-act .btn-primary { height: 40px; padding: 0 var(--s-4); font-size: var(--t-15); border-radius: var(--r-1); }
+:root[data-look="graphite"] .ov-act .btn-primary kbd { margin-right: -6px; }
+:root[data-look="graphite"] .ov-acts { gap: var(--s-3) var(--s-5); }
+
+/* ───────────────────────────────────────────────── the composition: two cards on one ground (compose's, with its fixes) */
+:root[data-look="graphite"] .sh-view:has(> .ov) { display: flex; flex-direction: column; }
+:root[data-look="graphite"] .sh-view:has(> .ov) > .ov { flex: 1 0 auto; width: 100%; }
+@media (min-width: 1024px) { :root[data-look="graphite"] .sh-view:has(> .ov) { padding-bottom: var(--s-5); } }
+
+@container ov (min-width: 860px) {
+  :root[data-look="graphite"] .ov-stage { flex: 1 1 auto; max-height: var(--lk-max, none); column-gap: var(--s-5); row-gap: var(--s-3); isolation: isolate; }
+  :root[data-look="graphite"] .ov-stage::before {
+    content: ""; grid-column: 1; grid-row: 1 / span 2; z-index: -1;
+    border-radius: var(--r-3); background: var(--well); box-shadow: var(--lk-card-edge);
+  }
+  :root[data-look="graphite"] .ov-mhead { margin: var(--lk-top) var(--lk-pad) 0; }
+  :root[data-look="graphite"] .ov-mtop { min-height: var(--lk-head); margin-bottom: 2px; }
+  :root[data-look="graphite"] .ov-slot { display: flex; flex-direction: column; min-height: 0; margin: 0 calc(var(--lk-pad) - var(--lk-tin)) calc(var(--lk-pad) - var(--lk-tin)); }
+  :root[data-look="graphite"] .ov-dow { padding: 0 0 4px; }
+  :root[data-look="graphite"] .ov-dow > span { padding-left: 15px; }
+  :root[data-look="graphite"] .ov-grid, :root[data-look="graphite"] .ov-tl { background: none; }
+  :root[data-look="graphite"] .ov-cal { flex: 1 1 auto; grid-template-rows: auto minmax(0, 1fr); }
+  :root[data-look="graphite"] .ov-stage { --ov-row: minmax(var(--lk-row-min), 1fr); }
+  :root[data-look="graphite"] .ov-stage:has(.ov-before) { --ov-row: 100px; --ov-row-before: minmax(36px, 1fr); }
+  :root[data-look="graphite"] .ov-cal:has(> .ov-before) { grid-template-rows: auto auto minmax(0, 1fr); }
+  :root[data-look="graphite"] .ov-before { grid-template-rows: auto minmax(0, 1fr); margin-top: var(--s-3); }
+  :root[data-look="graphite"] .ov-bgrid { contain: size; min-height: 160px; }
+  :root[data-look="graphite"] .ov-cal:has(> .ov-tl) { grid-template-rows: minmax(0, 1fr); }
+  :root[data-look="graphite"] .ov-tl { margin-left: calc(var(--s-3) * -1 + var(--lk-tin)); padding-top: 0; }
+
+  /* the panel: as tall as the month's card; its head and foot stay, its middle scrolls if it must */
+  :root[data-look="graphite"] .ov-panel, :root[data-look="graphite"] .ov-stage:has(.ov-before) > .ov-panel { align-self: stretch; contain: size; display: flex; flex-direction: column; overflow: visible; min-height: 0; }
+  :root[data-look="graphite"] .ov-p-head { flex: none; }
+  :root[data-look="graphite"] .ov-p-head > .k-tabs { padding: 0; }
+  :root[data-look="graphite"] .ov-panel-in {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+    overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(var(--ink-rgb) / .18) transparent;
+    padding: var(--s-5) var(--lk-pad) 0; border-radius: 0 0 var(--r-3) var(--r-3);
+  }
+  :root[data-look="graphite"] .ov-face { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--s-4); }
+  :root[data-look="graphite"] .ov-face:not(:has(> .ov-act)) > :last-child { margin-bottom: var(--lk-pad); }
+  :root[data-look="graphite"] .ov-face > .ov-act {
+    order: 9; position: sticky; bottom: 0; z-index: 2;
+    margin: auto calc(var(--lk-pad) * -1) 0; padding: var(--s-4) var(--lk-pad) var(--s-5);
+    background: var(--raise-bg); box-shadow: inset 0 1px 0 var(--hair);
+  }
+  :root[data-look="graphite"] .ov-panel-in { scroll-timeline: --lk-body block; }
+  :root[data-look="graphite"] .ov-face > .ov-act { animation: lk-more linear both; animation-timeline: --lk-body; }
+  :root[data-look="graphite"] .ov-face > .ov-act:has(~ .ov-sofar) { margin-top: 0; }
+  :root[data-look="graphite"] .ov-face > .ov-act ~ .ov-sofar { order: 8; margin-top: auto; padding-bottom: var(--s-3); }
+}
+@container ov (min-width: 860px) and (max-width: 1039.98px) {
+  :root[data-look="graphite"] .ov-stage { --lk-pad: var(--s-4); grid-template-columns: minmax(0, 1fr) 368px; }
+  :root[data-look="graphite"] .ov-stage:has(.ov-before) { --ov-row: var(--lk-row-min); --ov-row-small: 30px; --ov-row-before: minmax(32px, 1fr); }
+  :root[data-look="graphite"] .ov-counts { font-size: var(--t-13); }
+  :root[data-look="graphite"] .ov-count { font-size: var(--t-13); }
+  :root[data-look="graphite"] .ov-dow > span { padding-left: 12px; }
+  /* smaller steps in less room */
+  :root[data-look="graphite"] .ov-headline { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+  :root[data-look="graphite"] .ov-headline > span { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+  :root[data-look="graphite"] .ov-headline[data-size="past"] { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+  :root[data-look="graphite"] .ov-headline[data-size="past"] > span { font-size: var(--t-17); line-height: 24px; letter-spacing: -.01em; }
+  :root[data-look="graphite"] .lk-date > .lk-n { font-size: var(--t-24); letter-spacing: -.03em; }
+  :root[data-look="graphite"] .ov-p-head .k-tabs { gap: var(--s-2); }
+  :root[data-look="graphite"] .ov-stage { --lk-top: 14px; }
+  :root[data-look="graphite"] .ov-p-head .k-tab { padding-bottom: 12px; }
+  :root[data-look="graphite"] .ov-panel-in { padding-top: var(--s-3); }
+  :root[data-look="graphite"] .ov-face { gap: var(--s-3); }
+  :root[data-look="graphite"] .ov-face > .ov-act { padding: var(--s-3) var(--lk-pad) var(--s-4); }
+  :root[data-look="graphite"] .ov-face > .ov-act ~ .ov-sofar { padding-bottom: var(--s-1); }
+}
+@media (min-width: 1024px) and (max-height: 860px) { :root[data-look="graphite"] .sh-view:has(> .ov) { padding-bottom: var(--s-4); } }
+@container ov (max-width: 859.98px) {
+  :root[data-look="graphite"] .ov-stage { gap: var(--s-4); }
+  :root[data-look="graphite"] .ov-mhead { margin-top: var(--s-2); }
+  :root[data-look="graphite"] .ov-cal { margin-top: 0; }
+  :root[data-look="graphite"] .ov-panel-in { padding-top: var(--s-4); }
+  :root[data-look="graphite"] .ov-p-head { padding: var(--s-4) var(--s-4) 0 10px; }
+  :root[data-look="graphite"] .ov-p-state { top: var(--s-4); right: var(--s-4); }
+  :root[data-look="graphite"] .ov-headline { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+  :root[data-look="graphite"] .ov-headline > span { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+  :root[data-look="graphite"] .ov-headline[data-size="past"] { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+  :root[data-look="graphite"] .ov-headline[data-size="past"] > span { font-size: var(--t-17); line-height: 24px; letter-spacing: -.01em; }
+  :root[data-look="graphite"] .lk-date > .lk-n { font-size: var(--t-24); letter-spacing: -.03em; }
+  :root[data-look="graphite"] .lk-date { column-gap: 10px; }
+  :root[data-look="graphite"] .ov-p-head .k-tabs { gap: var(--s-2); }
+  :root[data-look="graphite"] .ov-act .btn-primary { height: 40px; }
+}
+
+@keyframes lk-more {
+  from, 96% { box-shadow: inset 0 1px 0 var(--hair), 0 -12px 18px -12px var(--lk-more); }
+  to { box-shadow: inset 0 1px 0 var(--hair); }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════ the other screens ═══ */
+/* the status page: decided days ink, paused rose, quiet the grind; the grind holds its own in light */
+:root[data-look="graphite"] .st-strip .ch-day-q, :root[data-look="graphite"] .ch-day-q { fill: var(--lk-tick); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="graphite"] .lk-moving, :root[data-look="graphite"] .ov-p-head .k-tab::after { transition: none; }
+}

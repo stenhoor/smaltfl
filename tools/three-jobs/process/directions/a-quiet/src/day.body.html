@@ -1,0 +1,82 @@
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+      <pattern id="pt-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V4"/></pattern>
+      <pattern id="pt-dots" width="3.4" height="3.4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8"/></pattern>
+    </defs></svg>
+    <div class="dmain" id="main">
+      <section class="dhead" aria-labelledby="verdict">
+        <div class="dhead-say">
+          <h2 id="verdict"><span class="pip pip-paused pip-lg" aria-hidden="true">{{i:pause fill}}</span>One empty file holds 11 of 40 outputs</h2>
+          <p>The other 29 went out. Readers see Tue Mar 26.</p>
+        </div>
+        <div class="mwrap"><span class="mcap">March</span><nav class="mstrip" id="mstrip" aria-label="March, a bar a day"></nav></div>
+      </section>
+
+      <div class="dwork">
+        <section class="canvas" id="canvas" aria-label="The pipeline on Wed Mar 27: Access reviews holds Evidence, Posture, Product and 11 outputs">
+          <svg class="wires" id="wires" aria-hidden="true"></svg>
+          <div class="lanes" id="lanes">
+            <button class="node" data-id="hr">{{i:workflow}}<span class="node-t"><b>HR organisation</b><small>2 files</small></span></button>
+            <button class="node" data-id="inv">{{i:workflow}}<span class="node-t"><b>Inventory</b><small>4 files</small></span></button>
+            <div class="grp" id="grp-feeds">
+              <button class="grp-h" data-id="feeds">{{i:workflow}}<span class="node-t"><b>Evidence feeds</b><small><span class="only-wide">13 files</span><span class="only-narrow">12 other files</span></small></span></button>
+              <button class="node cause" data-id="ar" aria-pressed="true" aria-label="Access reviews: 0 rows, paused. Its panel is open">{{i:file-text}}<span class="node-t"><b>Access reviews</b><small>{{i:pause fill}}<span class="mono">0 rows</span></small></span></button>
+              <ul class="files" data-of="feeds" aria-label="The other 12 files">
+                <li>Findings</li><li>TLS</li><li>WAF</li><li>Pen tests</li><li>Encryption</li><li>Key rotation</li><li>Backups</li><li>DR exercises</li><li>MFA</li><li>Logging</li><li>Vault</li><li>EDR</li>
+              </ul>
+            </div>
+            <button class="node" data-id="own">{{i:files}}<span class="node-t"><b>Own files</b><small>3 files</small></span></button>
+            <button class="node" data-id="apps">{{i:workflow}}<span class="node-t"><b>Applications</b><small>7 steps</small></span></button>
+            <button class="node waits" data-id="evi" aria-label="Evidence: waits">{{i:notebook-text}}<span class="node-t"><b>Evidence</b><small class="st-paused">{{i:hourglass}}Waits</small></span></button>
+            <button class="node waits" data-id="pos" aria-label="Posture: 5 outputs wait">{{i:notebook-text}}<span class="node-t"><b>Posture</b><small class="st-paused">{{i:hourglass}}5 wait</small></span></button>
+            <button class="node waits" data-id="prod" aria-label="Product: 5 outputs wait">{{i:notebook-text}}<span class="node-t"><b>Product</b><small class="st-paused">{{i:hourglass}}5 wait</small></span></button>
+            <button class="node out" data-id="out" aria-label="Outputs: 29 of 40 published, 11 wait">
+              <span class="out-h">{{i:table-2}}<b>Outputs</b></span>
+              <span class="waffle" id="waffle" aria-hidden="true"></span>
+              <span class="out-f"><span><span class="num">29</span> published</span><span class="st-paused">{{i:hourglass}}<span class="num">11</span> wait</span></span>
+            </button>
+          </div>
+          <div class="replay" role="group" aria-label="Replay the day, a step at a time">
+            <button aria-label="Play from the start">{{i:play}}</button>
+            <ol>
+              <li><span>Arrives</span></li><li><span>Empty</span></li><li><span>Stopped</span></li><li aria-current="step"><span>Waits</span></li>
+            </ol>
+          </div>
+          <div class="ctools" role="group" aria-label="Canvas">
+            <button aria-label="Zoom out">{{i:minus}}</button><span class="mono">100%</span><button aria-label="Zoom in">{{i:plus}}</button><i></i><button aria-label="Fit to the window">{{i:maximize}}</button>
+          </div>
+        </section>
+
+        <aside class="panel" id="panel" aria-labelledby="p-name">
+          <header class="p-h">
+            <span class="tm">{{i:file-text}}</span>
+            <div class="p-names"><h3 id="p-name">Access reviews</h3><p><span class="st st-paused">{{i:pause fill}}Paused</span><span>Evidence feeds · arrived <span class="num">05:25</span> UTC</span></p></div>
+            <button class="btn btn-ghost btn-icon p-x" aria-label="Close the panel" aria-keyshortcuts="Escape">{{i:x}}</button>
+          </header>
+          <div class="p-body">
+            <section class="p-sec" aria-label="Today against its usual">
+              <div class="file-v"><span class="st-paused"><b class="num">0</b> rows</span><span class="num">usual 1,433–1,437</span></div>
+              <svg class="vs" id="vs" viewBox="0 0 332 58" role="img" aria-label="0 rows today; the last 28 days had 1,432 to 1,438"></svg>
+              <p class="p-say">Lower than all of the last 28 days.</p>
+              <p class="p-check">{{i:shield-alert}}<span><span class="num">1,438</span> applications in scope have no row</span></p>
+            </section>
+            <section class="p-sec" aria-label="What waits">
+              <h4 class="st-paused">{{i:hourglass}}<span><span class="num">11</span> outputs wait</span></h4>
+              <div class="names"><code>app_scorecard</code><code>coverage</code><code>org_posture</code><button class="more" aria-label="8 more outputs wait">+8</button></div>
+            </section>
+            <section class="p-sec p-opts">
+              <h4 id="opts-h">Applications readers get</h4>
+              <div class="opts" role="radiogroup" aria-labelledby="opts-h">
+                <label class="opt"><input type="radio" name="opt" value="asis"><span class="opt-dot" aria-hidden="true"></span><span class="opt-t"><b>Publish as is</b></span><svg class="seven" data-k="asis" viewBox="0 0 92 26" aria-hidden="true"></svg><span class="opt-v mono">0</span></label>
+                <label class="opt"><input type="radio" name="opt" value="keep" checked><span class="opt-dot" aria-hidden="true"></span><span class="opt-t"><b>Keep Tue 26</b><em class="tag">Recommended</em></span><svg class="seven" data-k="keep" viewBox="0 0 92 26" aria-hidden="true"></svg><span class="opt-v mono">1,438</span></label>
+                <label class="opt"><input type="radio" name="opt" value="fill"><span class="opt-dot" aria-hidden="true"></span><span class="opt-t"><b>Fill from Tue 26</b></span><svg class="seven" data-k="fill" viewBox="0 0 92 26" aria-hidden="true"></svg><span class="opt-v mono">1,438</span></label>
+              </div>
+              <p class="opt-say" id="opt-say" aria-live="polite">Something is wrong in the rows: readers keep the last good day until a corrected file arrives.</p>
+            </section>
+          </div>
+          <footer class="p-f">
+            <a class="btn btn-ghost" href="#">Open file{{i:arrow-up-right}}</a>
+            <button class="btn btn-primary" id="decide" aria-keyshortcuts="D">Decide<kbd>D</kbd></button>
+          </footer>
+        </aside>
+      </div>
+    </div>

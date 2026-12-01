@@ -1,0 +1,164 @@
+/* why-annotated: the Why section as a picture that points at the odd thing (try.js says what each draws).
+   Tints, each made from the look's tokens, with its one job: */
+[data-try~="why-annotated"] {
+  --wa-band: color-mix(in srgb, var(--lk-data-strong) 30%, transparent);        /* the usual range, as each day was judged */
+  --wa-band-strong: color-mix(in srgb, var(--lk-data-strong) 48%, transparent); /* a usual range drawn as a bar of its own */
+  --wa-dot: var(--lk-data-strong);                                               /* the days before */
+  --wa-line: color-mix(in srgb, var(--lk-data-strong) 70%, transparent);        /* the thin line through them */
+  --wa-ring-bad: color-mix(in srgb, var(--bad) 22%, transparent);                /* the light inside the odd point's ring */
+  --wa-ring-warn: color-mix(in srgb, var(--warn) 22%, transparent);
+  --wa-ring-ink: color-mix(in srgb, var(--ink) 14%, transparent);
+  --wa-miss-bad: color-mix(in srgb, var(--bad) 30%, transparent);                /* the missing part of a bar */
+  --wa-miss-warn: color-mix(in srgb, var(--warn) 30%, transparent);
+  --wa-miss-ink: color-mix(in srgb, var(--ink) 22%, transparent);
+  --wa-sq: color-mix(in srgb, var(--ink) 9%, transparent);                       /* a mark of the hundred, not lit */
+  --wa-sq-chance: color-mix(in srgb, var(--ink) 18%, transparent);               /* what shuffled rows reach, not lit */
+  --wa-here-wash: color-mix(in srgb, var(--lk-here-mark) 16%, transparent);      /* the strip's mark being drawn */
+}
+
+[data-try~="why-annotated"] .wa { display: grid; gap: var(--s-1); min-width: 0; }
+[data-try~="why-annotated"] .wa-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-width: 0; min-height: 28px; }
+[data-try~="why-annotated"] .wa-left { display: flex; align-items: center; gap: var(--s-3); min-width: 0; flex: 0 1 auto; }
+[data-try~="why-annotated"] .wa-where { min-width: 0; flex: 0 1 auto; overflow: hidden; }
+[data-try~="why-annotated"] .wa-where > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-try~="why-annotated"] .wa-right { display: flex; align-items: center; flex: none; }
+[data-try~="why-annotated"] .wa-rows { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-12); color: var(--ink-2); }
+[data-try~="why-annotated"] .wa-rows b { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+[data-try~="why-annotated"] .wa-spark { flex: none; display: block; }
+
+/* what is drawn: the check's short name, with its state's shape */
+[data-try~="why-annotated"] .wa-what {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden;
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted);
+}
+[data-try~="why-annotated"] .wa-what:empty, [data-try~="why-annotated"] .wa-what[hidden] { display: none; }
+[data-try~="why-annotated"] .wa-what-g { display: inline-flex; }
+
+/* the switch: two words, a segmented control */
+[data-try~="why-annotated"] .wa-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-full); background: var(--tint-2); flex: none; }
+[data-try~="why-annotated"] .wa-seg {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 var(--s-2); border: 0; border-radius: var(--r-full);
+  background: transparent; color: var(--muted); font: inherit; font-size: var(--t-12); font-weight: 500; cursor: pointer;
+  transition: background var(--d-2) var(--ease), color var(--d-2) var(--ease);
+}
+[data-try~="why-annotated"] .wa-seg:hover { color: var(--ink); }
+[data-try~="why-annotated"] .wa-seg[aria-pressed="true"] { background: var(--raise-bg); color: var(--ink); box-shadow: var(--raise); }
+[data-try~="why-annotated"] .wa-seg:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
+
+/* the picture */
+[data-try~="why-annotated"] .wa-stage { min-width: 0; }
+[data-try~="why-annotated"] .wa-fig { width: 100%; min-width: 0; }
+[data-try~="why-annotated"] .wa-svg { display: block; overflow: visible; }
+[data-try~="why-annotated"] .wa-band { fill: var(--wa-band); }
+[data-try~="why-annotated"] .wa-band-strong { fill: var(--wa-band-strong); }
+[data-try~="why-annotated"] .wa-grid { stroke: var(--chart-grid); stroke-width: 1; }
+[data-try~="why-annotated"] .wa-axis, [data-try~="why-annotated"] .wa-track { stroke: var(--chart-axis); stroke-width: 1; }
+[data-try~="why-annotated"] .wa-cut { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 2 3; }
+[data-try~="why-annotated"] .wa-break { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-linecap: round; }
+[data-try~="why-annotated"] .wa-break-bg { stroke: var(--raise-bg); stroke-width: 4; fill: none; }
+[data-try~="why-annotated"] .wa-line { fill: none; stroke: var(--wa-line); stroke-width: 1.25; stroke-linejoin: round; }
+[data-try~="why-annotated"] .wa-line-strong { stroke: var(--wa-dot); }
+[data-try~="why-annotated"] .wa-m-fine { fill: var(--wa-dot); }
+[data-try~="why-annotated"] .wa-m-unusual { fill: var(--warn); }
+[data-try~="why-annotated"] .wa-m-held, [data-try~="why-annotated"] .wa-m-refused { fill: var(--ink-2); }
+[data-try~="why-annotated"] .wa-m-decided { fill: none; stroke: var(--ink-2); stroke-width: 1.3; }
+[data-try~="why-annotated"] .wa-m-hollow { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+[data-try~="why-annotated"] .wa-bar { fill: var(--wa-dot); }
+[data-try~="why-annotated"] .wa-bar-lead { fill: var(--ink-2); }
+[data-try~="why-annotated"] .wa-scale { fill: var(--tint-2); }
+[data-try~="why-annotated"] .wa-holdline { stroke: var(--ink-2); stroke-width: 1.5; }
+[data-try~="why-annotated"] .wa-like { fill: none; stroke: var(--ink-2); stroke-width: 1.4; }
+[data-try~="why-annotated"] .wa-coin { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+
+/* the odd point: a diamond in the day's tone inside a ring; the distance to the band, a bracket in the same tone */
+[data-try~="why-annotated"] .wa-odd-m { stroke: var(--raise-bg); stroke-width: 1.5; }
+[data-try~="why-annotated"] .wa-ring { stroke-width: 1.5; }
+[data-try~="why-annotated"] .wa-t-bad .wa-odd-m { fill: var(--bad); }
+[data-try~="why-annotated"] .wa-t-warn .wa-odd-m { fill: var(--warn); }
+[data-try~="why-annotated"] .wa-t-ink .wa-odd-m { fill: var(--ink); }
+[data-try~="why-annotated"] .wa-t-bad .wa-ring { stroke: var(--bad); fill: var(--wa-ring-bad); }
+[data-try~="why-annotated"] .wa-t-warn .wa-ring { stroke: var(--warn); fill: var(--wa-ring-warn); }
+[data-try~="why-annotated"] .wa-t-ink .wa-ring { stroke: var(--ink-2); fill: var(--wa-ring-ink); }
+[data-try~="why-annotated"] .wa-brk { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+[data-try~="why-annotated"] .wa-brk.wa-t-bad { stroke: var(--bad); }
+[data-try~="why-annotated"] .wa-brk.wa-t-warn { stroke: var(--warn); }
+[data-try~="why-annotated"] .wa-brk.wa-t-ink { stroke: var(--ink-2); }
+[data-try~="why-annotated"] .wa-fill.wa-t-bad { fill: var(--bad); }
+[data-try~="why-annotated"] .wa-fill.wa-t-warn { fill: var(--warn); }
+[data-try~="why-annotated"] .wa-fill.wa-t-ink { fill: var(--ink-2); }
+[data-try~="why-annotated"] .wa-miss { stroke-width: 1.5; stroke-dasharray: 4 2; }
+[data-try~="why-annotated"] .wa-miss.wa-t-bad { fill: var(--wa-miss-bad); stroke: var(--bad); }
+[data-try~="why-annotated"] .wa-miss.wa-t-warn { fill: var(--wa-miss-warn); stroke: var(--warn); }
+[data-try~="why-annotated"] .wa-miss.wa-t-ink { fill: var(--wa-miss-ink); stroke: var(--ink-2); }
+
+/* a hundred marks: lit in the day's tone; those a coin would get are lit as well, a step quieter */
+[data-try~="why-annotated"] .wa-sq { fill: var(--wa-sq); }
+[data-try~="why-annotated"] .wa-sq-chance { fill: var(--wa-sq-chance); }
+[data-try~="why-annotated"] .wa-sq-on.wa-t-bad { fill: var(--bad); }
+[data-try~="why-annotated"] .wa-sq-on.wa-t-warn { fill: var(--warn); }
+[data-try~="why-annotated"] .wa-sq-on.wa-t-ink { fill: var(--ink-2); }
+[data-try~="why-annotated"] .wa-sq-on.wa-sq-coin { fill-opacity: .42; }
+
+/* a pair's grid */
+[data-try~="why-annotated"] .wa-cell { fill: var(--tint-1); }
+[data-try~="why-annotated"] .wa-cell-hit { stroke-width: 1.5; }
+[data-try~="why-annotated"] .wa-cell-hit.wa-t-bad { fill: var(--wa-ring-bad); stroke: var(--bad); }
+[data-try~="why-annotated"] .wa-cell-hit.wa-t-warn { fill: var(--wa-ring-warn); stroke: var(--warn); }
+[data-try~="why-annotated"] .wa-cell-hit.wa-t-ink { fill: var(--wa-ring-ink); stroke: var(--ink-2); }
+[data-try~="why-annotated"] .wa-cell-more { stroke-dasharray: 3 2; }
+[data-try~="why-annotated"] .wa-dash { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
+
+/* words inside the drawing: Geist Mono for numbers, Geist for names */
+[data-try~="why-annotated"] .wa-ax { font-family: var(--mono); font-size: 12px; fill: var(--chart-label); font-variant-numeric: tabular-nums; }
+[data-try~="why-annotated"] .wa-ax-strong { fill: var(--ink-2); }
+[data-try~="why-annotated"] .wa-cap { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+[data-try~="why-annotated"] .wa-lab { font-family: var(--sans); font-size: 12px; fill: var(--ink-2); }
+[data-try~="why-annotated"] .wa-val { font-family: var(--mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-try~="why-annotated"] .wa-val.wa-t-bad { fill: var(--bad); }
+[data-try~="why-annotated"] .wa-val.wa-t-warn { fill: var(--warn); }
+[data-try~="why-annotated"] .wa-val.wa-t-ink { fill: var(--ink); }
+
+/* a check with nothing to draw: its mark large and one word */
+[data-try~="why-annotated"] .wa-none { display: flex; align-items: center; gap: var(--s-2); min-height: 56px; font-size: var(--t-13); color: var(--ink-2); }
+
+/* the strip: two labelled groups, a mark a check, the one drawn ringed in cerulean */
+[data-try~="why-annotated"] .wa-stripbox { margin-top: var(--s-1); padding-top: var(--s-2); box-shadow: inset 0 1px 0 var(--hair); min-width: 0; }
+[data-try~="why-annotated"] .wa-stripbox.wa-alone { margin-top: 0; padding-top: 0; box-shadow: none; }
+[data-try~="why-annotated"] .wa-strip { display: flex; align-items: flex-end; gap: var(--s-4); min-width: 0; }
+[data-try~="why-annotated"] .wa-grp { display: grid; gap: 2px; flex: var(--n) 1 0; min-width: 0; }
+[data-try~="why-annotated"] .wa-grp-h {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+[data-try~="why-annotated"] .wa-marks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; }
+[data-try~="why-annotated"] .wa-mk {
+  display: inline-flex; align-items: center; justify-content: center; height: 26px; min-width: 0; padding: 0; border: 0; border-radius: var(--r-1);
+  background: var(--tint-1); color: var(--muted); cursor: pointer;
+  transition: background var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease);
+}
+[data-try~="why-annotated"] .wa-mk:hover { background: var(--tint-3); }
+[data-try~="why-annotated"] .wa-mk:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+[data-try~="why-annotated"] .wa-mk[aria-pressed="true"] { background: var(--wa-here-wash); box-shadow: inset 0 0 0 1.5px var(--lk-here-mark); }
+[data-try~="why-annotated"] .wa-s-passed { color: var(--muted); }
+[data-try~="why-annotated"] .wa-s-unusual { color: var(--warn); }
+[data-try~="why-annotated"] .wa-s-held, [data-try~="why-annotated"] .wa-s-refused { color: var(--ink); }
+[data-try~="why-annotated"] .wa-s-held.wa-t-bad { color: var(--bad); }
+[data-try~="why-annotated"] .wa-s-notRun, [data-try~="why-annotated"] .wa-s-notJudged { color: var(--muted); }
+[data-try~="why-annotated"] .wa-mk.wa-s-passed .ico { opacity: .8; }
+[data-try~="why-annotated"] .wa-count { flex: none; align-self: flex-end; height: 26px; display: inline-flex; align-items: center; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
+
+/* an ordinary day: a check pressed shows a mark a file */
+[data-try~="why-annotated"] .wa-files { display: flex; align-items: center; gap: var(--s-2); min-width: 0; margin-top: var(--s-1); }
+[data-try~="why-annotated"] .wa-files:empty { display: none; }
+[data-try~="why-annotated"] .wa-files-h { flex: none; font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+[data-try~="why-annotated"] .wa-files-m { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
+[data-try~="why-annotated"] .wa-fm { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-try~="why-annotated"] .wa-seg, [data-try~="why-annotated"] .wa-mk { transition: none; }
+}
+
+/* one column (a phone, a tablet upright): the head may take two lines, so the file's name is never cut */
+@container ov (max-width: 859.98px) {
+  [data-try~="why-annotated"] .wa-head { flex-wrap: wrap; row-gap: var(--s-1); }
+}

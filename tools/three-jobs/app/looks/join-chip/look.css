@@ -1,0 +1,95 @@
+/* join-chip: one surface, one chip.
+
+   The selected day and the panel about it are two pieces of one material: the cell takes the panel's own fill, its
+   lit top edge and its lift, and each piece carries the family's chip (smaltfl's mark: "a chip where the waves
+   arrive", the one detail that matters, the current item), a 3 x 16 cerulean bar before the date: before the cell's
+   numeral, and before the date in the panel's Day tab, set in the same face and size. A fine cerulean ring on the
+   cell. No line. When the selection changes the chip slides to the new cell (look.js) while the panel's content
+   cross-fades (the page's own Kit.swap).
+
+   Cerulean (smaltfl's layer colour) is the selection's own colour, so the action blue is left for acts. Nothing else
+   of the page's look changes. */
+
+:root[data-look="join-chip"] {
+  --lk-sel: #0b6a91;                                  /* the selection: the ring, the chips */
+  --lk-lit: rgb(255 255 255 / 0);                     /* the surface's lit top edge (none on a white surface) */
+  --lk-lift: 0 1px 2px rgb(21 25 34 / .05), 0 4px 10px -4px rgb(21 25 34 / .10);   /* the panel's own lift, its hairline left out */
+  --lk-chip-w: 3px; --lk-chip-h: 16px; --lk-chip-gap: 5px;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="join-chip"]:not([data-theme="light"]) {
+    --lk-sel: #5cbde8;
+    --lk-lit: rgb(255 255 255 / .07);
+    --lk-lift: 0 1px 2px rgb(0 0 0 / .3), 0 6px 14px -6px rgb(0 0 0 / .4);
+  }
+}
+:root[data-look="join-chip"][data-theme="dark"] {
+  --lk-sel: #5cbde8;
+  --lk-lit: rgb(255 255 255 / .07);
+  --lk-lift: 0 1px 2px rgb(0 0 0 / .3), 0 6px 14px -6px rgb(0 0 0 / .4);
+}
+
+/* ── the panel: the same lit top edge as the cell ── */
+:root[data-look="join-chip"] .ov-panel { box-shadow: inset 0 1px 0 var(--lk-lit), var(--raise); }
+
+/* ── the selected cell: the panel's surface, its lit edge, its lift, and a fine cerulean ring ── */
+:root[data-look="join-chip"] .ov-day[aria-pressed="true"],
+:root[data-look="join-chip"] .ov-day[aria-pressed="true"]:hover,
+:root[data-look="join-chip"] .ov-day[aria-pressed="true"].is-on {
+  --ov-tile: var(--raise-bg);
+  --ov-edge: inset 0 1px 0 var(--lk-lit), 0 0 0 1px var(--lk-sel);
+  --ov-lift: var(--lk-lift);
+}
+:root[data-look="join-chip"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-today]) { --ov-lift: var(--lk-lift); }
+/* the day that waits keeps its rose, laid on the panel's surface, with its rose edge inside the ring */
+:root[data-look="join-chip"] .ov-day[aria-pressed="true"][data-tone="bad"],
+:root[data-look="join-chip"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover,
+:root[data-look="join-chip"] .ov-day[aria-pressed="true"][data-tone="bad"].is-on {
+  --ov-tile: var(--bad-wash);
+  --ov-edge: inset 0 1px 0 var(--lk-lit), inset 0 0 0 1px rgb(var(--bad-rgb) / .42), 0 0 0 1px var(--lk-sel);
+  --ov-lift: var(--lk-lift);
+}
+/* the numeral steps aside for the chip: the chip stands 3 px inside the tile, the numeral one gap after it */
+:root[data-look="join-chip"] .ov-day > .ov-day-top,
+:root[data-look="join-chip"] .ov-day > .ov-day-now { transition: transform var(--d-3) var(--ease); }
+:root[data-look="join-chip"] .ov-stage[data-lk-on] .ov-day[aria-pressed="true"] > .ov-day-top,
+:root[data-look="join-chip"] .ov-stage[data-lk-on] .ov-day[aria-pressed="true"] > .ov-day-now { transform: translateX(var(--lk-step, 0px)); }
+
+/* ── the chip: one in the stage that slides from cell to cell, one before the date in the Day tab ── */
+.lk-chip {
+  position: absolute; left: 0; top: 0; z-index: 3; width: var(--lk-chip-w); height: var(--lk-chip-h);
+  border-radius: var(--r-full); background: var(--lk-sel); pointer-events: none;
+  transform: translate(var(--lk-x, 0px), var(--lk-y, 0px));
+  transition: transform var(--d-3) var(--ease), opacity var(--d-2) var(--ease);
+}
+.lk-chip[data-axis="col"] { width: var(--lk-len, var(--lk-chip-h)); height: var(--lk-chip-w); }
+.lk-chip[data-still] { transition: none; }
+.lk-chip[hidden] { display: none; }
+
+.lk-tchip { flex: none; display: block; width: var(--lk-chip-w); height: var(--lk-chip-h); border-radius: var(--r-full); background: var(--lk-sel); }
+.lk-tchip[data-in] { animation: lk-in var(--d-3) var(--ease) both; }
+@keyframes lk-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+
+/* the Day tab: the date in the cell's numeral's face and size; the tabs' row with it */
+:root[data-look="join-chip"] .ov-stage[data-lk-two] .ov-p-head .k-tab { font-size: var(--t-12); }
+:root[data-look="join-chip"] .ov-p-head .k-tab[data-tab="day"]:has(.lk-tchip) { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* the chip hangs in the panel's margin, so that the date stands on the headline's own left edge */
+:root[data-look="join-chip"] .ov-p-head .k-tab[data-tab="day"]:has(.lk-tchip) { gap: var(--lk-chip-gap); padding-left: 2px; }   /* 10 px of the tab's padding, less the chip and its gap */
+/* while the chip marks the Day tab it is the tab's mark: the sliding underline steps back (on Month it is the kit's own) */
+:root[data-look="join-chip"] .ov-p-head:has(.lk-tchip) .k-tabs-line { opacity: 0; }
+
+/* ── the timeline: the day is a column of the panel's surface, ringed; the chip above it ── */
+:root[data-look="join-chip"] .ov-tl { isolation: isolate; }
+.lk-col {
+  position: absolute; left: 0; top: 0; z-index: -1; border-radius: calc(var(--r-1) - 2px); pointer-events: none;
+  background: var(--raise-bg); box-shadow: inset 0 1px 0 var(--lk-lit), 0 0 0 1px var(--lk-sel), var(--lk-lift);
+}
+:root[data-look="join-chip"] .ov-tl-day[aria-pressed="true"],
+:root[data-look="join-chip"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: none; }
+:root[data-look="join-chip"] .ov-tl-day[aria-pressed="true"]:not([data-out="waiting"]) { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-chip, :root[data-look="join-chip"] .ov-day > .ov-day-top, :root[data-look="join-chip"] .ov-day > .ov-day-now { transition: none; }
+  .lk-tchip[data-in] { animation: lk-fade var(--d-2) linear both; }
+  @keyframes lk-fade { from { opacity: 0; } to { opacity: 1; } }
+}

@@ -1,13 +1,24 @@
 # tools
 
 Checks and judging tools used to build and test the app's views (see [docs/HANDOFF.md](../docs/HANDOFF.md)). They
-are not part of the package, the tests or the build.
+are not part of the package or the tests, and of the site's build only this: the docs deploy copies `three-jobs/app`
+onto the site as it is.
 
 ## explorer/
 
 A prototype of the Data model screen on Larkspur's tour data: the estate map, Ctrl K, a paused day's Decide panel and
 building Larkspur from its files. It has its walkthrough videos and checks, and the peer-review process that iterated on
 it. See [explorer/README.md](explorer/README.md); the plan for its next round is `explorer/peer/plan-tomorrow.md`.
+
+## three-jobs/
+
+The app's next interface as a working prototype, by the engineer's job (building a flow, finding what went wrong and
+correcting it, answering leadership), on Larkspur's tour data, with a walkthrough script for each of eleven journeys
+(the videos are recorded from them, and are not kept in the repository). It follows the review in
+`docs/research/ui-three-jobs.md`. [three-jobs/README.md](three-jobs/README.md) says how to open it and what is where;
+[three-jobs/HANDOFF.md](three-jobs/HANDOFF.md) what was decided on the way and what is left. Nothing in it changes
+`src/app`. The docs deploy publishes `three-jobs/app` as it is at `/three-jobs/` on the site
+(`.github/workflows/docs.yml`).
 
 ## browser/
 

@@ -1,0 +1,301 @@
+/* parts/waits.css: what waits as a picture, the choice as a picture (parts/waits.js). Tokens only. */
+
+:root {
+  /* a box's ground: a shade off the panel; the product's a breath of rose, its band a little more */
+  --wd-ground: color-mix(in oklab, var(--ink) 4%, transparent);
+  --wd-ground-hi: color-mix(in oklab, var(--ink) 8%, transparent);
+  --wd-prod: color-mix(in oklab, var(--bad) 8%, transparent);
+  --wd-band: color-mix(in oklab, var(--bad) 16%, transparent);
+  /* an output that went out: an outlined tile, quiet, still a mark (3:1 on the box's ground) */
+  --wd-out: color-mix(in oklab, var(--ink) 46%, transparent);
+  --wd-out-low: color-mix(in oklab, var(--ink) 34%, transparent);
+  /* the recommended choice's bar and mark: a tint of the action colour, so Decide stays the one heavy mass of it */
+  --wd-keep: color-mix(in oklab, var(--action) 64%, var(--raise-bg));
+  /* the usual range, drawn one way on the whole page: the data ink at low strength */
+  --wd-usual: rgb(var(--lk-data-rgb, var(--ink-rgb)) / .26);
+  --wd-usual-edge: rgb(var(--lk-data-rgb, var(--ink-rgb)) / .5);
+  /* the card's own ground, for what is cut out of a mark */
+  --wd-cut: var(--lk-card, var(--raise-bg));
+}
+
+.wd { display: grid; min-width: 0; container: wd / inline-size; }
+.ov-sec[data-part="waits"] { position: relative; }
+
+/* --------------------------------------------------------------------------------------- one mark an output ---- */
+/* an upright tile (4:5) with the state's glyph; the size is the place's, the shape and glyph are the state's */
+.wd-t {
+  all: unset; box-sizing: border-box; position: relative; display: flex; align-items: center; justify-content: center;
+  width: 8px; height: 10px; border-radius: 2px; flex: none;
+  box-shadow: inset 0 0 0 1px var(--wd-out-low);
+}
+button.wd-t { cursor: pointer; transition: box-shadow var(--d-2) var(--ease); }
+button.wd-t:hover { box-shadow: inset 0 0 0 1px var(--ink-2); }
+button.wd-t:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-t-out { box-shadow: inset 0 0 0 1px var(--wd-out); }
+/* waits now: rose, cut by the pause's two bars */
+.wd-t-held { background: var(--bad); box-shadow: none; }
+.wd-t-held::before, .wd-t-held::after {
+  content: ""; position: absolute; top: 24%; bottom: 24%; width: max(1px, 14%); border-radius: 1px; background: var(--wd-cut);
+}
+.wd-t-held::before { left: 28%; }
+.wd-t-held::after { right: 28%; }
+button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
+/* held, then out; kept back: the outline with its glyph */
+.wd-t-done, .wd-t-kept { box-shadow: inset 0 0 0 1px var(--wd-out); }
+.wd-tg { display: block; flex: none; width: 82%; height: auto; color: var(--muted); }
+
+/* --------------------------------------------------------------------------------------------- the reach ---- */
+/* the pipeline's sections, a column of boxes of one shape (one radius, one edge), every section that has outputs; an
+   arrow from their middle to the product's box; what went out in all last. The tiles add up to the count (ruling 2) */
+.wd-reach { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.wd-reach > .wd-prod { align-self: center; }
+.wd-arr { display: flex; align-items: center; flex: none; }
+.wd-arr-svg { display: block; fill: none; stroke: var(--muted); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+
+.wd-pipe { display: flex; flex-direction: column; gap: 2px; flex: none; min-width: 0; }
+.wd-box, .wd-prod {
+  box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  padding: 7px 8px 8px; border-radius: var(--r-1);
+}
+.wd-box {
+  all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; flex: none; cursor: pointer;
+  padding: 2px 6px 2px; border-radius: var(--r-1); background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2);
+  transition: background-color var(--d-2) var(--ease);
+}
+.wd-box:hover { background: var(--wd-ground-hi); }
+.wd-box:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+
+/* a box's label: its name and its count on one line, the count at the right */
+.wd-lab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; line-height: 13px; white-space: nowrap; }
+.wd-name { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+/* a held section's count carries the glyph that says what it counts (the pause in rose while it waits); a quiet section
+   has none: its dim tiles say it */
+.wd-cnt { display: inline-flex; align-items: center; gap: 2px; align-self: center; font-family: var(--mono); font-size: var(--t-12); line-height: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wd-cnt b { font-weight: 600; }
+.wd-hg { display: block; flex: none; color: var(--muted); }
+.wd-now .wd-cnt, .wd-now .wd-cnt .wd-hg { color: var(--bad); }
+
+/* a pipeline box's tiles: one an output, up to eight a row */
+.wd-marks { display: grid; grid-template-columns: repeat(var(--wd-cols), 7px); gap: 3px; }
+.wd-marks .wd-t { width: 7px; height: 9px; }
+
+/* the product: where the eye lands; its name ranks above the pipeline's labels and is never cut */
+.wd-prod { flex: 1 1 auto; max-width: 340px; gap: 2px; padding: 4px 7px 3px; background: var(--wd-prod); box-shadow: inset 0 0 0 1.5px var(--bad); }
+.wd-phead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; column-gap: var(--s-2); row-gap: 2px; min-width: 0; }
+.wd-pname {
+  all: unset; box-sizing: border-box; cursor: pointer; flex: 1 1 6.5em; min-width: 0; border-radius: 3px;
+  font-size: var(--t-13); font-weight: 600; line-height: 16px; color: var(--ink);
+}
+.wd-pname > span { display: block; white-space: normal; overflow-wrap: normal; text-wrap: balance; }
+.wd-pname:hover > span { text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
+.wd-pname:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-pfrac { flex: none; display: inline-flex; align-items: center; gap: 1px; height: 18px; margin-left: auto; font-family: var(--mono); font-size: var(--t-13); line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wd-pfrac b { font-size: var(--t-17); line-height: 18px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; }
+.wd-pfrac .wd-hg { margin-right: 2px; }
+.wd-now .wd-pfrac b, .wd-now .wd-pfrac .wd-hg { color: var(--bad); }
+.wd-sl { margin: 0 2px; color: var(--muted); }
+
+/* the product's held tables as tiles on one band, tagged with the day readers have (a short window, a day decided) */
+.wd-tiles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 6px; margin-top: auto; min-width: 0; }
+/* the band: its tag (the day readers have) at its left, then the held tiles, on one line */
+.wd-band { display: flex; align-items: center; gap: 3px; min-width: 0; flex: none; padding: 2px 5px 2px 4px; border-radius: 5px; background: var(--wd-band); max-width: 100%; box-sizing: border-box; }
+.wd-band .wd-t, .wd-fresh .wd-t { width: 9px; height: 11px; }
+.wd-band .wd-tag { margin-right: 3px; }
+.wd-tag {
+  font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--bad); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+
+/* the product's held tables named (a window 940 px tall or more, while the day waits or was kept back): a row a table,
+   its pause tile, its name, and the rows readers still have of it as a number at the right; the tag says whose rows */
+.wd-named { display: none; flex-direction: column; gap: 0; margin-top: auto; min-width: 0; padding: 1px 6px 2px 5px; border-radius: 5px; background: var(--wd-band); }
+.wd-nhead { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-family: var(--mono); font-size: var(--t-12); line-height: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wd-nhead .wd-tag { padding-left: 0; }
+.wd-nlist { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 6px; row-gap: 0; min-width: 0; }
+.wd-nrow {
+  all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
+  align-items: center; min-width: 0; padding: 0; border-radius: 3px;
+}
+.wd-nrow:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
+.wd-nname { min-width: 0; font-family: var(--sans); font-size: var(--t-12); line-height: 13px; color: var(--ink); overflow-wrap: normal; }
+.wd-nrow:hover .wd-nname { text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
+/* the posture dashboard reads it: a small screen after the name */
+.wd-dg { display: inline-block; flex: none; vertical-align: -1px; margin-left: 4px; color: var(--muted); }
+
+@media (min-height: 940px) {
+  .wd-has-named .wd-named { display: flex; }
+  .wd-has-named .wd-tiles { display: none; }
+}
+
+/* what went out of the product: its own line under the band, a tick and its count, then its tiles (one Tab stop) */
+.wd-went { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 5px; }
+.wd-wcount { display: inline-flex; align-items: center; gap: 3px; flex: none; font-family: var(--mono); font-size: var(--t-12); line-height: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wd-wcount b { font-weight: 500; }
+.wd-fresh { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+
+/* who notices: what the posture dashboard shows meanwhile, the last published score and its day */
+.wd-dash {
+  all: unset; box-sizing: border-box; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; align-self: flex-start; min-width: 0; max-width: 100%; padding-left: 4px;
+  border-radius: 3px; font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+button.wd-dash { cursor: pointer; }
+button.wd-dash:hover .wd-dword { color: var(--ink-2); text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
+.wd-dash:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-dash .wd-dg { margin-left: 0; vertical-align: 0; }
+.wd-dwho, .wd-dval { display: inline-flex; align-items: center; gap: 4px; }
+.wd-dash b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.wd-dday { font-family: var(--mono); color: var(--muted); }
+
+/* a day decided or kept back: the same picture in pale ink, nothing rose */
+.wd-past .wd-prod { background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2); }
+.wd-past .wd-band, .wd-past .wd-named { background: var(--wd-ground-hi); }
+.wd-past .wd-tag { color: var(--muted); }
+.wd-past .wd-pfrac b { color: var(--ink-2); }
+.wd-past .wd-prod { padding: 6px 8px 7px; gap: 5px; }
+
+/* the tiles' key with its totals, at the right of the section's head row (its label's line; the part sets top and height
+   from the label once it is in the page): the held tile and its count, the dim tile and the count of what went out, the
+   second a button to it. They add up to the tiles drawn */
+.wd-sum {
+  position: absolute; right: 0; bottom: 100%; height: 16px; display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.wd-sheld, .wd-safe { display: inline-flex; align-items: center; gap: 4px; }
+.wd-sum b { font-weight: 600; }
+.wd-now .wd-sheld b { color: var(--bad); }
+.wd-sum .wd-t { width: 8px; height: 10px; }
+.wd-sdot { color: var(--muted); }
+.wd-safe { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; border-radius: 3px; padding: 0 1px; }
+.wd-safe b { font-weight: 500; }
+.wd-safe:hover b { color: var(--ink); text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
+.wd-safe:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-g { display: block; flex: none; }
+.wd-ok { color: var(--ok); }
+
+/* ------------------------------------------------------------------------------------- a day that went out ---- */
+.wd-one {
+  all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s-2);
+  max-width: 100%; min-width: 0; border-radius: var(--r-1);
+}
+.wd-one:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-frac { font-family: var(--mono); font-size: var(--t-13); line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wd-frac b { font-weight: 500; color: var(--ink-2); }
+.wd-one:hover .wd-frac b { color: var(--ink); }
+.wd-mini { display: flex; flex-wrap: wrap; gap: 3px; margin-left: var(--s-1); min-width: 0; }
+
+/* its roomy form (the page sets data-fit="roomy" on the section where the panel has room to spare): the reach of the
+   paused morning in its quiet form, in pale ink, the product's tables named with their rows as numbers; the day's
+   finding marked with the day's own glyph. Nothing rose: nothing waits */
+.wd-roomy { display: none; min-width: 0; }
+[data-part="waits"][data-fit="roomy"] .wd-out > .wd-one { display: none; }
+[data-part="waits"][data-fit="roomy"] .wd-out > .wd-roomy { display: grid; }
+.wd-quiet .wd-prod { background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2); gap: 4px; }
+.wd-quiet .wd-pfrac { display: inline-flex; align-items: center; gap: 4px; }
+.wd-quiet .wd-pfrac b { font-size: var(--t-17); line-height: 18px; color: var(--ink-2); }
+.wd-quiet .wd-pfrac .wd-g { align-self: center; }
+.wd-quiet .wd-tag { color: var(--muted); }
+.wd-quiet .wd-nhead { padding-left: 1px; }
+.wd-qtables { display: grid; gap: 3px; min-width: 0; }
+.wd-qprod .wd-nlist { grid-template-columns: 11px minmax(0, 1fr); row-gap: 0; }
+.wd-qrow .wd-nname { color: var(--ink-2); }
+.wd-qrow[data-marked] .wd-nname { color: var(--ink); font-weight: 500; }
+.wd-qrow > .wd-t { justify-self: center; }
+.wd-rest { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+.wd-rest:empty { display: none; }
+.wd-rest .wd-t { width: 9px; height: 11px; }
+/* the day's own glyph on what its finding was about: in its row, or in place of its tile in a box */
+.wd-rg { display: block; flex: none; color: var(--ink-2); }
+.wd-rg-warn { color: var(--warn); }
+.wd-tmark { display: grid; place-items: center; width: 8px; height: 10px; overflow: visible; }
+
+/* ------------------------------------------------------------------------- the choice, on its line ---- */
+.wd-choice { display: grid; grid-template-columns: auto auto minmax(48px, 1fr) auto; column-gap: var(--s-3); row-gap: 4px; align-items: center; min-width: 0; }
+.wd-pic-days { grid-template-columns: auto auto minmax(48px, 1fr); }
+.wd-crow { display: contents; }
+.wd-clab { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-13); line-height: 18px; color: var(--muted); white-space: nowrap; }
+.wd-crec .wd-clab { color: var(--ink); font-weight: 600; }
+.wd-cg { display: block; flex: none; color: var(--action); }
+.wd-cg0 { display: block; width: 14px; flex: none; }
+.wd-cday { display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: var(--t-12); line-height: 18px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wd-crec .wd-cday { color: var(--ink); }
+.wd-ctrack { position: relative; height: 8px; min-width: 0; }
+.wd-ctrack::before { content: ""; position: absolute; left: 0; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.wd-cbar { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--wd-f) * 100%); border-radius: 0 2px 2px 0; background: var(--wd-out-low); }
+.wd-crec .wd-cbar { background: var(--wd-keep); }
+.wd-cnum { display: inline-flex; align-items: center; gap: 4px; justify-self: end; font-family: var(--mono); font-size: var(--t-12); line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wd-cnum b { font-weight: 500; color: var(--ink-2); }
+.wd-crec .wd-cnum b { color: var(--ink); font-weight: 600; }
+.wd-cf { display: block; color: var(--muted); }
+
+/* a share's lane, 0 to 100%: the usual band where the record puts it (a band thinner than the record's by no more than a
+   hairline's honesty: at least 4 px, so a one-point band is still seen), each choice's share a mark on it.
+   Keep a dot in the action's tint; as is, outside its band, a ring holding the pause, in rose */
+.wd-lane { position: relative; height: 14px; min-width: 0; margin: 0 6px; }
+.wd-lane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--hair-2); }
+.wd-lband {
+  position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--wd-usual); box-shadow: inset 0 0 0 1px var(--wd-usual-edge);
+  left: calc((var(--wd-a) + var(--wd-b)) * 50%); width: max(4px, calc((var(--wd-b) - var(--wd-a)) * 100%)); transform: translateX(-50%);
+}
+.wd-lmark { position: absolute; top: 50%; left: calc(var(--wd-x) * 100%); transform: translate(-50%, -50%); box-sizing: border-box; border-radius: 50%; }
+.wd-lkeep { width: 6px; height: 6px; background: var(--wd-keep); box-shadow: 0 0 0 1px var(--wd-cut); }
+.wd-lin { width: 8px; height: 8px; background: var(--ink-2); box-shadow: 0 0 0 1.5px var(--wd-cut); }
+.wd-lout { width: 14px; height: 14px; border: 1.5px solid var(--bad); background: var(--wd-cut); }
+.wd-lout::before, .wd-lout::after { content: ""; position: absolute; top: 3px; bottom: 3px; width: 1.5px; border-radius: 1px; background: var(--bad); }
+.wd-lout::before { left: 3.5px; }
+.wd-lout::after { right: 3.5px; }
+.wd-ldays::before { background: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { .wd-box, button.wd-t { transition: none; } }
+
+/* a window under 940 px tall (the held tables as tiles): the pipeline's boxes two by two, their tiles small, so the
+   reach keeps the height of the product's box */
+@media (max-height: 939px) {
+  .wd-pipe { display: grid; grid-template-columns: auto auto; align-items: start; gap: 3px; }
+  .wd-box { padding: 3px 5px 4px; gap: 2px; }
+  .wd-marks { grid-template-columns: repeat(var(--wd-cols), 5px); gap: 2px; }
+  .wd-marks .wd-t { width: 5px; height: 7px; border-radius: 1px; }
+  .wd-prod { padding: 5px 7px 6px; gap: 4px; }
+}
+/* the same two by two in a day that went out's roomy form, where the product's named tables take the height */
+.wd-two .wd-pipe { display: grid; grid-template-columns: auto auto; align-items: start; gap: 3px; }
+.wd-two .wd-box { padding: 3px 5px 4px; gap: 2px; }
+.wd-two .wd-marks { grid-template-columns: repeat(var(--wd-cols), 5px); gap: 2px; }
+.wd-two .wd-marks .wd-t { width: 5px; height: 7px; border-radius: 1px; }
+.wd-two .wd-marks .wd-tmark { grid-column: span 2; width: 12px; height: 7px; }
+.wd-two .wd-marks .wd-tmark svg { width: 9px; height: 9px; }
+
+/* a narrow section (a phone): the pipeline's boxes in one column, whatever the window's height */
+@container wd (max-width: 380px) {
+  .wd-pipe, .wd-two .wd-pipe { grid-template-columns: auto; }
+}
+/* a narrow box (a phone): the pipeline's tiles smaller */
+@container wd (max-width: 360px) {
+  .wd-marks { grid-template-columns: repeat(var(--wd-cols), 7px); gap: 2px; }
+  .wd-marks .wd-t { width: 7px; height: 9px; }
+  .wd-box { padding: 4px 5px 5px; }
+  .wd-prod { padding: 6px; }
+  .wd-pfrac b { font-size: var(--t-20); }
+  .wd-named { padding: 3px 4px 4px; }
+}
+
+/* ---------------------------------------------------------------------------------------- the compact form ---- */
+/* set on the section by the page (data-fit="compact"): the pipeline's boxes as fractions (every section, a quiet one
+   too), the ring on the product, its name whole, the share that waits on the held tiles' row, nothing named */
+.wd-pfrac-c { display: none; }
+[data-fit="compact"] .wd-pipe { gap: 2px; }
+/* (in a narrow panel too the compact pills stand two by two: they are a label and a count, and four in a column
+   would stand taller than the product's box and under the panel's foot) */
+@container wd (max-width: 380px) {
+  [data-fit="compact"] .wd-pipe, [data-fit="compact"] .wd-two .wd-pipe { grid-template-columns: auto auto; }
+}
+[data-fit="compact"] .wd-box { padding: 1px 6px; gap: 0; }
+[data-fit="compact"] .wd-lab { line-height: 14px; }
+[data-fit="compact"] .wd-marks { display: none; }
+[data-fit="compact"] .wd-prod { padding: 5px 6px; gap: 4px; }
+[data-fit="compact"] .wd-phead .wd-pfrac { display: none; }
+[data-fit="compact"] .wd-pfrac-c { display: inline-flex; flex: none; margin-left: 0; height: 14px; line-height: 14px; font-size: var(--t-12); }
+[data-fit="compact"] .wd-pfrac-c b { font-size: var(--t-17); line-height: 14px; }
+[data-fit="compact"] .wd-named, [data-fit="compact"] .wd-went, [data-fit="compact"] .wd-dash { display: none !important; }
+[data-fit="compact"] .wd-tiles, [data-fit="compact"] .wd-has-named .wd-tiles { display: flex !important; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
+[data-fit="compact"] .wd-band { gap: 2px; padding: 2px 3px; }
+[data-fit="compact"] .wd-band .wd-tag { display: none; }
+[data-fit="compact"] .wd-band .wd-t { width: 7px; height: 9px; aspect-ratio: auto; flex: none; }

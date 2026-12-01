@@ -1,0 +1,45 @@
+/* join-edge: no beak; the week's band ends with the week (try.js); the masthead's numeral wears the cell's brackets.
+   The brackets are the cell's own device (look.src.css .lk-brackets): 2 px, cerulean, corners only, never a closed
+   box. Their colour is --lk-here-mark, the cell's; on the rose masthead in light it is --lk-here, a step darker, so
+   that the marks keep 3:1 on the rose (the cell's own rose tile is lit the same way). */
+:root[data-try~="join-edge"] .lk-beak { display: none; }
+:root[data-try~="join-edge"] .lk-band { border-radius: var(--r-2); }
+
+:root[data-try~="join-edge"] .lk-date .lk-n { position: relative; gap: 0; margin-left: 14px; }
+/* where the panel is a column beside the calendar, the left bracket lines up with the panel's text below it */
+@container ov (min-width: 860px) { :root[data-try~="join-edge"] .lk-date .lk-n { margin-left: 6px; } }
+:root[data-try~="join-edge"] .lk-date { column-gap: 20px; }
+/* the look's tighter masthead (look.js tighten): the right bracket still keeps its 8 px from the weekday */
+:root[data-try~="join-edge"] .ov-p-head[data-lk-tight] .lk-date { column-gap: 16px; }
+:root[data-try~="join-edge"] .lk-date .lk-n::after {
+  /* job: the selected day's mark, echoed from the calendar cell */
+  --join-edge-b: var(--lk-here-mark); --a: 7px; --t: 2px;
+  content: ""; position: absolute; inset: -5px -7px -4px -7px; width: auto; height: auto; margin: 0; border-radius: 0; box-shadow: none;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--join-edge-b), var(--join-edge-b)) 0 0 / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--join-edge-b), var(--join-edge-b)) 0 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--join-edge-b), var(--join-edge-b)) 100% 0 / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--join-edge-b), var(--join-edge-b)) 100% 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--join-edge-b), var(--join-edge-b)) 0 100% / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--join-edge-b), var(--join-edge-b)) 0 100% / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--join-edge-b), var(--join-edge-b)) 100% 100% / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--join-edge-b), var(--join-edge-b)) 100% 100% / var(--t) var(--a) no-repeat;
+  transition: opacity var(--d-2) var(--ease);
+}
+:root[data-try~="join-edge"] .ov-panel[data-lk-tone="bad"] .lk-date .lk-n::after { --join-edge-b: var(--lk-here); }
+/* the Month face, or the Month tab chosen: no day to echo */
+:root[data-try~="join-edge"] .k-tab:not([aria-selected="true"]) .lk-date .lk-n::after,
+:root[data-try~="join-edge"] .ov-panel[data-face="month"] .lk-date .lk-n::after { opacity: 0; background: none; }
+
+/* the lit edge: 3 px of cerulean inside the panel's left border, level with the selected week (try.js places it).
+   The sidebar's own "where you are" bar (.sh-row[aria-current]::before) on the panel's edge: no point, no gutter. */
+.join-edge-bar {
+  position: absolute; left: 0; top: 0; z-index: 4; width: 3px; height: 0; border-radius: 0 2px 2px 0;
+  background: var(--lk-here-mark); pointer-events: none; opacity: 0; transition: opacity var(--d-2) var(--ease);
+}
+.join-edge-bar[data-on] { opacity: 1; }
+.join-edge-bar.is-moving { transition: transform 160ms var(--ease), height 160ms var(--ease), opacity var(--d-2) var(--ease); }
+@media (prefers-reduced-motion: reduce) {
+  .join-edge-bar, .join-edge-bar.is-moving { transition: none; }
+}

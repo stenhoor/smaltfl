@@ -1,0 +1,99 @@
+/* looks/join-crest: the crest and the chip. The join between the selected day and its panel, nothing else.
+
+   No line. The brand's own gesture, a wave that arrives at a chip:
+     the chip   a short rounded bar in cerulean (smaltfl's layer colour, the family's sign for "the current item"),
+                standing in the selected cell, level with its middle, and again before the words of the Day tab;
+     the crest  the panel's left edge swells toward the selected week: one swell of the Twin's wave, 10 px deep and
+                64 px long, drawn as part of the panel's outline (look.js), level with the chip;
+     one height the calendar's weeks share the room to the frame's foot and the panel runs the stage's full height,
+                so the crest reaches every week and both columns end on one pixel.
+   Selection's colour is cerulean (--lk-sel), so that the action blue is left for acts. Nothing else of the look moves. */
+
+:root[data-look="join-crest"] {
+  --lk-sel: #0b6a91;            /* selection: the chip, the ring, the crest's glint (6.0:1 on white) */
+  --lk-sel-rgb: 11 106 145;
+  --lk-chip-w: 3px;
+  --lk-wash: .13;               /* the breath of cerulean in the crest */
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="join-crest"]:not([data-theme="light"]) {
+    --lk-sel: #5cbde8;
+    --lk-sel-rgb: 92 189 232;
+    --lk-wash: .16;
+  }
+}
+:root[data-look="join-crest"][data-theme="dark"] {
+  --lk-sel: #5cbde8;
+  --lk-sel-rgb: 92 189 232;
+  --lk-wash: .16;
+}
+
+/* ── the selected cell: a ring of the selection's colour, with a hair of ground between it and the tile ── */
+/* the ground between ring and tile is the calendar's own well, so on the paused day the rose and the cerulean never
+   touch; the rose edge of today's paused cell stays, inside the gap */
+
+:root[data-look="join-crest"] .ov-day[aria-pressed="true"],
+:root[data-look="join-crest"] .ov-day[aria-pressed="true"]:hover,
+:root[data-look="join-crest"] .ov-day[aria-pressed="true"].is-on {
+  --ov-edge: 0 0 0 1.5px var(--well), 0 0 0 3px var(--lk-sel);
+}
+:root[data-look="join-crest"] .ov-day[aria-pressed="true"][data-tone="bad"],
+:root[data-look="join-crest"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover,
+:root[data-look="join-crest"] .ov-day[aria-pressed="true"][data-tone="bad"].is-on {
+  --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .5), 0 0 0 1.5px var(--well), 0 0 0 3px var(--lk-sel);
+}
+:root[data-look="join-crest"] .ov-day[aria-pressed="true"][data-tone="bad"][data-today] {
+  --ov-edge: inset 0 0 0 1.5px var(--bad), 0 0 0 1.5px var(--well), 0 0 0 3px var(--lk-sel);
+}
+:root[data-look="join-crest"] .ov-tl-day[aria-pressed="true"],
+:root[data-look="join-crest"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: 0 0 0 1.5px var(--lk-sel); }
+:root[data-look="join-crest"] .ov-tl-day[aria-pressed="true"][data-out="waiting"] { box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .7), 0 0 0 1.5px var(--lk-sel); }
+
+/* the week strip of one column keeps its work; it takes the selection's colour only */
+:root[data-look="join-crest"] .ov-wk-day[aria-pressed="true"],
+:root[data-look="join-crest"] .ov-wk-day[aria-pressed="true"][data-today],
+:root[data-look="join-crest"] .ov-wk-day[aria-pressed="true"][data-tone="bad"][data-today] { --ov-edge: 0 0 0 2px var(--lk-sel); }
+
+/* ── the chip: one element over the stage (it travels), one in the Day tab ── */
+
+:root[data-look="join-crest"] .lk-chip {
+  position: absolute; left: 0; top: 0; z-index: 3;
+  width: var(--lk-chip-w); height: 18px; border-radius: 2px;
+  background: var(--lk-sel);
+  pointer-events: none; will-change: transform;
+}
+:root[data-look="join-crest"] .lk-chip[data-flat] { height: var(--lk-chip-w); }
+:root[data-look="join-crest"] .lk-chip[hidden],
+:root[data-look="join-crest"] .lk-crest[hidden] { display: none; }
+
+:root[data-look="join-crest"] .lk-tabchip {
+  flex: none; display: inline-block; width: var(--lk-chip-w); height: 14px; margin-right: 2px; border-radius: 2px;
+  background: var(--lk-sel);
+}
+
+/* ── the crest: an SVG at the panel's left edge, its fill the panel's, its edge the panel's own ring ── */
+
+:root[data-look="join-crest"] .lk-crest {
+  position: absolute; left: 0; top: 0; z-index: 3; overflow: visible; pointer-events: none; will-change: transform;
+}
+:root[data-look="join-crest"] .lk-crest .lk-fill { fill: var(--raise-bg); }
+:root[data-look="join-crest"] .lk-crest .lk-edge { fill: none; stroke-width: 1; }
+:root[data-look="join-crest"] .lk-crest .lk-glint { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+
+/* ── two columns: the join is on ── */
+
+@container ov (min-width: 860px) {
+  /* the Day tab's chip takes the underline's place while the join is on */
+  :root[data-look="join-crest"] .ov-stage.lk-on .ov-panel[data-face="day"] .k-tabs-line { opacity: 0; }
+  /* the panel runs the stage's full height: its content never sets the stage's height (no jump between days), and
+     scrolls inside where a day says more than the room (a small window) */
+  :root[data-look="join-crest"] .ov-panel { contain: size; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  :root[data-look="join-crest"] .ov-stage:has(.ov-before) > .ov-panel { align-self: stretch; }
+  :root[data-look="join-crest"] .ov-slot { display: grid; align-content: start; }
+  /* the timeline's well runs down with the panel */
+  :root[data-look="join-crest"] .ov-stage[data-mode="timeline"] > .ov-slot { align-content: stretch; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="join-crest"] .lk-chip, :root[data-look="join-crest"] .lk-crest { will-change: auto; }
+}

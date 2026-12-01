@@ -1,0 +1,62 @@
+    <div class="main" id="main">
+      <section class="hero" aria-labelledby="verdict">
+        <div class="hero-say">
+          <h2 id="verdict"><span class="pip pip-paused pip-lg" aria-hidden="true">{{i:pause fill}}</span>Today is paused</h2>
+          <p>Access reviews arrived empty at <span class="num">05:25</span> UTC. Its check stopped the day.</p>
+          <div class="acts">
+            <a class="btn btn-primary" id="decide" href="day.html#decide" aria-keyshortcuts="D">Decide<kbd>D</kbd></a>
+            <a class="btn btn-ghost" href="day.html">See why{{i:arrow-right}}</a>
+          </div>
+        </div>
+        <div class="hold" role="group" aria-label="What holds today, and what waits on it">
+          <a class="file" href="day.html" aria-label="Access reviews: 0 rows today where 1,433 to 1,437 are usual. Open the file">
+            <span class="file-h"><span class="tm">{{i:file-text}}</span><b>Access reviews</b><span class="file-go">{{i:chevron-right i-14}}</span></span>
+            <span class="file-v"><span class="st-paused"><b class="num">0</b> rows</span><span class="num usual">usual 1,433–1,437</span></span>
+            <svg class="vs" id="vs" viewBox="0 0 272 46" aria-hidden="true"></svg>
+          </a>
+          <span class="hold-link" aria-hidden="true"><i></i></span>
+          <a class="file" href="day.html" aria-label="11 of 40 outputs wait; readers see Tue Mar 26. Open the outputs">
+            <span class="file-h"><span class="tm">{{i:table-2}}</span><b>Outputs</b><span class="file-go">{{i:chevron-right i-14}}</span></span>
+            <span class="file-v"><span class="st-paused">{{i:hourglass}}<b class="num">11</b> of 40 wait</span></span>
+            <span class="waffle" id="waffle" aria-hidden="true"></span>
+            <span class="file-f">Readers see Tue Mar 26</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="figs" aria-label="Key figures">
+        <div class="fig">
+          <div class="fig-k">Posture score</div>
+          <div class="fig-v"><span class="fig-n"><b>93.6</b></span><svg class="fig-pic spark" id="spark" viewBox="0 0 168 44" role="img" aria-label="Posture score, Mar 1 to Mar 26: between 93.0 and 93.8"></svg></div>
+          <div class="fig-s">+0.1 since Mar 1</div>
+        </div>
+        <div class="fig">
+          <div class="fig-k">Evidence coverage</div>
+          <div class="fig-v"><span class="fig-n"><b>99.2%</b></span><svg class="fig-pic spark" id="cover" viewBox="0 0 168 44" role="img" aria-label="Checks with evidence, Mar 1 to Mar 26: between 99.0% and 99.3%"></svg></div>
+          <div class="fig-s">19,164 of 19,332</div>
+        </div>
+        <div class="fig">
+          <div class="fig-k">Files today</div>
+          <div class="fig-v"><span class="fig-n"><b>19</b><span>of 20</span></span><div class="fig-pic strip-lg" id="files-today" role="img" aria-label="20 files in their four groups; Access reviews, in Evidence feeds, is empty"></div></div>
+          <div class="fig-s">1 empty</div>
+        </div>
+      </section>
+
+      <div class="work">
+        <section class="cal" id="cal" aria-labelledby="cal-title">
+          <header class="cal-head">
+            <h3 id="cal-title">March 2024</h3>
+            <div class="seg" role="group" aria-label="Month">
+              <button id="prev" aria-label="February 2024" aria-keyshortcuts="PageUp">{{i:chevron-left}}</button>
+              <button id="next" aria-label="Next month" aria-keyshortcuts="PageDown" disabled>{{i:chevron-right}}</button>
+            </div>
+            <div class="chips" id="chips" role="group" aria-label="Days that needed a look"></div>
+          </header>
+          <div class="dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div class="grid" id="grid" role="group" aria-labelledby="cal-title"></div>
+          <div class="cal-notes" id="notes"></div>
+        </section>
+        <aside class="peek" id="peek" aria-live="polite" aria-label="The month's notes and the selected day"></aside>
+      </div>
+    </div>
+    <div class="hc" id="hc" role="tooltip"></div>

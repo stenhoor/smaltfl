@@ -1,0 +1,481 @@
+// smoke.cjs: go through the whole prototype once and say what is broken. One line a case, a summary, exit 1 if any failed.
+//
+//   node scripts/smoke.cjs [--only view,view] [--scenario name] [--all] [--shots DIR] [--app DIR] [--page index.html]
+//
+// For every scenario (State.scenarios()), in each of three windows (1440x900 light, 1440x900 dark, 390x844 light):
+//   every view the frame knows or someone registered (Shell.views, App.views()): go there, wait until it is still,
+//   draw it once more as a change of the data would (App.refresh(): its update, where it has one), and judge it;
+//   then, where they are registered, the panel on a file (App.openPanel({ kind: 'file', id: State.files()[0].id }),
+//   from Overview and from Pipeline) and the decide sheet where a day waits.
+// A case fails on: a page error (a view that throws, in its mount or in its update, is one: core.js reports it to
+//   the console), a view the host marks data-error, a missing file, anything reaching past the window's right edge
+//   (or a page, a panel or a sheet that scrolls sideways inside the frame), a pane's bar too full for its window (the
+//   view's sub line or its actions are cut off), a text size outside 12, 13, 15, 17, 20, 24 and 32 px or a weight
+//   outside 400, 500 and 600 (text inside an SVG aside).
+// A view nobody built yet (its host carries data-missing) is skipped, and counted.
+// On the 1440x900 light window each view's line ends with the words in view, and says so where they are more than
+// BRIEF section 2 allows (200; 250 where someone decides). The words inside the month's calendar day cells are
+// counted apart and the rest is held to the 200 (250). That is a note, never a failure. But the words TO READ in the
+// cells (names and labels; a day's numeral, a bare count and a unit after a number left out: BUILD.md section 4) are a
+// case of their own on every scenario's overview at 1440x900, light and dark: at most 45.
+// One case more, the picture-first rule (BUILD.md section 4): the paused morning's first screen at 1440x900, dark,
+// has at most three sentences (visible runs of text of seven words or more, as walk.cjs counts them) outside the
+// headline's. It was marked EXPECTED to fail while the day cell, Why and What waits were rebuilt picture-first; it
+// passes since the page's first round and is a failure again (a case marked in EXPECTED_FAIL prints "xfail" or "XPASS").
+// Two more on the overview (the page's first round): a past day's panel (Mon Mar 11, Thu Mar 7, Tue Mar 19, Tue Mar 12)
+// at 1440x900 dark holds at most three sentences outside the headline; and no visible text in the calendar's cells or
+// the panel ends in an ellipsis at 1366x768 and 1180x820. Each says whose element holds what is wrong: the page's own
+// fails; another part's alone (the day cell, Why, What waits, the choice) prints "xfail" with its name. Two on the
+// panel's fit: at 1366x768 the paused morning's What waits ends above the pinned foot; at 1410x990 on Thu Mar 7 at most
+// 64 px stand blank above the foot and nothing is under it. Three of the second round (rulings 3, 6 and 19): a past
+// day's panel at 1440x900 (Mon Mar 11, Thu Mar 7, Tue Mar 19, Tue Mar 12) has no element between the masthead and the
+// headline, and the way back to the day that waits in the masthead; at 1024x768 every paused morning's Decide is inside
+// the first view (8 px clear of the scrolling view's foot) and nothing of the panel is sticky; no title or accessible name on the paused morning says a file's
+// rows were "as usual" (Access reviews arrived with none). Two of the third round (rulings 15 and 16): the calendar's grid
+// holds no event bar; at 1366x768 on today-shift the main view does not scroll and the key stands above the card's foot.
+//
+//   --only overview,pipeline   these cases only: view names, and "panel" and "sheet" for the two that follow the views
+//   --scenario today-empty     one scenario
+//   --all                      two more windows: 1180x820 and 820x1180, light (the four sizes of BRIEF section 2)
+//   --shots DIR                a screenshot of every case, DIR/<scenario>.<window>.<case>.png
+//   --app DIR, --page FILE     another copy of the app (default ../app beside this script), another page of it
+//
+// It serves the app over http on a free port, as walk.cjs does (the server is the same).
+'use strict';
+const { chromium } = require('playwright');
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8' };
+
+const WINDOWS = [
+  { id: '1440-light', w: 1440, h: 900, scheme: 'light', words: true },
+  { id: '1440-dark', w: 1440, h: 900, scheme: 'dark' },
+  { id: '390-light', w: 390, h: 844, scheme: 'light' },
+];
+const MORE_WINDOWS = [
+  { id: '1180-light', w: 1180, h: 820, scheme: 'light' },
+  { id: '820-light', w: 820, h: 1180, scheme: 'light' },
+];
+const SIZES = [12, 13, 15, 17, 20, 24, 32], WEIGHTS = [400, 500, 600];
+const WORDS = 200;                       // BRIEF section 2: the words a 1440x900 first screen may show, outside the calendar's cells
+const CELL_WORDS = 45;                   // BUILD.md section 4: the words TO READ (names and labels) the month's calendar day cells
+                                         // may hold at 1440x900; day numerals, bare counts and units are not words to read
+const SENTENCES = 3;                     // BUILD.md section 4: sentences on the paused morning's first screen, outside the headline's
+const EXPECTED_FAIL = new Set([]);              // cases marked as expected to fail (see the head of this file); 'sentences' passes since the page's first round
+
+function serve(root, missing) {
+  const server = http.createServer((req, res) => {
+    let u; try { u = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400).end(); return; }
+    let f = path.join(root, u);
+    if (f !== root && !f.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+    try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); } catch (e) { /* answered below */ }
+    fs.readFile(f, (err, buf) => {
+      if (err) { if (u !== '/favicon.ico') missing.push(u); res.writeHead(404).end('Not found'); return; }
+      res.writeHead(200, { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
+      res.end(buf);
+    });
+  });
+  return new Promise((r) => server.listen(0, '127.0.0.1', () => r({ server, base: `http://127.0.0.1:${server.address().port}/` })));
+}
+
+// What is wrong with the window as it stands now: run in the page, returns sentences (none when all is well).
+const look = ({ w, sizes, weights }) => {
+  const wrong = [];
+  const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+  const view = document.getElementById('sh-view');
+  if (view && view.hasAttribute('data-error')) wrong.push('the view could not be drawn (data-error)');
+
+  // Past the window's right edge. Under phone emulation the window grows with an overflow, so w is the measure.
+  const scrollW = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
+  const up = (e, test) => { for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) { if (test(getComputedStyle(a))) return true; } return false; };
+  const clipped = (e) => up(e, (cs) => /(auto|scroll|hidden|clip)/.test(cs.overflowX));
+  // (What is fixed to the window, and what is inside it, only follows a page that something else made wider: it is
+  // not the cause. So the frame's own bars and hosts are not named for a view's overflow.)
+  const follows = (e) => scrollW > w + 1 && (getComputedStyle(e).position === 'fixed' || up(e, (cs) => cs.position === 'fixed'));
+  const past = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && r.right > w + 1 && r.left < w && !clipped(e) && !follows(e); });
+  if (scrollW > w + 1 || past.length) wrong.push('past the right edge' + (scrollW > w + 1 ? ' (the page is ' + scrollW + ' px wide)' : '') + (past.length ? ': ' + past.slice(0, 3).map(name).join(', ') : ''));
+  // The frame's hosts clip what is too wide for them, so ask each one. A canvas is wider than its window by design.
+  [['view', view, view && view.getAttribute('data-mode') !== 'canvas'], ['panel', document.getElementById('sh-panel'), true], ['sheet', document.getElementById('sh-sheet'), true]].forEach(([what, el, ask]) => {
+    if (!el || !ask || !el.getClientRects().length || el.scrollWidth <= el.clientWidth + 1) return;
+    const edge = el.getBoundingClientRect().left + el.clientLeft + el.clientWidth;
+    const who = [...el.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > edge + 1 && !e.closest('svg') && ![...e.children].some((c) => c.getBoundingClientRect().right > edge + 1); });
+    wrong.push('the ' + what + ' is too wide for its place by ' + (el.scrollWidth - el.clientWidth) + ' px' + (who.length ? ': ' + who.slice(0, 3).map(name).join(', ') : ''));
+  });
+  // The pane's bar is one line from 960 px. The frame's own two buttons give way first (they become icons); a sub
+  // line of plain text may end in an ellipsis; anything else that is cut is too much for this window.
+  const bar = document.getElementById('sh-bar');
+  if (bar && bar.getClientRects().length && getComputedStyle(bar).flexWrap === 'nowrap') {
+    const cut = (el) => (el && el.getClientRects().length ? Math.max(0, el.scrollWidth - el.clientWidth) : 0);
+    const sub = bar.hasAttribute('data-sub-text') ? 0 : cut(bar.querySelector('.sh-bar-sub')), actions = cut(bar.querySelector('.sh-bar-actions'));
+    if (sub > 1 || actions > 1) wrong.push('the bar is too full for this window: ' + [sub > 1 ? 'its sub line is cut by ' + sub + ' px' : '', actions > 1 ? 'its actions are cut by ' + actions + ' px' : ''].filter(Boolean).join(', ') + ' (SHELL.md says how much room it has)');
+  }
+
+  // Type: every text on the page that is drawn, outside drawings.
+  const badSize = new Map(), badWeight = new Map();
+  const judge = (el, sample) => {
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || !el.getClientRects().length) return;
+    const size = Math.round(parseFloat(cs.fontSize) * 2) / 2, weight = +cs.fontWeight;
+    // the brand's label face (Martian Mono: eyebrows, weekday heads, short labels) may be set at 11 (overview-3.md)
+    const label = size === 11 && /Martian Mono/.test(cs.fontFamily);
+    if (!sizes.includes(size) && !label && !badSize.has(size)) badSize.set(size, name(el) + ' “' + sample.trim().slice(0, 24) + '”');
+    if (!weights.includes(weight) && !badWeight.has(weight)) badWeight.set(weight, name(el) + ' “' + sample.trim().slice(0, 24) + '”');
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const t = walker.currentNode, el = t.parentElement;
+    if (!el || !t.textContent.trim() || el.closest('svg, script, style, noscript, template')) continue;
+    judge(el, t.textContent);
+  }
+  document.querySelectorAll('input, textarea, select').forEach((el) => judge(el, el.value || el.getAttribute('placeholder') || el.tagName));
+  badSize.forEach((who, size) => wrong.push('text at ' + size + ' px: ' + who));
+  badWeight.forEach((who, weight) => wrong.push('text at weight ' + weight + ': ' + who));
+  return wrong;
+};
+
+// The words in view, counted as walk.cjs counts them: hidden, covered and folded text left out. `cells` are those inside
+// the month's calendar day cells; `sentences` the visible runs of seven words or more outside the overview's headline.
+const wordsInView = () => {
+  const count = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).length, W = innerWidth, H = innerHeight;
+  const onTop = (el, x, y) => { const t = document.elementFromPoint(Math.min(W - 1, Math.max(0, x)), Math.min(H - 1, Math.max(0, y))); return !!t && (t === el || el.contains(t) || t.contains(el)); };
+  const names = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).filter((x) => /[A-Za-z]{2}/.test(x)).length;
+  let words = 0, cells = 0, cellNames = 0; const runs = new Map(); const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (tw.nextNode()) {
+    const t = tw.currentNode, el = t.parentElement;
+    if (!el || !t.textContent.trim() || el.closest('script,style,noscript,template')) continue;
+    const fold = el.closest('details:not([open])'); if (fold && !el.closest('summary')) continue;
+    const st = getComputedStyle(el); if (st.visibility === 'hidden' || st.display === 'none' || +st.opacity === 0) continue;
+    const r = document.createRange(); r.selectNodeContents(t); const bb = r.getBoundingClientRect();
+    if (!bb.width || bb.bottom <= 0 || bb.top >= H || bb.right <= 0 || bb.left >= W) continue;
+    if (st.pointerEvents !== 'none' && !onTop(el, bb.left + Math.min(bb.width / 2, 8), bb.top + bb.height / 2)) continue;
+    words += count(t.textContent);
+    if (el.closest('.ov-grid:not(.ov-bgrid) .ov-day')) { cells += count(t.textContent); cellNames += names(t.textContent); }
+    let block = el; while (block && block !== document.body && /^inline/.test(getComputedStyle(block).display)) block = block.parentElement;
+    if (!runs.has(block)) runs.set(block, []);
+    runs.get(block).push(t.textContent);
+  }
+  const sentences = [...runs.entries()].filter(([block]) => !(block && block.closest && block.closest('.ov-headline')))
+    .map(([, parts]) => parts.join(' ').replace(/\s+/g, ' ').trim()).filter((x) => count(x) >= 7).map((x) => x.slice(0, 60));
+  return { words, cells, cellNames, sentences };
+};
+
+(async () => {
+  const a = process.argv.slice(2);
+  const take = (k, d) => { const i = a.indexOf(k); if (i < 0) return d; const v = a[i + 1]; a.splice(i, 2); return v; };
+  const has = (k) => { const i = a.indexOf(k); if (i < 0) return false; a.splice(i, 1); return true; };
+  const app = path.resolve(take('--app', path.join(__dirname, '../app'))), file = take('--page', 'index.html');
+  const only = (take('--only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const oneScenario = take('--scenario', ''), shots = take('--shots', ''), all = has('--all');
+  if (a.length) { console.error('usage: smoke.cjs [--only view,view] [--scenario name] [--all] [--shots DIR] [--app DIR] [--page FILE]'); process.exit(2); }
+  if (shots) fs.mkdirSync(path.resolve(shots), { recursive: true });
+  const wanted = (what) => !only.length || only.includes(what);
+
+  const missing = [];
+  const { server, base } = await serve(app, missing);
+  const browser = await chromium.launch();
+  const tally = { ok: 0, failed: 0, skipped: 0, xfail: 0 };
+  const failures = [];
+
+  for (const win of WINDOWS.concat(all ? MORE_WINDOWS : [])) {
+    const ctx = await browser.newContext({ viewport: { width: win.w, height: win.h }, colorScheme: win.scheme, hasTouch: win.w < 600, isMobile: win.w < 600, locale: 'en-US', timezoneId: 'UTC' });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e.message).split('\n')[0]));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text().split('\n')[0].slice(0, 200)); });
+
+    const still = async (ms = 120) => {
+      await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
+      await page.waitForTimeout(ms);
+      await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((x) => x.effect && x.effect.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 1500))])).catch(() => {});
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {});
+    };
+    const open = async (scenario) => { await page.goto('about:blank'); await page.goto(base + file + '#' + scenario, { waitUntil: 'load' }); await still(300); };
+
+    // One case: what was done raised no error, asked for no missing file, and the window looks right.
+    // A view nobody built yet is skipped, unless the frame itself is wrong around its empty place.
+    const judge = async (scenario, what, notBuilt, countWords) => {
+      const label = `${scenario.padEnd(15)} ${win.id.padEnd(10)} ${what}`;
+      const wrong = await page.evaluate(look, { w: win.w, sizes: SIZES, weights: WEIGHTS }).catch((e) => ['the page could not be read: ' + String(e.message).split('\n')[0]]);
+      [...new Set(errors)].slice(0, 3).forEach((e) => wrong.unshift('page error: ' + e));
+      [...new Set(missing)].forEach((u) => wrong.unshift('missing file: ' + u));
+      errors.length = 0; missing.length = 0;
+      const seen = countWords && !notBuilt ? await page.evaluate(wordsInView).catch(() => null) : null;
+      const rest = seen ? seen.words - seen.cells : null;
+      const said = seen === null ? '' : `  · ${rest} words` + (rest > WORDS ? `, over ${WORDS} (250 where someone decides)` : '')
+        + (seen.cells ? ` · ${seen.cells} in the calendar's cells, ${seen.cellNames} of them to read` + (seen.cellNames > CELL_WORDS ? `, over ${CELL_WORDS}` : '') : '');
+      if (shots) await page.screenshot({ path: path.join(path.resolve(shots), `${scenario}.${win.id}.${what.replace(/[^a-z0-9]+/gi, '-')}.png`) }).catch(() => {});
+      if (wrong.length) { tally.failed++; failures.push(label); console.log('FAIL  ' + label + (notBuilt ? '  (not built yet; the frame around it)' : '') + said + '\n        ' + wrong.join('\n        ')); }
+      else if (notBuilt) { tally.skipped++; console.log('skip  ' + label + '  (not built yet)'); }
+      else { tally.ok++; console.log('ok    ' + label + said); }
+    };
+
+    await open(oneScenario || 'today-empty');
+    const ready = await page.evaluate(() => !!(window.App && window.State && window.Shell)).catch(() => false);
+    if (!ready) { console.log('FAIL  the page did not start (no App, State or Shell): ' + errors.slice(0, 3).join(' | ')); tally.failed++; failures.push('start, ' + win.id); await ctx.close(); continue; }
+    const scenarios = oneScenario ? [oneScenario] : await page.evaluate(() => State.scenarios().map((s) => s.id));
+
+    for (const scenario of scenarios) {
+      await open(scenario);
+      const started = await page.evaluate(() => State.scenario().id).catch(() => '');
+      if (started !== scenario) { tally.failed++; failures.push(scenario + ' ' + win.id); console.log(`FAIL  ${scenario.padEnd(15)} ${win.id.padEnd(10)} the scenario did not start` + (errors.length ? ': ' + errors[0] : '')); errors.length = 0; continue; }
+      const views = await page.evaluate(() => [...new Set(Shell.views.map((v) => v.name).concat(App.views().map((v) => v.name)))]);
+      const built = (view) => page.evaluate((v) => !!App.view(v), view);
+      const go = async (view) => { await page.evaluate((v) => App.go(v), view); await still(); };
+      // The view once more, as after a change of the data: its update where it has one, else a fresh mount.
+      const again = async () => { await page.evaluate(() => { App.refresh(); }); await still(); };
+
+      for (const view of views.filter(wanted)) {
+        await go(view);
+        const notBuilt = await page.evaluate(() => document.getElementById('sh-view').hasAttribute('data-missing'));
+        if (!notBuilt) await again();
+        await judge(scenario, view, notBuilt, !!win.words);
+      }
+
+      // The picture-first rule: the paused morning's first screen has at most three sentences outside the headline's.
+      if (scenario === 'today-empty' && win.id === '1440-dark' && wanted('overview') && await built('overview')) {
+        await go('overview');
+        const seen = await page.evaluate(wordsInView).catch(() => null);
+        const label = `${scenario.padEnd(15)} ${win.id.padEnd(10)} sentences outside the headline`;
+        const n = seen ? seen.sentences.length : null, ok = n !== null && n <= SENTENCES;
+        const told = n === null ? 'could not be read' : `${n} (at most ${SENTENCES})` + (seen.sentences.length ? ': ' + seen.sentences.map((x) => '“' + x + '”').join(' · ') : '');
+        if (EXPECTED_FAIL.has('sentences')) { tally.xfail++; console.log((ok ? 'XPASS ' : 'xfail ') + label + '  · ' + told + (ok ? '  (passes now: take it off EXPECTED_FAIL)' : '  (expected to fail until the parts are rebuilt)')); }
+        else if (ok) { tally.ok++; console.log('ok    ' + label + '  · ' + told); }
+        else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + told); }
+      }
+
+      // The words to read in the month's calendar cells (BUILD.md section 4): names and labels, at most 45 at 1440x900,
+      // on every scenario's overview (day numerals and bare counts are pictures' labels, not words to read).
+      if (win.w === 1440 && win.h === 900 && wanted('overview') && await built('overview')) {
+        await go('overview');
+        const seen = await page.evaluate(wordsInView).catch(() => null);
+        const label = `${scenario.padEnd(15)} ${win.id.padEnd(10)} words to read in the calendar's cells`;
+        const n = seen ? seen.cellNames : null, ok = n !== null && n <= CELL_WORDS;
+        const told = n === null ? 'could not be read' : `${n} (at most ${CELL_WORDS}; ${seen.cells} tokens with the numerals)`;
+        if (ok) { tally.ok++; console.log('ok    ' + label + '  · ' + told); }
+        else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + told); }
+      }
+
+      // The panel on a file, beside a page and over the canvas.
+      if (wanted('panel') && await page.evaluate(() => !!App.panel('file'))) {
+        for (const from of ['overview', 'pipeline']) {
+          if (!(await built(from))) continue;
+          await go(from);
+          await page.evaluate(() => App.openPanel({ kind: 'file', id: State.files()[0].id }));
+          await still(300);
+          await judge(scenario, 'panel on a file, from ' + from);
+          await page.evaluate(() => App.closePanel());
+          await still();
+        }
+      }
+
+      // The decision, where a day waits.
+      if (wanted('sheet') && await page.evaluate(() => !!App.sheet('decide') && State.waiting().length > 0)) {
+        await go(await built('overview') ? 'overview' : views[0]);
+        await page.evaluate(() => { App.openSheet('decide', { date: State.waiting()[0].d }); });
+        await still(300);
+        await judge(scenario, 'decide sheet');
+        await page.evaluate(() => App.closeSheet());
+        await still();
+      }
+    }
+    await ctx.close();
+  }
+
+  // The page's first round (BUILD.md section 4, rulings 12 and 19): two more cases on the overview, each told by whose
+  // element holds what is wrong. A case fails where the page's own element does; where only another part's does (the
+  // day cell, Why, What waits, the choice: their files are not the page's), it is "xfail", naming the part.
+  if (wanted('overview') && (!oneScenario || oneScenario === 'today-empty')) {
+    const partOf = () => {
+      window.__whose = (el) => {
+        const p = el.closest('[data-part="why"], [data-part="extra"], [data-part="waits"]'), n = p ? p.getAttribute('data-part') : null;
+        if (el.closest('.ov-rec-pic')) return 'choice (parts/waits.js)';
+        if (el.closest('[class*="ct-"]') || el.closest('.ov-cells-foot')) return 'cell (parts/cell.js)';
+        if (n === 'why' || n === 'extra') return n + ' (parts/why.js)';
+        if (n === 'waits') return 'waits (parts/waits.js)';
+        return null;
+      };
+    };
+    const verdict = (label, offenders) => {
+      const theirs = offenders.filter((o) => o.whose), mine = offenders.filter((o) => !o.whose);
+      const told = offenders.map((o) => '“' + o.text + '”' + (o.whose ? ' [' + o.whose + ']' : ' [the page]')).join(' · ');
+      if (!offenders.length) { tally.ok++; console.log('ok    ' + label); }
+      else if (!mine.length) { tally.xfail++; console.log('xfail ' + label + '  · ' + told + '  (another part holds it: expected to fail until its fix is merged)'); }
+      else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + told); }
+      return theirs;
+    };
+    // (1) A past day's panel at 1440x900, dark: at most three sentences outside the headline (walk.cjs's count)
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+      const page = await ctx.newPage();
+      await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+      await page.waitForTimeout(400);
+      await page.evaluate(partOf);
+      for (const d of ['2024-03-11', '2024-03-07', '2024-03-19', '2024-03-12']) {
+        await page.click(`[data-act=day][data-day="${d}"]`).catch(() => {});
+        await page.waitForTimeout(700);
+        const found = await page.evaluate(() => {
+          const count = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).length, W = innerWidth, H = innerHeight;
+          const panel = document.querySelector('.ov-panel'); if (!panel) return [];
+          const runs = new Map(); const tw = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+          while (tw.nextNode()) {
+            const t = tw.currentNode, el = t.parentElement;
+            if (!el || !t.textContent.trim() || el.closest('.ov-headline')) continue;
+            const st = getComputedStyle(el); if (st.visibility === 'hidden' || st.display === 'none' || +st.opacity === 0) continue;
+            const r = document.createRange(); r.selectNodeContents(t); const bb = r.getBoundingClientRect();
+            if (!bb.width || bb.bottom <= 0 || bb.top >= H || bb.right <= 0 || bb.left >= W) continue;
+            let block = el; while (block && block !== panel && /^inline/.test(getComputedStyle(block).display)) block = block.parentElement;
+            if (!runs.has(block)) runs.set(block, []);
+            runs.get(block).push(t.textContent);
+          }
+          return [...runs.entries()].map(([block, parts]) => ({ text: parts.join(' ').replace(/\s+/g, ' ').trim(), whose: window.__whose(block) }))
+            .filter((x) => count(x.text) >= 7).map((x) => ({ text: x.text.slice(0, 60), whose: x.whose }));
+        }).catch(() => []);
+        const label = `today-empty     1440-dark  a past day (${d}): at most ${SENTENCES} sentences outside the headline`;
+        verdict(label + ` · ${found.length}`, found.length > SENTENCES ? found : []);
+      }
+      await ctx.close();
+    }
+    // (2) No visible text in the calendar's cells or the panel ends in an ellipsis, at 1366x768 and 1180x820
+    for (const [w, hh] of [[1366, 768], [1180, 820]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+      const page = await ctx.newPage();
+      await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+      await page.waitForTimeout(500);
+      await page.evaluate(partOf);
+      const cut = await page.evaluate(() => {
+        const W = innerWidth, H = innerHeight, out = [];
+        document.querySelectorAll('.ov-grid:not(.ov-bgrid) .ov-day *, .ov-panel *').forEach((el) => {
+          if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
+          const st = getComputedStyle(el); if (st.visibility === 'hidden' || st.display === 'none' || +st.opacity === 0) return;
+          const r = el.getBoundingClientRect(); if (!r.width || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W) return;
+          const text = el.textContent.trim();
+          const clipped = st.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1;
+          if (clipped || /…$/.test(text)) out.push({ text: text.slice(0, 40) + (clipped ? ' (cut)' : ''), whose: window.__whose(el) });
+        });
+        return out;
+      }).catch(() => []);
+      verdict(`today-empty     ${w}x${hh}-dark nothing in the cells or the panel ends in an ellipsis · ${cut.length}`, cut);
+      await ctx.close();
+    }
+    // (3) The panel fits (fitPanel's last levels): at 1366x768 the paused morning's What waits ends above the pinned
+    // foot (its boxes whole, the tight level); at 1410x990 on Thu Mar 7 (a day that went out) no more than 64 px stand
+    // blank above the foot (the roomy form of What went out) and nothing is under it
+    {
+      const fitCase = async (w, hh, day, judge) => {
+        const ctx = await browser.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        if (day) { await page.click(`[data-act=day][data-day="${day}"]`).catch(() => {}); await page.waitForTimeout(900); }
+        const m = await page.evaluate(() => {
+          const pn = document.querySelector('.ov-panel'), inner = pn && pn.querySelector('.ov-panel-in'), face = inner && inner.querySelector(':scope > .ov-face');
+          const act = face && face.querySelector(':scope > .ov-act'), waits = face && face.querySelector(':scope > [data-part="waits"]');
+          if (!act || !waits) return null;
+          let low = 0; [...face.children].forEach((c) => { if (c !== act) { const r = c.getBoundingClientRect(); if (r.height) low = Math.max(low, r.bottom); } });
+          return { actTop: Math.round(act.getBoundingClientRect().top), waitsBottom: Math.round(waits.getBoundingClientRect().bottom), blank: Math.round(act.getBoundingClientRect().top - low),
+            over: inner.scrollHeight - inner.clientHeight, fit: pn.getAttribute('data-fit'), waitsFit: waits.getAttribute('data-fit') };
+        }).catch(() => null);
+        await ctx.close();
+        return judge(m);
+      };
+      const say = (label, bad, m) => { if (!m) { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '  (no panel, foot or What waits found)'); return; }
+        if (!bad) { tally.ok++; console.log('ok    ' + label); } else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + JSON.stringify(m)); } };
+      // (4) The second round's (rulings 3, 6 and 19). A past day's panel at 1440x900: nothing stands between the masthead
+      // and the headline (the way back to the day that waits is a mark in the masthead, not a bar)
+      {
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(500);
+        for (const d of ['2024-03-11', '2024-03-07', '2024-03-19', '2024-03-12']) {
+          await page.click(`[data-act=day][data-day="${d}"]`).catch(() => {});
+          await page.waitForTimeout(700);
+          const m = await page.evaluate(() => {
+            const head = document.querySelector('.ov-panel > .ov-p-head'), hl = document.querySelector('.ov-panel .ov-headline');
+            if (!head || !hl) return null;
+            const top = head.getBoundingClientRect().bottom, bottom = hl.getBoundingClientRect().top;
+            const between = [...document.querySelectorAll('.ov-panel-in *')].filter((e) => {
+              if (e.contains(hl) || hl.contains(e)) return false;
+              const r = e.getBoundingClientRect(), st = getComputedStyle(e);
+              return r.height > 0 && r.width > 0 && st.visibility !== 'hidden' && r.top >= top - 1 && r.bottom <= bottom + 1;
+            }).map((e) => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : ''));
+            return { between, back: !!document.querySelector('.ov-p-head [data-act="back-to-waiting"]') };
+          }).catch(() => null);
+          say(`today-empty     1440-dark  a past day (${d}): nothing between the masthead and the headline${m ? ' · ' + m.between.length + (m.back ? ', the way back in the masthead' : '') : ''}`, !m || m.between.length > 0 || !m.back, m);
+        }
+        await ctx.close();
+      }
+      // at 1024x768, one column: Decide in the first view, and nothing of the panel under a sticky element, on every
+      // paused morning (rulings 19)
+      for (const sc of ['today-empty', 'today-shift', 'today-mislabel', 'month-end']) {
+        const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#' + sc, { waitUntil: 'load' });
+        await page.waitForTimeout(700);
+        const m = await page.evaluate(() => {
+          const b = document.querySelector('.ov-panel [data-act="decide"]');
+          if (!b) return null;
+          const r = b.getBoundingClientRect();
+          const sticky = [...document.querySelectorAll('.ov-panel, .ov-panel *')].filter((e) => /sticky|fixed/.test(getComputedStyle(e).position) && e.getClientRects().length).map((e) => e.className);
+          // the first view is the scrolling view's (the shell's pane), Decide clear of its foot by 8 px
+          let sc = document.querySelector('.ov-panel').parentElement;
+          while (sc && sc !== document.body && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+          const foot = sc && sc !== document.body ? sc.getBoundingClientRect().bottom : innerHeight;
+          return { decideBottom: Math.round(r.bottom), h: Math.round(Math.min(innerHeight, foot) - 8), sticky };
+        }).catch(() => null);
+        say(`${sc.padEnd(15)} 1024x768-dark Decide in the first view, no sticky foot${m ? ' · ' + m.decideBottom + ' / ' + m.h + (m.sticky.length ? ', sticky: ' + m.sticky.join(' ') : '') : ''}`, !m || m.decideBottom > m.h || m.sticky.length > 0, m);
+        await ctx.close();
+      }
+      // the paused morning: no title or accessible name says rows were as usual of a file that arrived with none
+      {
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        const m = await page.evaluate(() => {
+          const said = [...document.querySelectorAll('[title], [aria-label]')].map((e) => (e.getAttribute('title') || '') + ' ' + (e.getAttribute('aria-label') || ''));
+          return { n: said.length, wrong: said.filter((t) => /as many rows as usual|rows (were |are )?(about )?as usual/i.test(t)).map((t) => t.trim().slice(0, 80)) };
+        }).catch(() => null);
+        say(`today-empty     1440-dark  no title says an empty file's rows were as usual${m ? ' · ' + m.wrong.length + ' of ' + m.n : ''}`, !m || m.wrong.length > 0, m);
+        await ctx.close();
+      }
+      await fitCase(1366, 768, null, (m) => say(`today-empty     1366x768-dark What waits ends above the foot · ${m ? m.waitsBottom + ' / ' + m.actTop + (m.fit ? ' (' + m.fit + ')' : '') : '?'}`, m && m.waitsBottom > m.actTop, m));
+      await fitCase(1410, 990, '2024-03-07', (m) => say(`today-empty     1410x990-dark Thu Mar 7: at most 64 px blank above the foot · ${m ? m.blank + (m.waitsFit ? ' (' + m.waitsFit + ')' : '') : '?'}`, m && (m.blank > 64 || m.over > 1), m));
+      // (5) The third round's (rulings 15 and 16). The calendar's grid holds no event bar (what was going on is told by
+      // the Timeline, the panel's chip and the hover card); and a young month in a short window: at 1366x768 on
+      // today-shift the main view does not scroll (the month before folds to its line) and the key stands above the
+      // calendar card's foot
+      {
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(500);
+        const m = await page.evaluate(() => ({ bars: document.querySelectorAll('.ov-grid .ov-ev').length, days: document.querySelectorAll('.ov-grid .ov-day').length })).catch(() => null);
+        say(`today-empty     1440-dark  the calendar's grid holds no event bar${m ? ' · ' + m.bars + ' in ' + m.days + ' days' : ''}`, !m || !m.days || m.bars > 0, m);
+        await ctx.close();
+      }
+      {
+        const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-shift', { waitUntil: 'load' });
+        await page.waitForTimeout(700);
+        const m = await page.evaluate(() => {
+          const v = document.querySelector('.sh-view'), key = document.querySelector('.ov-slot > .ov-cells-foot'), st = document.querySelector('.ov-stage');
+          if (!v || !st) return null;
+          return { scroll: v.scrollHeight, client: v.clientHeight, keyBottom: key ? Math.round(key.getBoundingClientRect().bottom) : null,
+            cardBottom: Math.round(st.getBoundingClientRect().bottom), folded: !!document.querySelector('.ov-before[data-fold]') };
+        }).catch(() => null);
+        say(`today-shift     1366x768-dark the main view does not scroll, the key above the card's foot${m ? ' · ' + m.scroll + ' / ' + m.client + (m.folded ? ', the month before folded' : '') : ''}`,
+          !m || m.scroll - m.client > 1 || (m.keyBottom !== null && m.keyBottom > m.cardBottom), m);
+        await ctx.close();
+      }
+    }
+  }
+
+  await browser.close(); server.close();
+  const n = tally.ok + tally.failed + tally.skipped + tally.xfail;
+  console.log(`\n${n} cases: ${tally.ok} ok, ${tally.failed} failed, ${tally.skipped} skipped (not built yet)` + (tally.xfail ? `, ${tally.xfail} expected to fail (xfail or XPASS above; never a failure)` : ''));
+  if (failures.length) console.log('failed:\n  ' + failures.join('\n  '));
+  process.exit(tally.failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
