@@ -68,10 +68,12 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 /* a box's label: its name and its count on one line, the count at the right */
 .wd-lab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; line-height: 13px; white-space: nowrap; }
 .wd-name { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.wd-cnt { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); font-variant-numeric: tabular-nums; }
-.wd-cnt b { font-weight: 600; color: var(--ink-2); }
-.wd-now .wd-box-held .wd-cnt b { color: var(--bad); }
-.wd-box-quiet .wd-cnt b { font-weight: 500; color: var(--muted); }
+/* a held section's count carries the glyph that says what it counts (the pause in rose while it waits); a quiet section
+   has none: its dim tiles say it */
+.wd-cnt { display: inline-flex; align-items: center; gap: 2px; align-self: center; font-family: var(--mono); font-size: var(--t-12); line-height: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wd-cnt b { font-weight: 600; }
+.wd-hg { display: block; flex: none; color: var(--muted); }
+.wd-now .wd-cnt, .wd-now .wd-cnt .wd-hg { color: var(--bad); }
 
 /* a pipeline box's tiles: one an output, up to eight a row */
 .wd-marks { display: grid; grid-template-columns: repeat(var(--wd-cols), 7px); gap: 3px; }
@@ -87,9 +89,10 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-pname > span { display: block; white-space: normal; overflow-wrap: normal; text-wrap: balance; }
 .wd-pname:hover > span { text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
 .wd-pname:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
-.wd-pfrac { flex: none; display: inline-flex; align-items: baseline; height: 18px; margin-left: auto; font-family: var(--mono); font-size: var(--t-13); line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.wd-pfrac b { font-size: var(--t-24); line-height: 18px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; }
-.wd-now .wd-pfrac b { color: var(--bad); }
+.wd-pfrac { flex: none; display: inline-flex; align-items: center; gap: 1px; height: 18px; margin-left: auto; font-family: var(--mono); font-size: var(--t-13); line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wd-pfrac b { font-size: var(--t-17); line-height: 18px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; }
+.wd-pfrac .wd-hg { margin-right: 2px; }
+.wd-now .wd-pfrac b, .wd-now .wd-pfrac .wd-hg { color: var(--bad); }
 .wd-sl { margin: 0 2px; color: var(--muted); }
 
 /* the product's held tables as tiles on one band, tagged with the day readers have (a short window, a day decided) */
@@ -107,8 +110,7 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-named { display: none; flex-direction: column; gap: 0; margin-top: auto; min-width: 0; padding: 1px 6px 2px 5px; border-radius: 5px; background: var(--wd-band); }
 .wd-nhead { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-family: var(--mono); font-size: var(--t-12); line-height: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wd-nhead .wd-tag { padding-left: 0; }
-.wd-ndot, .wd-nunit { color: var(--muted); }
-.wd-nlist { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 6px; row-gap: 0; min-width: 0; }
+.wd-nlist { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 6px; row-gap: 0; min-width: 0; }
 .wd-nrow {
   all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
   align-items: center; min-width: 0; padding: 0; border-radius: 3px;
@@ -116,7 +118,6 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-nrow:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
 .wd-nname { min-width: 0; font-family: var(--sans); font-size: var(--t-12); line-height: 13px; color: var(--ink); overflow-wrap: normal; }
 .wd-nrow:hover .wd-nname { text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
-.wd-nnum { justify-self: end; font-family: var(--mono); font-size: var(--t-12); line-height: 13px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* the posture dashboard reads it: a small screen after the name */
 .wd-dg { display: inline-block; flex: none; vertical-align: -1px; margin-left: 4px; color: var(--muted); }
 
@@ -151,16 +152,21 @@ button.wd-dash:hover .wd-dword { color: var(--ink-2); text-decoration: underline
 .wd-past .wd-pfrac b { color: var(--ink-2); }
 .wd-past .wd-prod { padding: 6px 8px 7px; gap: 5px; }
 
-/* what went out in all: the reach's last mark, a tick over its count of the whole at the end of the row */
-.wd-safe {
-  all: unset; box-sizing: border-box; cursor: pointer; flex: none; align-self: stretch;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; padding: 0 2px 6px 6px;
-  border-left: 1px solid var(--hair-2); border-radius: 0 var(--r-1) var(--r-1) 0;
-  font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums;
+/* the tiles' key with its totals, at the right of the section's head row (its label's line; the part sets top and height
+   from the label once it is in the page): the held tile and its count, the dim tile and the count of what went out, the
+   second a button to it. They add up to the tiles drawn */
+.wd-sum {
+  position: absolute; right: 0; bottom: 100%; height: 16px; display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
+.wd-sheld, .wd-safe { display: inline-flex; align-items: center; gap: 4px; }
+.wd-sum b { font-weight: 600; }
+.wd-now .wd-sheld b { color: var(--bad); }
+.wd-sum .wd-t { width: 8px; height: 10px; }
+.wd-sdot { color: var(--muted); }
+.wd-safe { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; border-radius: 3px; padding: 0 1px; }
 .wd-safe b { font-weight: 500; }
-.wd-sof { color: var(--muted); }
-.wd-safe:hover { color: var(--ink); }
+.wd-safe:hover b { color: var(--ink); text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
 .wd-safe:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
 .wd-g { display: block; flex: none; }
 .wd-ok { color: var(--ok); }
@@ -189,10 +195,9 @@ button.wd-dash:hover .wd-dword { color: var(--ink-2); text-decoration: underline
 .wd-quiet .wd-tag { color: var(--muted); }
 .wd-quiet .wd-nhead { padding-left: 1px; }
 .wd-qtables { display: grid; gap: 3px; min-width: 0; }
-.wd-qprod .wd-nlist { grid-template-columns: 11px minmax(0, 1fr) auto; row-gap: 0; }
+.wd-qprod .wd-nlist { grid-template-columns: 11px minmax(0, 1fr); row-gap: 0; }
 .wd-qrow .wd-nname { color: var(--ink-2); }
 .wd-qrow[data-marked] .wd-nname { color: var(--ink); font-weight: 500; }
-.wd-qrow[data-marked] .wd-nnum { color: var(--ink); }
 .wd-qrow > .wd-t { justify-self: center; }
 .wd-rest { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
 .wd-rest:empty { display: none; }
@@ -282,11 +287,10 @@ button.wd-dash:hover .wd-dword { color: var(--ink-2); text-decoration: underline
 [data-fit="compact"] .wd-marks { display: none; }
 [data-fit="compact"] .wd-prod { padding: 5px 6px; gap: 4px; }
 [data-fit="compact"] .wd-phead .wd-pfrac { display: none; }
-[data-fit="compact"] .wd-pfrac-c { display: block; flex: none; margin-left: 0; line-height: 14px; font-size: var(--t-12); }
+[data-fit="compact"] .wd-pfrac-c { display: inline-flex; flex: none; margin-left: 0; height: 14px; line-height: 14px; font-size: var(--t-12); }
 [data-fit="compact"] .wd-pfrac-c b { font-size: var(--t-17); line-height: 14px; }
 [data-fit="compact"] .wd-named, [data-fit="compact"] .wd-went, [data-fit="compact"] .wd-dash { display: none !important; }
 [data-fit="compact"] .wd-tiles, [data-fit="compact"] .wd-has-named .wd-tiles { display: flex !important; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
 [data-fit="compact"] .wd-band { gap: 2px; padding: 2px 3px; }
 [data-fit="compact"] .wd-band .wd-tag { display: none; }
 [data-fit="compact"] .wd-band .wd-t { width: 7px; height: 9px; aspect-ratio: auto; flex: none; }
-[data-fit="compact"] .wd-safe { padding-bottom: 4px; }

@@ -103,11 +103,18 @@
 .ct-band-strong { fill: var(--ct-band-strong); }
 /* a share's usual band on its lane: the lane's height, with hairline edges, so it reads as a band even 2 px wide */
 .ct-band-lane { stroke: var(--ct-data-strong); stroke-width: .75; stroke-opacity: .7; }
-/* the hundred marks, three states (as the panel draws them): a coin's fifty quiet, the day's in its tone, the rest empty */
-.ct-sq-coin { fill: color-mix(in srgb, var(--ink) 30%, transparent); }
+/* the hundred marks (as the panel draws them): all the day's count in its tone, a coin's fifty a dimmer step of it (about
+   45%), the rest at full strength, the marks past it outlines (a faint fill where a mark is under 3 px) */
+.ct-sq-coin { fill: currentColor; fill-opacity: .45; }
 .ct-sq-on { fill: currentColor; }
-.ct-sq-empty { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: .75; }
-.ct-svg.ct-t-ink .ct-sq-on { fill: var(--ink-2); }
+.ct-sq-empty { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 1; shape-rendering: crispEdges; }
+.ct-sq-faint { stroke: none; fill: color-mix(in srgb, var(--ink) 16%, transparent); }
+.ct-sq { shape-rendering: crispEdges; }
+.ct-svg.ct-t-ink .ct-sq-on, .ct-svg.ct-t-ink .ct-sq-coin { fill: var(--ink-2); }
+/* a share's band edge where the day's miss is smaller than its ring: a tick taller than the ring */
+.ct-edge { stroke: var(--ct-data-strong); stroke-width: 1.5; stroke-linecap: round; }
+.ct-svg.ct-t-bad .ct-edge { stroke: var(--ct-on-rose); }
+.ct-tickm { stroke-width: 1.5; }
 .ct-line { fill: none; stroke: var(--ct-data-strong); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .ct-jump { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 1.5 2.5; fill: none; }
 .ct-track, .ct-axis { stroke: var(--ct-track); stroke-width: 1; }

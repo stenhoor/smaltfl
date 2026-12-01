@@ -7,35 +7,38 @@
  * cut by the pause bars. Went out: a dim outline, empty. Held, then out: the outline with the ticked box. Kept back:
  * the outline with the kept glyph. Every section draws the same tile; only its size differs.
  *
- * waits(ctx), a day that waits now: the reach read left to right. EVERY section of the flow that has outputs is drawn
- * (ruling 2), in the record's own order (State.outputs(d).list[].section, as DATA.outputs lists them; State.impact(d)
- * .bySection gives the held ones): the pipeline's sections as a column of boxes (Org, Bronze, Apps, Posture), each its
- * name, its count ("1/15", the held number in rose; a quiet section's count dim) and one tile an output, the held ones
- * first; an arrow; the published product (the section whose outputs carry a contract), the box ringed in rose, its
- * name whole (it wraps, never an ellipsis) with the share that waits ("5 / 13", the 5 large in rose); then the count of
- * what went out in all at the reach's end ("✓ 29 /40"). The tiles add up to the 40, the hollow ones to the 29. Inside
- * the product, what readers lose and who notices (ruling 1, the owner's "what is the real impact"):
- *   - where the window is 940 px tall or more, the held tables NAMED, no bars: each a row, its pause tile, its name
- *     (the record's, 12 px), a small screen after it where the posture dashboard reads it (State.impact(d).outputs[]
- *     .dashboard), and the rows readers still have of it as a NUMBER at the right (12 px, mono, tabular), under the tag
- *     that says whose rows they are ("Tue 26 · rows");
+ * waits(ctx), a day that waits now: the reach read left to right, pictures and no table of figures (ruling 13 of the
+ * third look). EVERY section of the flow that has outputs is drawn (ruling 2), in the record's own order (State.outputs(d)
+ * .list[].section, as DATA.outputs lists them; State.impact(d).bySection gives the held ones): the pipeline's sections as
+ * a column of boxes (Org, Bronze, Apps, Posture), each its name and one tile an output, the held ones first; a section
+ * that holds outputs carries the pause and their count in rose ("⏸ 1"), a quiet one its label and dim tiles alone; an
+ * arrow; the published product (the section whose outputs carry a contract), the box ringed in rose, its name whole (it
+ * wraps, never an ellipsis) and the share that waits with its glyph ("⏸ 5 / 13": a fraction always carries the glyph
+ * that says what it counts). At the right of the section's head row, the tiles' key with its totals ("⏸ 11 · ▢ 29": the
+ * held tile and their count, the dim tile and the count of the rest, the second a button to what went out); they add up
+ * to the forty tiles drawn. No count at the reach's end. Inside the product, what readers lose and who notices:
+ *   - where the window is 940 px tall or more, the held tables NAMED: each a row, its pause tile, its name (the record's,
+ *     12 px), a small screen after it where the posture dashboard reads it (State.impact(d).outputs[].dashboard); under
+ *     the tag of the day readers still have ("Tue 26", titled "Readers still see Tue Mar 26"). No row counts on the screen
+ *     (a table's size, not what readers lose): they stay in each row's title and accessible name;
  *   - below that height, the held tables as tiles on one rose band, its tag (the readers' day) at its left;
- *   - under the band, on their own line, the tables that went out: a tick, their count ("✓ 8"), their tiles;
+ *   - under the band, on their own line, the tables that went out: a small tick, then their dim tiles, no number;
  *   - then one line of what the posture dashboard shows meanwhile, from the record only: the screen, "Dashboard", the
  *     score of the day readers see and that day ("93.6 · Tue 26": State.impact(d).score.last, or, where later days went
  *     out since, State.impact(that day).score), a button to the Status page (not a Tab stop: the top bar's is).
  * Below 940 px the pipeline's boxes stand two by two with small tiles, so the reach keeps the product's height.
- * THE KEYBOARD (ruling 20): at most seven Tab stops, each held table (a named row or a tile), ONE for the tables that
- * went out (the arrow keys, Home and End move inside it; each tile still a button), then the count. The pipeline's
- * boxes and the product's name are buttons a pointer presses, never Tab stops (See why and the count go there).
- * A day decided (or kept back): the same reach in pale ink, nothing rose, the held tiles ticked (or kept); kept back,
- * the held tables named with the rows readers stay on; decided and gone out since, the band tagged with the day readers
- * had meanwhile and the pipeline two by two. The decision's steps are not drawn here: the day so far's time line
- * (.ov-sofar, home.js) draws them with their hours.
+ * THE KEYBOARD (ruling 20): at most seven Tab stops: the count of what went out (the head row's), each held table (a named
+ * row or a tile), ONE for the tables that went out (the arrow keys, Home and End move inside it; each tile still a
+ * button). The pipeline's boxes and the product's name are buttons a pointer presses, never Tab stops.
+ * A day decided (or kept back): the same reach in pale ink, nothing rose, the held tiles ticked (or kept) and each held
+ * count with the ticked box (or the kept glyph); decided and gone out since, the band tagged with the day readers had
+ * meanwhile and the pipeline two by two. The decision's steps are not drawn here: the day so far's time line (.ov-sofar,
+ * home.js) draws them with their hours.
  * A day that went out: one mark, a tick, "13 / 13" and the product's tiles small and whole. Where the page finds room
- * to spare (data-fit="roomy" on the section, data-room the px it may take): the reach in its quiet form, every section
- * before the product two by two, then the product's tables named, each with its rows that day as a number (no bars),
- * the day's finding marked with the day's glyph where the record names an output drawn (wentOut, below).
+ * to spare (data-fit="roomy" on the section, data-room the px it may take): the reach in its quiet form (ruling 14),
+ * every section before the product two by two with no count, then the product's tables named with the dashboard's
+ * screen where it reads them, no row counts (they are in each row's title), the day's finding marked with the day's
+ * glyph where the record names an output drawn (wentOut, below).
  *
  * THE COMPACT FORM (rulings 11 and 17): where the section (the element with data-part="waits" that holds this part)
  * carries data-fit="compact", the smallest honest form: the pipeline's sections as fractions (every one, a quiet one
@@ -57,8 +60,8 @@
  * No tooltip and no sentence on it (ruling 20): its reason is behind See why; the line it is placed on loses its Tab
  * stop and its tip never opens from it. Returns null (the page's own line stands) where no as-is choice differs.
  *
- * Hooks: data-act="hold-outputs" (the product's name, the count of what went out, the one mark of a day that went
- * out: Outputs on that day), data-act="hold-pipeline" (a pipeline section's box: the Pipeline on that day),
+ * Hooks: data-act="hold-outputs" (the product's name, the count of what went out in the head row, .wd-safe with
+ * data-row="out", the one mark of a day that went out: Outputs on that day), data-act="hold-pipeline" (a pipeline section's box: the Pipeline on that day),
  * data-act="wd-output" with data-output (a table tile or a named table: that table in Outputs), data-act="wd-dash"
  * (the dashboard's line: the Status page), data-part="reach", data-part="choice", data-pic on the choice ("rows",
  * "share" or "days").
@@ -178,16 +181,18 @@
    * output (the held ones first). `markOf(out)` draws an output's tile; `said(s)` is a box's name for a screen reader.
    * The boxes are buttons to the Pipeline on that day, never Tab stops of their own (See why goes there).
    */
-  function pipeOf(ctx, secs, markOf, said, now) {
+  function pipeOf(ctx, secs, markOf, said, countOf) {
     const { h, App, date, day } = ctx;
-    const fmt = App.fmt;
     return h('div.' + ID + '-pipe', null, secs.map((s) => h('button.' + ID + '-box' + (s.n ? '.' + ID + '-box-held' : '.' + ID + '-box-quiet'), {
       type: 'button', tabindex: '-1', 'data-act': 'hold-pipeline', 'data-sec': s.name, title: said(s), 'aria-label': said(s) + ' Open the pipeline on ' + day.label,
       onclick: () => go(App, 'pipeline', { date }) },
-    h('span.' + ID + '-lab', null, h('span.' + ID + '-name', null, s.name),
-      h('span.' + ID + '-cnt', null, h('b', null, fmt.n(s.n)), '/' + fmt.n(s.of))),
+    h('span.' + ID + '-lab', null, h('span.' + ID + '-name', null, s.name), countOf ? countOf(s) : null),
     h('span.' + ID + '-marks', { style: '--wd-cols:' + colsOf(s.list.length + (s.extra || 0)) }, s.list.map(markOf)))));
   }
+
+  /** The glyph a held count carries, so it never reads as what went out: the pause while it waits, the kept glyph where
+   *  it was kept back, the ticked box where it was held and went out since (ruling 13 of the third look). */
+  const heldGlyph = (Kit, state, size) => Kit.icon(state === 'held' ? 's-paused' : state === 'kept' ? 's-kept' : 's-decided', { size: size || 11, cls: ID + '-hg' });
 
   /** The posture dashboard's glyph, after the name of a table it reads, and on the line of what it shows meanwhile. */
   const dashGlyph = (Kit, size) => Kit.icon('presentation', { size: size || 11, cls: ID + '-dg' });
@@ -267,7 +272,7 @@
       cells.push(pipeOf(ctx, pipe, mark, (s) => {
         const names = s.list.filter((x) => waitingIds.has(x.id)).map((x) => x.name);
         return fmt.n(s.n) + ' of ' + fmt.n(s.of) + ' ' + s.name + ' outputs ' + verb + (names.length ? ': ' + names.join(', ') : '') + '.';
-      }, now));
+      }, (s) => (s.n ? h('span.' + ID + '-cnt', { 'aria-hidden': 'true' }, heldGlyph(Kit, heldState), h('b', null, fmt.n(s.n))) : null)));
     }
     if (prod) {
       if (cells.length) cells.push(arrow(h));
@@ -284,7 +289,7 @@
       const tag = readers ? h('span.' + ID + '-tag', { title: tagTitle }, readers.short) : null;
       const band = held.length ? h('span.' + ID + '-band', { style: '--wd-n:' + held.length }, tag, held.map((x) => tableTile(x, heldState, false))) : null;
       // (the compact form says the share that waits on the tiles' own row, so the name keeps the head to itself)
-      const fracC = h('span.' + ID + '-pfrac.' + ID + '-pfrac-c', { 'aria-hidden': 'true' }, h('b', null, fmt.n(held.length)), h('span.' + ID + '-sl', null, '/'), fmt.n(tables.length));
+      const fracC = h('span.' + ID + '-pfrac.' + ID + '-pfrac-c', { 'aria-hidden': 'true' }, heldGlyph(Kit, heldState, 11), h('b', null, fmt.n(held.length)), h('span.' + ID + '-sl', null, '/'), fmt.n(tables.length));
       const tiles = h('div.' + ID + '-tiles', null, fracC, band);
 
       // named (while it waits or was kept back, where the window is tall enough): each held table a row, its name and
@@ -292,8 +297,8 @@
       let named = null;
       if ((now || kept) && held.length && held.every((x) => rowsOf(x) != null)) {
         named = h('div.' + ID + '-named', null,
-          h('div.' + ID + '-nhead', { title: tagTitle ? tagTitle + ': the rows in each table' : null },
-            h('span.' + ID + '-tag', null, readers ? readers.short : ''), h('span.' + ID + '-ndot', { 'aria-hidden': 'true' }, '·'), h('span.' + ID + '-nunit', null, 'rows')),
+          h('div.' + ID + '-nhead', { title: tagTitle },
+            h('span.' + ID + '-tag', null, readers ? readers.short : '')),
           h('div.' + ID + '-nlist', null, held.map((x) => {
             const r = rowsOf(x);
             const t = x.id + ': readers ' + (now ? 'still see ' : 'stay on ') + nounSaid(fmt, r, x.noun) + (readers ? ' of ' + readers.label : '') + (x.rows != null && now ? '; today’s would be ' + fmt.n(x.rows) : '')
@@ -301,14 +306,13 @@
             return h('button.' + ID + '-nrow', { type: 'button', 'data-act': 'wd-output', 'data-output': x.id, title: t, 'aria-label': t + '. Open it in Outputs',
               onclick: (e) => { e.stopPropagation(); go(App, 'outputs', { date, output: x.id }); } },
             tileMark(h, Kit, heldState),
-            h('span.' + ID + '-nname', { 'aria-hidden': 'true' }, breakable(h, x.id), onDash.has(x.id) ? dashGlyph(Kit) : null),
-            h('span.' + ID + '-nnum', { 'aria-hidden': 'true' }, fmt.n(r)));
+            h('span.' + ID + '-nname', { 'aria-hidden': 'true' }, breakable(h, x.id), onDash.has(x.id) ? dashGlyph(Kit) : null));
           })));
       }
 
       // what went out of the product on its own line under the band, its tick and its count, one Tab stop
       const went = fresh.length ? roving(h('div.' + ID + '-went', { role: 'group', 'aria-label': fmt.n(fresh.length) + ' of the product’s tables went out: ' + fresh.map((x) => x.name).join(', ') },
-        h('span.' + ID + '-wcount', { 'aria-hidden': 'true' }, Kit.icon('s-normal', { size: 11, cls: ID + '-g ' + ID + '-ok' }), h('b', null, fmt.n(fresh.length))),
+        h('span.' + ID + '-wcount', { 'aria-hidden': 'true' }, Kit.icon('s-normal', { size: 11, cls: ID + '-g ' + ID + '-ok' })),
         h('span.' + ID + '-fresh', null, fresh.map((x) => tableTile(x, 'out', true))))) : null;
 
       // who notices: what the posture dashboard shows meanwhile, the last published score and its day (the record's own)
@@ -335,15 +339,23 @@
         h('div.' + ID + '-phead', null,
           h('button.' + ID + '-pname', { type: 'button', tabindex: '-1', 'data-act': 'hold-outputs', 'data-sec': prod.name, title: said, 'aria-label': said + ' Open the outputs on ' + day.label,
             onclick: () => go(App, 'outputs', { date }) }, h('span', null, prodName || prod.name)),
-          h('span.' + ID + '-pfrac', { 'aria-hidden': 'true' }, h('b', null, fmt.n(held.length)), h('span.' + ID + '-sl', null, '/'), fmt.n(tables.length))),
+          h('span.' + ID + '-pfrac', { 'aria-hidden': 'true' }, heldGlyph(Kit, heldState, 13), h('b', null, fmt.n(held.length)), h('span.' + ID + '-sl', null, '/'), fmt.n(tables.length))),
         named, tiles, went, dashLine));
     }
 
-    // what went out in all: the reach's last mark, at the end of its row (while the day waits or was kept back)
-    if ((now || kept) && imp.out) {
-      const t = fmt.n(imp.out) + ' of ' + fmt.plural(imp.of, 'output') + ' went out';
-      cells.push(h('button.' + ID + '-safe', { type: 'button', 'data-act': 'hold-outputs', 'data-row': 'out', title: t, 'aria-label': t + '. Open the outputs on ' + day.label, onclick: () => go(App, 'outputs', { date }) },
-        Kit.icon('s-normal', { size: 12, cls: ID + '-g ' + ID + '-ok' }), h('b', null, fmt.n(imp.out)), h('span.' + ID + '-sof', null, '/' + fmt.n(imp.of))));
+    // the tiles' key with its totals, at the right of the section's head row (ruling 13 of the third look): the held tile
+    // and their count, the dim tile and the count of the rest, which went out; the two add up to the tiles drawn. The
+    // second part is the button to what went out (data-row="out"), a Tab stop
+    let sum = null;
+    {
+      const outN = Math.max(0, imp.of - imp.n);
+      const heldT = fmt.n(imp.n) + ' of ' + fmt.plural(imp.of, 'output') + ' ' + verb;
+      const outT = fmt.n(outN) + ' of ' + fmt.plural(imp.of, 'output') + ' went out' + (now ? '' : ' on their own');
+      sum = h('div.' + ID + '-sum', null,
+        h('span.' + ID + '-sheld', { role: 'img', title: heldT, 'aria-label': heldT }, tileMark(h, Kit, heldState, 'span', { 'aria-hidden': 'true' }), h('b', { 'aria-hidden': 'true' }, fmt.n(imp.n))),
+        outN ? h('span.' + ID + '-sdot', { 'aria-hidden': 'true' }, '·') : null,
+        outN ? h('button.' + ID + '-safe', { type: 'button', 'data-act': 'hold-outputs', 'data-row': 'out', title: outT, 'aria-label': outT + '. Open the outputs on ' + day.label, onclick: () => go(App, 'outputs', { date }) },
+          tileMark(h, Kit, 'out'), h('b', null, fmt.n(outN))) : null);
     }
 
     const reachSaid = (heldNames.length ? heldNames.join(', ') + (now ? ' holds ' : ' held ') : '') + fmt.n(imp.n) + ' of ' + fmt.n(imp.of) + ' outputs: '
@@ -351,9 +363,17 @@
     // where the product is not named (a day decided and gone out since), its box is short: the pipeline two by two
     const short = !cells.some((c) => c.classList && c.classList.contains(ID + '-has-named'));
     const reach = h('div.' + ID + '-reach' + (short ? '.' + ID + '-two' : ''), { 'data-part': 'reach', role: 'group', 'aria-label': reachSaid }, cells);
-    const el = h('div.' + ID + '.' + ID + (now ? '-now' : '-past'), null, reach);
-    // the went-out group's stop given again once laid (a group hidden at first has none shown)
-    return watchFit(el, () => el.querySelectorAll('.' + ID + '-went').forEach((g) => g.rove && g.rove()));
+    const el = h('div.' + ID + '.' + ID + (now ? '-now' : '-past'), null, sum, reach);
+    // the went-out group's stop given again once laid (a group hidden at first has none shown); the totals set on the
+    // line of the section's own label (its head row), wherever the page's form puts it
+    return watchFit(el, (sec) => {
+      el.querySelectorAll('.' + ID + '-went').forEach((g) => g.rove && g.rove());
+      const lab = sec.querySelector(':scope > .ov-sec-h, :scope > .ov-sec-top');
+      if (sum && lab) {
+        const r = lab.getBoundingClientRect(), o = (sum.offsetParent || el).getBoundingClientRect();
+        if (r.height) { sum.style.top = Math.round(r.top - o.top) + 'px'; sum.style.bottom = 'auto'; sum.style.height = Math.round(r.height) + 'px'; }
+      }
+    });
   };
 
   /**
@@ -386,18 +406,19 @@
       (s) => fmt.n(s.n) + ' of ' + fmt.n(s.of) + ' ' + s.name + ' outputs went out on ' + day.label + (s.list.some((x) => x.id === marked) ? '; the day’s finding was about ' + lead.name : '') + '.'));
       cells.push(arrow(h));
     }
-    // the product: its tables named, the marked one first, then the record's order; each its rows as a number
+    // the product: its tables named, the marked one first, then the record's order; the dashboard's glyph after a table
+    // it reads (DATA.flow.product.tables); no row counts on the screen (each row's title says them: ruling 14)
+    const dashIds = new Set(Object.values((root.DATA && root.DATA.flow && root.DATA.flow.product && root.DATA.flow.product.tables) || {}));
     const tables = product.filter((x) => x.id === marked).concat(product.filter((x) => x.id !== marked));
     const prodTitle = (root.DATA && root.DATA.flow && root.DATA.flow.product && root.DATA.flow.product.title) || prodSec;
     const outN = product.filter((x) => x.state === 'published').length;
     const pSaid = fmt.n(outN) + ' of ' + fmt.n(product.length) + ' tables of the published product, ' + prodTitle + ', went out on ' + day.label + '.';
     const rowOf = (x) => {
-      const t = x.name + ': ' + (x.rows != null ? nounSaid(fmt, x.rows, x.noun) : 'no count') + ' on ' + day.label + (x.id === marked ? '; the day’s finding was about it (' + stateWord + ')' : '');
+      const t = x.name + ': ' + (x.rows != null ? nounSaid(fmt, x.rows, x.noun) : 'no count') + ' on ' + day.label + (x.id === marked ? '; the day’s finding was about it (' + stateWord + ')' : '') + (dashIds.has(x.id) ? '; the posture dashboard reads it' : '');
       return h('button.' + ID + '-nrow.' + ID + '-qrow', { type: 'button', 'data-act': 'wd-output', 'data-output': x.id, 'data-rove': '', 'data-marked': x.id === marked ? '' : null, title: t, 'aria-label': t + '. Open it in Outputs',
         onclick: (e) => { e.stopPropagation(); go(App, 'outputs', { date, output: x.id }); } },
       x.id === marked ? glyphOf() : tileMark(h, Kit, x.state === 'published' ? 'out' : 'kept'),
-      h('span.' + ID + '-nname', { 'aria-hidden': 'true' }, breakable(h, x.id)),
-      h('span.' + ID + '-nnum', { 'aria-hidden': 'true' }, x.rows != null ? fmt.n(x.rows) : '–'));
+      h('span.' + ID + '-nname', { 'aria-hidden': 'true' }, breakable(h, x.id), dashIds.has(x.id) ? dashGlyph(Kit) : null));
     };
     const tileOf = (x) => {
       const t = x.name + ': ' + (x.rows != null ? nounSaid(fmt, x.rows, x.noun) : 'no count') + ' on ' + day.label;
@@ -407,12 +428,11 @@
     const rows = tables.map(rowOf);
     const nlist = h('div.' + ID + '-nlist', null, rows);
     const rest = h('div.' + ID + '-rest');
-    const group = roving(h('div.' + ID + '-qtables', { role: 'group', 'aria-label': 'Its tables, with their rows on ' + day.label }, nlist, rest));
+    const group = roving(h('div.' + ID + '-qtables', { role: 'group', 'aria-label': 'Its tables on ' + day.label }, nlist, rest));
     cells.push(h('div.' + ID + '-prod.' + ID + '-qprod', { role: 'group', 'aria-label': pSaid },
       h('div.' + ID + '-phead', null,
         h('button.' + ID + '-pname', { type: 'button', tabindex: '-1', 'data-act': 'hold-outputs', title: pSaid, 'aria-label': pSaid + ' Open the outputs on ' + day.label, onclick: () => go(App, 'outputs', { date }) }, h('span', null, prodTitle)),
         h('span.' + ID + '-pfrac', { 'aria-hidden': 'true' }, Kit.icon(all ? 's-normal' : 's-notpublished', { size: 12, cls: ID + '-g' + (all ? ' ' + ID + '-ok' : '') }), h('b', null, fmt.n(outN)), h('span.' + ID + '-sl', null, '/'), fmt.n(product.length))),
-      h('div.' + ID + '-nhead', null, h('span.' + ID + '-tag', null, shortDay(App, date)), h('span.' + ID + '-ndot', { 'aria-hidden': 'true' }, '·'), h('span.' + ID + '-nunit', null, 'rows')),
       group));
     const el = h('div.' + ID + '-roomy', null, h('div.' + ID + '-reach.' + ID + '-quiet.' + ID + '-two', { 'data-part': 'reach', role: 'group', 'aria-label': pSaid }, cells));
     // laid to the room the page gives: every row named, then the last ones (never the marked one) as tiles, one at a

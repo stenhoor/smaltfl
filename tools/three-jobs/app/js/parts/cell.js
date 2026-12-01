@@ -3,25 +3,28 @@
 // facts the Why section and the hover card read, so the three never disagree. Three kinds of picture:
 //   a value off its band   amount: the file's last days as a straight line between their real counts, each day's
 //                          judged range a soft step of the band; the day's point off it, ringed (an empty file in its
-//                          own lane under a dotted break). apart: a scale from a coin (50 in 100) to every time (100).
+//                          own lane under a dotted break). apart: the hundred marks, the day's count in its tone (the
+//                          first fifty, a coin's, a dimmer step), the rest outlines, on whole pixels.
 //   a share off its range  share: the value that moved on ONE lane from 0 to 100% for every cell of the month, its usual
-//                          range the soft band, the day ringed at its true place (a small slip sits on its band's edge
-//                          and is told by its mark's shape). A part that surged or vanished, and a reconciliation (as
+//                          range the soft band, the day ringed at its true place (a miss under the ring's radius: the
+//                          band's edge a tick taller than the ring, the ring open round the day's dot, never on it). A part that surged or vanished, and a reconciliation (as
 //                          many rows as keys), as counts: the usual a soft bar, the day's rows a bar, the gap outlined.
 //   a shape                pair: the two columns' values as a small grid, the cell never seen lit. whole: the earlier
 //                          days' scores as a quiet histogram, the usual (up to the record's cut) the soft band.
 //   any other written rule: a pictogram of that kind of rule, one family, in the same box and stroke.
 // "This day" is one mark on every picture: a RING holding the state's glyph (the pause where it waits now, a triangle
-// where it was unusual, the ticked box where it was decided, a plain box where it was kept back). The pictures of a day
+// where it was unusual, the ticked box where it was decided (a plain tick at one times density, where a box in a ring
+// reads as a "no entry" sign), a plain box where it was kept back). The pictures of a day
 // that only went out unusual are drawn quiet (only their mark is strong), so at a squint today comes first, then the
 // held days, then the unusual ones.
 // Under the picture: the lead's short name and "+N" for the other files off that day. One rule a week row: every raised
-// cell of the row shows its name, or none does ("+N" stays). The foot: a dim tick where the day went out on its own;
+// cell of the row shows its name under its picture, else every one on the numeral's row, else none; a cell that drops
+// its name drops its "+N" with it (no orphan count). The foot: a dim tick where the day went out (the key's WENT OUT);
 // where it went out later, the decision's glyph, a bar of how late the day's own data reached readers (one scale for the
 // month), its hours as a number ("47 h"), and how many outputs it held back (an hourglass and a number). As the cell
 // narrows the glyph goes first, then the bar, then the hours; the held count is never clipped.
 // Also here: cellsFoot, the key at the calendar's foot (one real day drawn larger, its parts named USUAL, FOUND,
-// LATE BY, HELD BACK; then every small sign the month draws, on one line, dropped from the right where it does not fit),
+// LATE BY, HELD BACK; then every small sign the grid draws at that width (no other), on one line, dropped from the right where it does not fit),
 // and card, the inside of a day's hover card (the same thumbnail larger, the short name and the one number in plain
 // form). Every number from State; nothing typed in, no raw score anywhere.
 (function (root) {
@@ -61,7 +64,13 @@
     g.appendChild(s('circle', { cx: r1(x), cy: r1(y), r: r1(r + 2.6), class: X + '-ring' }));
     if (tone === 'warn') { g.appendChild(s('path', { d: `M${r1(x)} ${r1(y - r * 1.2)}L${r1(x + r * 1.15)} ${r1(y + r * .85)}L${r1(x - r * 1.15)} ${r1(y + r * .85)}Z`, class: X + '-m' })); return g; }
     // the ticked box, as the calendar's corner draws it, on every decided day whatever was decided (ruling 13: how it
-    // was decided is the small glyph in the cell's foot)
+    // was decided is the small glyph in the cell's foot); at one times density a plain tick, about 7 px wide, since a
+    // box inside the ring reads as a "no entry" sign there (ruling 10 of the third look)
+    if ((root.devicePixelRatio || 1) < 1.5) {
+      const t = r * 1.38;
+      g.appendChild(s('path', { d: `M${r1(x - t * .75)} ${r1(y + t * .02)}L${r1(x - t * .22)} ${r1(y + t * .58)}L${r1(x + t * .8)} ${r1(y - t * .55)}`, class: X + '-box ' + X + '-tickm' }));
+      return g;
+    }
     const a = r * 1.05;
     g.appendChild(s('rect', { x: r1(x - a), y: r1(y - a), width: r1(a * 2), height: r1(a * 2), rx: .8, class: X + '-box' }));
     g.appendChild(s('path', { d: `M${r1(x - a * .55)} ${r1(y + a * .05)}L${r1(x - a * .12)} ${r1(y + a * .5)}L${r1(x + a * .6)} ${r1(y - a * .45)}`, class: X + '-box' }));
@@ -241,6 +250,19 @@
     [0, .5, 1].forEach((v) => g.appendChild(s('line', { x1: r1(x(v)), x2: r1(x(v)), y1: r1(cy - 3), y2: r1(cy + 3), class: X + '-track' })));
     g.appendChild(s('rect', { x: r1(a), y: r1(cy - bh / 2), width: r1(b - a), height: r1(bh), rx: 1, class: X + '-band ' + X + '-band-strong ' + X + '-band-lane' }));
     const edge = dx < a ? a : b;
+    const outside = m.share < m.usual[0] || m.share > m.usual[1];
+    // a miss under the ring's radius (ruling 11 of the third look): the band's near edge a tick taller than the ring, the
+    // ring open (no glyph in it) round the day's own dot, and the dot never on the tick (3 px clear at least)
+    if (outside && Math.abs(dx - edge) <= half + 1) {
+      const side = dx < edge ? -1 : 1;
+      const at = Math.abs(dx - edge) < 3.5 ? edge + side * 3.5 : dx;
+      g.appendChild(s('line', { x1: r1(edge), x2: r1(edge), y1: r1(cy - half - 3), y2: r1(cy + half + 3), class: X + '-edge' }));
+      const mk = s('g', { class: X + '-mark' });
+      mk.appendChild(s('circle', { cx: r1(at), cy, r: r1(half - .5), class: X + '-ring' + (tone === 'bad' ? ' ' + X + '-ring-bad' : '') }));
+      mk.appendChild(s('circle', { cx: r1(at), cy, r: 1.6, class: X + '-m' + (tone === 'bad' ? ' ' + X + '-disc' : '') }));
+      g.appendChild(mk);
+      return { g, at: { band: (a + b) / 2, mark: at } };
+    }
     if (Math.abs(dx - edge) > half + 1) g.appendChild(s('line', { x1: r1(edge), x2: r1(dx + (dx < edge ? half : -half)), y1: cy, y2: cy, class: X + '-jump ' + X + '-t-' + tone }));
     g.appendChild(dayMark(dx, cy, tone, big, kept));
     return { g, at: { band: (a + b) / 2, mark: dx } };
@@ -281,23 +303,26 @@
     return { g, at: { band: gx + size, mark: hit || w / 2 } };
   }
 
-  /** Rows told apart: the hundred marks the panel draws, small (ruling 15, one grammar): a coin's fifty filled in a quiet
-   *  neutral, the rest up to the day's count in the day's tone, the marks past it empty; filled a row at a time from the
-   *  bottom, ten by ten where the cell is tall enough, else twenty by five. */
+  /** Rows told apart: the hundred marks the panel draws, small (one grammar; ruling 1 of the third look): every mark up
+   *  to the day's count in the day's tone, the first fifty (a coin's) a dimmer step of it, the rest at full strength, the
+   *  marks past it outlines. Filled a row at a time from the bottom, ten by ten where the cell is tall enough, else twenty
+   *  by five; on whole pixels (a mark and a 1 px gap a step), so nothing smears at the smallest tile. */
   function drawApart(nb, w, h, tone) {
     const g = s('g');
     const k = Math.round(Math.max(0, Math.min(1, nb.auc)) * 100);
-    const fit = (c, r) => Math.floor(Math.min((h - 1) / r, (w - 1) / c) * 2) / 2;
+    const fit = (c, r) => Math.floor(Math.min(h / r, w / c));
     // whichever of the two shapes gives the larger mark
     let cols = 10, rows = 10, cl = fit(10, 10);
     if (fit(20, 5) > cl) { cols = 20; rows = 5; cl = fit(20, 5); }
-    cl = Math.max(1.5, Math.min(cl, 11));
-    const sz = cl >= 5 ? cl - 1.2 : cl >= 3 ? cl - .9 : cl - .6, pad = (cl - sz) / 2;
-    const y0 = h - rows * cl;
+    cl = Math.max(2, Math.min(cl, 11));
+    const sz = cl - 1;
+    const y0 = Math.floor(h - rows * cl + 1);
+    const line = sz >= 3;                              // an outline needs 3 px; under it the empty mark is a faint fill
     for (let i = 0; i < 100; i++) {
       const n = i + 1, px = (i % cols) * cl, py = y0 + (rows - 1 - Math.floor(i / cols)) * cl;
-      const cls = n <= 50 && n <= k ? X + '-sq-coin' : n <= k ? X + '-sq-on' : X + '-sq-empty';
-      g.appendChild(s('rect', { x: r1(px + pad), y: r1(py + pad), width: r1(sz), height: r1(sz), rx: cl >= 5 ? .8 : .3, class: X + '-sq ' + cls }));
+      const cls = n <= 50 && n <= k ? X + '-sq-coin' : n <= k ? X + '-sq-on' : line ? X + '-sq-empty' : X + '-sq-empty ' + X + '-sq-faint';
+      const o = cls.indexOf('-sq-empty') > 0 && line ? .5 : 0;
+      g.appendChild(s('rect', { x: px + o, y: py + o, width: sz - o * 2, height: sz - o * 2, rx: cl >= 6 ? .8 : 0, class: X + '-sq ' + cls }));
     }
     return { g, at: { band: cols * cl * .25, mark: ((k - 1) % cols + .5) * cl } };
   }
@@ -599,12 +624,9 @@
   function nameless(body) {
     const lab = body.querySelector('.' + X + '-lab');
     if (!lab) return;
-    const more = lab.querySelector('.' + X + '-more');
-    lab.removeAttribute('data-two');
-    if (more) { lab.setAttribute('data-only', ''); lab.hidden = false; } else lab.hidden = true;
-    // "+N" alone keeps its line only where the picture keeps its room (the hover card always has it)
-    const pic = body.querySelector('.' + X + '-pic');
-    if (more && pic && pic.clientHeight < PIC_MIN) lab.hidden = true;
+    // a cell that drops its file's name drops its "+N" with it (ruling 12 of the third look): the hover card says both
+    lab.removeAttribute('data-two'); lab.removeAttribute('data-only');
+    lab.hidden = true;
   }
   /** The short name on the numeral's row: after the number and its flag, before the corner's glyph, at 12 px, never
    *  touching either (2 px clear at least). True where it is shown. */
@@ -637,7 +659,12 @@
     groups.forEach((g) => g.forEach((list) => {
       list.forEach((b) => topName(b, false));
       const ok = list.map((b) => canName(b));
-      if (ok.some((x) => x === false)) { list.forEach(nameless); list.forEach((b) => topName(b, true)); }
+      // on the numeral's row, too, one rule a row: every cell shows its (short) name there, or none does
+      if (ok.some((x) => x === false)) {
+        list.forEach(nameless);
+        const top = list.map((b) => topName(b, true));
+        if (top.some((x) => !x)) list.forEach((b) => topName(b, false));
+      }
       list.forEach((b) => fitFoot(b.querySelector('.' + X + '-foot')));
     }));
     keyFits.forEach((f) => f());
@@ -673,8 +700,8 @@
     g.classList.add(X + '-key-g');
     return g;
   }
-  const SIGN_WORD = { unusual: 'Unusual', decided: 'Decided', waits: 'Waits', flag: 'Rule change', sent: 'Sent again', fill: 'Filled', asis: 'As is', accepted: 'New level', kept: 'Kept back', restated: 'Restated', unjudged: 'Not judged', normal: 'As usual' };
-  const SIGN_SAID = { unusual: 'a triangle with a mark, went out unusual', decided: 'a ticked box, decided', waits: 'the pause bars, waits now', flag: 'a flag, a rule changed that day', sent: 'a turning arrow, decided: the file was sent again', fill: 'a half-filled box, decided: filled from another day', asis: 'an arrow through a gate, decided: published as is', accepted: 'a step, decided: a new level accepted', kept: 'a hatched box, decided: kept back', restated: 'two arrows, restated', unjudged: 'a dotted circle, not judged', normal: 'a tick, went out as usual' };
+  const SIGN_WORD = { unusual: 'Unusual', decided: 'Decided', waits: 'Waits', flag: 'Rule change', sent: 'Sent again', fill: 'Filled', asis: 'As is', accepted: 'New level', kept: 'Kept back', restated: 'Restated', unjudged: 'Not judged', normal: 'Went out' };
+  const SIGN_SAID = { unusual: 'a triangle with a mark, went out unusual', decided: 'a ticked box, decided', waits: 'the pause bars, waits now', flag: 'a flag, a rule changed that day', sent: 'a turning arrow, decided: the file was sent again', fill: 'a half-filled box, decided: filled from another day', asis: 'an arrow through a gate, decided: published as is', accepted: 'a step, decided: a new level accepted', kept: 'a hatched box, decided: kept back', restated: 'two arrows, restated', unjudged: 'a dotted circle, not judged', normal: 'a tick in the foot, the day went out' };
   const CORE = ['unusual', 'decided', 'waits', 'unjudged', 'normal'];
   const HOWS = ['sent', 'fill', 'asis', 'accepted', 'kept', 'restated'];
   const SIGN_ORDER = CORE.concat(['flag'], HOWS);
@@ -743,7 +770,13 @@
     const all = h('button.link.' + X + '-key-all', { type: 'button', 'data-act': 'cells-key', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, 'All marks');
     const signs = h('div.' + X + '-key-kinds', { role: 'group', 'aria-label': 'Signs' }, items, all);
     all.addEventListener('click', () => {
-      Kit.popover(all, () => allMarks(ctx, facts), { title: 'All marks', label: 'All marks: every mark the calendar draws', placement: 'top-end', class: X + '-am-pop' });
+      // floated from the button, but clear of the whole key (its top line too): the gap is the button's distance below
+      // the key's top, and 8 px more
+      const lift = Math.max(0, Math.round(all.getBoundingClientRect().top - wrap.getBoundingClientRect().top));
+      const pop = Kit.popover(all, () => allMarks(ctx, facts), { title: 'All marks', label: 'All marks: every mark the calendar draws', placement: 'top-end', class: X + '-am-pop', gap: lift + 8, caret: false });
+      // in a short window it scrolls inside rather than come down over the key
+      const keyTop = Math.round(wrap.getBoundingClientRect().top);
+      if (pop && pop.el && pop.el.getAttribute('data-side') === 'top' && keyTop > 200) { pop.el.style.maxHeight = (keyTop - 16) + 'px'; if (pop.put) pop.put(); }
     });
     const wrap = h('div.' + X + '-key', { 'data-small': ctx.small ? '' : null }, specimen, signs);
 
@@ -757,8 +790,19 @@
         return items.concat([all]).some((el) => { if (el.hidden) return false; const r = el.getBoundingClientRect(); return r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1; });
       };
       wrap.removeAttribute('data-tight'); wrap.removeAttribute('data-wrap');
-      const want = new Set(list);
       const slotEl = wrap.closest('.ov-slot') || wrap.parentNode;
+      // only what the grid draws at this width (ruling 9 of the third look): a foot's glyph that gave way in every cell
+      // (data-gone), or a foot not drawn at all, has no entry. (What the key itself drops, data-ct-drop, is not counted
+      // as gone: the glyph's own place is looked at, so the two never chase each other.)
+      const shown = (el) => !!el && el.getClientRects().length > 0;
+      const drawn = (k) => {
+        if (!slotEl || !slotEl.querySelector) return true;
+        if (k === 'normal') return Array.prototype.some.call(slotEl.querySelectorAll('.ov-grid:not(.ov-bgrid) .' + X + '-tick'), (el) => shown(el.parentNode));
+        if (k === 'flag') return Array.prototype.some.call(slotEl.querySelectorAll('.ov-grid:not(.ov-bgrid) .ov-day-flag'), (el) => shown(el.parentNode));
+        if (HOWS.indexOf(k) >= 0) return Array.prototype.some.call(slotEl.querySelectorAll('.ov-grid:not(.ov-bgrid) .' + X + '-how[data-how="' + k + '"]:not([data-gone])'), (el) => shown(el.parentNode));
+        return true;
+      };
+      const want = new Set(list.filter(drawn));
       if (slotEl) slotEl.querySelectorAll('.ov-bgrid .ov-day').forEach((d) => {
         const o = d.getAttribute('data-out');
         if (o === 'unusual') want.add('unusual'); else if (o === 'decided' || o === 'kept') want.add('decided'); else if (o === 'waiting') want.add('waits'); else if (o === 'unjudged') want.add('unjudged');

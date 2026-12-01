@@ -1,7 +1,7 @@
 // B1 · Quick (#today-empty): the engineer on call opens the product on Wed Mar 27 at 05:40. Access reviews arrived
 // empty, so the day is paused. The panel shows it in pictures: the fall from Tuesday's 1,438 rows to none, ringed (and
 // flipped to its spread and back); the strip of checks with the two written rules that held it; What waits, the reach
-// to the ringed product with its held tables named, each with the rows readers keep; the choice drawn on the
+// to the ringed product with its held tables named, the dashboard's glyph on the three it reads; the choice drawn on the
 // recommendation's line beside Decide. D opens the decision with Keep picked, one more press decides it, and the day's
 // time line carries who decided.
 //
@@ -45,7 +45,7 @@ const CHOICE = '[data-part=choice], .ov-rec';                       // the choic
 
   // 5. What waits: the reach to the product, its held tables named with what readers keep.
   const named = await has(`${WAITS} .wd-nrow`);
-  await v.say(named ? 'Eleven outputs wait, five in the product. Each number is the rows readers keep from Tuesday.'
+  await v.say(named ? 'Eleven outputs wait, five in the product. Three of them feed the dashboard, still on Tuesday.'
     : 'Eleven outputs wait, five in the product. Readers keep Tuesday’s rows meanwhile.', 5);
   await v.ring(WAITS);
   await v.hover(named ? `${WAITS} .wd-nrow` : `${WAITS} [data-act=wd-output]`, { after: 2800 });
