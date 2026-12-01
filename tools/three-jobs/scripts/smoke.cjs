@@ -40,6 +40,10 @@
 //   --shots DIR                a screenshot of every case, DIR/<scenario>.<window>.<case>.png
 //   --app DIR, --page FILE     another copy of the app (default ../app beside this script), another page of it
 //
+// Four cases of the fifth look, in a browser whose scrollbars take room (a Windows browser's; Playwright hides them): the
+// overview's panel comes to rest on every day of the month at 1410x990 and on a quiet, an unusual and the waiting day
+// at 1366x768, 1920x1080 and 3440x1270. SMOKE_SCROLLBARS=real runs every other case with such scrollbars too.
+//
 // It serves the app over http on a free port, as walk.cjs does (the server is the same).
 'use strict';
 const { chromium } = require('playwright');
@@ -173,7 +177,8 @@ const wordsInView = () => {
 
   const missing = [];
   const { server, base } = await serve(app, missing);
-  const browser = await chromium.launch();
+  // SMOKE_SCROLLBARS=real: scrollbars that take room, as a Windows browser draws them (Playwright hides them by default)
+  const browser = await chromium.launch(process.env.SMOKE_SCROLLBARS === 'real' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {});
   const tally = { ok: 0, failed: 0, skipped: 0, xfail: 0 };
   const failures = [];
 
@@ -471,6 +476,45 @@ const wordsInView = () => {
         await ctx.close();
       }
     }
+  }
+
+  // The overview comes to rest (the fifth look). Playwright hides scrollbars; a Windows browser draws them, and a bar
+  // that takes room narrows a scroller when it comes: a panel whose pictures are laid out by its width was seen
+  // flipping between two layouts every frame on a day with no finding. So these cases run in a browser of their own
+  // whose scrollbars take room: every day of the month at the owner's window, and a quiet day, an unusual one and the
+  // waiting one in a short laptop's, a full-HD and an ultrawide window. Once a day is drawn (1.1 s), nothing of the
+  // panel may change in the next 0.4 s: no attribute, no node, and its scroller's sizes as they were.
+  if (wanted('overview') && (!oneScenario || oneScenario === 'today-empty')) {
+    const real = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    try {
+      for (const [w, hh, some] of [[1410, 990, null], [1366, 768, ['2024-03-26', '2024-03-19', '2024-03-27']], [1920, 1080, ['2024-03-26', '2024-03-19', '2024-03-27']], [3440, 1270, ['2024-03-26', '2024-03-19', '2024-03-27']]]) {
+        const ctx = await real.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(700);
+        const days = some || await page.evaluate(() => [...document.querySelectorAll('.ov-grid:not(.ov-bgrid) [data-act=day][data-day]')].filter((e) => !e.disabled && e.getAttribute('aria-disabled') !== 'true').map((e) => e.getAttribute('data-day')));
+        const restless = [];
+        for (const d of days) {
+          const hit = await page.click(`.ov-grid:not(.ov-bgrid) [data-act=day][data-day="${d}"]`, { timeout: 3000 }).then(() => true, () => false);
+          if (!hit) continue;
+          await page.waitForTimeout(1100);
+          const seen = await page.evaluate(() => new Promise((done) => {
+            const pn = document.querySelector('.ov-panel'), sc = pn && pn.querySelector('.ov-panel-in');
+            if (!pn) return done(null);
+            const size = () => (sc ? sc.scrollHeight + '/' + sc.clientHeight + '/' + sc.clientWidth : '');
+            let changes = 0; const first = size();
+            const mo = new MutationObserver((ms) => { changes += ms.length; });
+            mo.observe(pn, { subtree: true, attributes: true, childList: true });
+            setTimeout(() => { mo.disconnect(); done({ changes, first, last: size() }); }, 400);
+          }));
+          if (!seen || seen.changes || seen.first !== seen.last) restless.push(d.slice(5) + (seen ? ' (' + seen.changes + ' changes, ' + seen.first + ' then ' + seen.last + ')' : ' (no panel)'));
+        }
+        const label = `today-empty     ${w}x${hh}-dark the panel comes to rest, scrollbars taking room · ${days.length} days`;
+        if (!restless.length) { tally.ok++; console.log('ok    ' + label); }
+        else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        never at rest on: ' + restless.join(', ')); }
+        await ctx.close();
+      }
+    } finally { await real.close(); }
   }
 
   await browser.close(); server.close();
