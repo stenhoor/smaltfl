@@ -14,7 +14,10 @@
   --wa-miss-warn: color-mix(in srgb, var(--warn) 30%, transparent);
   --wa-miss-ink: color-mix(in srgb, var(--ink) 22%, transparent);
   --wa-sq-edge: color-mix(in srgb, var(--ink) 34%, transparent);                 /* a square of the hundred past the day's count: empty */
-  --wa-sq-coin: color-mix(in srgb, var(--ink) 30%, transparent);                  /* what a coin gets: neutral ink */
+  --wa-sq-coin: color-mix(in srgb, var(--ink) 30%, transparent);                  /* what a coin gets, where no tone is given */
+  --wa-sq-coin-bad: color-mix(in srgb, var(--bad) 45%, transparent);             /* what a coin gets: a dimmer step of the day's tone */
+  --wa-sq-coin-warn: color-mix(in srgb, var(--warn) 45%, transparent);
+  --wa-sq-coin-ink: color-mix(in srgb, var(--ink-2) 45%, transparent);
   --wa-here-wash: color-mix(in srgb, var(--lk-here-mark) 16%, transparent);       /* the strip's mark being drawn */
 }
 
@@ -59,6 +62,14 @@
 .wa-grid { stroke: var(--chart-grid); stroke-width: 1; }
 .wa-axis, .wa-track { stroke: var(--chart-axis); stroke-width: 1; }
 .wa-cut { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 2 3; }
+/* what a learned test is held against (rulings-3, 2): never a band. A hairline at a fixed value (chance), and each day's
+   own line (noise, the cut) as a thin stepped dashed line */
+.wa-hair { stroke: var(--muted); stroke-width: 1; }
+.wa-thresh { fill: none; stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 4 3; }
+/* a segment to or from a day far off the others, beyond the axis's break (rulings-3, 3) */
+.wa-line.wa-far { stroke-dasharray: 3 3; }
+/* the file's own days that needed a look, under the time axis (rulings-3, 6): a press-free hover target a day */
+.wa-hit { fill: transparent; }
 .wa-break { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-linecap: round; }
 .wa-break-bg { stroke: var(--raise-bg); stroke-width: 4; fill: none; }
 .wa-line { fill: none; stroke: var(--wa-line); stroke-width: 1.25; stroke-linejoin: round; }
@@ -110,10 +121,14 @@
 .wa-miss.wa-t-warn { fill: var(--wa-miss-warn); stroke: var(--warn); }
 .wa-miss.wa-t-ink { fill: var(--wa-miss-ink); stroke: var(--ink-2); }
 
-/* a hundred squares, three states that cannot be confused (ruling 1): a coin's fifty filled in a quiet neutral, the rest up
-   to the day's count filled in the day's tone, the squares past it empty (an outline only) */
+/* a hundred squares, three states that cannot be confused (rulings-3, 1): every square told apart in the day's tone, the
+   coin's fifty a dimmer step of it (45%), the rest up to the day's count at full strength, the squares past it empty (an
+   outline only) */
 .wa-sq { stroke-width: 1; }
 .wa-sq-coin { fill: var(--wa-sq-coin); stroke: none; }
+.wa-sq-coin.wa-t-bad { fill: var(--wa-sq-coin-bad); }
+.wa-sq-coin.wa-t-warn { fill: var(--wa-sq-coin-warn); }
+.wa-sq-coin.wa-t-ink { fill: var(--wa-sq-coin-ink); }
 .wa-sq-on { stroke: none; }
 .wa-sq-on.wa-t-bad { fill: var(--bad); }
 .wa-sq-on.wa-t-warn { fill: var(--warn); }
@@ -169,7 +184,12 @@
 .wa-strip { position: relative; display: flex; align-items: flex-end; gap: var(--s-4); min-width: 0; }
 .wa-strip.wa-named, .wa-strip.wa-keyed { padding-bottom: 15px; }
 .wa-strip.wa-named2 { padding-bottom: 31px; }
-.wa-strip-c { gap: var(--s-3); }
+/* the compact form keeps its heads and its key; the gap between the groups is what goes (rulings-3, 7) */
+.wa-strip-c { gap: var(--s-2); }
+/* (its heads paid for out of the strip's own spacing, so the compact Why grows by as little as it can) */
+.wa-compact .wa-stripbox { margin-top: 0; padding-top: 4px; }
+.wa-strip-c .wa-grp { gap: 0; }
+.wa-strip-c .wa-grp-h { line-height: 14px; }
 /* the key: the dotted ring said once, in the names' row */
 .wa-key {
   position: absolute; bottom: 0; left: 0; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; pointer-events: none;
@@ -197,10 +217,6 @@
   font-family: var(--sans); font-size: var(--t-12); font-weight: 600; line-height: 14px; color: var(--ink);
 }
 .wa-mk-n.wa-mk-n2 { top: calc(100% + 18px); }
-/* the compact form's names (ruling 7): the page's 11 px label, under each mark that held or warned */
-.wa-mk-n.wa-mk-nc {
-  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2);
-}
 .wa-strip-c.wa-named { padding-bottom: 15px; }
 .wa-strip-c.wa-named2 { padding-bottom: 31px; }
 .wa-s-passed { color: var(--muted); }
