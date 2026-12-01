@@ -1,0 +1,143 @@
+/* waits-product: What waits as the product's tables, tile by tile (try.js). Tokens only. */
+
+:root {
+  /* the stale group's band: a wash of rose under the five tiles that still show an earlier day */
+  --wp-band: color-mix(in oklab, var(--bad) 13%, transparent);
+  /* a tile's ground and its rows: the panel's ink, faint */
+  --wp-tile: color-mix(in oklab, var(--ink) 5%, transparent);
+  --wp-rows: color-mix(in oklab, var(--ink) 34%, transparent);
+  --wp-rows-line: color-mix(in oklab, var(--ink) 12%, transparent);
+  /* a stale tile's rows: rose, lighter than its edge */
+  --wp-rows-bad: color-mix(in oklab, var(--bad) 55%, transparent);
+  /* the meter's empty notch */
+  --wp-off: color-mix(in oklab, var(--ink) 16%, transparent);
+}
+
+[data-try~="waits-product"] .wp { display: grid; gap: var(--s-2); min-width: 0; }
+
+/* the uppercase label at a row's head */
+[data-try~="waits-product"] .wp-lab {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); line-height: 14px;
+}
+
+/* ------------------------------------------------------------------------------------------------- product ---- */
+[data-try~="waits-product"] .wp-main {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--s-3); row-gap: 2px;
+  align-items: end;
+}
+[data-try~="waits-product"] .wp-main > .wp-lab { grid-column: 1; grid-row: 1; align-self: start; }
+[data-try~="waits-product"] .wp-fig { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 3px; justify-content: start; }
+[data-try~="waits-product"] .wp-n { font-size: var(--t-32); line-height: 34px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+[data-try~="waits-product"] .wp-now .wp-n { color: var(--bad); }
+[data-try~="waits-product"] .wp-of { font-family: var(--mono); font-size: var(--t-15); color: var(--muted); }
+[data-try~="waits-product"] .wp-meter { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin-top: 4px; height: 4px; }
+[data-try~="waits-product"] .wp-meter i { background: var(--wp-off); border-radius: 1px; }
+[data-try~="waits-product"] .wp-meter i.wp-on { background: var(--ink-2); }
+[data-try~="waits-product"] .wp-now .wp-meter i.wp-on { background: var(--bad); }
+
+[data-try~="waits-product"] .wp-tiles { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
+[data-try~="waits-product"] .wp-cells { display: grid; grid-template-columns: repeat(var(--wp-n), minmax(0, 1fr)); gap: 3px; min-width: 0; }
+[data-try~="waits-product"] .wp-fresh { flex: 8 1 0; }
+[data-try~="waits-product"] .wp-band {
+  flex: 5 1 0; display: grid; gap: 3px; padding: 3px; margin: -3px 0; min-width: 0;
+  background: var(--wp-band); border-radius: var(--r-1);
+}
+[data-try~="waits-product"] .wp-tag { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--bad); padding-left: 2px; }
+
+/* a tile: a tiny table, a cap and its rows from the foot */
+[data-try~="waits-product"] .wp-tile {
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative;
+  display: grid; grid-template-rows: 12px 1fr; height: 46px; min-width: 0;
+  background: var(--wp-tile); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--hair-2); overflow: hidden;
+  transition: box-shadow var(--d-2) var(--ease);
+}
+[data-try~="waits-product"] .wp-tile:hover { box-shadow: inset 0 0 0 1px var(--muted); }
+[data-try~="waits-product"] .wp-tile:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { [data-try~="waits-product"] .wp-tile { transition: none; } }
+[data-try~="waits-product"] .wp-cap { display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--hair-2); }
+[data-try~="waits-product"] .wp-body { position: relative; }
+[data-try~="waits-product"] .wp-rows {
+  position: absolute; left: 3px; right: 3px; bottom: 3px; height: calc((100% - 6px) * var(--wp-h));
+  background: repeating-linear-gradient(to top, var(--wp-rows) 0 2px, transparent 2px 4px);
+  border-radius: 1px;
+}
+[data-try~="waits-product"] .wp-stale { box-shadow: inset 0 0 0 1.5px var(--bad); background: var(--raise-bg); }
+[data-try~="waits-product"] .wp-stale .wp-cap { border-bottom-color: color-mix(in oklab, var(--bad) 40%, transparent); }
+[data-try~="waits-product"] .wp-stale .wp-rows { background: repeating-linear-gradient(to top, var(--wp-rows-bad) 0 2px, transparent 2px 4px); }
+[data-try~="waits-product"] .wp-pz { color: var(--bad); }
+[data-try~="waits-product"] .wp-dz { color: var(--muted); }
+/* a day decided: pale ink throughout, the band too (rose is for what waits now) */
+[data-try~="waits-product"] .wp-past .wp-band { background: var(--wp-tile); }
+[data-try~="waits-product"] .wp-past .wp-tag { color: var(--muted); }
+[data-try~="waits-product"] .wp-t { font-family: var(--mono); font-size: var(--t-12); letter-spacing: 0; color: var(--ink-2); }
+[data-try~="waits-product"] .wp-past .wp-tile { background: transparent; }
+[data-try~="waits-product"] .wp-past .wp-n { font-size: var(--t-24); line-height: 28px; color: var(--ink-2); }
+
+/* ----------------------------------------------------------------------------------------------- pipeline ---- */
+[data-try~="waits-product"] .wp-pipe {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-3); row-gap: 2px; min-width: 0;
+}
+[data-try~="waits-product"] .wp-pipe:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; border-radius: var(--r-1); }
+[data-try~="waits-product"] .wp-pipe > .wp-lab { min-width: 64px; }
+[data-try~="waits-product"] .wp-sec { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+[data-try~="waits-product"] .wp-sname { font-size: var(--t-12); color: var(--muted); }
+[data-try~="waits-product"] .wp-sn { font-family: var(--mono); font-size: var(--t-12); color: var(--ink-2); }
+[data-try~="waits-product"] .wp-marks { display: inline-flex; align-items: center; gap: 2px; }
+[data-try~="waits-product"] i.wp-pm { width: 4px; height: 4px; border-radius: 50%; background: var(--wp-off); }
+[data-try~="waits-product"] .wp-pm-w { color: var(--bad); }
+[data-try~="waits-product"] .wp-past .wp-pm-w { color: var(--muted); }
+[data-try~="waits-product"] .wp-pipe:hover .wp-sname { color: var(--ink-2); }
+
+/* ------------------------------------------------------------------------------------------- decided steps ---- */
+[data-try~="waits-product"] .wp-steps { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: var(--s-3); align-items: start; }
+[data-try~="waits-product"] .wp-line { position: relative; height: 30px; margin: 0 18px 0 0; }
+[data-try~="waits-product"] .wp-line::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 1px; background: var(--hair-2); }
+[data-try~="waits-product"] .wp-mk { position: absolute; left: calc(var(--wp-x) * 100%); top: 0; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; }
+[data-try~="waits-product"] .wp-mk svg { background: var(--raise-bg); }
+[data-try~="waits-product"] .wp-mk0 { transform: none; justify-items: start; }
+[data-try~="waits-product"] .wp-up { top: -16px; grid-template-rows: auto auto; }
+[data-try~="waits-product"] .wp-up .wp-at { order: -1; }
+[data-try~="waits-product"] .wp-at { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; }
+[data-try~="waits-product"] .wp-ink { color: var(--ink-2); }
+[data-try~="waits-product"] .wp-mute { color: var(--muted); }
+[data-try~="waits-product"] .wp-ok { color: var(--ok); }
+
+/* ------------------------------------------------------------------------------------------- went out ---- */
+[data-try~="waits-product"] .wp-out .wp-fig { grid-row: auto; grid-column: auto; }
+[data-try~="waits-product"] .wp-out { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--s-3); }
+[data-try~="waits-product"] .wp-fig-s { display: inline-flex; align-items: baseline; gap: 4px; }
+[data-try~="waits-product"] .wp-fig-s svg { align-self: center; }
+[data-try~="waits-product"] .wp-fig-s .wp-n { font-size: var(--t-17); line-height: 20px; color: var(--ink-2); }
+[data-try~="waits-product"] .wp-fig-s .wp-of { font-size: var(--t-12); }
+[data-try~="waits-product"] .wp-row { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; min-width: 0; }
+[data-try~="waits-product"] .wp-out .wp-tile { height: 22px; grid-template-rows: 1fr; background: transparent; }
+[data-try~="waits-product"] .wp-out .wp-cap { display: none; }
+
+/* --------------------------------------------------------------------------------- the choice in the foot ---- */
+/* two rows, as tall as Decide together, so the foot keeps its height at every width */
+[data-try~="waits-product"] .wp-acts { flex-wrap: nowrap; }
+[data-try~="waits-product"] .wp-choice { margin-left: auto; display: grid; row-gap: 3px; flex: none; }
+[data-try~="waits-product"] .wp-ccol { display: grid; grid-template-columns: 34px auto; align-items: center; column-gap: 6px; }
+[data-try~="waits-product"] .wp-cb { display: flex; align-items: center; gap: 4px; }
+[data-try~="waits-product"] .wp-cw { font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; text-align: right; }
+[data-try~="waits-product"] .wp-c-rec .wp-cw { color: var(--action); font-weight: 500; }
+[data-try~="waits-product"] .wp-ce { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); white-space: nowrap; }
+[data-try~="waits-product"] .wp-mts { display: grid; grid-template-columns: repeat(var(--wp-n), 10px); gap: 2px; }
+[data-try~="waits-product"] i.wp-mt { position: relative; display: block; height: 17px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--hair-2); background: var(--wp-tile); }
+[data-try~="waits-product"] i.wp-mr { position: absolute; left: 2px; right: 2px; bottom: 2px; height: calc((100% - 4px) * var(--wp-h)); background: var(--wp-rows); border-radius: 1px; }
+/* kept: still the earlier day, as the tiles stand now but no longer waiting: an edge in ink, a cap line */
+[data-try~="waits-product"] i.wp-mt-kept { box-shadow: inset 0 0 0 1px var(--muted), inset 0 4px 0 -3px var(--muted); }
+/* as is: whole, today's rows; a table whose rows would change ringed in ink */
+[data-try~="waits-product"] i.wp-mt-moved { box-shadow: inset 0 0 0 1.5px var(--ink); }
+[data-try~="waits-product"] i.wp-mt-moved .wp-mr { background: var(--ink-2); }
+
+/* a taller window, where the panel grows with it (the window-filling cards, ?try=…,fill): taller tiles, a third of the
+   room the panel gains. In a panel of fixed height the tiles stay as they are, so Today so far keeps its line. */
+@media (min-height: 960px) {
+  [data-try~="fill"][data-try~="waits-product"] .wp-now .wp-tile { height: 58px; }
+}
+@media (min-height: 1040px) {
+  [data-try~="fill"][data-try~="waits-product"] .wp-now .wp-tile { height: 70px; }
+}

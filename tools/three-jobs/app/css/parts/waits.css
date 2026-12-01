@@ -1,90 +1,156 @@
-/* waits-readers: what waits, grouped by who reads it (try.js). Tokens only. */
+/* tries/waits-diagram/try.css: what waits as a diagram, the choice as two bars (try.js). Tokens only. */
 
 :root {
-  /* the rows' common ground: a well a shade off the panel, so the groups read as one thing */
-  --wr-ground: color-mix(in oklab, var(--ink) 4%, transparent);
-  /* a row pointed at: a touch more of the same ink */
-  --wr-hover: color-mix(in oklab, var(--ink) 7%, transparent);
+  /* a box's ground and the product's: a shade off the panel; the product's a breath of rose */
+  --wd-ground: color-mix(in oklab, var(--ink) 4%, transparent);
+  --wd-ground-hi: color-mix(in oklab, var(--ink) 8%, transparent);
+  --wd-prod: color-mix(in oklab, var(--bad) 9%, transparent);
+  /* an output that went out: a dim square, still a mark (3:1 on the box's ground) */
+  --wd-out: color-mix(in oklab, var(--ink) 34%, transparent);
+  --wd-out-low: color-mix(in oklab, var(--ink) 26%, transparent);
 }
 
-/* the section holds its head: "held 15 min" sits on the label's line, at the right, apart */
-.ov-sec[data-part="waits"] { position: relative; }
-.wr { display: grid; gap: 6px; min-width: 0; }
-.wr-held {
-  position: absolute; top: 0; right: 0; margin: 0;
-  font-family: var(--mono); font-size: var(--t-12); line-height: 16px; color: var(--muted);
-}
+.wd { display: grid; gap: var(--s-3); min-width: 0; container: wd / inline-size; }
 
-/* what readers get, and at its right what went out */
-.wr-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--s-3); row-gap: 2px; min-width: 0; }
-/* the sentence keeps its line whole (about 20 em) and what went out drops under it where both don't fit */
-.wr-readers { margin: 0; flex: 1 1 0; min-width: min(100%, 20em); font-size: var(--t-13); line-height: 18px; color: var(--ink-2); }
-.wr-out {
-  all: unset; box-sizing: border-box; cursor: pointer; flex: none;
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: var(--t-13); line-height: 18px; color: var(--muted); white-space: nowrap;
+/* ----------------------------------------------------------------------------------------- the reach ---- */
+.wd-reach {
+  display: grid; grid-auto-flow: column; grid-template-rows: auto auto;
+  grid-auto-columns: auto; column-gap: 2px; row-gap: 4px; align-items: center; min-width: 0;
 }
-.wr-out:hover { color: var(--ink-2); }
-.wr-on { font-family: var(--mono); color: var(--ink-2); }
-.wr-out:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; border-radius: var(--r-1); }
+.wd-cell { display: grid; grid-row: span 2; grid-template-rows: subgrid; justify-items: start; align-items: center; min-width: 0; }
+.wd-cell-p { justify-items: stretch; }
 
-/* the ground and its rows, a hairline between */
-.wr-ground {
-  display: grid; background: var(--wr-ground); border-radius: var(--r-2); overflow: hidden;
-  box-shadow: 0 0 0 1px var(--hair);
+.wd-lab {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  line-height: 14px; color: var(--muted); white-space: nowrap; align-self: end;
+  display: flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 100%;
 }
-.wr-row {
+.wd-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.wd-cell-p .wd-lab { color: var(--ink-2); }
+.wd-cnt { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; letter-spacing: 0; text-transform: none; }
+.wd-cnt b { font-weight: 500; color: var(--ink-2); }
+.wd-now .wd-cnt b { color: var(--bad); }
+
+.wd-origin { display: inline-flex; color: var(--ink-2); }
+.wd-arr { display: inline-flex; justify-self: center; }
+.wd-arr-svg { display: block; fill: none; stroke: var(--muted); stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+
+/* a box: its marks, one an output */
+.wd-box {
   all: unset; box-sizing: border-box; cursor: pointer;
-  display: grid; grid-template-columns: 14px minmax(14px, auto) minmax(0, 1fr) 14px; column-gap: var(--s-2); align-items: start;
-  padding: 4px 10px; min-width: 0;
-  font-size: var(--t-13); line-height: 17px; color: var(--ink-2);
+  display: inline-flex; align-items: center; gap: var(--s-3);
+  padding: 6px; border-radius: var(--r-1); background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2);
   transition: background var(--d-2) var(--ease);
 }
-.wr-row + .wr-row { box-shadow: inset 0 1px 0 var(--hair); }
-.wr-row:hover { background: var(--wr-hover); }
-.wr-row:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: -2px; border-radius: var(--r-2); }
-@media (prefers-reduced-motion: reduce) { .wr-row { transition: none; } }
+.wd-box:hover { background: var(--wd-ground-hi); }
+.wd-box:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-marks { display: grid; grid-template-columns: repeat(var(--wd-cols), 10px); gap: 3px; }
+.wd-m { width: 10px; height: 10px; display: grid; place-items: center; }
+.wd-mo::before { content: ""; width: 6px; height: 6px; border-radius: 1.5px; background: var(--wd-out); }
+.wd-mg { display: block; color: var(--bad); }
 
-.wr-g { margin-top: 1.5px; color: var(--muted); flex: none; }
-.wr-out .wr-g { margin-top: 0; }
-.wr-bad { color: var(--bad); }
-.wr-ok { color: var(--ok); }
-.wr-go { margin-top: 1.5px; color: var(--muted); }
+/* the product: where the eye lands */
+.wd-prod {
+  flex-direction: column-reverse; align-items: flex-start; gap: 6px; width: 100%; padding: 8px;
+  background: var(--wd-prod); box-shadow: inset 0 0 0 1.5px var(--bad);
+}
+.wd-prod .wd-marks { grid-template-columns: repeat(var(--wd-cols), 12px); gap: 3px; }
+.wd-prod .wd-m { width: 12px; height: 12px; }
+.wd-prod .wd-mo::before { width: 8px; height: 8px; border-radius: 2px; }
+.wd-pfrac { font-family: var(--mono); font-size: var(--t-15); line-height: 1; color: var(--muted); white-space: nowrap; }
+.wd-pfrac b { font-size: var(--t-24); font-weight: 500; color: var(--ink); letter-spacing: -.02em; }
+.wd-now .wd-pfrac b { color: var(--bad); }
+.wd-sl { margin: 0 2px; color: var(--muted); }
 
-/* the count: compared down the column, so Geist Mono, right-aligned */
-.wr-n { font-family: var(--mono); text-align: right; color: var(--ink-2); }
-.wr-what { display: flex; flex-wrap: wrap; column-gap: 6px; min-width: 0; }
-.wr-word { color: var(--muted); }
-.wr-names { flex-basis: 100%; min-width: 0; }
-/* the pipeline row is one run of text, so that where it wraps the counts carry their dot with them */
-[data-row="pipeline"] .wr-what { display: block; }
-[data-row="pipeline"] .wr-word { margin-right: 3px; }
-[data-row="pipeline"] .wr-more { margin-top: 0; }
-.wr-sub::before { content: "· "; color: var(--muted); }
-.wr-more { display: none; flex-basis: 100%; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+/* a day decided: the same picture in pale ink */
+.wd-past .wd-mg { color: var(--muted); }
+.wd-past .wd-prod { background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2); }
+.wd-past .wd-pfrac b { color: var(--ink-2); font-size: var(--t-24); }
+.wd-past .wd-prod .wd-mo::before,
+.wd-past .wd-mo::before { background: var(--wd-out-low); }
 
-/* the product while it waits: the group that matters most, count and names in ink, full weight */
-.wr-now [data-row="product"] .wr-n,
-.wr-now [data-row="product"] .wr-names { color: var(--ink); font-weight: 600; }
-/* the product row's line of words: ink-2, so "wait" reads before the names */
-.wr-now [data-row="product"] .wr-word { color: var(--ink-2); }
-/* the pipeline: quieter */
-[data-row="pipeline"] .wr-sub { color: var(--muted); }
-/* a day decided: quiet throughout */
-.wr-past .wr-names { color: var(--ink-2); }
+/* ---------------------------------------------------------------- all the outputs, one bar of segments ---- */
+.wd-strip { display: flex; align-items: flex-end; gap: var(--s-2); min-width: 0; }
+.wd-bar {
+  flex: 1 1 auto; min-width: 0; height: 12px;
+  display: grid; grid-template-columns: repeat(var(--wd-of), minmax(0, 1fr)); gap: 2px; align-items: end;
+}
+.wd-s { display: block; border-radius: 1px; }
+.wd-sg { margin-left: 3px; }
+.wd-sw { height: 12px; background: var(--bad); }
+.wd-so { height: 4px; background: var(--wd-out); }
+.wd-end {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  font-family: var(--mono); font-size: var(--t-12); line-height: 12px; color: var(--ink-2);
+}
+.wd-end b { font-weight: 500; }
+.wd-endw b { color: var(--bad); }
+button.wd-end { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: var(--t-12); line-height: 12px; color: var(--ink-2); border-radius: var(--r-1); }
+button.wd-end:hover { color: var(--ink); }
+button.wd-end:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-g { display: block; flex: none; }
+.wd-bad { color: var(--bad); }
+.wd-ok { color: var(--ok); }
 
-/* a taller window: each row says one thing more */
-@media (min-height: 960px) {
-  .wr-more { display: block; }
+/* ------------------------------------------------------------- a day decided: its steps on a line ---- */
+.wd-tl {
+  position: relative; display: flex; justify-content: space-between; align-items: start;
+  padding-top: 16px; min-width: 0;
+}
+.wd-tl-line { position: absolute; left: 7px; right: 7px; top: 23px; height: 1px; background: var(--hair-2); }
+.wd-tl-kept {
+  position: absolute; top: 0; left: 0; right: 50%; text-align: center;
+  font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted);
+}
+.wd-tl-p { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 14px; }
+.wd-tl-p:first-of-type { justify-items: start; }
+.wd-tl-p:last-child { justify-items: end; }
+.wd-tl-g { display: block; color: var(--muted); background: var(--lk-card); border-radius: 3px; }
+.wd-tl-o .wd-tl-g { color: var(--ink-2); }
+.wd-tl-t { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); white-space: nowrap; }
+
+/* ------------------------------------------------------------------------- a day that went out ---- */
+.wd-one {
+  all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: var(--s-2);
+  border-radius: var(--r-1);
+}
+.wd-one:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-frac { font-family: var(--mono); font-size: var(--t-13); line-height: 18px; color: var(--muted); }
+.wd-frac b { font-weight: 500; color: var(--ink-2); }
+.wd-one:hover .wd-frac b { color: var(--ink); }
+
+/* --------------------------------------------------------------------- the choice, as two bars ---- */
+.ov-act.wd-act { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-4); }
+.ov-act.wd-act > .ov-acts { flex-basis: 100%; }
+.wd-choice { display: grid; gap: 3px; min-width: 0; flex: 1 1 180px; max-width: 240px; margin-left: auto; }
+.wd-crow { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-2); }
+.wd-clab { display: inline-flex; align-items: center; gap: 2px; font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; }
+.wd-crec .wd-clab { color: var(--ink-2); font-weight: 500; }
+.wd-cg { display: block; color: var(--action); }
+.wd-ctrack { position: relative; height: 8px; }
+.wd-ctrack::before { content: ""; position: absolute; left: 0; top: -2px; bottom: -2px; width: 1px; background: var(--muted); }
+.wd-cbar { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--wd-f) * 100%); border-radius: 0 2px 2px 0; background: var(--wd-out); }
+.wd-crec .wd-cbar { background: var(--action); }
+.wd-cnum { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); text-align: right; min-width: 4ch; }
+.wd-crec .wd-cnum { color: var(--ink); font-weight: 500; }
+.wd-cw { display: block; color: var(--warn); }
+.wd-cday { display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) { .wd-box { transition: none; } }
+
+/* a phone's room: the product's name may take two lines, its fraction stands over its marks */
+.wd-cell-p .wd-name { white-space: normal; }
+@container wd (min-width: 380px) {
+  .wd-prod { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 8px 10px; }
+  .wd-cell-p .wd-name { white-space: nowrap; }
 }
 
-/* the one line of a day that went out */
-.wr-one {
-  all: unset; box-sizing: border-box; cursor: pointer;
-  display: flex; align-items: center; gap: var(--s-2); min-width: 0;
-  font-size: var(--t-13); line-height: 18px; color: var(--ink-2);
+/* a taller window: the product's marks and count a size up */
+@media (min-height: 1000px) {
+  .wd-now .wd-prod .wd-marks { grid-template-columns: repeat(var(--wd-cols), 16px); gap: 4px; }
+  .wd-now .wd-prod .wd-m { width: 16px; height: 16px; }
+  .wd-now .wd-prod .wd-mo::before { width: 10px; height: 10px; }
+  .wd-now .wd-prod .wd-mg { width: 14px; height: 14px; }
+  .wd-now .wd-pfrac b { font-size: var(--t-32); }
+  .wd-now .wd-bar, .wd-now .wd-sw { height: 16px; }
 }
-.wr-one .wr-g, .wr-one .wr-go { margin-top: 0; }
-.wr-one:hover span { color: var(--ink); }
-.wr-one:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; border-radius: var(--r-1); }
-.wr-nw { white-space: nowrap; }

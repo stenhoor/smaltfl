@@ -1,133 +1,164 @@
-/* why-instrument: the Why section as one instrument, chosen by what spoke (try.js says what each draws).
+/* why-annotated: the Why section as a picture that points at the odd thing (try.js says what each draws).
    Tints, each made from the look's tokens, with its one job: */
 :root {
-  --wi-band: rgb(var(--lk-data-rgb) / .16);          /* the usual range, as each day was judged */
-  --wi-band-strong: rgb(var(--lk-data-rgb) / .3);    /* a usual range drawn as a bar of its own (shares, the floor) */
-  --wi-dot: var(--lk-data-strong);                    /* a day that counts: the days before */
-  --wi-line: rgb(var(--lk-data-rgb) / .38);           /* the thin line through the days before */
-  --wi-grid: var(--chart-grid);                       /* hairlines across the plot */
-  --wi-halo-bad: rgb(var(--bad-rgb) / .2);            /* the light around today's mark: from the data, in its tone */
-  --wi-halo-warn: rgb(var(--warn-rgb) / .2);
-  --wi-halo-ink: rgb(var(--ink-rgb) / .14);
-  --wi-cell: var(--tint-1);                           /* a pair's cell the record does not count */
+  --wa-band: color-mix(in srgb, var(--lk-data-strong) 30%, transparent);        /* the usual range, as each day was judged */
+  --wa-band-strong: color-mix(in srgb, var(--lk-data-strong) 48%, transparent); /* a usual range drawn as a bar of its own */
+  --wa-dot: var(--lk-data-strong);                                               /* the days before */
+  --wa-line: color-mix(in srgb, var(--lk-data-strong) 70%, transparent);        /* the thin line through them */
+  --wa-ring-bad: color-mix(in srgb, var(--bad) 22%, transparent);                /* the light inside the odd point's ring */
+  --wa-ring-warn: color-mix(in srgb, var(--warn) 22%, transparent);
+  --wa-ring-ink: color-mix(in srgb, var(--ink) 14%, transparent);
+  --wa-miss-bad: color-mix(in srgb, var(--bad) 30%, transparent);                /* the missing part of a bar */
+  --wa-miss-warn: color-mix(in srgb, var(--warn) 30%, transparent);
+  --wa-miss-ink: color-mix(in srgb, var(--ink) 22%, transparent);
+  --wa-sq: color-mix(in srgb, var(--ink) 9%, transparent);                       /* a mark of the hundred, not lit */
+  --wa-sq-chance: color-mix(in srgb, var(--ink) 18%, transparent);               /* what shuffled rows reach, not lit */
+  --wa-here-wash: color-mix(in srgb, var(--lk-here-mark) 16%, transparent);      /* the strip's mark being drawn */
 }
 
-.wi { display: grid; gap: var(--s-2); min-width: 0; }
-.wi-stage { min-width: 0; }
-.wi-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-width: 0; }
-.wi-where { min-width: 0; flex: 0 1 auto; overflow: hidden; }
-.wi-where > b { flex: none; }
-.wi-where > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.wi-lead { color: var(--ink-2); }
-.wi-lead .ico { color: var(--ink-2); }
+.wa { display: grid; gap: var(--s-1); min-width: 0; }
+.wa-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-width: 0; min-height: 28px; }
+.wa-left { display: flex; align-items: center; gap: var(--s-3); min-width: 0; flex: 0 1 auto; }
+.wa-where { min-width: 0; flex: 0 1 auto; overflow: hidden; }
+.wa-where > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-right { display: flex; align-items: center; flex: none; }
+.wa-rows { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-12); color: var(--ink-2); }
+.wa-rows b { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.wa-spark { flex: none; display: block; }
 
-/* the switch: two or three words, a segmented control in the panel's own surface */
-.wi-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-full); background: var(--tint-2); flex: none; }
-.wi-switch:empty { display: none; }
-.wi-seg {
-  display: inline-flex; align-items: center; gap: var(--s-1); height: 24px; padding: 0 var(--s-2); border: 0; border-radius: var(--r-full);
+/* what is drawn: the check's short name, with its state's shape */
+.wa-what {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden;
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted);
+}
+.wa-what:empty, .wa-what[hidden] { display: none; }
+.wa-what-g { display: inline-flex; }
+
+/* the switch: two words, a segmented control */
+.wa-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-full); background: var(--tint-2); flex: none; }
+.wa-seg {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 var(--s-2); border: 0; border-radius: var(--r-full);
   background: transparent; color: var(--muted); font: inherit; font-size: var(--t-12); font-weight: 500; cursor: pointer;
   transition: background var(--d-2) var(--ease), color var(--d-2) var(--ease);
 }
-.wi-seg:hover { color: var(--ink); }
-.wi-seg[aria-pressed="true"] { background: var(--raise-bg); color: var(--ink); box-shadow: var(--raise); }
-.wi-seg:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
-.wi-kind { display: inline-flex; align-items: center; gap: var(--s-1); height: 24px; padding: 0 var(--s-2); font-size: var(--t-12); color: var(--ink-2); }
+.wa-seg:hover { color: var(--ink); }
+.wa-seg[aria-pressed="true"] { background: var(--raise-bg); color: var(--ink); box-shadow: var(--raise); }
+.wa-seg:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
 
-/* the instrument */
-.wi-fig { width: 100%; min-width: 0; }
-.wi-svg { display: block; overflow: visible; }
-.wi-band { fill: var(--wi-band); }
-.wi-band-strong { fill: var(--wi-band-strong); }
-.wi-grid { stroke: var(--wi-grid); stroke-width: 1; }
-.wi-axis { stroke: var(--chart-axis); stroke-width: 1; }
-.wi-track { stroke: var(--chart-axis); stroke-width: 1; }
-.wi-cut { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 2 3; }
-.wi-break { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-linecap: round; }
-.wi-line { fill: none; stroke: var(--wi-line); stroke-width: 1.25; stroke-linejoin: round; }
-.wi-line-strong { stroke: var(--wi-dot); }
-.wi-m-fine { fill: var(--wi-dot); }
-.wi-m-unusual { fill: var(--warn); }
-.wi-m-held, .wi-m-refused { fill: var(--ink-2); }
-.wi-m-decided { fill: none; stroke: var(--ink-2); stroke-width: 1.3; }
-.wi-m-hollow { fill: none; stroke: var(--muted); stroke-width: 1.2; }
-.wi-dot { fill: var(--wi-dot); }
-.wi-bar { fill: var(--wi-dot); }
-.wi-marg { fill: var(--wi-line); }
-.wi-scale { fill: var(--tint-2); }
-.wi-notch { stroke: var(--chart-axis); stroke-width: 1; }
-.wi-fill.wi-t-bad { fill: var(--bad); }
-.wi-fill.wi-t-warn { fill: var(--warn); }
-.wi-fill.wi-t-ink { fill: var(--ink-2); }
-.wi-hold { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+/* the picture */
+.wa-stage { min-width: 0; }
+.wa-fig { width: 100%; min-width: 0; }
+.wa-svg { display: block; overflow: visible; }
+.wa-band { fill: var(--wa-band); }
+.wa-band-strong { fill: var(--wa-band-strong); }
+.wa-grid { stroke: var(--chart-grid); stroke-width: 1; }
+.wa-axis, .wa-track { stroke: var(--chart-axis); stroke-width: 1; }
+.wa-cut { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 2 3; }
+.wa-break { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-linecap: round; }
+.wa-break-bg { stroke: var(--raise-bg); stroke-width: 4; fill: none; }
+.wa-line { fill: none; stroke: var(--wa-line); stroke-width: 1.25; stroke-linejoin: round; }
+.wa-line-strong { stroke: var(--wa-dot); }
+.wa-m-fine { fill: var(--wa-dot); }
+.wa-m-unusual { fill: var(--warn); }
+.wa-m-held, .wa-m-refused { fill: var(--ink-2); }
+.wa-m-decided { fill: none; stroke: var(--ink-2); stroke-width: 1.3; }
+.wa-m-hollow { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.wa-bar { fill: var(--wa-dot); }
+.wa-bar-lead { fill: var(--ink-2); }
+.wa-scale { fill: var(--tint-2); }
+.wa-holdline { stroke: var(--ink-2); stroke-width: 1.5; }
+.wa-like { fill: none; stroke: var(--ink-2); stroke-width: 1.4; }
+.wa-coin { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
 
-/* today: one accent, in its tone; the light around it comes from the mark itself */
-.wi-today-m { stroke: var(--surface); stroke-width: 1.5; }
-.wi-t-bad .wi-today-m, .wi-today.wi-t-bad .wi-today-m { fill: var(--bad); }
-.wi-t-warn .wi-today-m { fill: var(--warn); }
-.wi-t-ink .wi-today-m { fill: var(--ink); }
-.wi-t-bad .wi-today-halo { fill: var(--wi-halo-bad); }
-.wi-t-warn .wi-today-halo { fill: var(--wi-halo-warn); }
-.wi-t-ink .wi-today-halo { fill: var(--wi-halo-ink); }
-.wi-gap { stroke-width: 1.5; stroke-dasharray: 1 3; stroke-linecap: round; }
-.wi-gap.wi-t-bad { stroke: var(--bad); }
-.wi-gap.wi-t-warn { stroke: var(--warn); }
-.wi-gap.wi-t-ink { stroke: var(--ink-2); }
+/* the odd point: a diamond in the day's tone inside a ring; the distance to the band, a bracket in the same tone */
+.wa-odd-m { stroke: var(--raise-bg); stroke-width: 1.5; }
+.wa-ring { stroke-width: 1.5; }
+.wa-t-bad .wa-odd-m { fill: var(--bad); }
+.wa-t-warn .wa-odd-m { fill: var(--warn); }
+.wa-t-ink .wa-odd-m { fill: var(--ink); }
+.wa-t-bad .wa-ring { stroke: var(--bad); fill: var(--wa-ring-bad); }
+.wa-t-warn .wa-ring { stroke: var(--warn); fill: var(--wa-ring-warn); }
+.wa-t-ink .wa-ring { stroke: var(--ink-2); fill: var(--wa-ring-ink); }
+.wa-brk { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+.wa-brk.wa-t-bad { stroke: var(--bad); }
+.wa-brk.wa-t-warn { stroke: var(--warn); }
+.wa-brk.wa-t-ink { stroke: var(--ink-2); }
+.wa-fill.wa-t-bad { fill: var(--bad); }
+.wa-fill.wa-t-warn { fill: var(--warn); }
+.wa-fill.wa-t-ink { fill: var(--ink-2); }
+.wa-miss { stroke-width: 1.5; stroke-dasharray: 4 2; }
+.wa-miss.wa-t-bad { fill: var(--wa-miss-bad); stroke: var(--bad); }
+.wa-miss.wa-t-warn { fill: var(--wa-miss-warn); stroke: var(--warn); }
+.wa-miss.wa-t-ink { fill: var(--wa-miss-ink); stroke: var(--ink-2); }
 
-/* a pair's grid: the cells the record counts, the new one outlined, the one beyond its prediction dashed */
-.wi-cell { fill: var(--wi-cell); }
-.wi-cell-hit { fill: var(--tint-2); stroke-width: 1.5; }
-.wi-cell-hit.wi-t-bad { stroke: var(--bad); }
-.wi-cell-hit.wi-t-warn { stroke: var(--warn); }
-.wi-cell-hit.wi-t-ink { stroke: var(--ink-2); }
-.wi-cell-more { stroke-dasharray: 3 2; }
+/* a hundred marks: lit in the day's tone; those a coin would get are lit as well, a step quieter */
+.wa-sq { fill: var(--wa-sq); }
+.wa-sq-chance { fill: var(--wa-sq-chance); }
+.wa-sq-on.wa-t-bad { fill: var(--bad); }
+.wa-sq-on.wa-t-warn { fill: var(--warn); }
+.wa-sq-on.wa-t-ink { fill: var(--ink-2); }
+.wa-sq-on.wa-sq-coin { fill-opacity: .42; }
 
-/* words inside the drawing: Geist Mono for numbers on axes, Geist for names */
-.wi-ax { font-family: var(--mono); font-size: 12px; fill: var(--chart-label); font-variant-numeric: tabular-nums; }
-.wi-ax-strong { fill: var(--ink-2); }
-.wi-cap { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
-.wi-lab { font-family: var(--sans); font-size: 12px; fill: var(--ink-2); }
-.wi-val { font-family: var(--mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.wi-val.wi-t-bad { fill: var(--bad); }
-.wi-val.wi-t-warn { fill: var(--warn); }
-.wi-val.wi-t-ink { fill: var(--ink); }
+/* a pair's grid */
+.wa-cell { fill: var(--tint-1); }
+.wa-cell-hit { stroke-width: 1.5; }
+.wa-cell-hit.wa-t-bad { fill: var(--wa-ring-bad); stroke: var(--bad); }
+.wa-cell-hit.wa-t-warn { fill: var(--wa-ring-warn); stroke: var(--warn); }
+.wa-cell-hit.wa-t-ink { fill: var(--wa-ring-ink); stroke: var(--ink-2); }
+.wa-cell-more { stroke-dasharray: 3 2; }
+.wa-dash { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
 
-/* the words under it */
-.wi-words { display: grid; gap: 2px; min-width: 0; }
-.wi-say { margin: 0; font-size: var(--t-13); line-height: 18px; color: var(--ink); }
-.wi-ctx { margin: 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
-.wi-ctx:empty { display: none; }
-.wi-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--s-3); margin-top: var(--s-1); border-top: 1px solid var(--hair); min-width: 0; }
-.wi-rows { display: flex; align-items: center; gap: var(--s-1); margin: 0; min-height: 28px; font-size: var(--t-12); color: var(--muted); white-space: nowrap; }
-.wi-rows b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.wi-spark { flex: none; margin: 0 var(--s-1); }
+/* words inside the drawing: Geist Mono for numbers, Geist for names */
+.wa-ax { font-family: var(--mono); font-size: 12px; fill: var(--chart-label); font-variant-numeric: tabular-nums; }
+.wa-ax-strong { fill: var(--ink-2); }
+.wa-cap { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+.wa-lab { font-family: var(--sans); font-size: 12px; fill: var(--ink-2); }
+.wa-val { font-family: var(--mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wa-val.wa-t-bad { fill: var(--bad); }
+.wa-val.wa-t-warn { fill: var(--warn); }
+.wa-val.wa-t-ink { fill: var(--ink); }
 
-/* the rest: one line, a disclosure */
-.wi-rest {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s-3); min-height: 28px; padding: 0; flex: 1 1 auto; width: auto; min-width: 0;
-  border: 0; background: transparent; font: inherit; font-size: var(--t-12); color: var(--muted); text-align: left; cursor: pointer;
+/* a check with nothing to draw: its mark large and one word */
+.wa-none { display: flex; align-items: center; gap: var(--s-2); min-height: 56px; font-size: var(--t-13); color: var(--ink-2); }
+
+/* the strip: two labelled groups, a mark a check, the one drawn ringed in cerulean */
+.wa-stripbox { margin-top: var(--s-1); padding-top: var(--s-2); box-shadow: inset 0 1px 0 var(--hair); min-width: 0; }
+.wa-stripbox.wa-alone { margin-top: 0; padding-top: 0; box-shadow: none; }
+.wa-strip { display: flex; align-items: flex-end; gap: var(--s-4); min-width: 0; }
+.wa-grp { display: grid; gap: 2px; flex: var(--n) 1 0; min-width: 0; }
+.wa-grp-h {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.wi-rest:hover { color: var(--ink-2); }
-.wi-rest:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; border-radius: var(--r-1); }
-.wi-bit { display: inline-flex; align-items: center; gap: var(--s-1); }
-.wi-bit b { font-weight: 500; color: var(--ink-2); }
-.wi-bit .ico { color: var(--muted); }
-.wi-chev { margin-left: auto; transition: transform var(--d-2) var(--ease); }
-.wi-rest[aria-expanded="true"] .wi-chev { transform: rotate(180deg); }
-.wi-ord { width: 100%; }
-.wi-quiet { color: var(--muted); }
+.wa-marks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; }
+.wa-mk {
+  display: inline-flex; align-items: center; justify-content: center; height: 26px; min-width: 0; padding: 0; border: 0; border-radius: var(--r-1);
+  background: var(--tint-1); color: var(--muted); cursor: pointer;
+  transition: background var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease);
+}
+.wa-mk:hover { background: var(--tint-3); }
+.wa-mk:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wa-mk[aria-pressed="true"] { background: var(--wa-here-wash); box-shadow: inset 0 0 0 1.5px var(--lk-here-mark); }
+.wa-s-passed { color: var(--muted); }
+.wa-s-unusual { color: var(--warn); }
+.wa-s-held, .wa-s-refused { color: var(--ink); }
+.wa-s-held.wa-t-bad { color: var(--bad); }
+.wa-s-notRun, .wa-s-notJudged { color: var(--muted); }
+.wa-mk.wa-s-passed .ico { opacity: .8; }
+.wa-count { flex: none; align-self: flex-end; height: 26px; display: inline-flex; align-items: center; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
 
-.wi-list { display: grid; gap: var(--s-2); padding: var(--s-1) 0 var(--s-2); }
-.wi-list[hidden] { display: none; }
-.wi-group-h { margin: 0 0 2px; font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.wi-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.wi-li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); font-size: var(--t-12); line-height: 16px; color: var(--ink-2); }
-.wi-li-w { color: var(--muted); text-align: right; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wi-s-held .ico { color: var(--ink); }
-.wi-s-unusual .ico { color: var(--warn); }
-.wi-s-passed .ico { color: var(--ok); }
-.wi-s-notRun .ico { color: var(--muted); }
+/* an ordinary day: a check pressed shows a mark a file */
+.wa-files { display: flex; align-items: center; gap: var(--s-2); min-width: 0; margin-top: var(--s-1); }
+.wa-files:empty { display: none; }
+.wa-files-h { flex: none; font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.wa-files-m { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.wa-fm { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 18px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .wi-seg, .wi-chev { transition: none; }
+  .wa-seg, .wa-mk { transition: none; }
+}
+
+/* one column (a phone, a tablet upright): the head may take two lines, so the file's name is never cut */
+@container ov (max-width: 859.98px) {
+  .wa-head { flex-wrap: wrap; row-gap: var(--s-1); }
 }

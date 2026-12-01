@@ -1,0 +1,156 @@
+/* tries/waits-diagram/try.css: what waits as a diagram, the choice as two bars (try.js). Tokens only. */
+
+:root {
+  /* a box's ground and the product's: a shade off the panel; the product's a breath of rose */
+  --wd-ground: color-mix(in oklab, var(--ink) 4%, transparent);
+  --wd-ground-hi: color-mix(in oklab, var(--ink) 8%, transparent);
+  --wd-prod: color-mix(in oklab, var(--bad) 9%, transparent);
+  /* an output that went out: a dim square, still a mark (3:1 on the box's ground) */
+  --wd-out: color-mix(in oklab, var(--ink) 34%, transparent);
+  --wd-out-low: color-mix(in oklab, var(--ink) 26%, transparent);
+}
+
+[data-try~="waits-diagram"] .wd { display: grid; gap: var(--s-3); min-width: 0; container: wd / inline-size; }
+
+/* ----------------------------------------------------------------------------------------- the reach ---- */
+[data-try~="waits-diagram"] .wd-reach {
+  display: grid; grid-auto-flow: column; grid-template-rows: auto auto;
+  grid-auto-columns: auto; column-gap: 2px; row-gap: 4px; align-items: center; min-width: 0;
+}
+[data-try~="waits-diagram"] .wd-cell { display: grid; grid-row: span 2; grid-template-rows: subgrid; justify-items: start; align-items: center; min-width: 0; }
+[data-try~="waits-diagram"] .wd-cell-p { justify-items: stretch; }
+
+[data-try~="waits-diagram"] .wd-lab {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  line-height: 14px; color: var(--muted); white-space: nowrap; align-self: end;
+  display: flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 100%;
+}
+[data-try~="waits-diagram"] .wd-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+[data-try~="waits-diagram"] .wd-cell-p .wd-lab { color: var(--ink-2); }
+[data-try~="waits-diagram"] .wd-cnt { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; letter-spacing: 0; text-transform: none; }
+[data-try~="waits-diagram"] .wd-cnt b { font-weight: 500; color: var(--ink-2); }
+[data-try~="waits-diagram"] .wd-now .wd-cnt b { color: var(--bad); }
+
+[data-try~="waits-diagram"] .wd-origin { display: inline-flex; color: var(--ink-2); }
+[data-try~="waits-diagram"] .wd-arr { display: inline-flex; justify-self: center; }
+[data-try~="waits-diagram"] .wd-arr-svg { display: block; fill: none; stroke: var(--muted); stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+
+/* a box: its marks, one an output */
+[data-try~="waits-diagram"] .wd-box {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  display: inline-flex; align-items: center; gap: var(--s-3);
+  padding: 6px; border-radius: var(--r-1); background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2);
+  transition: background var(--d-2) var(--ease);
+}
+[data-try~="waits-diagram"] .wd-box:hover { background: var(--wd-ground-hi); }
+[data-try~="waits-diagram"] .wd-box:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+[data-try~="waits-diagram"] .wd-marks { display: grid; grid-template-columns: repeat(var(--wd-cols), 10px); gap: 3px; }
+[data-try~="waits-diagram"] .wd-m { width: 10px; height: 10px; display: grid; place-items: center; }
+[data-try~="waits-diagram"] .wd-mo::before { content: ""; width: 6px; height: 6px; border-radius: 1.5px; background: var(--wd-out); }
+[data-try~="waits-diagram"] .wd-mg { display: block; color: var(--bad); }
+
+/* the product: where the eye lands */
+[data-try~="waits-diagram"] .wd-prod {
+  flex-direction: column-reverse; align-items: flex-start; gap: 6px; width: 100%; padding: 8px;
+  background: var(--wd-prod); box-shadow: inset 0 0 0 1.5px var(--bad);
+}
+[data-try~="waits-diagram"] .wd-prod .wd-marks { grid-template-columns: repeat(var(--wd-cols), 12px); gap: 3px; }
+[data-try~="waits-diagram"] .wd-prod .wd-m { width: 12px; height: 12px; }
+[data-try~="waits-diagram"] .wd-prod .wd-mo::before { width: 8px; height: 8px; border-radius: 2px; }
+[data-try~="waits-diagram"] .wd-pfrac { font-family: var(--mono); font-size: var(--t-15); line-height: 1; color: var(--muted); white-space: nowrap; }
+[data-try~="waits-diagram"] .wd-pfrac b { font-size: var(--t-24); font-weight: 500; color: var(--ink); letter-spacing: -.02em; }
+[data-try~="waits-diagram"] .wd-now .wd-pfrac b { color: var(--bad); }
+[data-try~="waits-diagram"] .wd-sl { margin: 0 2px; color: var(--muted); }
+
+/* a day decided: the same picture in pale ink */
+[data-try~="waits-diagram"] .wd-past .wd-mg { color: var(--muted); }
+[data-try~="waits-diagram"] .wd-past .wd-prod { background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2); }
+[data-try~="waits-diagram"] .wd-past .wd-pfrac b { color: var(--ink-2); font-size: var(--t-24); }
+[data-try~="waits-diagram"] .wd-past .wd-prod .wd-mo::before,
+[data-try~="waits-diagram"] .wd-past .wd-mo::before { background: var(--wd-out-low); }
+
+/* ---------------------------------------------------------------- all the outputs, one bar of segments ---- */
+[data-try~="waits-diagram"] .wd-strip { display: flex; align-items: flex-end; gap: var(--s-2); min-width: 0; }
+[data-try~="waits-diagram"] .wd-bar {
+  flex: 1 1 auto; min-width: 0; height: 12px;
+  display: grid; grid-template-columns: repeat(var(--wd-of), minmax(0, 1fr)); gap: 2px; align-items: end;
+}
+[data-try~="waits-diagram"] .wd-s { display: block; border-radius: 1px; }
+[data-try~="waits-diagram"] .wd-sg { margin-left: 3px; }
+[data-try~="waits-diagram"] .wd-sw { height: 12px; background: var(--bad); }
+[data-try~="waits-diagram"] .wd-so { height: 4px; background: var(--wd-out); }
+[data-try~="waits-diagram"] .wd-end {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  font-family: var(--mono); font-size: var(--t-12); line-height: 12px; color: var(--ink-2);
+}
+[data-try~="waits-diagram"] .wd-end b { font-weight: 500; }
+[data-try~="waits-diagram"] .wd-endw b { color: var(--bad); }
+[data-try~="waits-diagram"] button.wd-end { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: var(--t-12); line-height: 12px; color: var(--ink-2); border-radius: var(--r-1); }
+[data-try~="waits-diagram"] button.wd-end:hover { color: var(--ink); }
+[data-try~="waits-diagram"] button.wd-end:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+[data-try~="waits-diagram"] .wd-g { display: block; flex: none; }
+[data-try~="waits-diagram"] .wd-bad { color: var(--bad); }
+[data-try~="waits-diagram"] .wd-ok { color: var(--ok); }
+
+/* ------------------------------------------------------------- a day decided: its steps on a line ---- */
+[data-try~="waits-diagram"] .wd-tl {
+  position: relative; display: flex; justify-content: space-between; align-items: start;
+  padding-top: 16px; min-width: 0;
+}
+[data-try~="waits-diagram"] .wd-tl-line { position: absolute; left: 7px; right: 7px; top: 23px; height: 1px; background: var(--hair-2); }
+[data-try~="waits-diagram"] .wd-tl-kept {
+  position: absolute; top: 0; left: 0; right: 50%; text-align: center;
+  font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted);
+}
+[data-try~="waits-diagram"] .wd-tl-p { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 14px; }
+[data-try~="waits-diagram"] .wd-tl-p:first-of-type { justify-items: start; }
+[data-try~="waits-diagram"] .wd-tl-p:last-child { justify-items: end; }
+[data-try~="waits-diagram"] .wd-tl-g { display: block; color: var(--muted); background: var(--lk-card); border-radius: 3px; }
+[data-try~="waits-diagram"] .wd-tl-o .wd-tl-g { color: var(--ink-2); }
+[data-try~="waits-diagram"] .wd-tl-t { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); white-space: nowrap; }
+
+/* ------------------------------------------------------------------------- a day that went out ---- */
+[data-try~="waits-diagram"] .wd-one {
+  all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: var(--s-2);
+  border-radius: var(--r-1);
+}
+[data-try~="waits-diagram"] .wd-one:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+[data-try~="waits-diagram"] .wd-frac { font-family: var(--mono); font-size: var(--t-13); line-height: 18px; color: var(--muted); }
+[data-try~="waits-diagram"] .wd-frac b { font-weight: 500; color: var(--ink-2); }
+[data-try~="waits-diagram"] .wd-one:hover .wd-frac b { color: var(--ink); }
+
+/* --------------------------------------------------------------------- the choice, as two bars ---- */
+[data-try~="waits-diagram"] .ov-act.wd-act { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-4); }
+[data-try~="waits-diagram"] .ov-act.wd-act > .ov-acts { flex-basis: 100%; }
+[data-try~="waits-diagram"] .wd-choice { display: grid; gap: 3px; min-width: 0; flex: 1 1 180px; max-width: 240px; margin-left: auto; }
+[data-try~="waits-diagram"] .wd-crow { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-2); }
+[data-try~="waits-diagram"] .wd-clab { display: inline-flex; align-items: center; gap: 2px; font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; }
+[data-try~="waits-diagram"] .wd-crec .wd-clab { color: var(--ink-2); font-weight: 500; }
+[data-try~="waits-diagram"] .wd-cg { display: block; color: var(--action); }
+[data-try~="waits-diagram"] .wd-ctrack { position: relative; height: 8px; }
+[data-try~="waits-diagram"] .wd-ctrack::before { content: ""; position: absolute; left: 0; top: -2px; bottom: -2px; width: 1px; background: var(--muted); }
+[data-try~="waits-diagram"] .wd-cbar { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--wd-f) * 100%); border-radius: 0 2px 2px 0; background: var(--wd-out); }
+[data-try~="waits-diagram"] .wd-crec .wd-cbar { background: var(--action); }
+[data-try~="waits-diagram"] .wd-cnum { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); text-align: right; min-width: 4ch; }
+[data-try~="waits-diagram"] .wd-crec .wd-cnum { color: var(--ink); font-weight: 500; }
+[data-try~="waits-diagram"] .wd-cw { display: block; color: var(--warn); }
+[data-try~="waits-diagram"] .wd-cday { display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) { [data-try~="waits-diagram"] .wd-box { transition: none; } }
+
+/* a phone's room: the product's name may take two lines, its fraction stands over its marks */
+[data-try~="waits-diagram"] .wd-cell-p .wd-name { white-space: normal; }
+@container wd (min-width: 380px) {
+  [data-try~="waits-diagram"] .wd-prod { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 8px 10px; }
+  [data-try~="waits-diagram"] .wd-cell-p .wd-name { white-space: nowrap; }
+}
+
+/* a taller window: the product's marks and count a size up */
+@media (min-height: 1000px) {
+  [data-try~="waits-diagram"] .wd-now .wd-prod .wd-marks { grid-template-columns: repeat(var(--wd-cols), 16px); gap: 4px; }
+  [data-try~="waits-diagram"] .wd-now .wd-prod .wd-m { width: 16px; height: 16px; }
+  [data-try~="waits-diagram"] .wd-now .wd-prod .wd-mo::before { width: 10px; height: 10px; }
+  [data-try~="waits-diagram"] .wd-now .wd-prod .wd-mg { width: 14px; height: 14px; }
+  [data-try~="waits-diagram"] .wd-now .wd-pfrac b { font-size: var(--t-32); }
+  [data-try~="waits-diagram"] .wd-now .wd-bar, [data-try~="waits-diagram"] .wd-now .wd-sw { height: 16px; }
+}
