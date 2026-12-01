@@ -1,0 +1,248 @@
+/* ev-lanes: the open file's column, every check on one scale (try.js says what each part draws). Tints from the look's
+   tokens, each with one job; a state is always a glyph too, never colour alone. */
+[data-try~="ev-lanes"] {
+  --evl-fill: rgb(var(--lk-data-rgb) / .30);              /* the room a check used, as a bar from the usual */
+  --evl-dot: var(--lk-data-strong);                       /* a check's mark, or a value's, where nothing spoke */
+  --evl-band: rgb(var(--lk-data-rgb) / .20);              /* a value's usual share */
+  --evl-fill-warn: color-mix(in srgb, var(--warn) 38%, transparent);
+  --evl-fill-bad: color-mix(in srgb, var(--bad) 38%, transparent);
+  --evl-fill-ink: color-mix(in srgb, var(--ink) 30%, transparent);
+  --evl-name-w: 104px;
+  --evl-num-w: 116px;
+}
+
+[data-try~="ev-lanes"] .evl-head { padding-bottom: 0; }
+[data-try~="ev-lanes"] .evl-sec { display: grid; gap: var(--s-2); min-width: 0; }
+[data-try~="ev-lanes"] .evl-eyebrow {
+  display: flex; align-items: baseline; gap: var(--s-2);
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted);
+}
+[data-try~="ev-lanes"] .evl-more { font-family: var(--mono); font-size: var(--t-12); letter-spacing: 0; text-transform: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* the file's facts: an icon and a number each */
+[data-try~="ev-lanes"] .evl-facts { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin-top: calc(-1 * var(--s-2)); }
+[data-try~="ev-lanes"] .evl-fact { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-13); color: var(--muted); white-space: nowrap; }
+[data-try~="ev-lanes"] .evl-fact b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+[data-try~="ev-lanes"] .evl-fu { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
+[data-try~="ev-lanes"] .evl-fu::before { content: "/ "; }
+
+/* ------------------------------------------------------------------------------------------------- the lanes ---- */
+[data-try~="ev-lanes"] .evl-checks { container-type: inline-size; gap: 0; }
+[data-try~="ev-lanes"] .evl-scale,
+[data-try~="ev-lanes"] .evl-lane {
+  display: grid; grid-template-columns: var(--evl-name-w) minmax(0, 1fr) var(--evl-num-w); column-gap: var(--s-3); align-items: center; min-width: 0;
+}
+[data-try~="ev-lanes"] .evl-scale { height: 22px; }
+[data-try~="ev-lanes"] .evl-axis { position: relative; height: 100%; }
+[data-try~="ev-lanes"] .evl-usual,
+[data-try~="ev-lanes"] .evl-keys {
+  position: absolute; bottom: 4px; font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap;
+}
+[data-try~="ev-lanes"] .evl-usual { left: 0; }
+[data-try~="ev-lanes"] .evl-keys { left: var(--at); display: inline-flex; gap: var(--s-3); transform: translateX(-50%); }
+[data-try~="ev-lanes"] .evl-key { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); }
+[data-try~="ev-lanes"] .evl-key i { display: block; width: 0; height: 12px; border-left: 2px solid var(--ink-2); }
+[data-try~="ev-lanes"] .evl-key[data-mode="warn"] i { border: 0; width: 2px; background: repeating-linear-gradient(to bottom, var(--ink-2) 0 3px, transparent 3px 5px); }
+
+[data-try~="ev-lanes"] .evl-lanes { display: grid; min-width: 0; }
+[data-try~="ev-lanes"] .evl-lane {
+  position: relative; min-height: 44px; padding: 0; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; transition: background var(--d-2) var(--ease);
+}
+[data-try~="ev-lanes"] .evl-lane:hover { background: var(--tint-1); }
+[data-try~="ev-lanes"] .evl-lane[aria-expanded="true"] { background: var(--tint-2); }
+[data-try~="ev-lanes"] .evl-lane:focus-visible,
+[data-try~="ev-lanes"] .evl-chip:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
+[data-try~="ev-lanes"] .evl-name { display: grid; min-width: 0; padding-left: var(--s-1); }
+[data-try~="ev-lanes"] .evl-nm { font-size: var(--t-15); font-weight: 500; line-height: 20px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-try~="ev-lanes"] .evl-lane[data-tone="calm"] .evl-nm { color: var(--ink-2); font-weight: 400; }
+[data-try~="ev-lanes"] .evl-sub { font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-try~="ev-lanes"] .evl-num {
+  justify-self: end; padding-right: var(--s-1); font-family: var(--mono); font-size: var(--t-13); font-variant-numeric: tabular-nums;
+  color: var(--ink-2); white-space: nowrap;
+}
+[data-try~="ev-lanes"] .evl-lane:not([data-tone="calm"]) .evl-num { font-size: var(--t-15); font-weight: 500; color: var(--ink); }
+[data-try~="ev-lanes"] .evl-num b { font-weight: 500; }
+
+/* the track: the usual at its left, the line at 70%, a break before the far side */
+[data-try~="ev-lanes"] .evl-track { position: relative; align-self: stretch; min-width: 0; }
+[data-try~="ev-lanes"] .evl-track::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--chart-axis);
+}
+[data-try~="ev-lanes"] .evl-track-none::before { display: none; }
+[data-try~="ev-lanes"] .evl-fill {
+  position: absolute; left: 0; top: calc(50% - 4px); height: 8px; border-radius: 0 var(--r-full) var(--r-full) 0; background: var(--evl-fill);
+}
+[data-try~="ev-lanes"] .evl-fill-far { border-radius: var(--r-full); }
+[data-try~="ev-lanes"] [data-tone="warn"] .evl-fill { background: var(--evl-fill-warn); }
+[data-try~="ev-lanes"] [data-tone="bad"] .evl-fill { background: var(--evl-fill-bad); }
+[data-try~="ev-lanes"] [data-tone="ink"] .evl-fill { background: var(--evl-fill-ink); }
+/* where the check speaks: one line down every lane; solid where crossing holds the day, dashed where it warns */
+[data-try~="ev-lanes"] .evl-line { position: absolute; top: 0; bottom: 0; width: 2px; transform: translateX(-1px); background: var(--ink-2); opacity: .75; }
+[data-try~="ev-lanes"] .evl-line[data-mode="warn"] { background: repeating-linear-gradient(to bottom, var(--ink-2) 0 5px, transparent 5px 9px); }
+/* the break: two slanted strokes across the axis */
+[data-try~="ev-lanes"] .evl-brk {
+  position: absolute; top: calc(50% - 8px); width: 7px; height: 16px; transform: translateX(-50%) skewX(-22deg);
+  border-left: 1.5px solid var(--muted); border-right: 1.5px solid var(--muted);
+}
+[data-try~="ev-lanes"] .evl-mk {
+  position: absolute; top: 50%; width: 11px; height: 11px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--evl-dot); box-shadow: 0 0 0 2px var(--raise-bg);
+}
+[data-try~="ev-lanes"] .evl-mk[data-spoke] {
+  display: grid; place-items: center; width: 24px; height: 24px; background: var(--raise-bg); border: 1.5px solid currentColor; box-shadow: none;
+}
+[data-try~="ev-lanes"] [data-tone="warn"] .evl-mk[data-spoke], [data-try~="ev-lanes"] [data-tone="warn"] .evl-flag { color: var(--warn); }
+[data-try~="ev-lanes"] [data-tone="bad"] .evl-mk[data-spoke], [data-try~="ev-lanes"] [data-tone="bad"] .evl-flag { color: var(--bad); }
+[data-try~="ev-lanes"] [data-tone="ink"] .evl-mk[data-spoke], [data-try~="ev-lanes"] [data-tone="ink"] .evl-flag { color: var(--ink); }
+[data-try~="ev-lanes"] .evl-times {
+  position: absolute; bottom: calc(50% + 12px); transform: translateX(-50%); font-family: var(--mono); font-size: var(--t-12); line-height: 14px;
+  color: var(--muted); white-space: nowrap;
+}
+[data-try~="ev-lanes"] [data-tone="bad"] .evl-times { color: var(--bad); }
+/* a check with no figure that spoke: its glyph on the line, no scale under it */
+[data-try~="ev-lanes"] .evl-flag {
+  position: absolute; top: 50%; display: grid; place-items: center; width: 24px; height: 24px; transform: translate(-50%, -50%);
+  border-radius: var(--r-1); border: 1.5px dotted currentColor; background: var(--raise-bg);
+}
+
+/* the run of chips: what passed with no figure, and the ones with nothing to judge, as one */
+[data-try~="ev-lanes"] .evl-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--s-3) 0 0; }
+[data-try~="ev-lanes"] .evl-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-full);
+  background: var(--tint-2); color: var(--ink-2); font: inherit; font-size: var(--t-13); white-space: nowrap; cursor: pointer;
+  transition: background var(--d-2) var(--ease);
+}
+[data-try~="ev-lanes"] .evl-chip .ico { color: var(--muted); }
+[data-try~="ev-lanes"] .evl-chip:hover { background: var(--tint-3); }
+[data-try~="ev-lanes"] .evl-chip[aria-expanded="true"] { background: var(--tint-3); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair-2); }
+[data-try~="ev-lanes"] .evl-nj { background: transparent; box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--muted); }
+[data-try~="ev-lanes"] .evl-nj b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* a check opened: its numbers larger, then a few short lines */
+[data-try~="ev-lanes"] .evl-detail {
+  display: grid; gap: var(--s-3); margin: 2px 0 var(--s-2); padding: var(--s-3) var(--s-4); border-radius: var(--r-2); background: var(--tint-1);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+[data-try~="ev-lanes"] .evl-detail[hidden] { display: none; }
+[data-try~="ev-lanes"] .evl-detail-chip { margin-top: var(--s-2); }
+[data-try~="ev-lanes"] .evl-bigl { display: grid; gap: var(--s-2); }
+[data-try~="ev-lanes"] .evl-big { display: flex; align-items: baseline; gap: var(--s-2); }
+[data-try~="ev-lanes"] .evl-bignum {
+  display: inline-flex; align-items: center; gap: var(--s-2); font-family: var(--mono); font-size: var(--t-24); font-weight: 500; line-height: 32px;
+  color: var(--ink); font-variant-numeric: tabular-nums;
+}
+[data-try~="ev-lanes"] .evl-bignum[data-tone="warn"] .ico { color: var(--warn); }
+[data-try~="ev-lanes"] .evl-bignum[data-tone="bad"] .ico { color: var(--bad); }
+[data-try~="ev-lanes"] .evl-bigunit { font-family: var(--sans); font-size: var(--t-13); font-weight: 400; color: var(--muted); }
+[data-try~="ev-lanes"] .evl-bigtrack { position: relative; height: 46px; margin: 0 var(--s-3) 0 var(--s-2); }
+[data-try~="ev-lanes"] .evl-bigtrack::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 1px; background: var(--chart-axis); }
+[data-try~="ev-lanes"] .evl-bigtrack .evl-fill { top: 8px; height: 12px; }
+[data-try~="ev-lanes"] .evl-bigtrack .evl-line { top: 0; bottom: 18px; }
+[data-try~="ev-lanes"] .evl-bigtrack .evl-brk { top: 6px; }
+[data-try~="ev-lanes"] .evl-bigtrack .evl-mk { top: 14px; width: 13px; height: 13px; }
+[data-try~="ev-lanes"] .evl-bigl[data-tone="warn"] .evl-bigtrack .evl-mk { background: var(--warn); }
+[data-try~="ev-lanes"] .evl-bigl[data-tone="bad"] .evl-bigtrack .evl-mk { background: var(--bad); }
+[data-try~="ev-lanes"] .evl-bigl[data-tone="ink"] .evl-bigtrack .evl-mk { background: var(--ink); }
+[data-try~="ev-lanes"] .evl-end {
+  position: absolute; bottom: 0; transform: translateX(-50%); font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap;
+}
+[data-try~="ev-lanes"] .evl-end-lo { left: 0; transform: none; }
+[data-try~="ev-lanes"] .evl-lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+[data-try~="ev-lanes"] .evl-lines li { font-size: var(--t-13); line-height: 18px; color: var(--ink-2); max-width: 64ch; }
+[data-try~="ev-lanes"] .evl-lines li[data-k="look"] { color: var(--muted); }
+[data-try~="ev-lanes"] .evl-lines li[data-k="said"] { color: var(--ink); font-weight: 500; }
+[data-try~="ev-lanes"] .evl-njnames { display: flex; flex-wrap: wrap; gap: 4px var(--s-3); }
+[data-try~="ev-lanes"] .evl-njname { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-13); color: var(--ink-2); }
+[data-try~="ev-lanes"] .evl-njname .ico { color: var(--muted); }
+
+/* ----------------------------------------------------------------------------------------------- the columns ---- */
+[data-try~="ev-lanes"] [data-sec="columns"] { container-type: inline-size; }
+[data-try~="ev-lanes"] .evl-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: var(--s-3) var(--s-5); }
+[data-try~="ev-lanes"] .evl-col { display: grid; gap: 2px; min-width: 0; align-content: start; }
+[data-try~="ev-lanes"] .evl-colname { display: flex; align-items: baseline; gap: var(--s-2); font-size: var(--t-13); font-weight: 500; line-height: 20px; color: var(--ink); }
+[data-try~="ev-lanes"] .evl-val { display: grid; grid-template-columns: minmax(0, min(40%, 132px)) minmax(0, 1fr) 48px; column-gap: var(--s-2); align-items: center; min-height: 22px; }
+[data-try~="ev-lanes"] .evl-vname { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--t-13); line-height: 18px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-try~="ev-lanes"] .evl-vname .ico { flex: none; color: var(--muted); }
+[data-try~="ev-lanes"] .evl-vtrack { position: relative; height: 14px; }
+[data-try~="ev-lanes"] .evl-vtrack::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--chart-axis); }
+[data-try~="ev-lanes"] .evl-band { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; background: var(--evl-band); }
+[data-try~="ev-lanes"] .evl-vmk {
+  position: absolute; top: 50%; width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--ink-2);
+  box-shadow: 0 0 0 1.5px var(--raise-bg);
+}
+[data-try~="ev-lanes"] .evl-val[data-tone="warn"] .evl-vmk { width: 11px; height: 11px; background: var(--raise-bg); box-shadow: inset 0 0 0 2px var(--warn); }
+[data-try~="ev-lanes"] .evl-val[data-tone="bad"] .evl-vmk { width: 11px; height: 11px; background: var(--raise-bg); box-shadow: inset 0 0 0 2px var(--bad); }
+[data-try~="ev-lanes"] .evl-val[data-tone="ink"] .evl-vmk { width: 11px; height: 11px; background: var(--raise-bg); box-shadow: inset 0 0 0 2px var(--ink); }
+[data-try~="ev-lanes"] .evl-vnum { justify-self: end; font-family: var(--mono); font-size: var(--t-12); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ------------------------------------------------------------------------------------------------- first rows ---- */
+[data-try~="ev-lanes"] .evl-rowsbox { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+[data-try~="ev-lanes"] .evl-rows { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: var(--t-12); font-variant-numeric: tabular-nums; }
+[data-try~="ev-lanes"] .evl-rows th {
+  padding: 0 var(--s-2) 4px 0; font-family: var(--sans); font-size: var(--t-12); font-weight: 500; color: var(--muted); text-align: left; white-space: nowrap;
+  border-bottom: 1px solid var(--hair-2);
+}
+[data-try~="ev-lanes"] .evl-rows td { padding: 4px var(--s-2) 4px 0; color: var(--ink-2); white-space: nowrap; border-bottom: 1px solid var(--hair); }
+[data-try~="ev-lanes"] .evl-rows td[data-role="number"], [data-try~="ev-lanes"] .evl-rows th[data-role="number"] { text-align: right; padding-right: var(--s-4); }
+[data-try~="ev-lanes"] .evl-rows td b { font-weight: 600; color: var(--ink); }
+
+/* ------------------------------------------------------------------------------------------------- its month ---- */
+/* the month, upright on the same scale: a bar a day up to the room its closest check used, the line once across */
+[data-try~="ev-lanes"] .evl-strip {
+  --plot: 64px;
+  container-type: inline-size; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px;
+}
+[data-try~="ev-lanes"] .evl-mline {
+  position: absolute; left: 0; right: 0; top: calc(4px + var(--plot) * .4); height: 0; border-top: 1.5px dashed var(--ink-2); opacity: .6; pointer-events: none;
+}
+[data-try~="ev-lanes"] .evl-day { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 4px 0 3px; border-radius: var(--r-1); color: var(--muted); }
+[data-try~="ev-lanes"] .evl-plot { position: relative; justify-self: stretch; height: var(--plot); }
+[data-try~="ev-lanes"] .evl-bar {
+  position: absolute; left: 50%; bottom: 0; width: min(10px, 62%); transform: translateX(-50%); border-radius: 2px 2px 0 0; background: var(--evl-fill);
+}
+[data-try~="ev-lanes"] .evl-bar[data-far] { border-radius: 0; }
+[data-try~="ev-lanes"] .evl-bar[data-cap] { border-radius: 2px 2px 0 0; }
+[data-try~="ev-lanes"] .evl-day[data-tone="warn"] .evl-bar { background: var(--evl-fill-warn); }
+[data-try~="ev-lanes"] .evl-day[data-tone="bad"] .evl-bar { background: var(--evl-fill-bad); }
+[data-try~="ev-lanes"] .evl-day[data-tone="ink"] .evl-bar { background: var(--evl-fill-ink); }
+[data-try~="ev-lanes"] .evl-come, [data-try~="ev-lanes"] .evl-nofig {
+  position: absolute; left: 50%; bottom: 0; width: 6px; height: 6px; transform: translateX(-50%); border-radius: 50%; box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+[data-try~="ev-lanes"] .evl-nofig { box-shadow: inset 0 0 0 1px var(--muted); }
+[data-try~="ev-lanes"] .evl-g { position: absolute; left: 50%; transform: translateX(-50%); display: grid; }
+[data-try~="ev-lanes"] .evl-day[data-tone="warn"] .evl-g { color: var(--warn); }
+[data-try~="ev-lanes"] .evl-day[data-tone="bad"] .evl-g { color: var(--bad); }
+[data-try~="ev-lanes"] .evl-day[data-tone="ink"] .evl-g { color: var(--ink); }
+[data-try~="ev-lanes"] .evl-dom { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+[data-try~="ev-lanes"] .evl-day[data-here] { box-shadow: inset 0 0 0 1.5px var(--ink-2); background: var(--tint-2); }
+[data-try~="ev-lanes"] .evl-day[data-here] .evl-dom { color: var(--ink); font-weight: 600; }
+@container (max-width: 520px) {
+  [data-try~="ev-lanes"] .evl-dom { visibility: hidden; }
+  [data-try~="ev-lanes"] .evl-day[data-here] .evl-dom { visibility: visible; }
+}
+/* a wide room: the lanes and the month a little taller */
+@container (min-width: 560px) {
+  [data-try~="ev-lanes"] .evl-lane { min-height: 46px; }
+}
+[data-try~="ev-lanes"] [data-sec="history"] { container-type: inline-size; }
+@container (min-width: 560px) {
+  [data-try~="ev-lanes"] .evl-strip { --plot: 72px; }
+}
+/* a narrow room (a phone): the number under the name, the track the rest of the width */
+@container (max-width: 440px) {
+  [data-try~="ev-lanes"] .evl-scale, [data-try~="ev-lanes"] .evl-lane {
+    grid-template-columns: 112px minmax(0, 1fr); grid-template-areas: "name track" "num track"; column-gap: var(--s-2);
+  }
+  [data-try~="ev-lanes"] .evl-scale > span:first-child { grid-area: name; }
+  [data-try~="ev-lanes"] .evl-scale > .evl-axis { grid-area: track; }
+  [data-try~="ev-lanes"] .evl-scale > span:last-child { display: none; }
+  [data-try~="ev-lanes"] .evl-lane { min-height: 56px; padding: 4px 0; }
+  [data-try~="ev-lanes"] .evl-name { grid-area: name; align-self: end; }
+  [data-try~="ev-lanes"] .evl-track { grid-area: track; }
+  [data-try~="ev-lanes"] .evl-num, [data-try~="ev-lanes"] .evl-lane:not([data-tone="calm"]) .evl-num {
+    grid-area: num; justify-self: start; align-self: start; padding-left: var(--s-1); font-size: var(--t-12);
+  }
+  [data-try~="ev-lanes"] .evl-nm { font-size: var(--t-13); }
+  [data-try~="ev-lanes"] .evl-keys { left: auto; right: 0; transform: none; }
+}

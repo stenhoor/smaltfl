@@ -18,6 +18,9 @@ can be made at once and pictured side by side. With nothing tried, the page is e
   and every theme tried as a try (`pal-*`; the themes are now `process/looks/night/palettes.json`, written by
   `palettes.cjs` into `app/looks/night/palettes.css`). They open only from a scratch copy of `app/` with the folder put
   back under `tries/` (`try-shots.cjs --app DIR`). The tries left here open on the page as it is.
+- **The fifth pass's three versions of the open file's column** (`ev-lanes`, `ev-tiles`, `ev-profile`, each a try that
+  registers the `evidence` part) are kept, as made and as judged, in `process/tries/overview-5/`; the page's own column
+  grew from `ev-lanes`. They open the same way, from a scratch copy of `app/` with the folder put back under `tries/`.
 
 ## Registering a part
 
