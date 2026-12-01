@@ -272,6 +272,46 @@ and "runs on" unclear, two bars hard to compare, and Explore rows leaving the ma
   where the day is paused or arrived empty, the day readers see, said first. An output opens beside the map too (held
   or published, its rows, what it is, the files it is built from). Each has **Open in the pipeline ›** for its card.
 
+**After the owner's second look (2026-11-25).** On the file view the owner found "Normal" said beside a day outside the
+shape's darker part, and asked to see where normal ends without hearing "standard deviations". They didn't know what to
+do with "Feeds 15 outputs" or its panel. The left (CMDB) and the right (feeds into) read alike, and "evidence for the
+control" was unclear beside the CMDB. They asked for each column's contract, all the columns in one place, and an expand
+that doesn't redraw the boxes. Two rounds, each looked at by an owner's and a designer's fresh eyes in between:
+
+- **Where the judge tells a day's rows.** `rowBounds` (core/datamodel.ts) gives the band inside which `newsOf` says
+  nothing of a day's rows. That is the history's range for a day like it, widened in a gated flow by what isn't
+  material: a twentieth of the expected rows, or the rows' floor. Past it a day is unusual, and past six typical misses,
+  or under a tenth of the expected rows, something is wrong. Where the row check holds, such a day pauses. The page
+  works it out from each watched file's history (`rowBoundsOn` in main.ts).
+  - The picture draws the band under the days' shape. The band is green, its edges numbered and "normal" between them.
+    Past it are hatched zones named "unusual" and "pauses". The shape runs from the lowest day to the highest, and the
+    day is a line with its number on it.
+  - The words say why in the judge's terms: "✓ Normal · within 5% of the expected 8,158". A day outside the band says
+    where it pauses: "A day under 1,365 rows pauses until someone decides. Normal is 1,365 to 1,509."
+  - A file nothing watches keeps the usual range (the shape's darker part).
+- **Looks up, looked up by, used by.** Each region of the view is named. A lookup is a plain dashed line with the key it
+  goes by on its card ("by app_id"), and "Looks up" leaves the card apart from "Looked up by". Only what is built from
+  the file is an arrow. The controls' evidence is "13 evidence files name an application": files, not controls.
+- **Evidence is what a file is for.** It sits under the file's name ("Evidence for Quarterly access review ›"), and every
+  file has a file's icon. The trail calls such a file "Control evidence". The control panel says what the file says of
+  the control on the day ("Tue Mar 26, the day readers see: 1,370 pass · 57 fail · 11 not assessed"), its weight of the
+  most and its cadence, and the requirements it maps to.
+- **Used by: the data products readers rely on.** These are the outputs with a contract. Each one is held or published
+  that day, and the steps between are counted once ("and 6 steps in between"). A product opens in place, with no panel.
+  It says whether readers have it ("Held on Wed Mar 27: readers see Tue Mar 26 until Access reviews › is decided"), what
+  it is for, which of the file's columns it takes (core/uses.ts through `host.uses`), and the pipeline a tap further.
+- **Every column, with its contract.** The rules about a column are chips, each marked with what breaking it does: the
+  day pauses, the row is left out, or a warning. A legend says the marks once, and the whole file's rules come first.
+  - The rules are the gate's key and scope, the check step's (read where they take a simple shape: never blank, one of
+    a list, within numbers), the ontology's rules, and its bands and bad values, each said once at its strongest.
+  - Only the file's own unique key is called "key".
+  - A column opens in place: its meaning in full, its rules in words, and its values in the day's rows, in the rule's
+    own order. Its rows are a tap further.
+  - There is no "+N more" and no panel.
+- **Calm.** Opening the columns, a column or a product lengthens its box in place. Nothing else moves, and the lines stay
+  drawn and follow it. The map sits near the top, says which day it shows ("Shown for Wed Mar 27, the first day still
+  waiting for a decision"), and writes dates in full.
+
 ## Amendment 1: UX beyond the visuals (2026-11-21, Q-351 to Q-354)
 
 The maintainer asked for a deep dive on UX as a whole, not only color, hierarchy and interaction

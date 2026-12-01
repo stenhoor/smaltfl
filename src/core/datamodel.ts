@@ -9,9 +9,13 @@
  * The page adds the day (`src/app/main.ts`, `dataModelNow`): each file's rows and state on the day on screen, its days
  * over the month, and what waits. Pure: no DOM, no engine.
  */
-import type { FlowDocument, StepDef } from './document.js';
+import type { ExpectationsStep, FlowDocument, StepDef } from './document.js';
+import { gateChecksOf, writtenRules, type CheckMode } from './gates.js';
 import type { CellState } from './month.js';
+import { MATERIAL, materialFor, type JudgeSettings } from './news.js';
+import type { NormalRange, NormalRanges } from './normal.js';
 import { propertyOf, type Condition, type Noun, type ObjectType, type Ontology } from './ontology.js';
+import { checkStepOf, rulesOf } from './rules.js';
 
 export const DATAMODEL_FORMAT = 'smaltfl-datamodel/1';
 
@@ -81,6 +85,83 @@ export function dataModelProblems(v: unknown): string[] {
 
 export const isDataModelFile = (v: unknown): v is DataModelFile => dataModelProblems(v).length === 0;
 
+/** A check step's rule as the map says it, where it takes one of the shapes a rule about one column takes: never blank,
+ * one of a list (in any case, where the column is lowered or raised first), or within numbers. Null for any other rule,
+ * which is said by its own words. */
+export function checkShape(check: string): { column: string; says: string; detail: string; values?: string[] } | null {
+  const col = String.raw`"?([A-Za-z_][A-Za-z0-9_]*)"?`;
+  const num = String.raw`(-?\d+(?:\.\d+)?)`;
+  let m = new RegExp(String.raw`^\s*${col}\s+IS\s+NOT\s+NULL\s*$`, 'i').exec(check);
+  if (m) return { column: m[1]!, says: 'never blank', detail: `Never blank.` };
+  m = new RegExp(String.raw`^\s*(?:(lower|upper)\s*\(\s*${col}\s*\)|${col})\s+IN\s*\(([\s\S]*)\)\s*$`, 'i').exec(check);
+  if (m) {
+    const list = m[4]!;
+    const quoted = /'((?:[^']|'')*)'/g;
+    const values = [...list.matchAll(quoted)].map((x) => x[1]!.replace(/''/g, "'"));
+    if (values.length && list.replace(quoted, '').replace(/[\s,]/g, '') === '') {
+      const all = values.join(', ');
+      return { column: (m[2] ?? m[3])!, says: values.length <= 6 ? `one of ${all}` : `one of ${values.length} values`, detail: `One of ${all}${m[1] ? ', in any case' : ''}.`, values };
+    }
+  }
+  m = new RegExp(String.raw`^\s*${col}\s+BETWEEN\s+${num}\s+AND\s+${num}\s*$`, 'i').exec(check);
+  if (m) return { column: m[1]!, says: `from ${m[2]} to ${m[3]}`, detail: `From ${m[2]} to ${m[3]}.` };
+  m = new RegExp(String.raw`^\s*${col}\s*(>=|>|<=|<)\s*${num}\s*$`).exec(check);
+  if (m) {
+    const says = { '>=': 'at least', '>': 'more than', '<=': 'at most', '<': 'under' }[m[2] as '>=' | '>' | '<=' | '<'];
+    return { column: m[1]!, says: `${says} ${m[3]}`, detail: `${says.charAt(0).toUpperCase() + says.slice(1)} ${m[3]}.` };
+  }
+  return null;
+}
+
+/**
+ * Where the judge tells a file's rows on a day (core/news.ts, ADR 0008; ADR 0020 §2), for a picture of it: inside `low`
+ * to `high` nothing is said of them (the history's range for a day like it, widened in a gated flow by what isn't
+ * material: a twentieth of the expected rows, or the rows' floor); outside it the day is unusual; under `wrongBelow`
+ * (a tenth of the expected rows, or six typical misses below) or over `wrongAbove` (six above) something is wrong, and
+ * where the file's row-count check holds (`pauses`), the day pauses until someone decides. Null where the file's rows
+ * aren't checked.
+ */
+export interface DmBounds {
+  expected: number;
+  low: number;
+  high: number;
+  wrongBelow: number;
+  wrongAbove: number | null;
+  pauses: boolean;
+}
+
+/** A file's bounds from its rows' range on the day, as `newsOf` judges them (its `slight`, `blank` and alert rules). */
+export function rowBounds(ranges: Pick<NormalRanges, 'distance'>, range: Pick<NormalRange, 'expected' | 'low' | 'high'>, judge: Pick<JudgeSettings, 'checks' | 'scale'>): DmBounds | null {
+  const mode = judge.checks ? judge.checks.amount : 'hold';
+  if (mode === 'off') return null;
+  const e = range.expected;
+  const slack = judge.checks !== null ? Math.max(MATERIAL.relative * e, materialFor(e, judge.scale).rows) : 0;
+  const low = Math.max(0, Math.min(range.low, e - slack));
+  const high = Math.max(range.high, e + slack);
+  const far = (v: number) => Math.abs(ranges.distance(range as NormalRange, v)) >= 6;
+  // the edge between a value six misses out (`out`) and one nearer (`near`), found by halving
+  const edge = (out: number, near: number) => {
+    for (let i = 0; i < 60; i++) {
+      const m = (out + near) / 2;
+      if (far(m)) out = m;
+      else near = m;
+    }
+    return out;
+  };
+  let wrongBelow = MATERIAL.blank * e;
+  if (far(low)) wrongBelow = low;
+  else if (far(0)) wrongBelow = Math.max(wrongBelow, edge(0, low));
+  wrongBelow = Math.min(wrongBelow, low);
+  let wrongAbove: number | null = null;
+  if (far(high)) wrongAbove = high;
+  else {
+    let top = Math.max(2 * high, high + 1);
+    for (let i = 0; i < 24 && !far(top); i++) top *= 2;
+    if (far(top)) wrongAbove = edge(top, high);
+  }
+  return { expected: e, low, high, wrongBelow, wrongAbove, pauses: mode === 'hold' };
+}
+
 // ------------------------------------------------------------------ the model
 
 /** What a day was for a file, as the map marks it: fine; fine with a note (not judged); unusual; paused and waiting;
@@ -115,6 +196,27 @@ export interface DmColumn {
   bad: string[];
   role: DmRole;
   unit: string | null;
+  /** What its values must be: the check step's rules, the gate's and the ontology's about it, each said once. */
+  rules: DmRule[];
+}
+
+/** What breaking a rule does: the day pauses (or stops), the row is left out, or a warning is told. */
+export type DmMode = 'holds' | 'drops' | 'warns';
+
+/**
+ * A rule a column or a whole file is held to, in a few words ("unique", "one of pass, fail, not_assessed"), with what
+ * breaking it does and where it is written: the check step that reads the file, the file's gate, or the ontology. The
+ * same rule written twice (a key never blank, held by the gate and dropped by the check step) is said once, at what
+ * the first to judge it does: the gate judges the file before the check step reads it.
+ */
+export interface DmRule {
+  says: string;
+  mode: DmMode;
+  from: 'check' | 'gate' | 'ontology';
+  /** The rule in a sentence, for hover and a column's detail. */
+  detail: string;
+  /** The values a "one of" rule allows, in its own order. */
+  values?: string[];
 }
 
 /** A check a file is held to, said as its rule is written: the ontology's (written) or learned from its own days. */
@@ -136,6 +238,9 @@ export interface DmDataset {
   kind: string;
   columns: DmColumn[];
   checks: DmCheck[];
+  /** The rules about the whole file rather than one column: a key of several columns, the most rows its check step may
+   * leave out, a rule of the check step's that names no one column. */
+  fileRules: DmRule[];
   /** The outputs built from it, by id. */
   builds: string[];
   /** A file with no daily loads: one fixed file. */
@@ -150,6 +255,8 @@ export interface DmDataset {
   rowsUsual: [number, number] | null;
   /** Its rows on each of the days before the day (up to 28), the days the usual range is read from, oldest first. */
   past: number[];
+  /** Where the judge tells its rows on the day (`rowBounds`), where its history gives a range: the page's. */
+  bounds?: DmBounds | null;
   /** Its state on each day of the month, null where it has no run. */
   days: (DmDay | null)[];
   counts: (number | null)[];
@@ -196,6 +303,12 @@ export interface DmOutput {
   about: string | null;
   /** The files it is built from. */
   from: string[];
+  /** By each file it is built from, the steps between the file and it, the file's side first: the shortest way. */
+  via: Record<string, string[]>;
+  /** A data product: published under a contract readers rely on (ADR 0020 slice 4, Q-171), its version and purpose. */
+  product: { version: string; purpose: string | null; columns: number } | null;
+  /** The flow it belongs to, by name. */
+  flow: string;
   rows: number | null;
   waiting: boolean;
 }
@@ -398,7 +511,7 @@ export function dataModelOf(doc: FlowDocument, inputs: DmInputs): DmModel {
     const entryKey = rowsOf.get(id)?.key;
     const isKey = (kind?.dataset === id && kind.key.includes(name)) || entryKey === name || (keyCols.has(name.toLowerCase()) && /_id$/i.test(name));
     const role: DmRole = isKey ? 'key' : p?.values && Object.keys(p.values).length ? 'category' : NUMERIC.test(type) ? 'number' : DATED.test(type) || DATE_NAME.test(name) ? 'date' : 'text';
-    return { name, title: p?.title ?? plainName(name), meaning: p?.description ?? '', type, labels: { ...(p?.values ?? {}) }, bad: [...(p?.bad ?? [])], role, unit: p?.unit ?? null };
+    return { name, title: p?.title ?? plainName(name), meaning: p?.description ?? '', type, labels: { ...(p?.values ?? {}) }, bad: [...(p?.bad ?? [])], role, unit: p?.unit ?? null, rules: [] };
   });
 
   const checksOf = (id: string, kind: ObjectType | undefined, columns: DmColumn[]): DmCheck[] => {
@@ -428,6 +541,90 @@ export function dataModelOf(doc: FlowDocument, inputs: DmInputs): DmModel {
     return out;
   };
 
+  // The rules a file's values are held to, each said once at what breaking it does: the gate's first (its key and its
+  // scope judge the file as it arrives), then the check step's (a row that breaks one is left out), then the ontology's
+  // that the check step enforces; then a band or a bad value the ontology marks on a column.
+  const MODE: Record<CheckMode, DmMode | null> = { hold: 'holds', warn: 'warns', off: null };
+  const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+  // a condition a gate cell writes on its inventory, in the inventory's words where it is one of the simple shapes
+  // ("hosting <> 'saas' AND lifecycle <> 'retired'" as "not SaaS, not retired"); else as written
+  const whereSaid = (of: string, where: string): string => {
+    const label = (col: string, v: string) => (propertyOf(o, of, col)?.values?.[v] ?? v).toLowerCase();
+    const parts = where.split(/\s+AND\s+/i).map((x) => {
+      const m = /^\s*"?(\w+)"?\s*(<>|!=|=)\s*'((?:[^']|'')*)'\s*$/.exec(x);
+      if (m) return `${m[2] === '=' ? '' : 'not '}${label(m[1]!, m[3]!.replace(/''/g, "'"))}`;
+      const n = /^\s*"?(\w+)"?\s+(NOT\s+)?IN\s*\(([^)]*)\)\s*$/i.exec(x);
+      if (n) return `${n[2] ? 'not ' : ''}${[...n[3]!.matchAll(/'((?:[^']|'')*)'/g)].map((v) => label(n[1]!, v[1]!)).join(' or ')}`;
+      return null;
+    });
+    return parts.every((x) => x) ? parts.join(', ') : where;
+  };
+  const rulesFor = (id: string): { byColumn: Map<string, DmRule[]>; file: DmRule[] } => {
+    const byColumn = new Map<string, DmRule[]>();
+    const file: DmRule[] = [];
+    const add = (column: string | null, r: DmRule) => {
+      const k = column?.toLowerCase() ?? null;
+      const list = k === null ? file : byColumn.get(k) ?? [];
+      if (k !== null) byColumn.set(k, list);
+      if (!list.some((x) => x.says === r.says)) list.push(r);
+    };
+    const checks = gateChecksOf(doc, id);
+    const written = writtenRules(doc, id);
+    const modeOf = (c: CheckMode | undefined) => (checks && c ? MODE[c] : 'holds');
+    const rc = written.reconcile;
+    const rcMode = rc ? modeOf(checks?.reconcile) : null;
+    if (rc && rcMode) {
+      const from = rc.from === 'gate' ? 'gate' : 'ontology';
+      if (rc.key.length === 1) {
+        add(rc.key[0]!, { says: 'unique', mode: rcMode, from, detail: `No two rows have the same ${rc.key[0]}.` });
+        add(rc.key[0]!, { says: 'never blank', mode: rcMode, from, detail: `Every row has its ${rc.key[0]}.` });
+      } else add(null, { says: `one row per ${rc.key.join(' and ')}`, mode: rcMode, from, detail: `No two rows have the same ${rc.key.join(' and ')} together, and none of them is blank.` });
+    }
+    const sc = written.scope;
+    const scMode = sc ? modeOf(checks?.scope) : null;
+    if (sc && scMode) {
+      const inv = types.find((t) => t.dataset === sc.of);
+      const noun = inv ? nounOfKind(inv) : { one: 'row', many: 'rows' };
+      const where = sc.from === 'gate' ? whereSaid(sc.of, sc.where) : (() => { const w = rowsOf.get(id)?.where; return w && inv ? conditionSaid(o, inv.dataset, w) : ''; })();
+      const invName = display?.datasets?.[sc.of]?.short ?? plainName(sc.of);
+      add(sc.own, { says: `${article(noun.one)} in scope`, mode: scMode, from: sc.from === 'gate' ? 'gate' : 'ontology', detail: `${article(noun.one).replace(/^a/, 'A')} in ${invName}${where ? ` (${where})` : ''}. Rows for any other, and ${noun.many} in scope with no row, are counted against a usual day.` });
+    }
+    const step = checkStepOf(doc, id) as ExpectationsStep | null;
+    if (step && step.kind === 'expectations') {
+      for (const r of step.rules) {
+        const mode: DmMode = r.onFail === 'drop' ? 'drops' : r.onFail === 'warn' ? 'warns' : 'holds';
+        const shape = checkShape(r.check);
+        if (shape) add(shape.column, { says: shape.says, mode, from: 'check', detail: `${shape.detail}${r.description ? ` ${r.description}` : ''}`, ...(shape.values ? { values: shape.values } : {}) });
+        else add(null, { says: r.description ?? r.name.replace(/_/g, ' '), mode, from: 'check', detail: `${r.check}${r.description ? `: ${r.description}` : ''}` });
+      }
+      if (typeof step.maxDropped === 'number') add(null, { says: `at most ${pct(step.maxDropped)} of rows left out`, mode: 'holds', from: 'check', detail: `If its checks leave out more than ${pct(step.maxDropped)} of the rows, the day stops.` });
+    }
+    for (const r of rulesOf(o, id)) {
+      if (step && step.kind === 'expectations' && step.ontology?.[r.id] === 'off') continue;
+      const mode: DmMode = r.action === 'hold' ? 'holds' : r.action === 'drop' ? 'drops' : 'warns';
+      const list = (v: readonly string[] | undefined) => (v && v.length <= 6 ? `one of ${v.join(', ')}` : `one of ${v?.length ?? 0} values`);
+      const range = r.min !== undefined && r.max !== undefined ? `from ${r.min} to ${r.max}` : r.min !== undefined ? `at least ${r.min}` : `at most ${r.max}`;
+      const says = r.kind === 'required' ? 'never blank'
+        : r.kind === 'oneOf' ? list(r.values)
+          : r.kind === 'range' ? range
+            : r.kind === 'when' ? `${list(r.values)} where ${r.when?.column} is ${r.when?.values.join(' or ')}`
+              : r.kind === 'closed' ? `only the ${r.entries?.length ?? 0} declared` : r.kind;
+      add(r.column, { says, mode, from: 'ontology', detail: `${says.charAt(0).toUpperCase() + says.slice(1)}${r.kind === 'closed' ? `: ${(r.entries ?? []).map((x) => x[0]).join(', ')}` : r.values ? `: ${r.values.join(', ')}` : ''}.`, ...(r.kind === 'oneOf' && r.values ? { values: [...r.values] } : r.kind === 'closed' && r.entries ? { values: r.entries.map((x) => x[0]!) } : {}) });
+    }
+    for (const [name] of colsOf(id)) {
+      const p = propertyOf(o, id, name);
+      const bandMode = modeOf(checks?.values);
+      for (const band of p?.expect ?? []) {
+        if (!bandMode || (band.datasets && !band.datasets.some((x) => x.toLowerCase() === id.toLowerCase()))) continue;
+        const [lo, hi] = band.share;
+        const v = p?.values?.[band.value] ?? band.value;
+        add(name, { says: lo === 0 ? `at most ${Math.round(hi * 100)}% say ${v}` : `${Math.round(lo * 100)}–${Math.round(hi * 100)}% say ${v}`, mode: bandMode, from: 'ontology', detail: `${v} on ${Math.round(lo * 100)}% to ${Math.round(hi * 100)}% of the rows: a written band.` });
+      }
+      for (const b of p?.bad ?? []) add(name, { says: `${p?.values?.[b] ?? b} is bad`, mode: 'warns', from: 'ontology', detail: `${p?.values?.[b] ?? b} is a bad value: a warning when it rises.` });
+    }
+    return { byColumn, file };
+  };
+
   const oneOf = (id: string, kind: ObjectType | undefined): string | null => {
     const entry = rowsOf.get(id);
     const rowsKind = entry ? (types.find((t) => t.id === entry.of) ?? kind) : undefined;
@@ -444,7 +641,8 @@ export function dataModelOf(doc: FlowDocument, inputs: DmInputs): DmModel {
   const empty = { rowsToday: null, rowsUsual: null, past: [], days: [], counts: [], heads: [], state: 'none' as DmState };
   const datasets: DmDataset[] = sources.filter((s) => kindOf.has(s.id)).map((s) => {
     const kind = allTypes.find((t) => t.id === kindOf.get(s.id));
-    const columns = columnsOf(s.id, kind);
+    const said = rulesFor(s.id);
+    const columns = columnsOf(s.id, kind).map((c) => ({ ...c, rules: said.byColumn.get(c.name.toLowerCase()) ?? [] }));
     const ev = evidence?.datasets[s.id];
     return {
       id: s.id,
@@ -455,6 +653,7 @@ export function dataModelOf(doc: FlowDocument, inputs: DmInputs): DmModel {
       kind: kindOf.get(s.id)!,
       columns,
       checks: checksOf(s.id, kind, columns),
+      fileRules: said.file,
       builds: [...outputs].filter(([, from]) => from.includes(s.id)).map(([id]) => id).sort(),
       fixed: !inputs.daily.has(s.id),
       ...(ev ? { control: ev.id, controlName: ev.name } : {}),
@@ -475,8 +674,9 @@ export function dataModelOf(doc: FlowDocument, inputs: DmInputs): DmModel {
       flow: doc.name,
       one: `one ${a.row.one}`,
       kind: kind.id,
-      columns: a.columns.map((c) => ({ name: c.column, title: c.title ?? plainName(c.column), meaning: c.description, type: 'TEXT', labels: {}, bad: [], role: a.key.includes(c.column) ? 'key' : 'text', unit: null })),
+      columns: a.columns.map((c) => ({ name: c.column, title: c.title ?? plainName(c.column), meaning: c.description, type: 'TEXT', labels: {}, bad: [], role: a.key.includes(c.column) ? 'key' : 'text', unit: null, rules: [] })),
       checks: [],
+      fileRules: [],
       builds: [],
       fixed: false,
       ...(day ? { awaited: day } : { awaited: '' }),
@@ -556,9 +756,30 @@ export function dataModelOf(doc: FlowDocument, inputs: DmInputs): DmModel {
   });
 
   const stepOf = new Map<string, StepDef>(doc.steps.map((s) => [s.id, s]));
+  // The steps between a file and an output, the file's side first: back from the output through what each step reads,
+  // the shortest way.
+  const viaOf = (out: string, file: string): string[] => {
+    const toward = new Map<string, string>();
+    const seen = new Set([out]);
+    const queue = [out];
+    while (queue.length && !seen.has(file)) {
+      const at = queue.shift()!;
+      for (const i of stepOf.get(at)?.inputs ?? []) if (!seen.has(i)) (seen.add(i), toward.set(i, at), queue.push(i));
+    }
+    const chain: string[] = [];
+    for (let at = toward.get(file); at && at !== out; at = toward.get(at)) chain.push(at);
+    return chain;
+  };
   const outs: DmOutput[] = [...outputs].map(([id, from]) => {
     const st = stepOf.get(id)!;
-    return { id, reads: [...st.inputs], about: st.dataset?.description ?? st.description ?? null, from, rows: null, waiting: false };
+    const c = doc.contracts?.[id];
+    return {
+      id, reads: [...st.inputs], about: st.dataset?.description ?? st.description ?? null, from,
+      via: Object.fromEntries(from.map((f) => [f, viaOf(id, f)])),
+      product: c ? { version: c.version, purpose: c.description?.purpose ?? null, columns: c.columns.length } : null,
+      flow: doc.flows?.find((f) => f.steps.includes(id))?.name ?? doc.name,
+      rows: null, waiting: false,
+    };
   });
 
   return { estate: doc.name, day: null, kinds, datasets, joins, relations, outputs: outs, month: [], markers: [] };

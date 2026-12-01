@@ -31,7 +31,7 @@ import { baseOf, carriedSaid, decidedElsewhere, givesWay, leadingHere, notCarrie
 import { holdGroups, loadRoles, possessive, waitingOn, whoseSaid, withRoles } from '../core/deciding.js';
 import { cardFlow, flowCard, flowDay, flowHas, flowLine, flowSaid, givenBy, levelDoc, readersOfFlow, readHere, trailOf, type FlowDay, type RunSaid } from '../core/levels.js';
 import { flowMonthOutcome, flowOff, flowRows, flowRowSaid, onlyFollowed, onlyWaited, scopeFlows, scopeNodes, tierRows, type FlowRow } from '../core/tiers.js';
-import { dataModelOf, dayOfCell, usualOf, type DmModel } from '../core/datamodel.js';
+import { dataModelOf, dayOfCell, rowBounds, usualOf, type DmBounds, type DmModel } from '../core/datamodel.js';
 import { lookOf, sceneHash, type SceneLook, type ScenesFile } from '../core/scenes.js';
 import { briefOf, briefText, type BriefIn, type BriefOption } from '../core/brief.js';
 import { compareSummary, diffKeyOf, diffOf, type RowDiff } from '../core/compare.js';
@@ -15590,6 +15590,7 @@ function dataModelNow(): DmModel & Record<string, unknown> {
     const past = before.map((x) => rowsIn(lastRun(x), d.id));
     d.past = past.filter((n): n is number => n !== null);
     d.rowsUsual = usualOf(past);
+    d.bounds = day ? rowBoundsOn(d.id, day) : null;
     d.state = d.days.at(-1) ?? 'none';
     if (d.state === 'waiting') {
       const head = d.heads.at(-1);
@@ -15616,9 +15617,11 @@ function dataModelNow(): DmModel & Record<string, unknown> {
     // see while it waits; the words of its weekday.
     todayIso: last,
     latest: last ? { iso: last, label: mapDate(last) } : null,
+    // Why the map shows this day: the first still waiting for a decision leads; else the day on screen; else the latest.
+    dayWhy: !day ? '' : waits.has(day) ? 'the first day still waiting for a decision' : day === viewedDay() ? 'the day on screen' : 'the latest day arrived',
     dayCtx: day ? {
-      iso: day, today: mapDate(day), wd: mapWeekday(day), d: mapDate(day).replace(/ \w+ /, ' '),
-      ...(prev ? { prev: mapDate(prev), prevIso: prev, pwd: mapWeekday(prev), pd: mapDate(prev).replace(/ \w+ /, ' ') } : {}),
+      iso: day, today: mapDate(day), wd: mapWeekday(day), d: mapDate(day),
+      ...(prev ? { prev: mapDate(prev), prevIso: prev, pwd: mapWeekday(prev), pd: mapDate(prev) } : {}),
       first: strip[0] ? mapDate(strip[0]) : mapDate(day),
     } : undefined,
     replaceable: false,
@@ -15626,9 +15629,32 @@ function dataModelNow(): DmModel & Record<string, unknown> {
   };
 }
 
+/** Where the judge tells a file's rows on a day (core/datamodel.ts rowBounds): its history's range for a day like it, as
+ * the flow judges it (the judged dataset's flow history; another watched file's base with its tail), its row-count check
+ * as its gate sets it. Null for a file nothing watches, or a day its history gives no range. */
+function rowBoundsOn(id: string, day: string): DmBounds | null {
+  const h = id === loadSource() ? (flowHistory ?? history) : rangesForLoad(id);
+  const ranges = h?.of({ of: 'trips' }) ?? null;
+  const range = ranges?.at(day) ?? null;
+  if (!ranges || !range) return null;
+  try {
+    return rowBounds(ranges, range, judgeOf(state.doc, id));
+  } catch {
+    return null;
+  }
+}
+
 /** What the page does for the map: its model, its level, Decide on the day's sheet, a card on its day. */
 const mapHost: MapHost = {
   model: () => dataModelNow(),
+  // Which of a file's columns each output's rows depend on (core/uses.ts, read by smaltql's parser, loaded here once):
+  // what a data product takes from the file, said on the map.
+  uses: async (id) => {
+    if (!(await loadSqlParser())) return null;
+    const by: Record<string, string[]> = {};
+    for (const [c] of dataList?.sources[id]?.columns ?? []) for (const o of usesOf(id, c)?.outputs ?? []) (by[o] ??= []).push(c);
+    return by;
+  },
   level: () => dataModelView.level,
   navigate: (level) => {
     dataModelView.level = level;
