@@ -3,6 +3,7 @@
 //   /*@dark*/ { ...declarations... } /*@end*/      (tokens: on :root)
 //   /*@dark SELECTOR-TAIL*/ { ... } /*@end*/       (a rule: :root[data-look="night"] is put before SELECTOR-TAIL)
 // and the builder writes it twice: under prefers-color-scheme dark (not forced light) and under data-theme="dark".
+// Then it checks the contrast of the token blocks (contrast.cjs, which prints the whole table) and says what fails.
 const fs = require('node:fs'), path = require('node:path');
 const src = fs.readFileSync(path.join(__dirname, 'look.src.css'), 'utf8');
 const R = ':root[data-look="night"]';
@@ -24,3 +25,6 @@ if (paths.length !== 3) throw new Error('twin paths? ' + paths.length);
 const js = fs.readFileSync(path.join(__dirname, 'look.src.js'), 'utf8').replace('__TWIN__', JSON.stringify(paths));
 fs.writeFileSync(path.join(__dirname, '../../../app/looks/night/look.js'), js);
 console.log('wrote look.js', js.length, 'bytes');
+// the contrast of the two token blocks (node process/looks/night/contrast.cjs prints the table)
+const fails = require('./contrast.cjs').run({ quiet: true });
+console.log(fails.length ? 'contrast: ' + fails.length + ' below the line\n  ' + fails.join('\n  ') : 'contrast: every role passes (dark and light)');
