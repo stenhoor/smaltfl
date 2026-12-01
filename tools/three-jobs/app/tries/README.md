@@ -35,9 +35,11 @@ window.OverviewParts.why = function (ctx) { /* ... */ };
 | `extra` | `section.ov-sec.ov-extra[data-part=extra]`, after Why (on an ordinary day after the files) and before what waits | nothing: no section |
 | `foot` | `div.ov-foot[data-part=foot]`, under both cards and as wide as both (in one column, last); drawn again on every selection and draw | nothing: no space taken |
 | `cellsHead` | `div.ov-cells-head[data-part=cells-head]`, at the foot of the month's head (after "All four flows · 20 files a day"), over the weekday names; asked again when Calendar and Timeline swap | nothing |
+| `cellsFoot` | `div.ov-cells-foot[data-part=cells-foot]`, directly after `.ov-cal` inside the calendar's card, under the grid (a key to the cells' marks); asked again when Calendar and Timeline swap, never in the timeline. The page's own day cell (`js/parts/cell.js`) registers one: a real day of the month drawn larger with its parts named, then the kinds of picture the month draws | nothing: no wrapper drawn |
+| `card` | the inside of a day's hover card (`#k-hovercard`, the page's `Kit.hovercard`, 296 px wide), for a day that has arrived and is not the selected one; a day to come keeps the page's card of what is planned on it | the day, its one word with its glyph; what was off by its short name and "+N" (`cardOf` in `home.js`) |
 
-`foot` and `cellsHead` take room from the calendar, which shares the cards' height: under the night look both cards end
-together, so the weeks get shorter. A try that adds them decides what that costs.
+`foot`, `cellsHead` and `cellsFoot` take room from the calendar, which shares the cards' height: under the night look
+both cards end together, so the weeks get shorter. A try that adds them decides what that costs.
 
 ## What `ctx` holds
 
@@ -59,6 +61,12 @@ Every part: `h` (the page's element helper: `h('div.my-x', { 'data-x': 1 }, chil
   that wait, the product's first). `extra`'s `base()` is empty.
 - `foot`: `day` (the selected day), `date`, `month`, `face` (`day` or `month`), `mode`, `stacked` (one column).
 - `cellsHead`: `month`, `mode` (`calendar` or `timeline`), `small` (a phone's room).
+- `cellsFoot`: `month`, `mode` (always `calendar`: it is not asked in the timeline), `small` (a phone's room; the page's
+  own returns nothing there).
+- `card`: `day` (`State.day` of that date), `date`, `cell` (`State.cell(date)`, or null: its `lead` is the day's lead
+  finding as facts a picture is drawn from (whose, which check, which kind of picture, its numbers), `off`, `heldBack`,
+  `wentOut`, `say` (the day's one word), STATE.md). Return the card's whole inside (a list of nodes is taken as a
+  fragment); start it with `div.k-hc-top` as the page's does. Null keeps the page's own card.
 
 Every number you show comes from `State`, never typed in. A learned test's own figures are in `cause.file.found` (each
 finding's `checks` names the check, `cause.file.checks` says which are `learned` and their `state`).

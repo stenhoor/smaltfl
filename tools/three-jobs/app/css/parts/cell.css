@@ -1,16 +1,20 @@
-/* cell-thumb: the cell is a thumbnail of the finding (try.js). Tokens only; tints from tokens here at the top.
-   The cell's body is its own container: the picture takes the middle and grows with the cell, the label and the foot
-   keep to the bottom, the numeral and glyph to the top (the page's). */
+/* The day cell: a thumbnail of the day's finding (js/parts/cell.js), the key at the calendar's foot and the day's
+   hover card. Tokens only; the tints made from tokens here at the top. The order a squint finds: today (the rose
+   tile, its solid disc, its running bar), then the held days (pale ink at full strength, a bar, a count), then the
+   days that only went out unusual (their pictures quiet, their amber mark alone strong). */
 
 :root {
   --ct-data: var(--lk-data, rgb(var(--ink-rgb) / .5));
   --ct-data-strong: var(--lk-data-strong, rgb(var(--ink-rgb) / .7));
-  --ct-band: color-mix(in srgb, var(--lk-data-strong, var(--ink-2)) 30%, transparent);
-  --ct-band-strong: color-mix(in srgb, var(--lk-data-strong, var(--ink-2)) 46%, transparent);
+  --ct-band: color-mix(in srgb, var(--lk-data-strong, var(--ink-2)) 22%, transparent);
+  --ct-band-strong: color-mix(in srgb, var(--lk-data-strong, var(--ink-2)) 42%, transparent);
   --ct-track: color-mix(in srgb, var(--ink) 16%, transparent);
   --ct-cell: color-mix(in srgb, var(--ink) 10%, transparent);
   --ct-cell-edge: color-mix(in srgb, var(--ink) 22%, transparent);
   --ct-ink: var(--ink-2);
+  /* on today's rose tile: the tile's own pale ink, never rose on rose */
+  --ct-on-rose: color-mix(in srgb, var(--ink) 82%, transparent);
+  --ct-on-rose-soft: color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
 /* ----------------------------------------------------------------------------------------------- the body ---- */
@@ -22,34 +26,68 @@
   .ct-body { display: flex; }
 }
 
-/* the picture: the middle of the cell, as tall as it is given */
+/* the picture: the middle of the cell, as tall as it is given, its drawing standing on the name line */
 .ct-pic { display: block; flex: 1 1 0; min-height: 0; min-width: 0; position: relative; }
 .ct-pic > svg { position: absolute; inset: 0; overflow: visible; display: block; }
 .ct-unjudged { display: grid; place-items: center; color: var(--muted); }
 
-/* the label: one name, 12 px, whole or not at all; "+1" kept */
+/* the name, whole: one line, or two at the spaces; "+N" on the same row, the same size */
 .ct-lab {
-  flex: none; display: flex; align-items: baseline; gap: 4px; min-width: 0;
+  flex: none; display: flex; align-items: flex-end; gap: 4px; min-width: 0;
   font-size: var(--t-12); line-height: 15px; max-height: 15px; overflow: hidden;
 }
-.ct-name { flex: 1 1 auto; min-width: 0; color: var(--ink-2); white-space: nowrap; overflow: hidden; font-weight: 500; }
+.ct-name {
+  flex: 1 1 auto; min-width: 0; color: var(--ink-2); white-space: nowrap; overflow: hidden; font-weight: 500;
+  overflow-wrap: normal; word-break: keep-all;
+}
 .ct-name[hidden] { display: block; visibility: hidden; }
-.ct-more { flex: none; margin-left: auto; line-height: 12px; color: var(--muted); font-family: var(--mono); font-size: var(--t-12); }
+.ct-more { flex: none; margin-left: auto; color: var(--ink-2); font-family: var(--mono); font-size: var(--t-12); font-weight: 500; line-height: 15px; }
+/* on two lines the name and "+N" run on as words, broken only at the spaces */
+.ct-lab[hidden] { display: none; }
+.ct-lab[data-two] { display: block; max-height: 31px; }
+.ct-lab[data-two] .ct-name { display: inline; white-space: normal; }
+.ct-lab[data-two] .ct-more { display: inline-block; margin-left: 0; }
+.ct-body[data-tone="warn"] .ct-name, .ct-body[data-tone="warn"] .ct-more { color: var(--muted); }
 
-/* the foot: the same place in every cell */
-.ct-foot { flex: none; margin-top: auto; display: flex; align-items: center; gap: 4px; height: 12px; color: var(--muted); }
+/* the foot: the same place in every cell; in a narrow cell the decision's glyph gives way first, then the bar's length */
+.ct-body { container: ct-cell / inline-size; }
+.ct-foot { flex: none; margin-top: auto; display: flex; align-items: center; gap: 5px; height: 12px; color: var(--muted); min-width: 0; overflow: hidden; }
+@container ct-cell (max-width: 72px) {
+  .ct-foot { gap: 3px; }
+  .ct-late { min-width: 10px; }
+}
+@container ct-cell (max-width: 58px) {
+  .ct-foot > .ct-how { display: none; }
+  .ct-late { min-width: 8px; }
+}
+@container ct-cell (max-width: 50px) {
+  .ct-held .ico { display: none; }
+}
 .ct-tick { color: var(--muted); opacity: .8; }
 .ct-how { flex: none; color: var(--ink-2); }
 
-/* how long a day waited to go out: a bar on the month's scale (the track is the month's longest) */
-.ct-late { position: relative; flex: 1 1 auto; height: 6px; border-radius: 3px; background: var(--ct-track); min-width: 0; }
+/* how long a day waited to go out: a bar on the month's scale (the track is the month's longest wait, or a day) */
+.ct-late { position: relative; flex: 1 1 auto; height: 6px; border-radius: 3px; background: var(--ct-track); min-width: 18px; }
 .ct-late-bar {
   position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px;
   width: max(4px, calc(var(--ct-late) * 100%)); background: var(--ct-ink);
 }
-/* today: the wait so far, rose, open at its end */
-.ct-late-now { background: color-mix(in srgb, var(--bad) 22%, transparent); }
-.ct-late-now .ct-late-bar { background: var(--bad); border-radius: 3px 0 0 3px; }
+/* today: the wait so far, rose on a rose track, at least 10 px, ending in an open arrowhead (it is still running) */
+.ct-late-now { background: color-mix(in srgb, var(--bad) 26%, transparent); margin-right: 6px; }
+.ct-late-now .ct-late-bar { width: max(10px, calc(var(--ct-late) * 100%)); background: var(--bad); border-radius: 3px 0 0 3px; }
+.ct-late-now .ct-late-bar::after {
+  content: ""; position: absolute; right: -6px; top: 50%; width: 6px; height: 6px;
+  border-top: 1.5px solid var(--bad); border-right: 1.5px solid var(--bad);
+  transform: translateY(-50%) rotate(45deg); transform-origin: center;
+}
+
+/* what a held day held back: an hourglass and a number */
+.ct-held {
+  flex: none; display: inline-flex; align-items: center; gap: 2px;
+  font-family: var(--mono); font-size: var(--t-12); font-weight: 600; line-height: 12px; color: var(--ink-2);
+}
+.ct-held .ico { color: var(--muted); }
+.ct-held-now, .ct-held-now .ico { color: var(--ink); }
 
 /* ------------------------------------------------------------------------------------------- the drawings ---- */
 .ct-svg { color: var(--ct-ink); }
@@ -58,52 +96,86 @@
 .ct-t-ink { color: var(--ct-ink); }
 .ct-band { fill: var(--ct-band); }
 .ct-band-strong { fill: var(--ct-band-strong); }
-.ct-band-day { fill: var(--ct-band-strong); }
-.ct-line { fill: none; stroke: var(--ct-data-strong); stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round; }
-.ct-jump { stroke: currentColor; stroke-width: 1.25; stroke-dasharray: 1.5 2; fill: none; }
+.ct-line { fill: none; stroke: var(--ct-data-strong); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.ct-jump { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 1.5 2.5; fill: none; }
 .ct-track, .ct-axis { stroke: var(--ct-track); stroke-width: 1; }
-.ct-gapline { stroke: var(--ct-track); stroke-width: 1; stroke-dasharray: 1 2; }
+.ct-gapline { stroke: var(--ct-track); stroke-width: 1; stroke-dasharray: 1 3; }
 .ct-floor { stroke: var(--ct-track); stroke-width: 1; }
-.ct-break { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-linecap: round; }
 .ct-m { fill: currentColor; }
-.ct-ring { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: .7; }
-.ct-ring-sq { opacity: .9; }
+.ct-ring { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.ct-disc { fill: var(--bad); }
+.ct-cut-out { fill: var(--surface); }
 .ct-cell { fill: var(--ct-cell); stroke: var(--ct-cell-edge); stroke-width: .75; }
 .ct-cell-hit { fill: currentColor; stroke: none; }
 .ct-scale { fill: var(--ct-track); }
 .ct-notch { stroke: var(--muted); stroke-width: 1; opacity: .6; }
-.ct-fill { fill: currentColor; opacity: .55; }
 .ct-bar { fill: var(--ct-data); }
+.ct-pile { fill: var(--ct-band-strong); }
+.ct-pile-over { fill: none; stroke: currentColor; stroke-width: 1.25; stroke-dasharray: 2 2; }
 .ct-cut { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
 .ct-ax { fill: var(--muted); font-family: var(--mono); font-size: var(--t-12); }
 .ct-rule { fill: none; stroke: var(--ct-data-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .ct-rule .ct-hot { stroke: currentColor; stroke-width: 2; }
 .ct-rule.ct-t-ink .ct-hot { stroke: var(--ink); }
 
+/* a day that waits now: the drawing in the tile's own pale ink; only the disc and the bar are rose */
+.ct-svg.ct-t-bad .ct-line { stroke: var(--ct-on-rose); }
+.ct-svg.ct-t-bad .ct-band, .ct-svg.ct-t-bad .ct-band-strong { fill: var(--ct-on-rose-soft); }
+.ct-svg.ct-t-bad .ct-jump { stroke: var(--ct-on-rose); }
+.ct-svg.ct-t-bad .ct-track, .ct-svg.ct-t-bad .ct-floor, .ct-svg.ct-t-bad .ct-gapline { stroke: var(--ct-on-rose-soft); }
+.ct-svg.ct-t-bad .ct-rule { stroke: var(--ct-on-rose); }
+.ct-body[data-tone="bad"] .ct-name, .ct-body[data-tone="bad"] .ct-more { color: var(--ink); }
+
+/* a held day: its line at full strength (the second thing a squint finds) */
+.ct-svg.ct-t-ink .ct-line { stroke: var(--ink-2); }
+
+/* a day that only went out unusual: the picture quiet, its amber mark alone strong (the last thing a squint finds) */
+.ct-svg.ct-t-warn .ct-line { stroke: var(--ct-data); opacity: .7; }
+.ct-svg.ct-t-warn .ct-bar { fill: none; stroke: var(--ct-data); stroke-width: 1; opacity: .7; }
+.ct-svg.ct-t-warn .ct-band, .ct-svg.ct-t-warn .ct-band-strong { fill: var(--ct-band); }
+.ct-svg.ct-t-warn .ct-scale { fill: color-mix(in srgb, var(--ink) 10%, transparent); }
+
 /* -------------------------------------------------------------------------------------------------- the key ---- */
 .ct-key {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: var(--s-2);
-  font-size: var(--t-12); line-height: 16px; color: var(--muted);
+  display: flex; align-items: flex-end; gap: var(--s-2) var(--s-5); min-width: 0; padding-top: var(--s-1);
+  color: var(--muted);
 }
+.ct-key-day { flex: none; display: flex; align-items: flex-end; gap: var(--s-5); }
+.ct-key-part { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.ct-key-pic { display: grid; grid-template-columns: auto 132px; grid-template-rows: 24px 13px; column-gap: var(--s-2); row-gap: 3px; align-items: end; }
+.ct-key-pic > .ct-key-n { grid-row: 1; grid-column: 1; align-self: start; font-size: var(--t-12); font-weight: 600; color: var(--ink-2); }
+.ct-key-pic > .ct-pic { grid-row: 1; grid-column: 2; height: 24px; flex: none; }
+.ct-key-ls { grid-row: 2; grid-column: 2; position: relative; height: 13px; }
+.ct-key-ls > .ct-key-l { position: absolute; top: 0; }
+.ct-key-wait .ct-foot { width: 76px; }
+.ct-key-l {
+  font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  line-height: 13px; color: var(--muted); white-space: nowrap;
+}
+.ct-key .ct-foot { margin-top: 0; }
+.ct-key-kinds {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 12px;
+  height: 16px; overflow: hidden; font-size: var(--t-12); line-height: 16px; color: var(--muted); padding-bottom: 1px;
+}
+.ct-key-kinds[hidden] { display: none; }
 .ct-key-i { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .ct-key-svg { flex: none; overflow: visible; color: var(--ct-ink); }
 .ct-key-m { fill: var(--ink-2); }
 .ct-key-hit { fill: var(--ink-2); stroke: none; }
-.ct-key-late { flex: none; width: 20px; }
+.ct-key-svg .ct-line { stroke: var(--ink-2); }
 
 /* ----------------------------------------------------------------------------------------- the hover card ---- */
-.ct-hc { display: flex; flex-direction: column; gap: var(--s-1); margin: 2px 0 var(--s-2); }
-.ct-hc-head { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; }
-.ct-hc-name { font-size: var(--t-13); font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ct-hc-num { margin-left: auto; font-family: var(--mono); font-size: var(--t-13); font-weight: 600; }
+.ct-hc { display: flex; flex-direction: column; gap: var(--s-1); margin: 2px 0 0; }
+.ct-hc-head { display: flex; align-items: center; gap: var(--s-1); min-width: 0; color: var(--muted); }
+.ct-hc-name { font-size: var(--t-13); font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ct-hc-figs { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; flex-wrap: wrap; }
+.ct-hc-num { font-family: var(--mono); font-size: var(--t-15); font-weight: 600; }
+.ct-hc-num.ct-t-ink { color: var(--ink); }
 .ct-hc-usual { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.ct-pic-big { flex: none; height: 72px; }
-#k-hovercard[data-ct]:not([data-ct="rule"]) .k-hc-title,
-#k-hovercard[data-ct] .k-hc-text { display: none; }
+.ct-pic-big { flex: none; height: 64px; margin-top: var(--s-1); }
+.ct-hc-foot { margin-top: var(--s-1); height: 14px; }
+.ct-hc-span { flex: none; font-family: var(--mono); font-size: var(--t-12); color: var(--ink-2); }
 
 @media (prefers-reduced-motion: reduce) {
   .ct-late-bar { transition: none; }
 }
-
-/* what waits now: its ring drawn full, with a wash inside, so the eye lands there first */
-.ct-svg.ct-t-bad .ct-ring { opacity: 1; stroke-width: 1.5; fill: color-mix(in srgb, var(--bad) 18%, transparent); }
