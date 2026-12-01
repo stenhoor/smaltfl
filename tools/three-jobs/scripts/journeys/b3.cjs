@@ -25,8 +25,8 @@ const { session } = require('../vxkit.cjs');
   await v.title('When the data is fine', 'Tue Mar 5, 08:25 · a learned check held the day; the business had changed');
 
   // 1. The landing page: paused, and why.
-  await v.say('Today is paused: the mix of pipelines in the Logging file moved.', 1);
-  await v.ring('.ov-headline'); await v.wait(3200);
+  await v.say('Today is paused: in the Logging file, log-dc fell 35 points and log-east rose 20.', 1);
+  await v.ring('.ov-panel [data-part=why]'); await v.wait(3600);
 
   // 2. What was going on is written down where the eye already is, and on the calendar.
   await v.say('Someone wrote down what was going on: log pipelines move to the cloud.', 2);
@@ -64,11 +64,11 @@ const { session } = require('../vxkit.cjs');
   await v.p.waitForSelector('.toast');
   await v.ring('.toast'); await v.wait(2400);
   // The page redrawn under it; the caption waits for the toast to go, since both sit at the bottom centre.
-  await v.ring('.ov-say'); await v.hover('.ov-fact', { after: 600 });
+  await v.ring('.ov-sofar'); await v.hover('.ov-fact', { after: 600 });
   await v.p.waitForSelector('.toast', { state: 'detached', timeout: 9000 }).catch(() => {});
 
-  // 9. Redrawn: decided, and who did it.
-  await v.say('Published as is. Readers see today, and the decision is on record.', 9);
+  // 9. Redrawn: decided; who did it is the time line's last mark.
+  await v.say('Published as is: readers see today. The decision is the last mark on the day’s time line.', 9);
   await v.wait(3000);
 
   await v.unring(); await v.say('');
@@ -115,7 +115,7 @@ const { session } = require('../vxkit.cjs');
   await v.ring('.ov-mline'); await v.wait(3000);
 
   // 17. Said honestly: one table downstream still shows the move, unusual and published.
-  await v.say('One table downstream still shows the move: marked unusual, and published.', 17);
+  await v.say('Its cell shows why: one table downstream still has the move, marked unusual and published.', 17);
   await v.ring('[data-act=day][data-day="2024-03-07"]'); await v.hover('[data-act=day][data-day="2024-03-07"]', { after: 900 }); await v.wait(3200);
 
   await v.unring();

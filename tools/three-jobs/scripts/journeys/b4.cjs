@@ -1,6 +1,6 @@
 // B4 · The rule should change: Fri Mar 22, the control board's standard holds WAF at a tenth, not 15%.
 // Landing (a quiet day) › Search or ask "waf" › the file's Checks › Change › tried on the last 14 days at 10% and 3% ›
-// from Mon Mar 25, the standard changed, why › recorded › the calendar's flag and note on Mon 25 › the file's Checks.
+// from Mon Mar 25, the standard changed, why › recorded › the file's Checks › the calendar's flag and the month's flag tile on Mon 25.
 const path = require('node:path');
 const { session } = require('../vxkit.cjs');
 
@@ -90,7 +90,7 @@ const BAND = `#sh-panel .pn-band:has([data-rule="${RULE}"])`;
   await v.tap('#sh-panel [data-act=panel-close]', { after: 900 });
   await v.say('On the calendar, Monday carries a flag: the change is coming.', 14);
   await v.hover('[data-act=day][data-day="2024-03-25"]', { after: 2800 });
-  await v.say('In March’s list, its note keeps the reason and who made the change.', 15);
+  await v.say('The month’s row gets a flag tile for Monday, the day the rule changes.', 15);
   await v.hover('[data-act=note][data-day="2024-03-25"]', { after: 3200 });
 
   await v.title('A rule changed with its evidence', 'Tried on 14 days, dated, and written down with its reason.', { stay: true });

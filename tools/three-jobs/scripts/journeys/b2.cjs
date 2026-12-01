@@ -16,8 +16,8 @@ const { session } = require('../vxkit.cjs');
   await v.title('Finding what went wrong, and fixing it twice', 'Mon Mar 11, 08:00 · Backups looks wrong; first a fill, then the corrected file');
 
   // 1. The landing page: paused, and why.
-  await v.say('Today is paused: only 64% of backup rows say completed, where 94–97% is usual.', 1);
-  await v.ring('.ov-say'); await v.wait(3800);
+  await v.say('Today is paused: Completed fell 30 points to 64%, and Partial rose to 33%.', 1);
+  await v.ring('.ov-panel [data-part=why]'); await v.wait(3800);
   await v.hover('[data-act=hold-cause]', { after: 400 }); await v.wait(1600);
 
   // 2. See why: the hold on the pipeline.
@@ -74,12 +74,12 @@ const { session } = require('../vxkit.cjs');
   await v.say('Decided: eleven outputs went out, filled from Sun Mar 10.', 12);
   await v.ring('.pl-head'); await v.wait(2800);
 
-  // Back to the landing page: nothing waits, so the panel shows March, and Monday's note says filled.
+  // Back to the landing page: nothing waits, so the panel shows March, and Monday's tile is ticked.
   await v.unring();
   await v.tap('[data-act=go-overview]');
   await v.p.waitForSelector('[data-act=note][data-day="2024-03-11"]');
   await v.p.waitForSelector('.toast', { state: 'detached', timeout: 12000 });
-  await v.say('In March’s list, Monday’s backups now say filled.', 13);
+  await v.say('Back on the month, Monday’s tile is ticked: decided.', 13);
   await v.ring('[data-act=note][data-day="2024-03-11"] >> nth=0'); await v.wait(2400);
   await v.unring();
 
@@ -94,7 +94,7 @@ const { session } = require('../vxkit.cjs');
     }),
   });
 
-  // 9. The landing page then, on Monday (it waits again), and its day so far opened to every step.
+  // 9. The landing page then, on Monday (it waits again), and its time line opened to every step.
   await v.p.waitForSelector('[data-act=day][data-day="2024-03-11"]');
   await v.say('Wednesday morning: a corrected file for Monday waits for a decision.', 14);
   await v.ring('.ov-say'); await v.wait(2800);
@@ -102,7 +102,7 @@ const { session } = require('../vxkit.cjs');
   await v.tap('[data-act=story-steps]');
   await v.p.waitForSelector('.ov-sofar .k-timeline:not([hidden])');
   await v.scrollTo('.ov-sofar', { block: 'center' });
-  await v.say('Monday’s story: held, filled from Sunday, then sent again.', 15);
+  await v.say('Monday’s time line: held, filled from Sunday, then sent again.', 15);
   await v.ring('.ov-sofar'); await v.wait(3600);
 
   // 10. Compare the two versions.
@@ -126,12 +126,12 @@ const { session } = require('../vxkit.cjs');
   await v.p.waitForSelector('.toast'); await v.ring('.toast'); await v.wait(2600);
   await v.ring('.ov-sofar');
   await v.p.waitForSelector('.toast', { state: 'detached', timeout: 12000 });
-  await v.say('Monday now stands on its own rows: decided, corrected.', 19);
+  await v.say('Corrected: Monday stands on its own rows, 47 hours after it arrived.', 19);
   await v.ring('.ov-sofar'); await v.wait(3000);
   await v.unring();
   await v.press('Escape');   // back to the default day: nothing waits, so the panel shows March
-  await v.say('And March’s list now says Monday’s backups were corrected.', 20);
-  await v.ring('[data-act=note][data-day="2024-03-11"] >> nth=0'); await v.wait(2400);
+  await v.say('On the month, Monday’s cell reads 47 h: its rows reached readers two days late.', 20);
+  await v.ring('[data-act=day][data-day="2024-03-11"]'); await v.wait(2800);
 
   await v.unring();
   await v.title('Held, filled, then corrected', 'Readers never saw the mislabelled rows, and the record shows every step.', { stay: true });

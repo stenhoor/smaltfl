@@ -22,7 +22,7 @@ const { session } = require('../vxkit.cjs');
   await v.hover('.ov-score .ov-chart', { dx: 168, dy: 90, after: 2200 });
   await v.unring();
   await v.hover('[data-act="day"][data-day="2024-03-28"]', { after: 500 });
-  await v.say('On the calendar, the 28th was a decided day: a fifteenth control arrived.', 3);
+  await v.say('Its cell says Thu Mar 28 was restated: the control catalogue gained one.', 3);
   await read(13);
 
   // 2 · ask it as it was asked
