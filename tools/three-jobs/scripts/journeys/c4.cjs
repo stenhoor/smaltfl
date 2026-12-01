@@ -1,12 +1,13 @@
 // C4, is the number right? Wed Mar 27: a leader writes "Access reviews shows nothing. Did everyone fail?".
 // The engineer asks the same question in Search or ask, reads the answer (no: the file arrived empty, readers keep
-// Tuesday), opens the file to see that no rows arrived, and copies the brief as text for the reply.
+// Tuesday), opens the file (the day opens wide on it) to see that no rows arrived, the CMDB's 1,438 against none
+// here, and from the day's pipeline copies the brief as text for the reply.
 const path = require('node:path');
 const { session } = require('../vxkit.cjs');
 (async () => {
   const app = path.join(__dirname, '../../app'), out = process.argv[3] || path.join(__dirname, '../../out');
   const v = await session(app, { name: 'c4', scenario: 'today-empty' });
-  const panel = '#sh-panel';
+  const EV = '.ov-xday [data-part=evidence]';          // the open file's column of the expanded day
   await v.chapter('C4 · Is the number right?');
   await v.title('“Access reviews shows nothing. Did everyone fail?”', 'Wed Mar 27 · a leader asks, the engineer checks the number');
 
@@ -32,16 +33,16 @@ const { session } = require('../vxkit.cjs');
   await v.say('This month only today is held. Sun Mar 10 was merely unusual.', 6);
   await v.wait(2600);
 
-  await v.say('To be sure, I open the file itself and look at its rows.', 7);
+  await v.say('To be sure, I open the file itself and look at what arrived.', 7);
   await v.unring(); await v.tap('[data-act=ask-action][data-action=open-file]', { after: 900 });
-  await v.hover(`${panel} [data-act=panel-tab][data-tab=data]`, { after: 300 });
-  await v.tap(`${panel} [data-act=panel-tab][data-tab=data]`, { ring: false, after: 700 });
-  await v.scrollTo(`${panel} .pn-none`, { after: 400 });
-  await v.say('No rows arrived today. Tuesday’s rows, what readers see, sit just above.', 8);
-  await v.ring(`${panel} .pn-none`, 8); await v.wait(3400);
+  await v.p.waitForSelector(`${EV} [data-act=check][data-check=scope]`);
+  await v.say('The CMDB lists 1,438 applications to review. Here: none.', 8);
+  await v.ring(`${EV} [data-sec=checks]`, 8); await v.hover(`${EV} [data-act=check][data-check=scope]`, { after: 300 }); await v.wait(3400);
 
-  await v.unring(); await v.tap(`${panel} [data-act=brief]`, { after: 900 });
-  await v.say('The day’s brief puts the cause first, ready for my reply.', 9);
+  await v.unring(); await v.tap('.ov-xday [data-act=day-pipeline]', { after: 900 });
+  await v.p.waitForSelector('.pl-head [data-act=brief]');
+  await v.tap('.pl-head [data-act=brief]', { after: 900 });
+  await v.say('From the day’s pipeline, its brief puts the cause first, ready for my reply.', 9);
   await v.ring('.sp-share-frame', 4); await v.wait(3000);
   await v.hover('[data-act=share-text]', { after: 300 });
   await v.tap('[data-act=share-text]', { ring: false, after: 500 });
@@ -51,5 +52,6 @@ const { session } = require('../vxkit.cjs');
 
   await v.title('The number was never wrong', 'An empty file is held, not published as zero.', { stay: true });
   const r = await v.finish(out);
-  console.log(r.mp4, r.mb, 'MB', r.seconds, 's', 'steady', r.steady, r.errs.length ? 'ERRORS ' + r.errs.join(' | ') : 'no page errors');
+  console.log(r.mp4 || '(no video)', r.mb, 'MB', r.seconds, 's', 'steady', r.steady, r.errs.length ? 'ERRORS ' + r.errs.join(' | ') : 'no page errors');
+  if (r.errs.length) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(1); });

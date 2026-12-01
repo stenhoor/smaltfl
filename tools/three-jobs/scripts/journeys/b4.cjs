@@ -1,12 +1,13 @@
 // B4 · The rule should change: Fri Mar 22, the control board's standard holds WAF at a tenth, not 15%.
-// Landing (a quiet day) › Search or ask "waf" › the file's Checks › Change › tried on the last 14 days at 10% and 3% ›
-// from Mon Mar 25, the standard changed, why › recorded › the file's Checks › the calendar's flag and the month's flag tile on Mon 25.
+// Landing (a quiet day) › Search or ask "waf" › the day opens wide on the file › its Values check, opened on its band › Change › tried on the last 14 days at 10% and 3% ›
+// from Mon Mar 25, the standard changed, why › recorded › the band says what applies › back to the month: the calendar's flag and the month's flag tile on Mon 25.
 const path = require('node:path');
 const { session } = require('../vxkit.cjs');
 
 const RULE = 'waf/status/band=fail';
 const SHEET = '.dc-sheet';
-const BAND = `#sh-panel .pn-band:has([data-rule="${RULE}"])`;
+const EV = '.ov-xday [data-part=evidence]';                    // the open file's column of the expanded day
+const BAND = `${EV} .pn-band:has([data-rule="${RULE}"])`;
 
 (async () => {
   const app = process.argv[2] || path.join(__dirname, '../../app'), out = process.argv[3] || path.join(__dirname, '../../out');
@@ -43,10 +44,11 @@ const BAND = `#sh-panel .pn-band:has([data-rule="${RULE}"])`;
   await v.unring();
   await v.say('The file and its rule both come up. Open the file.', 3);
   await v.tap('[data-act=ask-row][data-kind=file][data-id=waf]', { after: 900 });
+  await p.waitForSelector(`${EV} [data-act=check][data-check=values]`);
 
-  // 3 · Its Checks.
-  await v.say('Its checks: a day holds when more than 15% of apps fail.', 4);
-  await v.tap('#sh-panel [data-act=panel-tab][data-tab=checks]', { after: 700 });
+  // 3 · Its Values check, opened on its band.
+  await v.tap(`${EV} [data-act=check][data-check=values]`, { after: 700 });
+  await v.say('Its band: fail is 3.8% today, and a day holds when more than 15% of apps fail.', 4);
   await v.ring(BAND, 6); await v.wait(3400);
   await v.unring();
   await v.tap(`${BAND} [data-act=check-change]`, { after: 900 });
@@ -85,9 +87,9 @@ const BAND = `#sh-panel .pn-band:has([data-rule="${RULE}"])`;
   await v.ring('.toast', 6); await v.wait(3000); await v.unring();
 
   // 8 · The file says it, and the calendar shows it coming.
-  await v.say('WAF’s checks now say what applies from Monday.', 13);
+  await v.say('WAF’s band now says what applies from Monday: a tenth.', 13);
   await v.ring(`${BAND} .pn-flag`, 6); await v.wait(3000); await v.unring();
-  await v.tap('#sh-panel [data-act=panel-close]', { after: 900 });
+  await v.tap('[data-act=day-collapse]', { after: 900 });
   await v.say('On the calendar, Monday carries a flag: the change is coming.', 14);
   await v.hover('[data-act=day][data-day="2024-03-25"]', { after: 2800 });
   await v.say('The month’s row gets a flag tile for Monday, the day the rule changes.', 15);
@@ -95,5 +97,6 @@ const BAND = `#sh-panel .pn-band:has([data-rule="${RULE}"])`;
 
   await v.title('A rule changed with its evidence', 'Tried on 14 days, dated, and written down with its reason.', { stay: true });
   const r = await v.finish(out);
-  console.log(r.mp4, r.mb, 'MB', r.seconds, 's', 'steady', r.steady, r.errs.length ? 'ERRORS ' + r.errs.join(' | ') : 'no page errors');
+  console.log(r.mp4 || '(no video)', r.mb, 'MB', r.seconds, 's', 'steady', r.steady, r.errs.length ? 'ERRORS ' + r.errs.join(' | ') : 'no page errors');
+  if (r.errs.length) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(1); });
