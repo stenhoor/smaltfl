@@ -26,8 +26,11 @@
  *                 nothing where the record names nothing.
  *
  * Its forms, by the width of its own element (a ResizeObserver), never by the window's: from 320 px the lane and the
- * counts; from 640 px (the expanded day) the files also as a ranked list beside the lane, each a thin bar of its room
- * with its name and number, the closest first. Its height does not follow its width (the lane is one height a form), so
+ * counts; from 640 px the files also as a ranked list beside the lane, each a thin bar of its room with its name and
+ * number, the closest first. In the expanded day (ctx.expanded: the story column, 660 to 928 px) always that wide form,
+ * the lane 160 px tall and the list's rows at 13 px (.cm[data-x]). The file open beside it is marked on the lane and in
+ * the list (views/home.js sets aria-current="true" on its [data-act=calm-file]): a ring round its mark, a bar at its
+ * row's edge, never by colour alone. Its height does not follow its width (the lane is one height a form), so
  * a scrollbar that comes and goes cannot set it swinging. COMPACT (the section's data-fit="compact", views/home.js
  * fitPanel): the lane lower, the closest call on one line, the counts on one line. TIGHT (the panel's data-fit="tight"):
  * the lane alone with the closest call. It never grows into the panel's spare height: what it is drawn at, it keeps.
@@ -69,7 +72,8 @@
   // call's words at the top, the pile, the line, its two ends named under it.
   const FORM = {
     full: { H: 118, label: 2, r: 5.5 },
-    wide: { H: 150, label: 2, r: 6.5 },                                  // the expanded day's room, beside the ranked list
+    wide: { H: 150, label: 2, r: 6.5 },                                  // a wide room beside the month, beside the ranked list
+    big: { H: 160, label: 2, r: 7 },                                     // the expanded day's story column (660 to 928 px)
     compact: { H: 84, label: 1, r: 4.5 },
     tight: { H: 76, label: 1, r: 4 },
   };
@@ -323,7 +327,7 @@
     const inside = c.files.filter((f) => known(f.used) && f.used < 1).length, measured = c.files.filter((f) => known(f.used)).length;
     const none = c.files.length - measured;
 
-    const el = h('div.' + X, { 'data-form': 'full' });
+    const el = h('div.' + X, { 'data-form': 'full', 'data-x': ctx.expanded ? '' : null });
     const said = `${inside} of ${measured} files inside the line where a check would flag them` + (none ? `; ${none} not measured` : '') +
       (c.closest ? `. Closest: ${c.closest.name}, ${c.closest.checkShort.toLowerCase()}, ${pc(c.closest.used)} of the way.` : '.');
     const head = h('h3.ov-sec-h.' + X + '-h', null, h('span', null, 'How close'),
@@ -353,15 +357,18 @@
       if (W === drawnW && key === drawnForm) return;
       drawnW = W; drawnForm = key;
       fonts.sans = faceOf(el); fonts.mono = faceOf(head.querySelector('.num') || el);
-      const L = lane(ctx, c, W, form === 'full' && drawnWide ? 'wide' : form, fonts);
+      const L = lane(ctx, c, W, form === 'full' && drawnWide ? (ctx.expanded ? 'big' : 'wide') : form, fonts);
       laneBox.style.height = L.H + 'px';
       const focused = doc.activeElement && hits.contains(doc.activeElement) ? doc.activeElement.getAttribute('data-file') : null;
+      // the file open beside it (views/home.js sets aria-current on its mark and row) stays marked when the lane is drawn anew
+      const cur = el.querySelector('[data-act="calm-file"][aria-current="true"]');
+      const current = cur ? cur.getAttribute('data-file') : null;
       const order = L.at.slice().sort((a, b) => a.x - b.x || b.y - a.y);
       const hit = Math.max(16, L.r * 2 + 6);
       hits.replaceChildren.apply(hits, order.map((p) => {
         const isTop = c.closest && p.f.id === c.closest.file;
         const b = h('button.' + X + '-mk', { type: 'button', 'data-act': 'calm-file', 'data-file': p.f.id, 'data-walk': '', tabindex: (focused ? focused === p.f.id : isTop) ? '0' : '-1',
-          'aria-label': saidOf(p.f, fmt), 'data-top': isTop ? '' : null, 'data-none': known(p.f.used) ? null : '',
+          'aria-label': saidOf(p.f, fmt), 'data-top': isTop ? '' : null, 'data-none': known(p.f.used) ? null : '', 'aria-current': current === p.f.id ? 'true' : null,
           style: { left: (p.x - hit / 2).toFixed(1) + 'px', top: (p.y - hit / 2).toFixed(1) + 'px', width: hit + 'px', height: hit + 'px' } });
         b.addEventListener('click', () => open(p.f));
         return b;
@@ -393,7 +400,8 @@
     const measure = () => {
       const w = Math.round(el.clientWidth);
       if (!w) return;
-      const next = wide ? w >= 600 : w >= 640;
+      // (the expanded day's story column, 660 to 928 px less its padding, always takes the wide form)
+      const next = ctx.expanded ? (wide ? w >= 520 : w >= 560) : wide ? w >= 600 : w >= 640;
       if (next !== wide) wide = next;
       layout();
     };

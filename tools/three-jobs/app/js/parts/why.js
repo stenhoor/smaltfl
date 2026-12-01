@@ -36,20 +36,19 @@
  *   scope, one per key   bars, the missing or extra part dashed in tone and numbered.
  *   a check the record gives only a state for: its state on each of the 28 days before, the day ringed.
  * Under the picture the checks the record holds (WRITTEN RULES, LEARNED TESTS), one tab stop with the arrow keys between
- * them (ruling 20); the ones that spoke and the one drawn are named; a check with nothing to judge (State's `empty`, or
- * a learned test that could not run) is the dotted ring, said once: "NOT JUDGED".
+ * them (ruling 20); the ones that spoke and the one drawn are named; a check with nothing to judge (State's own
+ * answer, t.state 'notJudged') is the dotted ring, said once: "NOT JUDGED". In the expanded day (ctx.expanded) there is
+ * no strip: the open file's column beside it lists the checks, larger.
  * The pictures grow into the panel's spare height (the room going first to the same finding over time) and give back
  * where the panel would scroll. COMPACT (ruling 11): while the section carries data-fit="compact", the smallest honest
  * form (the picture at its base size, never grown; the strip on one line, no names) is drawn, again when it changes.
  * TIGHT (the panel's own data-fit="tight", fitPanel's last level): the picture from its smallest honest plot (TIGHT:
  * the rows over time 100 px tall, a 64 px plot), grown back at most to its base where room is left, no trend in the
- * head; an ordinary day's files 10 px high.
- * An ordinary day (`extra`): the day's files as small pictures of their last 28 days of rows, grouped by flow, each a
- * press to its file (data-act=why-file, data-file); then the checks, each the day's files at once.
+ * head.
  * OverviewParts.mini(ctx { day, date, cell, width, height }): the small form of the day's picture, for a hover card.
  *
- * Hooks: data-act = hold-cause (the file), why-view-time, why-view-spread, why-check-<id> (a mark of the strip),
- * why-file (a file of an ordinary day).
+ * Hooks: data-act = hold-cause (the file), why-view-time, why-view-spread, why-check-<id> (a mark of the strip).
+ * A day with no finding is calm.js's (OverviewParts.extra), not this file's.
  * Everything drawn comes from State (STATE.md); nothing is typed in.
  */
 (function (root) {
@@ -106,7 +105,7 @@
   }
   /** The svg of a picture: its accessible name is the sentence the screen no longer says; the title shows it on hover. */
   function svgOf(w, H, label, cls) {
-    const el = s('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, class: X + '-svg' + (cls ? ' ' + cls : ''), role: 'img', 'aria-label': label });
+    const el = s('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, class: X + '-svg' + (PX === 13 ? ' ' + X + '-svg13' : '') + (cls ? ' ' + cls : ''), role: 'img', 'aria-label': label });
     el.appendChild(s('title', null, [label]));
     return el;
   }
@@ -115,12 +114,16 @@
   // short name the record gives, or wrapped whole.
   let canvas = null;
   const FONTS = {};
+  // The size the words inside a picture are drawn at: 12 px, or 13 in the expanded day (PX is set while such a picture is
+  // drawn; svgOf marks the drawing so that the style sheet draws its numbers and names at the same size)
+  let PX = 12;
   function fontOf(kind) {
-    if (FONTS[kind]) return FONTS[kind];
+    const key = kind + PX;
+    if (FONTS[key]) return FONTS[key];
     const cs = root.getComputedStyle(doc.documentElement);
     const fam = (cs.getPropertyValue(kind === 'mono' ? '--mono' : '--sans') || '').trim() || (kind === 'mono' ? 'monospace' : 'sans-serif');
-    FONTS[kind] = (kind === 'val' ? '600 ' : '') + '12px ' + fam;
-    return FONTS[kind];
+    FONTS[key] = (kind === 'val' ? '600 ' : '') + PX + 'px ' + fam;
+    return FONTS[key];
   }
   function widthOf(str, kind) {
     try {
@@ -195,17 +198,39 @@
   }
   /** Draws once the element has a width; again when its width or the window changes; then grows (or shrinks) by the
    * panel's spare height, a few times at most for one size, up to a cap (`hi`). `draw(w, extra)` returns the picture. */
-  function sized(el, draw, hi, still) {
+  function sized(el, draw, hi, still, target) {
     // `still`: true, drawn at its base and never grown (the compact form); a number, drawn from that extra and grown
-    // back at most to its base where the panel has room (the tight form, TIGHT); else it grows and gives back
+    // back at most to its base where the panel has room (the tight form, TIGHT); else it grows and gives back.
+    // `target` (the expanded day): a function giving the height the picture should stand at; it is drawn to that height
+    // at once, measured and drawn again a few times at most, then left alone until its width or the window changes
     const fixedAt = typeof still === 'number' ? still : 0;
     if (typeof still === 'number') still = false;
-    let w = 0, wh = 0, extra = fixedAt, tries = 0;
+    let w = 0, wh = 0, extra = fixedAt, tries = 0, aimed = false;
     const lo = fixedAt < 0 ? fixedAt : -40, cap = fixedAt < 0 ? Math.min(0, hi === undefined ? 0 : hi) : hi === undefined ? 240 : hi;
     const paint = () => el.replaceChildren(draw(w, extra));
+    const aim = () => {
+      if (aimed || !el.isConnected) return;
+      const want = target();
+      if (!want) return;
+      // a picture grows in steps (a row of lanes comes or goes): of the sizes tried, the tallest that is not over the
+      // height wanted by more than a few pixels is kept; where every one is over, the lowest
+      const tried = [];
+      for (let i = 0; i < 6; i++) {
+        const got = el.getBoundingClientRect().height;
+        tried.push({ extra, got });
+        const next = Math.round(Math.max(-40, Math.min(cap, extra + want - got)));
+        if (Math.abs(next - extra) < 4 || tried.some((t) => t.extra === next)) break;
+        extra = next; paint();
+      }
+      const under = tried.filter((t) => t.got <= want + 8);
+      const best = under.length ? under.reduce((a, b) => (b.got > a.got ? b : a)) : tried.reduce((a, b) => (b.got < a.got ? b : a));
+      if (best.extra !== extra) { extra = best.extra; paint(); }
+      aimed = true;
+    };
     // grows (or gives back) by the panel's spare height, measuring again after each paint, all at once (layout is read
     // synchronously, so nothing is painted in between): a few steps at most for one size
     const settle = () => {
+      if (target) { aim(); return; }
       // the compact form (ruling 11): the smallest honest picture, drawn at its own size and never grown; and while the
       // page fits the panel (P.rest) every picture stays at its least, so that the fit is decided at rest
       for (; tries <= 4; tries++) {
@@ -227,8 +252,9 @@
     const go = () => {
       const nw = Math.round(el.clientWidth), nh = root.innerHeight;
       if (!nw || (nw === w && nh === wh)) return;
-      w = nw; wh = nh; tries = 0; extra = fixedAt;
+      w = nw; wh = nh; tries = 0; extra = fixedAt; aimed = false;
       paint();
+      if (target) aim();
       root.requestAnimationFrame(() => root.requestAnimationFrame(settle));
     };
     if (root.ResizeObserver) new root.ResizeObserver(go).observe(el);
@@ -238,7 +264,7 @@
     if (el.isConnected) go();
     // the panel's face is swapped in with a short fade and the parts after this one drawn after it: measure again
     [180, 400, 800].forEach((ms) => root.setTimeout(() => { tries = 0; settle(); }, ms));
-    sizers.add({ el, born: Date.now(), rest: () => { if (!still && extra !== lo && w) { extra = lo; paint(); } }, grow: () => { tries = 0; settle(); } });
+    if (!target) sizers.add({ el, born: Date.now(), rest: () => { if (!still && extra !== lo && w) { extra = lo; paint(); } }, grow: () => { tries = 0; settle(); } });
     return el;
   }
   /** The tight form's fixed extra: the rows over time drawn 100 px tall (a plot of 64 px between its top and its axis),
@@ -338,11 +364,10 @@
   /** Short names, one or two words: the label a check has on the strip, in titles and over its picture. */
   const shortOf = (id) => (root.State && root.State.checkShort ? root.State.checkShort(id) : null);
   const STATE_WORD = { held: 'held the day', unusual: 'unusual', passed: 'as usual', notRun: 'could not run', notJudged: 'not judged', fine: 'as usual', decided: 'decided' };
-  const RANK = { held: 4, refused: 4, unusual: 3, passed: 1, notRun: 0, notJudged: 0 };
 
-  /** A learned test that says why it could not judge, and has no numbers, could not run that day (the record's why). */
-  const ranNot = (l, state) => !!(l && l.why && !l.numbers && state !== 'held' && state !== 'unusual');
-  /** Every check of the cause on the day, each in the state it honestly is. Off checks are left out. */
+  /** Every check of the cause on the day, each in the state it honestly is. Off checks are left out. A check with
+   *  nothing to judge is State's own answer (t.state 'notJudged', its sentence t.nothing: STATE.md, "Changed in round
+   *  5"), the one rule the whole page reads; it is drawn here as the dotted ring ('notRun'). */
   function checksOf(State, id, file, d) {
     let list = null;
     try { list = file ? State.tests(id, d) : (State.learned ? State.learned(id, d) : null); } catch (e) { list = null; }
@@ -352,10 +377,10 @@
     return list.map(function (t) {
       const l = learned.find((x) => x.id === t.id);
       const c = own.find((x) => x.id === t.id);
-      // a check of a file with no rows had nothing to judge (State's `empty`, ruling 5): never a tick
-      const empty = t.empty === true && t.state !== 'held' && t.state !== 'unusual' && t.state !== 'refused';
-      const no = empty || ranNot(l, t.state);
-      return Object.assign({}, t, { kind: t.kind || 'learned', state: no ? 'notRun' : t.state, why: no ? (empty ? (t.why || 'The file had no rows: nothing to judge') : l.why) : null, empty, numbers: (l && l.numbers) || t.numbers || null,
+      // (one exception until State answers it too: a learned test of a table or step, from State.learned, that the record
+      // says had nothing to judge, its why and no numbers, which State still gives as passed: the hours on Platform impact)
+      const no = t.state === 'notJudged' || (!file && t.state === 'passed' && !!t.why && !t.numbers);
+      return Object.assign({}, t, { kind: t.kind || 'learned', state: no ? 'notRun' : t.state, why: no ? (t.nothing || (l && l.why) || 'Nothing to judge') : null, empty: no, numbers: (l && l.numbers) || t.numbers || null,
         said: t.said || (l && l.said) || null, detail: (l && l.detail) || null, moved: c && c.overruled ? c.moved : null, overruled: !!(c && c.overruled),
         heldWhy: c && c.overruled ? c.why : null });
     }).filter((t) => t.state !== 'off' && t.mode !== 'off');
@@ -681,7 +706,8 @@
     // (the tight form, extra at TIGHT: the moved row closer under the lanes)
     const movedH = m.moved ? (extra <= TIGHT ? 34 : 40) : 0;
     // the extras, where there is room: each lane's 28 days, then a step's rows over time; they take what is left
-    const laneH = clamp(Math.floor((92 + Math.min(room, 80) - 20) / show.length), 36, 64);
+    // (the expanded day, its words at 13 px: the lanes may grow taller)
+    const laneH = PX === 13 ? clamp(Math.floor((92 + Math.min(room, 160) - 20) / show.length), 44, 84) : clamp(Math.floor((92 + Math.min(room, 80) - 20) / show.length), 36, 64);
     const bandH = Math.round(clamp(laneH * .3, 11, 18));
     const T = 6, axisY = T + laneH * show.length;
     const lanesEnd = axisY + 20;
@@ -1185,8 +1211,10 @@
     const R = Math.ceil(Math.max.apply(null, rowsAll.map((r) => (wordOf(r) ? widthOf(wordOf(r)) : Math.max(widthOf(pct1(r.share), 'val'), ends && r.u ? widthOf(endsSaid(r.u), 'mono') : 0))).concat([30]))) + 10;
     const labW = Math.min(110, Math.round(cw * .26));
     const L = x0 + labW + 12, plotW = Math.max(60, x0 + cw - L - R);
-    const laneH = told ? (form === 'tight' ? 20 : 22) : (form === 'tight' ? 30 : 36);
-    const bandH = told ? 8 : Math.round(clamp(laneH * .3, 10, 14));
+    // (the expanded day, its words at 13 px: taller rows)
+    const big = PX === 13 && form === 'full';
+    const laneH = told ? (form === 'tight' ? 20 : big ? 30 : 22) : (form === 'tight' ? 30 : big ? 44 : 36);
+    const bandH = told ? (big ? 10 : 8) : Math.round(clamp(laneH * .3, 10, 14));
     let y = y0;
 
     // the key: the day, the comparison days (the odd one named where the eye lands, "Feb 20 · in capitals"), the usual
@@ -1487,8 +1515,7 @@
       let ts = null; try { ts = State.tests(id, p.d); } catch (e) { ts = null; }
       const x = ts && ts.find((q) => q.id === t.id);
       if (!x) return null;
-      let l = null; try { l = x.kind === 'learned' ? (State.learned(id, p.d) || []).find((q) => q.id === t.id) : null; } catch (e) { l = null; }
-      return { d: p.d, label: p.label, state: ranNot(l, x.state) ? 'notRun' : x.state };
+      return { d: p.d, label: p.label, state: x.state === 'notJudged' ? 'notRun' : x.state };
     }).filter((p) => p && p.state !== 'off' && p.state !== 'notArrived');
     return list.length ? { list, state: t.state, d, name: nameOf(t), why: t.why } : null;
   }
@@ -1674,6 +1701,15 @@
     let view = store(true) === 'spread' ? 'spread' : 'time';
 
     const wrap = h('div.' + X);
+    // the expanded day (round 5, rulings-1 B and F): no strip, the picture large. It stands at about three tenths of its
+    // column's height, 200 to 300 px (the story column also holds the headline, the choice, what waits and the day's
+    // line); where the column does not scroll on its own (the page does: a phone, a narrow week) at 220
+    const big = !!ctx.expanded;
+    const aimOf = () => {
+      const col = wrap.closest('.ov-xcol'), st = wrap.closest('.ov-xstage');
+      if (!col || !st || !st.style.height) return 220;
+      return clamp(Math.round(col.clientHeight * .3), 200, 300);
+    };
     const link = h('button.ov-where.' + X + '-where', { type: 'button', 'data-act': 'hold-cause', 'aria-label': 'Open ' + c.name + (cause.flowName ? ', in ' + cause.flowName : ''), title: c.name + (cause.flowName ? ' · ' + cause.flowName : ''), onclick: () => App.openPanel(c.subject) },
       Kit.icon(file ? 's-file' : c.kind === 'step' ? 's-step' : 's-output', { size: 14 }), h('b', null, c.name), Kit.icon('chevron-right', { size: 14, cls: 'ov-go' }));
     const right = h('div.' + X + '-right');
@@ -1725,7 +1761,13 @@
         // the picture's cap: the paused morning keeps room for the day so far; a past day's may fill its panel
         const cap = ctx.waitsNow ? 120 : 420;
         const form = tight ? 'tight' : compact ? 'compact' : 'full';
+        // in the expanded day every picture is drawn with its words at 13 px
         const paint = (kind) => (w, extra) => {
+          const was = PX;
+          PX = big ? 13 : 12;
+          try { return paintAt(kind, w, extra); } finally { PX = was; }
+        };
+        const paintAt = (kind, w, extra) => {
           // the ring wears the state of the picture's own check (ruling 9): as usual a plain dot, unusual the triangle;
           // the check that held it, the day's own (paused now, or decided)
           DS = t.state === 'held' || t.state === 'refused' ? (dayState === 'decided' ? 'decided' : 'held') : t.state === 'unusual' ? 'unusual' : 'fine';
@@ -1739,7 +1781,8 @@
           if (m.kind === 'states') return drawStates(mm, w, extra, t.state === 'notRun' ? 'ink' : tn, Fmt);
           return drawKeys(mm, w, extra, tn, Fmt);
         };
-        const hi = m.kind === 'states' || m.kind === 'scope' || m.kind === 'keys' ? 80 : cap;
+        const hi = m.kind === 'states' || m.kind === 'scope' || m.kind === 'keys' ? 80 : big ? 420 : cap;
+        const aim = big ? aimOf : undefined;
         if (m.kind === 'amount' && wide) {
           // the rows over time and their spread side by side, each at half the room and grown together, so both stand
           // as tall
@@ -1751,11 +1794,11 @@
             const time = paint('time')(half, extra);
             const spread = paint('spread')(half, extra + 4);
             return h('div.' + X + '-pair', null, h('div.' + X + '-half', { 'data-view': 'time' }, time), h('div.' + X + '-half', { 'data-view': 'spread' }, spread));
-          }, hi, false);
+          }, hi, false, aim);
         } else {
           const fig = h('div.' + X + '-fig');
           stage.appendChild(fig);
-          sized(fig, paint(view), hi, tight ? TIGHT : compact);
+          sized(fig, paint(view), hi, tight ? TIGHT : compact, aim);
         }
       } else if (t) {
         // nothing to draw but its state: the mark large, its reason on hover and for a screen reader
@@ -1763,7 +1806,10 @@
         stage.appendChild(h('div.' + X + '-none', { role: 'img', 'aria-label': `${nameOf(t)}, ${kindWord(t)}: ${STATE_WORD[t.state] || t.word}` + (said ? '. ' + end(upper(said)) : '.'), title: said || '' },
           h('span.' + X + '-none-g.' + X + '-s-' + t.state, null, Kit.icon(ICON[t.state] || 's-notjudged', { size: 20 })), h('span.' + X + '-none-w', null, STATE_WORD[t.state] || t.word)));
       }
-      stripBox.replaceChildren(stripOf(ctx, marks(), pick, (id) => { pick = id; pressed = id !== (first && first.id); redraw(); const b = stripBox.querySelector(`[data-check="${id}"]`); if (b) b.focus(); }, tone, compact, pressed));
+      // the strip of marks beside the month; in the expanded day none (round 5, rulings-1 F: the open file's column is
+      // the strip, larger)
+      if (big) { stripBox.replaceChildren(); stripBox.hidden = true; }
+      else stripBox.replaceChildren(stripOf(ctx, marks(), pick, (id) => { pick = id; pressed = id !== (first && first.id); redraw(); const b = stripBox.querySelector(`[data-check="${id}"]`); if (b) b.focus(); }, tone, compact, pressed));
       wrap.classList.toggle(X + '-compact', compact);
       wrap.classList.toggle(X + '-tight', tight);
       // already in the page: its names laid now, and the page told that a section changed its height (it fits again)
@@ -1808,161 +1854,6 @@
     if (root.ResizeObserver) new root.ResizeObserver(roomy).observe(head);
     App.add(wrap, head, stage, stripBox);
     return wrap;
-  };
-
-  // ================================================================================================ AN ORDINARY DAY ====
-  /** One file's last 28 days of rows, small: the usual each day was judged by, the rows a line, the day ringed. */
-  function fileSpark(f, w, H, Fmt) {
-    const list = ((f.past && f.past.list) || []).filter((x) => known(x.rows));
-    if (list.length < 3 || !known(f.rows)) return null;
-    const band = f.usual || (f.past && f.past.judged) || null;
-    const vals = list.map((x) => x.rows).concat(list.flatMap((x) => x.judged || x.usual || [])).concat(band || []).concat([f.rows]);
-    let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
-    const pd = Math.max(hi - lo, 2) * .1; lo -= pd; hi += pd;
-    // (the smallest form, 10 px, keeps the compact form's plot of 5 px: less room above for the ring)
-    const T = H <= 12 ? 3 : 6, B = H <= 12 ? 2 : 3, R = 7;
-    const y = (v) => H - B - (v - lo) / (hi - lo) * (H - T - B);
-    const n = list.length, step = (w - 2 - R) / (n + 1), x = (i) => 1 + (i + .5) * step;
-    const lowR = Math.min.apply(null, list.map((d) => d.rows)), highR = Math.max.apply(null, list.map((d) => d.rows));
-    const said = `${f.short || f.name}: ${Fmt.n(f.rows)} rows on the day` + (band ? `, usually ${Fmt.range(band[0], band[1])}` : '') + `; the ${n} days before ran ${Fmt.range(lowR, highR)}.`;
-    const svg = s('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, class: X + '-sp-svg', 'aria-hidden': 'true' });
-    const segs = [];
-    list.forEach((dd, i) => { const b = dd.judged || dd.usual; if (b) segs.push({ a: x(i) - step / 2, z: x(i) + step / 2, top: y(b[1]), bot: y(b[0]) }); });
-    if (band) segs.push({ a: x(n) - step / 2, z: x(n) + step / 2, top: y(band[1]), bot: y(band[0]) });
-    stepBand(segs).forEach((p) => svg.appendChild(p));
-    svg.appendChild(s('path', { d: list.map((dd, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(dd.rows).toFixed(1)).join('') + `L${x(n).toFixed(1)} ${y(f.rows).toFixed(1)}`, class: X + '-line ' + X + '-line-strong' }));
-    const keep = DS; DS = 'fine';
-    svg.appendChild(odd(x(n), y(f.rows), 'ink', null, 2));
-    DS = keep;
-    return { svg, said };
-  }
-  /** An ordinary day: the day's files as small pictures of their last 28 days of rows, grouped by flow, each a press to
-   * its file; then the checks as marks, each the day's files at once (pressing one shows a mark a file). */
-  P.extra = function (ctx) {
-    if (ctx.cause) return null;
-    const { h, State, Kit, App } = ctx;
-    const Fmt = App && App.fmt;
-    const day = ctx.day;
-    if (!day || !day.ticks || !day.ticks.length) return null;
-    const per = [], files = [];
-    day.ticks.forEach(function (tk) {
-      let f = null; try { f = State.file(tk.id, day.d); } catch (e) { f = null; }
-      if (!f) return;
-      files.push({ tk, f });
-      const list = checksOf(State, tk.id, f, day.d);
-      if (list.length) per.push({ id: tk.id, name: f.name, list });
-    });
-    if (!files.length) return null;
-    // the files, flow by flow, as the calendar's strip orders them
-    let flows = [];
-    try { flows = State.flows() || []; } catch (e) { flows = []; }
-    const flowName = (id) => { const fl = flows.find((x) => (x.id || '') === (id || '')); return fl ? fl.name : ''; };
-    const order = flows.filter((x) => x.id).concat(flows.filter((x) => !x.id)).map((x) => x.id || '');
-    files.forEach((x) => { if (order.indexOf(x.tk.flow || '') < 0) order.push(x.tk.flow || ''); });
-    const groups = order.map((id) => ({ id, name: flowName(id), files: files.filter((x) => (x.tk.flow || '') === id) })).filter((g) => g.files.length);
-    const grid = h('div.' + X + '-sps');
-    // compact (ruling 11, the section's data-fit, as Why's): each file's 28 days drawn lower and the strip on one line
-    // tight (the panel's last level of fit): the smallest form, each file's 28 days a line 10 px high
-    let compact = false, tight = false, more = 0;
-    const sparkH = () => (tight ? 10 : compact ? 14 : 22 + more);
-    const paintFiles = function (W) {
-      const gap = 8, cols = Math.max(3, Math.floor((W + gap) / (84 + gap))), cw = Math.floor((W - gap * (cols - 1)) / cols);
-      grid.style.setProperty('--cw', cw + 'px');
-      grid.replaceChildren.apply(grid, groups.map(function (g) {
-        // a flow of a few files shares its row with the next; a flow of many takes the whole width and wraps
-        const span = Math.min(cols, g.files.length);
-        return h('div.' + X + '-spg', { role: 'group', 'aria-label': g.name, style: `--span:${span}` },
-          h('span.' + X + '-spg-h', { 'aria-hidden': 'true' }, g.name),
-          h('div.' + X + '-spg-m', null, g.files.map(function (x) {
-            const sp = Fmt ? fileSpark(x.f, cw, sparkH(), Fmt) : null;
-            const nm = x.f.short || x.f.name;
-            return h('button.' + X + '-sp', { type: 'button', 'data-act': 'why-file', 'data-file': x.tk.id, 'aria-label': (sp ? sp.said : nm) + ' Open the file', title: sp ? sp.said : nm,
-              onclick: () => App.openPanel({ kind: 'file', id: x.tk.id, date: day.d }) },
-            h('span.' + X + '-sp-n', null, nm), sp ? sp.svg : null);
-          })));
-      }));
-    };
-    // Painted again when the room's width changes. A scroller whose bar takes room can send the same two widths in
-    // turn, each paint undoing the last (the bar comes, the grid is painted narrower and shorter, the bar goes): after
-    // two such turns in a row the narrower is kept, since what fits beside the bar fits without it.
-    let lastW = 0, beforeW = 0, turns = 0, turnedAt = 0;
-    const fit = () => {
-      const W = Math.round(grid.clientWidth);
-      if (!W || W === lastW) return;
-      const now = root.performance ? root.performance.now() : Date.now();
-      if (W === beforeW && now - turnedAt < 600) { if (++turns >= 2 && W > lastW) return; } else turns = 0;
-      turnedAt = now; beforeW = lastW; lastW = W; paintFiles(W);
-    };
-    if (root.ResizeObserver) new root.ResizeObserver(fit).observe(grid);
-    root.requestAnimationFrame(fit);
-    // the files' 28 days grow into the panel's spare height (each row of files the same, to 22 px more), as Why's
-    // pictures do; at rest while the page fits the panel (P.rest), never in the compact form
-    const rowsOf = () => { const tops = new Set(); grid.querySelectorAll('.' + X + '-sp').forEach((b) => tops.add(Math.round(b.getBoundingClientRect().top))); return tops.size || 1; };
-    const growFiles = () => {
-      if (resting || compact || !grid.isConnected || !lastW) return;
-      const free = spare(grid.closest('.ov-sec'));
-      const next = Math.max(0, Math.min(22, more + Math.floor(free / rowsOf())));
-      if (next !== more) { more = next; paintFiles(lastW); }
-    };
-    sizers.add({ el: grid, born: Date.now(), rest: () => { if (more) { more = 0; if (lastW) paintFiles(lastW); } }, grow: growFiles });
-    // the checks
-    const orderC = [];
-    per.forEach((p) => p.list.forEach((t) => { if (!orderC.some((o) => o.id === t.id)) orderC.push({ id: t.id, kind: t.kind, plain: t.plain, says: t.says }); }));
-    const marks = orderC.map(function (o) {
-      const states = per.map((p) => { const t = p.list.find((x) => x.id === o.id); return t ? t.state : null; }).filter(Boolean);
-      const ran = states.filter((x) => x !== 'notRun');
-      const notRun = states.length - ran.length;
-      // the worst of the files it ran on; the could-not-run ring where it ran on none
-      const worst = ran.length ? ran.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'passed') : 'notRun';
-      const ok = ran.filter((x) => x === 'passed').length;
-      const name = shortOf(o.id) || upper(o.plain);
-      const said = `${name}, ${o.kind === 'written' ? 'written rule' : 'learned test'}: ` + (ran.length ? `as usual on ${ok} of the ${ran.length} files it ran on` : `could not run on any of the ${states.length} files`) +
-        (ran.length && notRun ? `; could not run on ${notRun}` : '') + '.';
-      return { id: o.id, kind: o.kind, state: worst, name, label: said + ' Show each file.', title: said };
-    });
-    let pick = null;
-    const box = h('div.' + X + '-stripbox.' + X + '-alone');
-    const detail = h('div.' + X + '-files');
-    function draw() {
-      if (!marks.length) return;
-      box.replaceChildren(stripOf(ctx, marks, pick, (id) => { pick = pick === id ? null : id; draw(); const b = box.querySelector(`[data-check="${id}"]`); if (b) b.focus(); }, 'ink', compact));
-      if (box.isConnected && box.firstElementChild) layNames(box.firstElementChild);
-      detail.replaceChildren();
-      if (!pick) return;
-      const o = orderC.find((x) => x.id === pick);
-      const name = shortOf(pick) || upper(o.plain);
-      detail.appendChild(h('span.' + X + '-files-h', null, name));
-      detail.appendChild(h('span.' + X + '-files-m', { role: 'list', 'aria-label': name + ' on each file' }, per.map((p) => {
-        const t = p.list.find((x) => x.id === pick);
-        const st = t ? t.state : 'notRun';
-        const said = `${p.name}: ${STATE_WORD[st] || st}` + (t && t.why ? ' · ' + t.why : '');
-        return h('span.' + X + '-fm.' + X + '-s-' + st, { role: 'listitem', title: said, 'aria-label': said }, Kit.icon(ICON[st] || 's-notjudged', { size: st === 'passed' ? 11 : 12 }));
-      })));
-    }
-    draw();
-    let watched = false, waitFrames = 0;
-    const watch = function () {
-      if (watched) return;
-      const sec = grid.isConnected ? grid.closest('[data-part]') : null;
-      if (!sec) { if (waitFrames++ < 60) root.requestAnimationFrame(watch); return; }
-      watched = true;
-      const now = () => sec.getAttribute('data-fit') === 'compact';
-      const again = () => {
-        const c = now(), t = c && tightPanel(sec);
-        if (c === compact && t === tight) return;
-        compact = c; tight = t; if (lastW) paintFiles(lastW); draw();
-      };
-      if (root.MutationObserver) {
-        new root.MutationObserver(again).observe(sec, { attributes: true, attributeFilter: ['data-fit'] });
-        const pn = sec.closest('.ov-panel');
-        if (pn) new root.MutationObserver(again).observe(pn, { attributes: true, attributeFilter: ['data-fit'] });
-      }
-      again();
-    };
-    root.requestAnimationFrame(watch);
-    const n = files.length;
-    return [h('h3.ov-sec-h.' + X + '-checks-h', null, h('span', null, 'Files'), h('span.' + X + '-count', { title: `The day's ${n} files, each its last 28 days of rows` }, n + ' files')), grid,
-      marks.length ? h('h3.ov-sec-h.' + X + '-checks-h', null, h('span', null, 'Checks')) : null, marks.length ? box : null, marks.length ? detail : null];
   };
 
   // ======================================================================================================= MINI ====

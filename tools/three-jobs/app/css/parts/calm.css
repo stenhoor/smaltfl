@@ -99,6 +99,16 @@ button.cm-fact:focus-visible { outline: 2px solid var(--lk-focus); outline-offse
 .cm-row-none::after { display: none; }
 .cm-row-v { justify-self: end; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; }
 
+/* the expanded day: the list's rows a step larger */
+.cm[data-x] .cm-rank { gap: 2px; }
+.cm[data-x] .cm-row { height: 22px; padding: 0 6px 0 9px; font-size: var(--t-13); line-height: 16px; grid-template-columns: minmax(72px, 9em) minmax(40px, 1fr) 3.4em; }
+
+/* the file open beside the lane (aria-current, set by views/home.js): on the lane a ring round its mark; in the list a bar
+   at the row's left edge, its name in ink and bold. A shape as well as the here-mark's colour, never colour alone */
+.cm-mk[aria-current="true"] { box-shadow: 0 0 0 2px var(--raise-bg), 0 0 0 4px var(--lk-here-mark); background: var(--wa-here-wash, transparent); }
+.cm-row[aria-current="true"] { position: relative; background: var(--wa-here-wash, var(--tint-2)); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--lk-here-mark); }
+.cm-row[aria-current="true"] .cm-row-bar > i { background: var(--lk-here-mark); }
+
 /* a list of checks by name, in its popover */
 .cm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--t-13); }
 .cm-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 22px; color: var(--ink); }

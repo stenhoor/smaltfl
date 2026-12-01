@@ -277,6 +277,12 @@
 .ct-hc-late { display: flex; flex-direction: column; gap: 4px; margin-top: var(--s-1); width: 200px; max-width: 100%; }
 .ct-hc[data-kind="apart"] .ct-hc-late, .ct-hc[data-kind="pair"] .ct-hc-late, .ct-hc[data-kind="rule"] .ct-hc-late { width: auto; }
 .ct-hc-late .ct-foot { margin-top: 0; }
+/* each number of the card's foot with its label under it, as the month's key has them */
+.ct-hc-late .ct-foot { height: auto; align-items: flex-start; gap: 6px; }
+.ct-hc-late .ct-foot > .ct-how { margin-top: 1px; }
+.ct-hc-pair { display: inline-grid; justify-items: start; row-gap: 3px; }
+.ct-hc-pair-end { margin-left: auto; justify-items: end; }
+.ct-hc-pair > .ct-held { margin-left: 0; }
 /* the cells a card only partly covers fade while it is open: no word of theirs shows past its edge */
 .ov-grid .ov-day[data-ct-under] > * { opacity: .12; transition: opacity var(--d-1) var(--ease); }
 

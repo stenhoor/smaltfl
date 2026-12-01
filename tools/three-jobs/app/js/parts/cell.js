@@ -944,8 +944,13 @@
     const f = footFacts(State, day, cell);
     let foot = null;
     if (f.late || (f.how && (day.outcome === 'decided' || day.outcome === 'kept'))) {
+      // each number with its own label, as the month's key has them: how late the day's own data reached readers is not
+      // how long its outputs waited (State.cell's heldBack.waited, round 5 rulings-1 G), so it is never left unnamed
+      // beside the held count
+      const cap = (word) => h('span.' + X + '-key-l.' + X + '-hc-l', { 'aria-hidden': 'true' }, word);
       foot = h('div.' + X + '-hc-late', null, h('div.' + X + '-foot', { 'data-late': '' }, f.how && !f.now ? howGlyph(Kit, f.how, f.sent) : null,
-        f.late ? lateNum(h, App, f) : null, f.held ? heldMark(h, Kit, App, f.held, f.now) : null),
+        f.late ? h('span.' + X + '-hc-pair', null, lateNum(h, App, f), cap(f.now ? 'Waiting' : 'Late by')) : null,
+        f.held ? h('span.' + X + '-hc-pair.' + X + '-hc-pair-end', null, heldMark(h, Kit, App, f.held, f.now), cap(f.now ? 'Wait' : 'Held back')) : null),
         f.late ? lateBar(h, App, f, lateScale(State, State.month(day.d.slice(0, 7)))) : null);
     }
     // the card is as wide as what is in it: the kit set its width before asking for the inside, and measures after

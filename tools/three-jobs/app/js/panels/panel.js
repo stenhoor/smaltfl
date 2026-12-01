@@ -43,6 +43,13 @@
 // against its usual (Why draws it), what waits, the choices and their foot (the day's choice and its one Decide), what
 // was decided (the day's time line), the file's values (Why). It keeps its own open checks, by subject, apart from the
 // panel's. A link inside it walks as the panel's do, through App.openPanel, which the view may claim.
+//
+// window.Panels.subjectEvidence({ kind: 'output' | 'step', id, date }): the same for a published table or a step, where
+// the expanded day's cause is that thing: pictures first, no sentence at rest. Its parts (data-sec): checks (its learned
+// tests and written rules as tiles, button[data-act=check][data-check], a press opening the check's words under them; a
+// test with nothing to judge counted in one "not judged" line; its rows against their usual; its contract), from (the
+// files it is built from, each in its state that day, what it reads, itself, who reads it), history (its month), details
+// (what it is, folded). Null for a thing there is none of, or a step that is a file.
 (function (root) {
   'use strict';
 
@@ -421,19 +428,26 @@
     return items.length ? sec(null, Kit.facts(items)) : null;
   }
 
-  /** The outputs a file feeds, in the groups the pipeline builds them in: a read flow, or a notebook of the estate. */
+  /** The outputs a file holds back, in the one grouping of what waits (State.impact(d).groups, round 5 rulings-1 G: the
+   *  record's sections, the product by its title), the same groups the overview's What waits draws. */
   function outputGroups(ids, date) {
     const want = {};
     ids.forEach((id) => { want[id] = true; });
-    const groups = [];
-    State.outputs(date).list.forEach(function (o) {
-      const name = o.flow ? o.flowName : o.section;
-      let g = groups.find((x) => x.name === name);
-      if (!g) { g = { name: name, list: [], hit: [] }; groups.push(g); }
-      g.list.push(o);
-      if (want[o.id]) g.hit.push(o);
-    });
-    return groups.filter((g) => g.hit.length);
+    let imp = null;
+    try { imp = State.impact(date); } catch (e) { imp = null; }
+    const list = State.outputs(date).list;
+    return ((imp && imp.groups) || []).map((g) => {
+      const all = list.filter((o) => o.section === g.name);
+      return { name: g.label || g.name, list: all, hit: all.filter((o) => want[o.id]) };
+    }).filter((g) => g.hit.length);
+  }
+
+  /** What waits, a row a group (outputGroups): its label, a square an output of it, and how many of them wait. */
+  function waitRows(groups, date) {
+    return h('div.pn-waits', null, groups.map((g) => h('div.pn-waits-row', null,
+      h('span.pn-waits-name', null, g.name),
+      squares(g.list, date),
+      Kit.waits(g.hit.length, g.hit.map((o) => o.name)))));
   }
 
   /** (3) What it holds back, by step, and what readers have meanwhile. */
@@ -453,11 +467,7 @@
       const groups = outputGroups(feeds.waiting, file.date);
       const all = groups.reduce((list, g) => list.concat(g.hit), []);
       return sec(Kit.head('What waits', { size: 'sm', action: Kit.waits(all.length, names(all), { text: 'of ' + fmt.n(total) + ' outputs' }) }),
-        h('div.pn-waits', null, groups.map((g) => h('div.pn-waits-row', null,
-          h('span.pn-waits-name', null, g.name),
-          squares(g.list, file.date),
-          Kit.waits(g.hit.length, names(g.hit))))),
-        readersLine);
+        waitRows(groups, file.date), readersLine);
     }
     const waited = day.waited;
     if (!waited) return readersLine ? sec(null, readersLine) : null;
@@ -1162,7 +1172,7 @@
           h('div.k-list', null, foundRow(lead)),
           rest.length ? Kit.fold(fmt.plural(rest.length, 'more finding'), h('div.k-list', null, rest.map(foundRow))) : null) : null,
         waited ? sec(Kit.head(waited.state === 'waiting' ? 'What waits' : 'What waited', { size: 'sm', action: Kit.waits(waited.n, names, { text: 'of ' + fmt.n(waited.of) + ' outputs', quiet: waited.state !== 'waiting' }) }),
-          waited.state === 'waiting' ? squares(State.outputs(day.d).list, day.d) : null,
+          waited.state === 'waiting' ? waitRows(outputGroups(waited.outputs.map((o) => o.id), day.d), day.d) : null,
           day.readers && day.readers.then ? Kit.facts([{ icon: 'eye', text: day.readers.then }]) : null) : null,
         twice.length ? sec(Kit.head('Its versions', { size: 'sm', count: day.versions.length, action: Kit.link('Compare versions', { icon: 'git-compare', act: 'compare', onClick: function () { openSheet('compare', { file: twice[0].file, date: day.d }); } }) }),
           h('div.k-list', null, day.versions.map((v) => Kit.row({ dense: true, mark: h('span.pn-v.mono', null, 'v' + v.v), title: v.went, end: v.when })))) : null,
@@ -1182,7 +1192,8 @@
   App.on('scenario', function () { embedded.key = null; embedded.open = null; });
 
   /** The checks with each one's state as State.tests says it (the one source of a check's state on the page: a check
-   *  that had nothing to judge is "not judged", never "passed"); evidence, rules and words are State.file's. */
+   *  that had nothing to judge is t.state 'notJudged' with its sentence t.nothing, never "passed"); evidence, rules and
+   *  words are State.file's. */
   function checksAsTested(file) {
     let tests = null;
     try { tests = State.tests(file.id, file.date); } catch (e) { tests = null; }
@@ -1190,7 +1201,7 @@
     return (file.checks || []).map(function (k) {
       const t = tests.find((x) => x.id === k.id);
       if (!t) return k;
-      if (t.empty) return Object.assign({}, k, { state: 'notJudged', word: 'Not judged', why: k.why || 'Nothing to judge: the file had no rows.' });
+      if (t.state === 'notJudged') return Object.assign({}, k, { state: 'notJudged', word: 'Not judged', why: t.nothing || k.why || 'Nothing to judge.' });
       return t.state && t.state !== k.state && CHECK_ORDER[t.state] !== undefined ? Object.assign({}, k, { state: t.state }) : k;
     });
   }
@@ -1219,7 +1230,172 @@
     embedded.root = el;
     return el;
   }
-  root.Panels = Object.assign(root.Panels || {}, { fileEvidence: fileEvidence });
+
+  // ============================================================================ a published table or a step, in place ====
+
+  const SX_ORDER = { held: 0, refused: 0, unusual: 1, passed: 2, notJudged: 3 };
+  /** A check's number at rest, where it has one that says how far: a share's gap in points, a learned test's score. */
+  function sxNumber(t) {
+    const f = t.numbers && t.numbers.found && t.numbers.found[0];
+    if (f && known(f.share) && f.usual) {
+      const g = f.share < f.usual[0] ? f.share - f.usual[0] : f.share > f.usual[1] ? f.share - f.usual[1] : 0;
+      if (g) return (g < 0 ? '−' : '+') + (Math.abs(g) * 100).toFixed(Math.abs(g) >= .1 ? 0 : 1) + ' pt';
+    }
+    if (t.numbers && known(t.numbers.auc)) return Math.round(t.numbers.auc * 100) + ' in 100';
+    return null;
+  }
+  /** The rows of the day against their usual: a short track, the usual a band, the day a dot (a ring where outside). */
+  function sxRowsBar(rows, usual) {
+    const W = 120, H = 14, NS = 'http://www.w3.org/2000/svg';
+    const svg = root.document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'pn-sx-bar'); svg.setAttribute('aria-hidden', 'true');
+    const lo = Math.min(rows, usual[0]), hi = Math.max(rows, usual[1]), pad = (hi - lo) * .35 || 1;
+    const x = (v) => 4 + (v - (lo - pad)) / ((hi + pad) - (lo - pad)) * (W - 8);
+    const add = (tag, a) => { const el = root.document.createElementNS(NS, tag); Object.keys(a).forEach((k) => el.setAttribute(k, a[k])); svg.appendChild(el); return el; };
+    add('line', { x1: 2, x2: W - 2, y1: H / 2, y2: H / 2, class: 'pn-sx-track' });
+    add('rect', { x: x(usual[0]), y: 2, width: Math.max(2, x(usual[1]) - x(usual[0])), height: H - 4, rx: 2, class: 'pn-sx-band' });
+    const inside = rows >= usual[0] && rows <= usual[1];
+    add('circle', { cx: x(rows), cy: H / 2, r: inside ? 3 : 4, class: inside ? 'pn-sx-dot' : 'pn-sx-ring' });
+    return svg;
+  }
+
+  /**
+   * A published table's or a step's evidence as one column of parts, for the expanded day where the day's cause is that
+   * thing (round 5, rulings-1 C and D): Panels.subjectEvidence({ kind: 'output' | 'step', id, date }). Pictures first,
+   * no sentence at rest: its own checks as marks with their numbers (a press opens a check's words under them), its rows
+   * against their usual and its contract; the files it is built from as a small flow, each file in its state that day,
+   * what it reads, itself, and who reads it; its month; what it is, folded. Returns div.pn-ev-col, its parts sections
+   * with data-sec (checks, from, history, details), or null for a thing there is none of.
+   */
+  function subjectEvidence(subject) {
+    if (!subject || (subject.kind !== 'output' && subject.kind !== 'step')) return null;
+    let out = null, step = null;
+    try { out = State.output(subject.id, subject.date); } catch (e) { out = null; }
+    try { step = State.step(subject.id, subject.date); } catch (e) { step = null; }
+    if (step && step.kind === 'file') return null;
+    const node = out || step;
+    if (!node) return null;
+    const date = node.date, day = State.day(date);
+    const part = (id, title, kids) => h('section.pn-ev-part.pn-sx-part', { 'data-sec': id }, title ? Kit.head(title, { size: 'sm' }) : null, kids);
+    const found = (out && out.found) || (step && step.found) || [];
+    const lead = found[0] || null;
+
+    // (1) its checks: the learned tests the record keeps of it, its written rules, each a mark with its state and number
+    let learned = [];
+    try { learned = State.learned ? State.learned(node.id, date) || [] : []; } catch (e) { learned = []; }
+    // (a test the record says had nothing to judge, its why and no numbers, is not judged, as Why draws it: State.learned
+    // still gives it as passed for a table or a step, the hours on Platform impact)
+    const nothingHere = (t) => t.state === 'notJudged' || (t.state === 'passed' && !!t.why && !t.numbers);
+    const checks = learned.filter((t) => t.state !== 'off' && t.mode !== 'off').map((t) => ({
+      id: t.id, kind: 'learned', state: nothingHere(t) ? 'notJudged' : t.state === 'refused' ? 'held' : t.state, name: State.checkShort(t.id) || cap(t.plain), plain: t.plain,
+      number: t.state === 'unusual' || t.state === 'held' ? sxNumber(t) : null, said: t.said, detail: t.detail, why: nothingHere(t) ? (t.nothing || t.why) : null, says: t.says,
+    }));
+    ((step && step.rules) || []).forEach((r) => checks.push({ id: 'rule:' + (r.check || r.name), kind: 'written', state: 'passed', name: (r.name || r.check || 'Rule').split(/\s+/).slice(0, 3).join(' '), plain: r.check || r.name,
+      said: r.onFail === 'drop' ? 'A row that breaks it is dropped' : cap(r.onFail || ''), code: r.check || null }));
+    checks.sort((p, q) => (SX_ORDER[p.state] || 0) - (SX_ORDER[q.state] || 0));
+    const nothing = checks.filter((k) => k.state === 'notJudged');
+    const shown = checks.filter((k) => k.state !== 'notJudged');
+    const more = h('div.pn-sx-more', { id: 'pn-sx-more-' + node.id, 'aria-live': 'polite' });
+    more.hidden = true;
+    let openId = null;
+    const mark = (k) => {
+      const btn = h('button.pn-sx-mk', { type: 'button', 'data-act': 'check', 'data-check': k.id, 'data-state': k.state, 'aria-expanded': 'false', 'aria-controls': more.id,
+        title: k.name + ' · ' + (k.state === 'passed' ? 'as usual' : k.state === 'notJudged' ? 'not judged' : k.state === 'held' ? 'held the day' : 'unusual') + (k.said ? ' · ' + k.said : ''),
+        onclick: () => {
+          const on = openId !== k.id;
+          openId = on ? k.id : null;
+          marks.querySelectorAll('.pn-sx-mk').forEach((b) => b.setAttribute('aria-expanded', String(b === btn && on)));
+          more.hidden = !on;
+          more.replaceChildren();
+          if (on) App.add(more, [h('b', null, cap(k.plain || k.name)), k.said ? h('span', null, cap(k.said)) : null, k.detail ? h('span', null, cap(k.detail)) : null,
+            k.why ? h('span', null, cap(k.why)) : null, k.code ? h('code.mono.pn-code', null, k.code) : null, k.says ? h('span.pn-says', null, cap(k.says)) : null]);
+        } },
+      h('span.pn-sx-g', null, Kit.state(k.state, { thing: true, bare: true, wash: false, now: waitsNow(node) })),
+      h('span.pn-sx-n', null, k.name),
+      k.number ? h('b.pn-sx-v.num', null, k.number) : null);
+      return btn;
+    };
+    // the rows of the day against their usual (the record's own figure for the thing), and its contract, beside the checks
+    const rowsN = lead && lead.numbers && lead.numbers.rows;
+    const usual = rowsN && rowsN.usual ? rowsN.usual : null;
+    const rows = known(node.rows) ? node.rows : rowsN ? rowsN.value : null;
+    const noun = (node.noun && node.noun.many) || 'rows';
+    const rowsFig = known(rows) ? h('div.pn-sx-fig', { role: 'img', 'aria-label': fmt.n(rows) + ' ' + noun + ' on ' + node.label + (usual ? ', usually ' + fmt.range(Math.round(usual[0]), Math.round(usual[1])) : ''), title: usual ? 'usual ' + fmt.range(Math.round(usual[0]), Math.round(usual[1])) : '' },
+      h('span.pn-sx-n', null, 'Rows'), h('b.pn-sx-v.num', null, fmt.n(rows)), usual ? h('span.pn-sx-barw', null, sxRowsBar(rows, usual), h('span.pn-sx-ends.num', null, fmt.range(Math.round(usual[0]), Math.round(usual[1])))) : null) : null;
+    const k = out && out.contract;
+    const contract = k ? h('div.pn-sx-fig', { role: 'img', 'aria-label': 'Contract ' + k.version + ', ' + k.status + (k.sla ? ', ready by ' + k.sla.availableBy : ''), title: k.purpose || '' },
+      h('span.pn-sx-n', null, Kit.icon('badge-check', { size: 14 }), 'Contract'), h('b.pn-sx-v.num', null, 'v' + k.version), k.sla ? h('span.pn-sx-s.num', null, k.sla.availableBy) : null) : null;
+    const marks = h('div.pn-sx-marks', { role: 'group', 'aria-label': 'Its checks' }, shown.map(mark),
+      nothing.length ? h('div.pn-sx-nj', { title: nothing.map((x) => x.name).join(', '), role: 'img', 'aria-label': fmt.n(nothing.length) + ' not judged: ' + nothing.map((x) => x.name).join(', ') },
+        Kit.icon('s-notjudged', { size: 14 }), h('b.num', null, fmt.n(nothing.length)), h('span.pn-sx-n', null, 'Not judged')) : null);
+    const tally = (state) => checks.filter((x) => x.state === state).length;
+    const head = h('div.pn-sx-head', null, h('span.pn-sx-h', null, 'Its checks'),
+      h('span.pn-sx-tally', null, ['held', 'unusual', 'passed'].map((st) => (tally(st) ? Kit.state(st, { thing: true, wash: false, size: 'sm', word: fmt.n(tally(st)), now: waitsNow(node) }) : null))));
+    const figs = rowsFig || contract ? h('div.pn-sx-figs', null, rowsFig, contract) : null;
+
+    // (2) built from: its files that day, each in its state, what it reads, itself, who reads it
+    const tickOf = (id) => ((day && day.ticks) || []).find((t) => t.id === id) || null;
+    const files = ((out && out.files) || []).map((f) => {
+      const t = tickOf(f.id);
+      let st = t ? t.state : null;
+      if (!st) { let ff = null; try { ff = State.file(f.id, date); } catch (e) { ff = null; } st = ff ? ff.state : 'fine'; }
+      return { id: f.id, name: f.short || f.name, state: st || 'fine' };
+    });
+    if (!files.length && step) {
+      let line = null; try { line = State.lineage(step.id, step.level); } catch (e) { line = null; }
+      ((line && line.files) || []).forEach((id) => { const t = tickOf(id); let ff = null; try { ff = State.file(id, date); } catch (e) { ff = null; } if (ff) files.push({ id, name: ff.short || ff.name, state: (t && t.state) || ff.state || 'fine' }); });
+    }
+    // as usual that day (a fixed file, one that does not come daily, is drawn with its lock and counted as usual)
+    const OK = { fine: 1, passed: 1, published: 1, fixed: 1, '': 1 };
+    const fileTile = (f) => {
+      const off = !OK[f.state];
+      return h('button.pn-sx-file', { type: 'button', 'data-act': 'link', 'data-kind': 'file', 'data-id': f.id, 'data-state': f.state, 'data-off': off ? '' : null, title: f.name, 'aria-label': f.name + (off ? ', ' + f.state : ', as usual') + '. Open it',
+        onclick: () => walk({ kind: 'file', id: f.id, date }) },
+      off ? Kit.state(f.state, { thing: true, bare: true, wash: false, size: 'sm' }) : Kit.icon(f.state === 'fixed' ? 'lock' : 'check', { size: 12, cls: 'pn-sx-ok' }), off ? h('span', null, f.name) : null);
+    };
+    const offFiles = files.filter((f) => !OK[f.state]);
+    const nodeBox = (x, here) => {
+      let n = null;
+      try { n = State.output(x.id, date) || State.step(x.id, date); } catch (e) { n = null; }
+      const st = here ? (out ? out.own || out.state : step.state) : n ? (n.own && n.own !== 'fine' ? n.own : n.state) : 'fine';
+      const off = !OK[st] && st !== 'published';
+      const subj = subjectOf(x.id, date);
+      return h(here ? 'div.pn-sx-node.pn-sx-here' : 'button.pn-sx-node', Object.assign({ 'data-state': st, title: x.name }, here ? { 'aria-current': 'true' } : { type: 'button', 'data-act': 'link', 'data-kind': subj ? subj.kind : 'step', 'data-id': x.id, onclick: () => subj && walk(subj) }),
+        off ? Kit.state(st === 'waiting' ? 'waiting' : st, { thing: true, bare: true, wash: false, size: 'sm', now: waitsNow(here ? node : n) }) : Kit.icon(here ? (out ? 's-output' : 's-step') : 'check', { size: 12, cls: here ? '' : 'pn-sx-ok' }),
+        h('span', null, String(x.name).split(/\s+/).slice(0, 3).join(' ')));
+    };
+    const reads = ((out && out.reads) || (step && step.reads) || []).map((r) => ({ id: r.id, name: r.short || r.name }));
+    let readers = [];
+    try {
+      const line = State.lineage(node.id, node.level);
+      readers = ((line && line.down) || []).concat((line && line.outputs) || []).filter((id, i, a) => a.indexOf(id) === i && String(id).indexOf('flow:') !== 0)
+        .map((id) => { let n = null; try { n = State.output(id, date) || State.step(id, date); } catch (e) { n = null; } return n ? { id, name: n.short || n.name || n.title } : null; }).filter(Boolean);
+    } catch (e) { readers = []; }
+    const col = (label, n, kids, cls) => h('div.pn-sx-col' + (cls ? '.' + cls : ''), null, h('span.pn-sx-ch', null, label, known(n) ? h('b.num', null, fmt.n(n)) : null), kids);
+    const arrow = () => h('span.pn-sx-arrow', { 'aria-hidden': 'true' }, Kit.icon('arrow-right', { size: 14 }));
+    const flow = h('div.pn-sx-flow', { role: 'group', 'aria-label': 'Built from ' + fmt.plural(files.length, 'file') + (offFiles.length ? ', ' + fmt.n(offFiles.length) + ' off' : ', every one as usual') + '; reads ' + reads.map((r) => r.name).join(', ') + (readers.length ? '; read by ' + readers.map((r) => r.name).join(', ') : '; nothing reads it') },
+      files.length ? col('Files', files.length, h('div.pn-sx-files' + (offFiles.length ? '' : '.pn-sx-calm'), null, offFiles.concat(files.filter((f) => OK[f.state])).map(fileTile))) : null,
+      files.length ? arrow() : null,
+      reads.length ? col('Reads', reads.length, h('div.pn-sx-nodes', null, reads.map((r) => nodeBox(r, false)))) : null,
+      reads.length ? arrow() : null,
+      col(out ? 'Table' : 'Step', null, h('div.pn-sx-nodes', null, nodeBox({ id: node.id, name: node.short || node.name || node.title }, true))),
+      arrow(),
+      col('Read by', readers.length || 0, readers.length ? h('div.pn-sx-nodes', null, readers.slice(0, 5).map((r) => nodeBox(r, false)), readers.length > 5 ? h('span.pn-sx-more-n.num', null, '+' + fmt.n(readers.length - 5)) : null)
+        : h('div.pn-sx-nodes', null, h('span.pn-sx-none', null, '—'))));
+
+    // (3) its month, (4) what it is
+    const strip = node.strip || (out && out.strip) || null;
+    const offDays = strip ? strip.filter((s) => s.state && !OK[s.state] && s.d <= date).length : 0;
+    const details = out ? safely('details', () => outputDetails({ out: out, day: day })) : null;
+    const el = h('div.pn-ev-col.pn-sx', { 'data-kind': subject.kind },
+      part('checks', null, [head, marks, more, figs]),
+      part('from', null, [h('div.pn-sx-head', null, h('span.pn-sx-h', null, 'Built from'), offFiles.length ? null : h('span.pn-sx-tally', null, Kit.icon('check', { size: 12, cls: 'pn-sx-ok' }), h('span.num', null, fmt.n(files.length)))), flow]),
+      strip ? part('history', null, [h('div.pn-sx-head', null, h('span.pn-sx-h', null, fmt.monthName(date)), offDays ? h('span.pn-sx-tally', null, h('span.num', null, fmt.n(offDays) + ' off')) : null), Charts.strip(strip, { labels: true, height: 24, today: date })]) : null,
+      details ? part('details', null, Kit.fold('About it', details, { act: 'subject-about' })) : null);
+    return el;
+  }
+
+  root.Panels = Object.assign(root.Panels || {}, { fileEvidence: fileEvidence, subjectEvidence: subjectEvidence });
 
   // =============================================================================================== registration ====
 

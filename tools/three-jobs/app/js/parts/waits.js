@@ -9,7 +9,7 @@
  *
  * waits(ctx), a day that waits now: the reach read left to right, pictures and no table of figures (ruling 13 of the
  * third look). EVERY section of the flow that has outputs is drawn (ruling 2), in the record's own order (State.outputs(d)
- * .list[].section, as DATA.outputs lists them; State.impact(d).bySection gives the held ones): the pipeline's sections as
+ * .list[].section; their order, names and the product's label are State.impact(d).groups, the one grouping of what waits): the pipeline's sections as
  * a column of boxes (Org, Bronze, Apps, Posture), each its name and one tile an output, the held ones first; a section
  * that holds outputs carries the pause and their count in rose ("⏸ 1"), a quiet one its label and dim tiles alone; an
  * arrow; the published product (the section whose outputs carry a contract), the box ringed in rose, its name whole (it
@@ -157,21 +157,21 @@
     return group;
   }
 
-  /** The sections of the flow, every one that has outputs, in the record's own order (State.outputs(d).list, as
-   *  DATA.outputs lists them), each with all its outputs, those that `isHeld` first; State.impact(d).bySection where
-   *  the list has none. The tiles add up to the day's outputs (ruling 2). */
-  function sectionsOf(o, imp, isHeld) {
+  /** The sections of the flow, every one that has outputs, as State.impact(d).groups gives them (round 5, rulings-1 G:
+   *  the one grouping of what waits, everywhere it is drawn): its order, its names, the product's group and its label.
+   *  Each with all its outputs from State.outputs(d).list, those that `isHeld` first, and its count, the group's own `n`
+   *  where it says what waits. The tiles add up to the day's outputs (ruling 2). */
+  function sectionsOf(o, groups, isHeld) {
     const list = o.list || [];
-    const order = [];
-    list.forEach((x) => { if (x.section && order.indexOf(x.section) < 0) order.push(x.section); });
-    ((imp && imp.bySection) || []).forEach((s) => { if (s.name && order.indexOf(s.name) < 0) order.push(s.name); });
-    return order.map((name) => {
-      let all = list.filter((x) => x.section === name);
-      if (!all.length) { const s = imp.bySection.find((x) => x.name === name); all = (s.outputs || []).map((x) => Object.assign({ section: name }, x)); }
+    return (groups || []).map((g) => {
+      let all = list.filter((x) => x.section === g.name);
+      if (!all.length) all = (g.outputs || []).map((x) => Object.assign({ section: g.name }, x));
       const held = all.filter((x) => isHeld(x));
-      return { name, n: held.length, of: all.length, list: held.concat(all.filter((x) => !isHeld(x))), contracts: all.filter((x) => x.contract).length };
-    });
+      return { name: g.name, label: g.label || g.name, product: !!g.product, n: held.length, of: g.of || all.length, list: held.concat(all.filter((x) => !isHeld(x))), contracts: all.filter((x) => x.contract).length };
+    }).filter((x) => x.list.length);
   }
+  /** The groups of a day: State.impact(d).groups (every day has them, a day that held nothing with each n 0). */
+  const groupsOf = (State, date) => { let imp = null; try { imp = State.impact ? State.impact(date) : null; } catch (e) { imp = null; } return (imp && imp.groups) || []; };
 
   /** How many columns a pipeline box's tiles take: one row up to eight, else two rows or more. */
   function colsOf(n) { return n <= 8 ? n : Math.ceil(n / Math.ceil(n / 8)); }
@@ -225,12 +225,10 @@
     const waitingIds = new Set(imp.outputs.map((x) => x.id));
     const onDash = new Set(imp.outputs.filter((x) => x.dashboard).map((x) => x.id));
     const isHeld = (x) => waitingIds.has(x.id);
-    const secs = sectionsOf(o, imp, isHeld);
-    const prodSection = (() => {
-      const s = (imp.bySection || []).find((x) => x.contracts > 0) || secs.find((x) => x.contracts > 0);
-      return s ? s.name : null;
-    })();
-    const prodTitle = (root.DATA && root.DATA.flow && root.DATA.flow.product && root.DATA.flow.product.title) || null;
+    const secs = sectionsOf(o, imp.groups, isHeld);
+    const prodGroup = secs.find((x) => x.product) || null;
+    const prodSection = prodGroup ? prodGroup.name : null;
+    const prodTitle = prodGroup && prodGroup.label !== prodGroup.name ? prodGroup.label : null;
     const dash = (imp.reads || []).find((r) => r.kind === 'dashboard');
     const prodName = prodTitle || (dash ? dash.name : prodSection);
     const heldState = now ? 'held' : kept ? 'kept' : 'done';
@@ -397,7 +395,9 @@
       : Kit.icon('s-unusual', { size: 11, cls: ID + '-rg ' + ID + '-rg-warn' }));
     const stateWord = outcome === 'decided' || outcome === 'kept' ? 'decided' : 'unusual';
     const prodSec = product[0].section;
-    const secs = sectionsOf(o, null, (x) => x.id === marked).filter((s) => s.name !== prodSec);
+    const every = sectionsOf(o, groupsOf(State, date), (x) => x.id === marked);
+    const pg = every.find((s) => s.product) || null;
+    const secs = every.filter((s) => s.name !== prodSec);
     const cells = [];
     if (secs.length) {
       cells.push(pipeOf(ctx, secs.map((s) => Object.assign({}, s, { n: s.list.filter((x) => x.state === 'published').length, extra: s.list.some((x) => x.id === marked) ? 1 : 0 })), (x) => (x.id === marked
@@ -410,7 +410,7 @@
     // it reads (DATA.flow.product.tables); no row counts on the screen (each row's title says them: ruling 14)
     const dashIds = new Set(Object.values((root.DATA && root.DATA.flow && root.DATA.flow.product && root.DATA.flow.product.tables) || {}));
     const tables = product.filter((x) => x.id === marked).concat(product.filter((x) => x.id !== marked));
-    const prodTitle = (root.DATA && root.DATA.flow && root.DATA.flow.product && root.DATA.flow.product.title) || prodSec;
+    const prodTitle = (pg && pg.label) || prodSec;
     const outN = product.filter((x) => x.state === 'published').length;
     const pSaid = fmt.n(outN) + ' of ' + fmt.n(product.length) + ' tables of the published product, ' + prodTitle + ', went out on ' + day.label + '.';
     const rowOf = (x) => {

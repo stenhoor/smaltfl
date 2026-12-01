@@ -11,6 +11,22 @@ them). The head of each file says what it draws and why.
 | `waits.js` | `waits`, `choice`: what waits and the choice, as pictures | `css/parts/waits.css` |
 | `calm.js` | `extra`: the day with no finding | `css/parts/calm.css` |
 
+Every part's context carries `expanded` (true while the day is open beside or over the month, views/home.js). In the
+expanded day Why draws no strip of check marks (the open file's column is the strip, larger) and its picture large: about
+three tenths of its story column's height, 200 to 300 px, measured and drawn to that height once, its words at 13 px
+(the told-apart values and the shares in taller rows); from 760 px of its own width the rows over time and their spread
+side by side. The calm lane takes its wide form there (the lane 160 px, the ranked list's rows at 13 px) and marks the
+open file (`aria-current="true"` on its mark and row, set by views/home.js) with a ring and a bar, never by colour alone.
+
+One source each (round 5, rulings-1 G): a check with nothing to judge is State's `notJudged` (with its sentence
+`nothing`); what waits is grouped by `State.impact(d).groups`, in waits.js and in the panels alike; the cell's "47 h"
+on Mon Mar 11 is how late the day's own file reached readers (`wentOut.lateMinutes`), said under LATE BY in the key and
+labelled "Late by" in the day's hover card, never how long its outputs waited (`heldBack.waited`, "3 h").
+
+The column beside the story where the day's cause is a published table or a step is `Panels.subjectEvidence({ kind,
+id, date })` (panels/panel.js): its checks as tiles with their numbers, its rows against their usual, its contract, the
+files it is built from as a small flow with each file's state that day, what it reads and who reads it, its month.
+
 ## calm.js: the day with no finding (round 5 ruling 4)
 
 `OverviewParts.extra`, loaded after `why.js` and taking the place of the one it registers (that one is no longer
