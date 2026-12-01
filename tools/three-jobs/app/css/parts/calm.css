@@ -1,0 +1,128 @@
+/* The day with no finding (parts/calm.js says what each draws). Nothing here takes a state's colour: on a day nobody
+   was needed, every mark is ink or the theme's data ink, and the closest call is ink too, never amber. */
+:root {
+  --cm-dot: rgb(var(--lk-data-rgb) / .62);                     /* a file's mark on the lane */
+  --cm-band: rgb(var(--lk-data-rgb) / .16);                    /* the band a file's day was judged by, in its hover card */
+  --cm-line: rgb(var(--lk-data-rgb) / .55);                    /* a file's rows over its 28 days */
+  --cm-ring: color-mix(in srgb, var(--ink) 14%, transparent);  /* the light inside the closest call's ring */
+  --cm-bar: rgb(var(--lk-data-rgb) / .5);                      /* a file's room, in the ranked list */
+}
+
+.cm { display: grid; gap: var(--s-2); min-width: 0; }
+.cm-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); margin: 0; }
+.cm-count { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--ink-2); }
+/* the head's count keeps the head's own label face (Martian Mono at 11 px, which is a numeral face already) */
+.cm-count .num { font-variant-numeric: tabular-nums; }
+.cm-ok { color: var(--ink-2); }
+.cm-nj { color: var(--muted); }
+
+/* the lane, and the ranked list beside it in a wide room */
+.cm-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); min-width: 0; }
+.cm[data-wide] .cm-body { grid-template-columns: minmax(0, 1.35fr) minmax(200px, 1fr); align-items: start; }
+.cm-main { display: grid; gap: var(--s-2); align-content: start; min-width: 0; }
+.cm[data-form="compact"] .cm-main { gap: var(--s-1); }
+.cm[data-form="tight"] .cm-main { gap: 0; }
+.cm-side:empty { display: none; }
+.cm-lane { position: relative; min-width: 0; }
+.cm-svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+.cm-hits { position: absolute; inset: 0; }
+.cm-mk {
+  position: absolute; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  transition: background var(--d-2) var(--ease);
+}
+.cm-mk:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.cm-mk:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 0; }
+
+.cm-axis { stroke: var(--chart-axis); stroke-width: 1; }
+.cm-tick { stroke: var(--ink-2); stroke-width: 1.5; }
+/* where a check would speak: a line, never a band (overview-4, "As built") */
+.cm-thresh { stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 4 3; }
+.cm-dot { fill: var(--cm-dot); }
+.cm-dot-top { fill: var(--ink); }
+.cm-ring { fill: var(--cm-ring); stroke: var(--ink); stroke-width: 1.5; }
+.cm-none { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 1.6 1.6; }
+.cm-lead { stroke: var(--ink-2); stroke-width: 1; }
+.cm-band { fill: var(--cm-band); }
+.cm-line { fill: none; stroke: var(--cm-line); stroke-width: 1.25; stroke-linejoin: round; }
+/* words inside the drawing: names in the sans, numbers in the mono */
+.cm-end { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+.cm-name { font-family: var(--sans); font-size: 12px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--raise-bg); stroke-width: 3px; stroke-linejoin: round; }
+.cm-what { font-family: var(--sans); font-size: 12px; font-weight: 400; fill: var(--ink-2); paint-order: stroke; stroke: var(--raise-bg); stroke-width: 3px; stroke-linejoin: round; }
+.cm-num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.cm-val { font-weight: 500; fill: var(--ink); }
+
+/* what ran, when, what is coming: a number with its glyph, a short label under it */
+.cm-facts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-2) var(--s-5); min-width: 0; }
+.cm-fact {
+  display: grid; gap: 2px; justify-items: start; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ink);
+  font: inherit; text-align: left;
+}
+button.cm-fact { cursor: pointer; border-radius: var(--r-1); }
+button.cm-fact:hover .cm-fact-l { color: var(--ink-2); }
+button.cm-fact:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 3px; }
+.cm-fact-n { display: inline-flex; align-items: center; gap: 4px; min-height: 20px; font-size: var(--t-15); line-height: 20px; white-space: nowrap; }
+.cm-fact-n b, .cm-fact-n .num { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cm-fact-n .cm-nj + .num { color: var(--muted); }
+.cm-fact-n .ico + .num + .ico { margin-left: 6px; }
+.cm-fact-l {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 14px;
+  color: var(--muted); white-space: nowrap;
+}
+.cm-flag .cm-fact-n { font-size: var(--t-13); }
+.cm-fl { color: var(--ink-2); }
+.cm-when { display: block; overflow: visible; }
+
+/* the compact form: the counts on one line, each label beside its number */
+.cm[data-form="compact"] { gap: var(--s-1); }
+.cm[data-form="compact"] .cm-facts { gap: var(--s-1) var(--s-4); }
+.cm[data-form="compact"] .cm-fact { display: inline-flex; align-items: center; gap: 6px; }
+.cm[data-form="compact"] .cm-fact-n { font-size: var(--t-13); min-height: 18px; line-height: 18px; }
+.cm[data-form="tight"] { gap: 2px; }
+
+/* the files ranked, the closest first: a thin bar of each one's room, its name and its number */
+.cm-rank { display: grid; gap: 1px; min-width: 0; }
+.cm-row {
+  display: grid; grid-template-columns: minmax(64px, 8.5em) minmax(40px, 1fr) 3.2em; align-items: center; gap: var(--s-2);
+  min-width: 0; height: 18px; padding: 0 4px; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink-2);
+  font: inherit; font-size: var(--t-12); line-height: 14px; text-align: left; cursor: pointer;
+}
+.cm-row:hover { background: var(--tint-1); }
+.cm-row:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 0; }
+.cm-row[data-top] { color: var(--ink); font-weight: 600; }
+.cm-row-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the bar's track ends where a check would speak: a tick there, as the lane's line */
+.cm-row-bar, .cm-hc-bar { position: relative; height: 6px; border-radius: 3px; background: var(--tint-1); }
+.cm-row-bar::after, .cm-hc-bar::after { content: ""; position: absolute; right: -1px; top: -3px; bottom: -3px; width: 1.5px; background: var(--ink-2); }
+.cm-row-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--cm-bar); }
+.cm-row[data-top] .cm-row-bar > i { background: var(--ink); }
+.cm-row-none { background: transparent; display: flex; align-items: center; height: 14px; }
+.cm-row-none::after { display: none; }
+.cm-row-v { justify-self: end; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; }
+
+/* a list of checks by name, in its popover */
+.cm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--t-13); }
+.cm-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 22px; color: var(--ink); }
+.cm-list-n { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
+.cm-list-n .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.cm-list-n .ico + .num + .ico { margin-left: 6px; }
+.cm-list li.cm-list-key { justify-content: flex-start; gap: 4px; margin-top: 4px; padding-top: 6px; box-shadow: inset 0 1px 0 var(--hair); color: var(--muted); font-size: var(--t-12); }
+
+/* a file's hover card */
+.cm-hc { display: grid; gap: 6px; min-width: 0; }
+.cm-hc-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); font-size: var(--t-13); }
+.cm-hc-head b { font-weight: 600; color: var(--ink); }
+.cm-hc-head span { font-size: var(--t-12); color: var(--muted); white-space: nowrap; }
+.cm-spark { display: block; overflow: visible; }
+.cm-hc-rows { display: flex; align-items: baseline; gap: 6px; font-size: var(--t-12); color: var(--muted); }
+.cm-hc-rows b { font-family: var(--mono); font-weight: 500; color: var(--ink); }
+.cm-hc-days { margin-left: auto; }
+.cm-hc-rows .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.cm-hc-checks { display: grid; gap: 3px; padding-top: 6px; box-shadow: inset 0 1px 0 var(--hair); }
+.cm-hc-row { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 3em; align-items: center; gap: var(--s-2); font-size: var(--t-12); color: var(--ink-2); }
+.cm-hc-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--cm-bar); }
+.cm-hc-v { justify-self: end; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.cm-hc-none { display: flex; align-items: center; gap: 6px; font-size: var(--t-12); color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-mk { transition: none; }
+}
