@@ -121,7 +121,13 @@ may call before `CHARTS.md` exists: `Charts.strip(days, { height, gap, today })`
    at rest at 84 px, then the gaps (`tight`), then the thumbnails at their smallest (`data-fit="compact"` on
    `[data-part=notes]`), then the chart grows into what is left, to 300 px. A part that draws again of itself
    says so with the bubbling event `ov-part-drawn`; what the fit makes the parts draw is not listened to. Two columns
-   only: in one column the page scrolls.
+   only: in one column the page scrolls, in the phone's order (the headline, Why, the choice and Decide, What waits,
+   the day's time line), with no sticky foot (the second round's rulings 19). The page draws the panel in the order it
+   is seen, so the Tab order follows it (rulings 20): in two columns the day's time line comes before the pinned foot.
+   `smoke.cjs` holds three cases of that round: a past day's panel has nothing between the masthead and the headline
+   (the way back to the day that waits is the masthead's rose pill, `data-act="back-to-waiting"`); at 1024x768 Decide
+   is in the first view and nothing of the panel is sticky; no title on the paused morning says an empty file's rows
+   were "as usual".
 3. **Words:** plain (BRIEF §2), and few: at most 200 visible words in a 1440×900 first screen (250 where someone
    decides), **the calendar's day cells counted apart**: at most 45 words TO READ in the month's cells at 1440×900
    (names and labels: a file's name, "Today", a sign's word; a day's numeral, a bare count such as "+1" or "⧗11" and the

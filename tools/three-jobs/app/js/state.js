@@ -600,8 +600,56 @@
     const id = isFile ? c.file : c.file || c.of;
     const kind = isFile ? 'file' : ix.output[id] ? 'output' : 'step';
     return { of: c.of, file: isFile ? c.file : null, kind, id, name: nameOf(id), short: shortOf(id), flow: c.flow, flowName: flowName(c.flow), said: c.said, human: c.human, more: c.more || 0,
-      subject: { kind, id, date: rec.d } };
+      brief: briefOf(rec, id), subject: { kind, id, date: rec.d } };
   };
+
+  /**
+   * A cause said short, for the second half of a headline (rulings 5 of the page's second round): what moved and which
+   * way, at most six words and one number; the picture has the rest. A share off its range is its value's name and how
+   * far it stands outside the range, in points ("Backups: Completed down 30 points", from the record's unrounded share
+   * and the nearer edge of its usual); a rule broken, its rule ("Org units: rule “one root” broken"); a learned test,
+   * what it found ("CMDB: day unlike earlier days"); anything already short ("Access reviews arrived empty",
+   * "TLS: 815 apps repeat a key") the record's own words. Never a figure the record does not hold.
+   */
+  const BRIEF_WORDS = 6;
+  const plainLabel = (t) => String(t || '').replace(/[,\s]+/g, ' ').trim().toLowerCase();
+  const briefFits = (t) => { const toks = String(t).split(/\s+/).filter(Boolean); return toks.filter((x) => !/^[\d.,%–-]+$/.test(x)).length <= BRIEF_WORDS && toks.filter((x) => /\d/.test(x)).length <= 1; };
+  function briefOf(rec, id) {
+    const c = rec.cause, name = nameOf(id), human = String(c.human || '');
+    const about = (x) => x.of === c.of || (c.file && (x.of === c.file || x.on === c.file));
+    const lead = (rec.held || []).concat(rec.unusual || []).find((x) => about(x) && x.numbers && x.numbers.cause) || null;
+    const n = lead ? lead.numbers.cause : null;
+    if (n && n.scale === 'share' && typeof n.value === 'number' && n.usual && (n.values || []).length && (n.value < n.usual[0] || n.value > n.usual[1])) {
+      const f = ix.file[id], col = f && (f.columns || []).find((x) => x.name === (n.columns || [])[0]);
+      const raw = n.values[0];
+      const label = raw === 'blank' || raw === '(blank)' ? 'blank' : (col && col.labels && col.labels[raw]) || raw;
+      const below = n.value < n.usual[0], pts = Math.abs(n.value - (below ? n.usual[0] : n.usual[1])) * 100;
+      const by = pts < 0.05 ? `just ${below ? 'under' : 'over'} usual` : `${below ? 'down' : 'up'} ${pts >= 10 ? fmt.n(Math.round(pts)) : fmt.n1(pts)} ${Math.round(pts * 10) === 10 ? 'point' : 'points'}`;
+      const said = `${name}: ${label} ${by}`;
+      if (briefFits(said)) return said;
+    }
+    // a share said as a relative rise ("Logging: Log pipeline east up 60%"): in points, as its picture draws it, from the
+    // file's own values that day (State.file's, the share against its usual)
+    const rel = /^(.*?): (.+) (up|down) \d+%$/.exec(human);
+    if (rel && ix.file[id]) {
+      let v = null;
+      try { (State.file(id, rec.d).values || []).forEach((col) => col.values.forEach((x) => { if (!v && plainLabel(x.label) === plainLabel(rel[2]) && x.share !== null && x.usual) v = x; })); } catch (e) { v = null; }
+      if (v && (v.share < v.usual[0] || v.share > v.usual[1])) {
+        const below = v.share < v.usual[0], pts = Math.abs(v.share - (below ? v.usual[0] : v.usual[1])) * 100;
+        const said = `${rel[1]}: ${v.label} ${below ? 'down' : 'up'} ${pts >= 10 ? fmt.n(Math.round(pts)) : fmt.n1(pts)} points`;
+        if (pts >= 0.05 && briefFits(said)) return said;
+      }
+    }
+    const rule = /^(.*?): [\d,]+ rows? breaks? the rule (“[^”]+”)$/.exec(human);
+    if (rule) return `${rule[1]}: rule ${rule[2]} broken`;
+    if (/: the day as a whole looks unlike earlier days$/i.test(human)) return `${name}: day unlike earlier days`;
+    if (/: rows look unlike earlier days$/i.test(human)) return `${name}: rows unlike earlier days`;
+    const undeclared = /^(.*?): \w+ (\S+) isn’t in the data model$/.exec(human);
+    if (undeclared) return `${undeclared[1]}: ${undeclared[2]} not declared`;
+    const counted = /^([^:]+: [^:\d]+): [^:]*\d[^:]*$/.exec(human);         // "Requirements: more mappings: 60 (+5%)": the words, the picture the figures
+    if (counted && briefFits(counted[1])) return counted[1];
+    return briefFits(human) ? human : name + ': off its usual';
+  }
 
   /**
    * A cell's hint for colour. Rose is only for what waits now: a file, flow or step that held its day reads `bad` while
@@ -854,6 +902,9 @@
     // beside it: the cause; on a day with nothing wrong, the record's own first sentence ("20 files arrived and every check passed")
     const arrivedSaid = rec && all.length && all[0].item && all[0].item.text ? all[0].item.text.split('. ')[0].replace(/\.$/, '') : null;
     const detail = k.outcome === 'waiting' && k.waitsFor === 'sent' ? reason : cause ? cause.human : k.outcome === 'normal' ? arrivedSaid : null;
+    // the same, short (rulings 5): what moved and which way, at most six words and one number, as the headline sets it
+    const sentAgain = k.outcome === 'waiting' && k.waitsFor === 'sent' ? all.filter((m) => m.kind === 'sent').pop() : null;
+    const brief = sentAgain ? `${nameOf(sentAgain.item.files[0])} sent again ${fmt.time(iso(sentAgain.at))}` : cause ? cause.brief : detail && briefFits(detail) ? detail : null;
 
     const settled = k.outcome === 'decided' || k.outcome === 'kept';
     const by = lastDecided && settled && it.by ? `decided by ${person(it.by).name}` : null;
@@ -863,6 +914,7 @@
       headline,
       lead: k.isToday ? headlineOf('Today', true) : headline,
       detail,
+      brief,
       cause,
       reason,
       waits: waitsOut,
@@ -903,10 +955,19 @@
   }
   const comingChanges = () => changesKnown().filter((c) => c.coming).map((c) => ({ id: c.id, from: c.from, fromLabel: c.fromLabel, said: c.said, session: !!c.session }));
   const eventsKnown = () => DATA.events.filter((e) => ms(e.recorded) <= S.nowMs);
+  /** What was going on, in at most four words, for a chip (rulings 4): the file it is about by its short name, and its
+   *  kind ("Logging migration", "Org units reorganisation"); where the record names neither, its name's first words. */
+  const EVENT_KIND = { migration: 'migration', reorg: 'reorganisation', freeze: 'freeze', push: 'push', outage: 'outage', release: 'release' };
+  function eventShort(e) {
+    const about = (e.about || [])[0], kind = EVENT_KIND[e.kind];
+    const said = about && kind ? `${shortOf(about)} ${kind}` : String(e.name || '');
+    const words = said.split(/\s+/);
+    return words.length <= 4 ? said : words.slice(0, 4).join(' ');
+  }
 
   /** The events and rule changes that touch a day, as known now. */
   function touching(d) {
-    const events = eventsKnown().filter((e) => e.from <= d && d <= e.until).map((e) => ({ id: e.id, name: e.name, kind: e.kind, kindSaid: e.kindSaid, label: e.label, note: e.note }));
+    const events = eventsKnown().filter((e) => e.from <= d && d <= e.until).map((e) => ({ id: e.id, name: e.name, short: eventShort(e), kind: e.kind, kindSaid: e.kindSaid, label: e.label, note: e.note }));
     const changes = [];
     changesKnown().forEach((c) => {
       if (c.from === d) changes.push({ id: c.id, role: 'from', said: c.said, coming: c.coming, session: !!c.session });
@@ -931,7 +992,7 @@
   /** One of them by id, or null. */
   State.change = function (id) { need(); return changesKnown().find((c) => c.id === id) || null; };
   /** What was going on, as written down by now: DATA.events' fields. */
-  State.events = function () { need(); return clone(eventsKnown()); };
+  State.events = function () { need(); return clone(eventsKnown()).map((e) => Object.assign(e, { short: eventShort(e) })); };
 
   // ========================================================================================================= months ====
 
@@ -1054,7 +1115,7 @@
     const out = Object.assign({}, k, { events: t.events, changes: t.changes, cause: null, files: [], ticks: [], results: null, score: null, versions: 0, done: null });
     if (k.toCome || k.outcome === 'notArrived' || !rec) return out;
     const c = causeOf(rec);
-    out.cause = c ? { file: c.file, kind: c.kind, id: c.id, name: c.name, short: c.short, human: c.human, said: c.said, subject: c.subject } : null;
+    out.cause = c ? { file: c.file, kind: c.kind, id: c.id, name: c.name, short: c.short, human: c.human, brief: c.brief, said: c.said, subject: c.subject } : null;
     out.files = filesOfDay(rec);
     out.ticks = ticksOfDay(k, daily);
     out.results = rec.results;
@@ -3362,7 +3423,7 @@
       const spoke = onDays.filter((list) => list.some((x) => x.id === cid && (x.state === 'held' || x.state === 'unusual'))).length;
       const l = learnt ? learnt.find((x) => x.id === cid) : null;
       const empty = none && state === 'passed' && !FILE_LEVEL[cid];
-      return { id: cid, plain: def.plain, says: def.says, kind: def.learned ? 'learned' : 'written', mode, state,
+      return { id: cid, short: CHECK_SHORT[cid] || cap(cid), plain: def.plain, says: def.says, kind: def.learned ? 'learned' : 'written', mode, state,
         word: state === 'notArrived' ? CELL_WORD.notArrived : CHECK_WORD[state], said: c && c.evidence.length ? c.evidence[0].said : null,
         spoke, of: judgedDays.length, numbers: l ? l.numbers : null, empty };
     });
@@ -3370,6 +3431,11 @@
   /** The checks about a file as a whole, not its rows: its columns, whether it is fresh, its amount, its scope. On a file
    *  of no rows they are judged as the record gives them; every other check had no row to judge (`empty`). */
   const FILE_LEVEL = { schema: true, fresh: true, amount: true, scope: true };
+  /** A check's short name, one or two words: what the strip of checks labels it (parts/why.js says the same) and what a
+   *  hold's title names ("Held by Access reviews: Rows, Scope"). */
+  const CHECK_SHORT = { schema: 'Columns', fresh: 'Fresh', amount: 'Rows', blanks: 'Blanks', values: 'Values', rules: 'Rules', scope: 'Scope',
+    needs: 'Needs', due: 'Due dates', reconcile: 'Per key', shares: 'Shares', shape: 'Shape', hours: 'Hours', pairs: 'Pairs',
+    forest: 'Whole day', classifier: 'Told apart' };
 
   // ------------------------------------------------------------------------------------------- rows over time ----
 

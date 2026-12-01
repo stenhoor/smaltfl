@@ -915,6 +915,32 @@ journey('O7', 'today-empty', 'the page’s first round: empty checks, how late, 
   return 'Access reviews on Wed Mar 27: ' + empty.length + ' checks with nothing to judge; Mon Mar 11 late by 2825 min; Keep Sun 10 at 95.9%, as is 63.9%';
 });
 
+journey('O8', 'month-end', 'the page’s second round: short headlines, check names, event chips', () => {
+  // (a) every cause said short (rulings 5): at most six words and one number, on every day of the record
+  const toks = (t) => t.split(/\s+/).filter(Boolean);
+  const words = (t) => toks(t).filter((x) => !/^[\d.,%–-]+$/.test(x)).length, numbers = (t) => toks(t).filter((x) => /\d/.test(x)).length;
+  const briefs = DATA.meta.days.map((d) => State.day(d)).filter((k) => k.cause).map((k) => [k.d, k.cause.brief]);
+  assert.ok(briefs.length >= 15, 'the record has its causes');
+  briefs.forEach(([d, b]) => { assert.ok(b && words(b) <= 6 && numbers(b) <= 1, `${d}: “${b}” is short`); });
+  const of = (d) => briefs.find((x) => x[0] === d)[1];
+  assert.equal(of('2024-03-11'), 'Backups: Completed down 30 points', 'a share in points from the unrounded record');
+  assert.equal(of('2024-03-07'), 'Platform impact: log-dc down 1.2 points');
+  assert.equal(of('2024-03-27'), 'Access reviews arrived empty', 'already short: the record’s own');
+  State.start('today-mislabel');
+  assert.equal(State.verdict().brief, 'Backups: Completed down 30 points', 'the verdict carries it');
+  State.start('today-shift');
+  assert.equal(State.verdict().brief, 'Logging: Log pipeline, east up 20 points', 'a relative rise said in points, as the picture draws it');
+  // (b) a check's short name, never its plain sentence, names a hold
+  State.start('today-empty');
+  same(State.tests('access_reviews', '2024-03-27').filter((t) => t.state === 'held').map((t) => t.short), ['Rows', 'Scope']);
+  // (c) an event in at most four words, for a chip
+  State.start('today-shift');
+  const ev = State.day('2024-03-05').events[0];
+  assert.equal(ev.short, 'Logging migration');
+  assert.ok(State.events().every((e) => e.short && toks(e.short).length <= 4));
+  return `${briefs.length} causes said short (longest ${Math.max(...briefs.map(([, b]) => words(b)))} words); holds named ${'Rows, Scope'}; “${ev.short}”`;
+});
+
 // ----------------------------------------------------------------------------------------------------------- run ----
 
 let failed = 0;

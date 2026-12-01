@@ -27,7 +27,11 @@
 // the panel ends in an ellipsis at 1366x768 and 1180x820. Each says whose element holds what is wrong: the page's own
 // fails; another part's alone (the day cell, Why, What waits, the choice) prints "xfail" with its name. Two on the
 // panel's fit: at 1366x768 the paused morning's What waits ends above the pinned foot; at 1410x990 on Thu Mar 7 at most
-// 64 px stand blank above the foot and nothing is under it.
+// 64 px stand blank above the foot and nothing is under it. Three of the second round (rulings 3, 6 and 19): a past
+// day's panel at 1440x900 (Mon Mar 11, Thu Mar 7, Tue Mar 19, Tue Mar 12) has no element between the masthead and the
+// headline, and the way back to the day that waits in the masthead; at 1024x768 the paused morning's Decide is inside
+// the first view and nothing of the panel is sticky; no title or accessible name on the paused morning says a file's
+// rows were "as usual" (Access reviews arrived with none).
 //
 //   --only overview,pipeline   these cases only: view names, and "panel" and "sheet" for the two that follow the views
 //   --scenario today-empty     one scenario
@@ -376,6 +380,60 @@ const wordsInView = () => {
       };
       const say = (label, bad, m) => { if (!m) { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '  (no panel, foot or What waits found)'); return; }
         if (!bad) { tally.ok++; console.log('ok    ' + label); } else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + JSON.stringify(m)); } };
+      // (4) The second round's (rulings 3, 6 and 19). A past day's panel at 1440x900: nothing stands between the masthead
+      // and the headline (the way back to the day that waits is a mark in the masthead, not a bar)
+      {
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(500);
+        for (const d of ['2024-03-11', '2024-03-07', '2024-03-19', '2024-03-12']) {
+          await page.click(`[data-act=day][data-day="${d}"]`).catch(() => {});
+          await page.waitForTimeout(700);
+          const m = await page.evaluate(() => {
+            const head = document.querySelector('.ov-panel > .ov-p-head'), hl = document.querySelector('.ov-panel .ov-headline');
+            if (!head || !hl) return null;
+            const top = head.getBoundingClientRect().bottom, bottom = hl.getBoundingClientRect().top;
+            const between = [...document.querySelectorAll('.ov-panel-in *')].filter((e) => {
+              if (e.contains(hl) || hl.contains(e)) return false;
+              const r = e.getBoundingClientRect(), st = getComputedStyle(e);
+              return r.height > 0 && r.width > 0 && st.visibility !== 'hidden' && r.top >= top - 1 && r.bottom <= bottom + 1;
+            }).map((e) => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : ''));
+            return { between, back: !!document.querySelector('.ov-p-head [data-act="back-to-waiting"]') };
+          }).catch(() => null);
+          say(`today-empty     1440-dark  a past day (${d}): nothing between the masthead and the headline${m ? ' · ' + m.between.length + (m.back ? ', the way back in the masthead' : '') : ''}`, !m || m.between.length > 0 || !m.back, m);
+        }
+        await ctx.close();
+      }
+      // at 1024x768, one column: Decide in the first view, and nothing of the panel under a sticky element
+      {
+        const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(700);
+        const m = await page.evaluate(() => {
+          const b = document.querySelector('.ov-panel [data-act="decide"]');
+          if (!b) return null;
+          const r = b.getBoundingClientRect();
+          const sticky = [...document.querySelectorAll('.ov-panel, .ov-panel *')].filter((e) => /sticky|fixed/.test(getComputedStyle(e).position) && e.getClientRects().length).map((e) => e.className);
+          return { decideBottom: Math.round(r.bottom), h: innerHeight, sticky };
+        }).catch(() => null);
+        say(`today-empty     1024x768-dark Decide in the first view, no sticky foot${m ? ' · ' + m.decideBottom + ' / ' + m.h + (m.sticky.length ? ', sticky: ' + m.sticky.join(' ') : '') : ''}`, !m || m.decideBottom > m.h || m.sticky.length > 0, m);
+        await ctx.close();
+      }
+      // the paused morning: no title or accessible name says rows were as usual of a file that arrived with none
+      {
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        const m = await page.evaluate(() => {
+          const said = [...document.querySelectorAll('[title], [aria-label]')].map((e) => (e.getAttribute('title') || '') + ' ' + (e.getAttribute('aria-label') || ''));
+          return { n: said.length, wrong: said.filter((t) => /as many rows as usual|rows (were |are )?(about )?as usual/i.test(t)).map((t) => t.trim().slice(0, 80)) };
+        }).catch(() => null);
+        say(`today-empty     1440-dark  no title says an empty file's rows were as usual${m ? ' · ' + m.wrong.length + ' of ' + m.n : ''}`, !m || m.wrong.length > 0, m);
+        await ctx.close();
+      }
       await fitCase(1366, 768, null, (m) => say(`today-empty     1366x768-dark What waits ends above the foot · ${m ? m.waitsBottom + ' / ' + m.actTop + (m.fit ? ' (' + m.fit + ')' : '') : '?'}`, m && m.waitsBottom > m.actTop, m));
       await fitCase(1410, 990, '2024-03-07', (m) => say(`today-empty     1410x990-dark Thu Mar 7: at most 64 px blank above the foot · ${m ? m.blank + (m.waitsFit ? ' (' + m.waitsFit + ')' : '') : '?'}`, m && (m.blank > 64 || m.over > 1), m));
     }
