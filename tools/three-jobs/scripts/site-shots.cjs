@@ -46,32 +46,56 @@ const M = {
   // the day cells (parts/cell.js)
   cell11: { sel: [cell('2024-03-11')], pad: 1 },                                       // a decided day, its foot 47 h
   found: { sel: [cell('2024-03-17', '.ct-pic')], pad: 2, side: 'l' },
+  hundred19: { sel: [cell('2024-03-19', '.ct-pic')], pad: 2, side: 'r' },              // the told-apart test: the hundred marks, small
+  corner: { sel: [cell('2024-03-11', '.ov-glyph')], pad: 3, side: 'r' },              // decided: the ticked box, whatever was decided
   late: { sel: [[cell('2024-03-11', '.ct-hrs'), cell('2024-03-11', '.ct-late')].join(', ')], all: true, pad: 3, side: 'bl' },
+  hollow: { sel: [[cell('2024-03-23', '.ct-hrs'), cell('2024-03-23', '.ct-late')].join(', ')], all: true, pad: 3, side: 'bl' },   // filled: the late bar an outline
   held: { sel: [cell('2024-03-23', '.ct-held')], pad: 3, side: 'r' },
   tick: { sel: [cell('2024-03-20', '.ct-tick')], pad: 5 },
   week1: { sel: ['.ov-grid > [data-row="0"]'], all: true, bracket: true, pad: 2, side: 'r' },
   busy: { sel: ['.ov-grid > [data-row="2"]'], all: true, bracket: true, pad: 2, side: 'r' },
-  key: { sel: ['.ov-cells-foot', '.ct-key'], pad: 4 },
+  key: { sel: ['.ov-cells-foot', '.ct-key'], pad: 4, side: 'l' },
+  keyDay: { sel: ['.ct-key-day'], all: true, pad: 3, side: 't' },                        // the key's specimen: the month's own held day
+  keyAll: { sel: ['[data-act=cells-key]'], pad: 3, side: 'b' },                          // All marks, at the key's end
+  amHow: { sel: ['.ct-am-pop .ct-am-list:has(.ct-how)', '.ct-am-pop .ct-how'], all: true, pad: 3, side: 'r' },                 // the whole key: how a day was decided
+  amPics: { sel: ['.ct-am-pop .ct-am-pics'], pad: 3, side: 'r' },                        // the whole key: the kinds of thumbnail
+  topname: { sel: [cell('2024-03-21', '.ct-topname'), '.ov-grid .ct-topname'], pad: 3, side: 't' },             // a short week: the name on the numeral's row
   more: { sel: ['.ov-grid > [data-row="2"] .ct-more'], pad: 3, side: 'r' },
+  // the Timeline view (views/home.js): a file's days by shape
+  tlShapes: { sel: ['.ov-tl-marks[aria-label^="TLS:"]'], pad: 3, side: 'l' },
   // Why (parts/why.js)
   band: { sel: [W('.wa-band')], all: true, frac: [0, 0, 0.9, 1], pad: 3 },
   fall: { sel: [W('.wa-fall') + ', ' + W('.wa-brk') + ', ' + W('.wa-val')], all: true, pad: 3 },
   switch: { sel: [W('.wa-switch')], pad: 3 },
   checks: { sel: [W('.wa-strip')], pad: 3 },
+  holdNames: { sel: [W('.wa-mk-n')], all: true, pad: 3 },                                // the names under the marks that spoke
+  compactNames: { sel: [W('.wa-mk-nc'), W('.wa-mk-n')], all: true, pad: 3 },            // ... kept in the compact strip
   apartDay: { sel: [W('.wa-odd')], all: true, pad: 6 },
   hundred: { sel: [W('.wa-sq') + ', ' + W('.wa-big')], all: true, pad: 5 },
-  apart: { sel: [W('.wa-hl') + ', ' + W('.wa-lab') + ', ' + W('.wa-bar')], all: true, pad: 4 },
-  days28: { sel: [[W('.wa-track'), W('.wa-band-edge'), W('.wa-spoke'), W('.wa-jump'), W('.wa-odd'), W('.wa-val')].join(', ')], all: true, pad: 5 },
+  track: { sel: [W('rect.wa-scale[height="9"]')], all: true, pad: 4, side: 'bl' },           // share of difference: one fixed 0-100% track
+  far: { sel: [W('.wa-cut')], all: true, thin: true, pad: 9, side: 'r' },                          // a day far off, beyond a drawn break, with its number
+  ring: { sel: [W('.wa-odd')], all: true, pad: 4, side: 'r' },                          // the one ring: this day
+  dir: { sel: [W('.wa-dir')], all: true, pad: 4, side: 'r' },                           // a pair seen less (or more) often than usual
   classifier: { sel: ['[data-act=why-check-classifier], [data-part=why] .wa-mk-n'], all: true, pad: 3 },   // the mark and its name
   rank: { sel: [W('.wa-val') + ', ' + W('.wa-bar-quiet') + ', ' + W('.wa-axis')], all: true, pad: 4 },
-  setsApart: { sel: [W('.wa-hl') + ', ' + W('.wa-lab') + ', ' + W('.wa-bar:not(.wa-bar-quiet)')], all: true, pad: 4 },
   forest: { sel: ['[data-act=why-check-forest], [data-part=why] .wa-mk-n'], all: true, pad: 3 },
   // What waits and the choice (parts/waits.js)
-  reach: { sel: [A('.wd-box')], all: true, pad: 3 },
+  reach: { sel: [A('.wd-box')], all: true, pad: 3, side: 'tl' },                        // every section drawn: the tiles add to 40
+  nnum: { sel: [A('.wd-nnum')], all: true, pad: 2, side: 'r' },                         // the rows readers still have, as numbers
+  nhead: { sel: [A('.wd-nhead')], pad: 1, side: 'r' },                                  // whose rows: "Tue 26 · rows"
+  dg: { sel: [A('.wd-dg')], nth: 1, pad: 3, side: 'r' },                                 // the first table the dashboard reads: its screen glyph                             // the dashboard reads these tables
+  dash: { sel: [A('.wd-dash')], frac: [0, 0.1, 1, 1.02], pad: 0, side: 'b' },                                   // what the dashboard shows meanwhile
+  went: { sel: [A('.wd-went')], frac: [0, -0.02, 0.7, 0.88], pad: 0, side: 'l' },                                    // the tables that went out, on their own line
+  safe: { sel: [A('.wd-safe')], pad: 3, side: 'r' },                                    // the count at the reach's end
   product: { sel: [A('.wd-phead')], pad: 3 },
   named: { sel: [A('.wd-nlist')], pad: 3 },
   choice: { sel: ['[data-part=choice]'], pad: 4 },
   lane: { sel: ['[data-part=choice] .wd-lane'], all: true, pad: 4 },
+  decide: { sel: ['[data-act=decide]'], pad: 3, side: 'l' },
+  // the panel's head and its day (views/home.js)
+  pill: { sel: ['.ov-p-head .ov-p-back'], pad: 3, side: 'b' },                          // back to the day that waits: a pill, not a bar
+  headline: { sel: ['.ov-headline'], pad: 3, side: 'r' },
+  sofar: { sel: ['.ov-sofar'], pad: 3, side: 'tl' },
   // the join (views/home.js and the look)
   brackets: { sel: ['.lk-brackets'], pad: 4 },
   echo: { sel: ['.ov-p-head .lk-date', '.ov-p-head .lk-n'], pad: 4 },
@@ -92,7 +116,12 @@ const CELLS = rows(0, 1, 2, 3), WEEKS34 = rows(2, 3);
 const CAL = { sel: ['.ov-cal'], pad: 10 };
 const JOIN = { sel: ['.lk-brackets, .ov-p-head'], all: true, pad: 18 };
 // the menu's three settings alone (its group labels fall in the pad), not the whole menu
-const MENU = { sel: ['.k-menu [data-act^=palette-], .k-menu [data-act^=contrast-], .k-menu [data-act^=accent-]', '.k-menu'], all: true, pad: 26 };
+// (grow: [top, right, bottom, left] adds room past the pad: here the "Colour theme" heading above the first swatch)
+const MENU = { sel: ['.k-menu [data-act^=palette-], .k-menu [data-act^=contrast-], .k-menu [data-act^=accent-]', '.k-menu'], all: true, pad: 10, grow: [30, 0, 0, 0] };
+const KEY = { sel: ['.ov-cells-foot', '.ct-key'], pad: 12, grow: [0, 0, 16, 0] };
+const ALLMARKS = { sel: ['.ct-am-pop'], pad: 8 };
+// the Timeline view: its head rows and the files to Backups, with the files' names (grown to the left of the marks)
+const TL = { sel: ['.ov-tl-marks'], all: true, frac: [0, 0, 1, 0.5], pad: 10, grow: [96, 0, 0, 170] };
 const OWNER = { scenario: 'today-empty', scheme: 'dark', w: 1410, h: 990, scale: 2 };
 // A walk: one browser; frames in order, each with the steps that lead to it and the pictures cut from its one shot.
 // show: how wide the picture is shown on the page (CSS pixels), so the callouts read the same size on every picture.
@@ -102,31 +131,48 @@ const OV4 = [
       { name: 'ov4-page', show: 760, marks: mk('cell11', 'fall', 'checks', 'named', 'choice', 'key') },
       { name: 'ov4-window', show: 760, marks: mk('week1', 'busy', 'foot') },
       { name: 'ov4-join', show: 760, crop: JOIN, marks: mk('brackets', 'gutter', 'echo') },
-      { name: 'ov4-cells', show: 760, crop: CELLS, marks: mk('found', 'late', 'held', 'tick', 'week1', 'busy') },
+      { name: 'ov4-cells', show: 760, crop: CELLS, marks: mk('hundred19', 'corner', 'late', 'hollow', 'tick') },
       { name: 'ov4-weeks34', show: 420, crop: WEEKS34, marks: [] },
-      { name: 'ov4-why', show: 520, crop: WHY, marks: mk('band', 'fall', 'switch', 'checks') },
+      { name: 'ov4-key', show: 520, crop: KEY, marks: mk('keyAll') },
+      { name: 'ov4-why', show: 520, crop: WHY, marks: mk('band', 'fall', 'switch', 'holdNames') },
       { name: 'ov4-why-plain', show: 420, crop: WHY, marks: [] },
-      { name: 'ov4-waits', show: 520, crop: WAITS, marks: mk('reach', 'product', 'named', 'choice') },
+      { name: 'ov4-waits', show: 520, crop: WAITS, marks: mk('reach', 'nnum', 'dg', 'dash', 'went', 'choice') },
       { name: 'ov4-waits-plain', show: 420, crop: WAITS, marks: [] },
       { name: 'ov4-cal-standard', show: 420, crop: CAL, marks: [] },
     ] },
-    { lead: ['click:[data-act=why-view-spread]', 'wait:400'], raw: 'spread', outs: [
+    { lead: ['click:[data-act=cells-key]', 'wait:500'], raw: 'allmarks', outs: [
+      { name: 'ov4-allmarks', show: 300, crop: ALLMARKS, marks: mk('amHow', 'amPics') },
+    ] },
+    { lead: ['press:Escape', 'wait:300', 'click:[data-act=why-view-spread]', 'wait:400'], raw: 'spread', outs: [
       { name: 'ov4-why-spread', show: 520, crop: WHY, marks: mk('apartDay', 'switch') },
     ] },
     { lead: ['click:[data-act=why-view-time]', 'wait:300', day('2024-03-19'), 'wait:600'], raw: 'mar19', outs: [
-      { name: 'ov4-mar19', show: 520, crop: WHY, marks: mk('hundred', 'apart', 'days28', 'classifier') },
+      { name: 'ov4-mar19', show: 520, crop: WHY, marks: mk('hundred', 'track', 'far', 'ring', 'classifier') },
     ] },
     { lead: [day('2024-03-17'), 'wait:600'], raw: 'mar17', outs: [
-      { name: 'ov4-mar17', show: 520, crop: WHY, marks: mk('rank', 'setsApart', 'forest') },
+      { name: 'ov4-mar17', show: 520, crop: WHY, marks: mk('rank', 'track', 'dir', 'forest') },
     ] },
     { lead: [day('2024-03-11'), 'wait:600'], raw: 'mar11', outs: [
       { name: 'ov4-past-plain', show: 420, crop: PANEL, marks: [] },
     ] },
+    { lead: [day('2024-03-07'), 'wait:600'], raw: 'mar07', outs: [
+      { name: 'ov4-past', show: 420, crop: PANEL, marks: mk('pill', 'headline') },
+    ] },
+    { lead: [day('2024-03-27'), 'wait:500', 'click:[data-act=mode-timeline]', 'wait:700'], raw: 'timeline', outs: [
+      { name: 'ov4-timeline', show: 420, crop: TL, marks: mk('tlShapes') },
+    ] },
   ] }),
   { scenario: 'today-rule', scheme: 'dark', w: 1410, h: 990, scale: 2, frames: [{ raw: 'quiet', outs: [{ name: 'ov4-quiet-plain', show: 420, crop: PANEL, marks: [] }] }] },
+  // the short window: the compact strip keeps the names of what spoke, and a short week's names move to the numeral's row
+  { scenario: 'today-empty', scheme: 'dark', w: 1366, h: 768, scale: 2, frames: [{ raw: 'compact', outs: [
+    { name: 'ov4-why-compact', show: 420, crop: WHY, marks: mk('compactNames') },
+    { name: 'ov4-short', show: 420, crop: WEEKS34, marks: mk('topname') },
+  ] }] },
+  // one column: the phone's order, Decide in the first view, no sticky foot
+  { scenario: 'today-empty', scheme: 'dark', w: 1024, h: 768, scale: 1, frames: [{ raw: 'w1024', outs: [{ name: 'ov4-w1024', show: 420, marks: mk('decide') }] }] },
   { scenario: 'today-shift', scheme: 'dark', w: 1410, h: 990, scale: 2, frames: [{ raw: 'shift', outs: [{ name: 'ov4-shift', show: 420, crop: WAITS, marks: mk('lane') }] }] },
   // the stress picture: 2,000 sources, 400 of them off on a day that had something off (State.cell, ?sources&off)
-  Object.assign({}, OWNER, { page: 'index.html?sources=2000&off=400', frames: [{ raw: 'stress', outs: [{ name: 'ov4-stress', show: 420, crop: WEEKS34, marks: mk('more') }] }] }),
+  Object.assign({}, OWNER, { page: 'index.html?sources=2000&off=400', frames: [{ raw: 'stress', outs: [{ name: 'ov4-stress', show: 420, crop: WEEKS34, marks: [] }] }] }),
   // the menu on a theme of its own, where every row shows (on Cobalt the Accent row is absent)
   Object.assign({}, OWNER, { page: 'index.html?palette=verdigris', frames: [{ lead: ['click:[data-act=who-menu]', 'wait:500'], raw: 'menu', outs: [
     { name: 'ov4-menu', show: 260, crop: MENU, marks: mk('themes', 'contrast', 'accent') },
@@ -161,12 +207,14 @@ const BEFORE = [
 
 // In the page: each picture's cut and the places of its callouts, in the window's pixels.
 function measure(specs) {
-  const shown = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' ? r : null; };
+  // thin: a rule (an SVG line) is drawn though one of its sides is 0
+  let thin = false, nth = 0;     // nth: which match, where not all (the second screen glyph, not the first)
+  const shown = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return (thin ? r.width + r.height > 2 : r.width > 0 && r.height > 0) && cs.visibility !== 'hidden' && cs.display !== 'none' ? r : null; };
   const union = (rs) => ({ left: Math.min(...rs.map((r) => r.left)), top: Math.min(...rs.map((r) => r.top)), right: Math.max(...rs.map((r) => r.right)), bottom: Math.max(...rs.map((r) => r.bottom)) });
   const find = (sel, all) => {
     for (const s of [].concat(sel || [])) {
       let rs = []; try { rs = [...document.querySelectorAll(s)].map(shown).filter(Boolean); } catch (e) { rs = []; }
-      if (rs.length) return all ? union(rs) : union([rs[0]]);
+      if (rs.length) return all ? union(rs) : union([rs[Math.min(nth, rs.length - 1)]]);
     }
     return null;
   };
@@ -177,13 +225,14 @@ function measure(specs) {
       if (!a || !b || !y || b.left - a.right < 8) return null;
       r = { left: a.right + 3, right: b.left - 3, top: y.top, bottom: y.bottom };
     } else {
-      r = find(m.sel, m.all);
+      thin = !!m.thin; nth = m.nth || 0; r = find(m.sel, m.all); thin = false; nth = 0;
       if (!r && m.fallback) { r = find(m.fallback.sel); if (r) m = Object.assign({}, m, m.fallback); }
       if (!r) return null;
       if (m.frac) { const w = r.right - r.left, h = r.bottom - r.top; r = { left: r.left + w * m.frac[0], right: r.left + w * m.frac[2], top: r.top + h * m.frac[1], bottom: r.top + h * m.frac[3] }; }
       if (m.band === 'bottom') r = { left: r.left, right: r.right, top: r.bottom - 10, bottom: Math.max(r.bottom + 4, innerHeight - 6) };
     }
-    const p = m.pad || 0;
+    const p = m.pad || 0, g = m.grow || [0, 0, 0, 0];
+    r = { left: Math.max(0, r.left - g[3]), top: Math.max(0, r.top - g[0]), right: Math.min(innerWidth, r.right + g[1]), bottom: Math.min(innerHeight, r.bottom + g[2]) };
     return [r.left - p, r.top - p, r.right - r.left + 2 * p, r.bottom - r.top + 2 * p].map((v) => Math.round(v * 10) / 10);
   };
   return { __measured: true, w: innerWidth, h: innerHeight, outs: specs.map((o) => ({
@@ -200,7 +249,9 @@ async function ov4() {
     const c = crop ? [crop[0] * scale, crop[1] * scale, crop[2] * scale, crop[3] * scale] : [0, 0, w, h];
     const cw = Math.min(c[2], w - Math.max(0, c[0]));
     const ann = marks.map((m, i) => { const n = o.bare ? null : i + 1;
-      return m.box ? { n, box: m.box.map((v) => v * scale), bracket: m.bracket, side: m.side } : { n, x: m.x * scale, y: m.y * scale, r: m.r * scale, side: m.side }; });
+      // a measured place carries its own pad (in M, in the window's pixels): the ring then sits 1 px out from it, so that
+      // it rings its thing and not the words beside it; a place given by hand (a before) keeps annotate's own pad
+      return m.box ? { n, box: m.box.map((v) => v * scale), bracket: m.bracket, side: m.side, pad: o.src ? undefined : 1 } : { n, x: m.x * scale, y: m.y * scale, r: m.r * scale, side: m.side }; });
     // a callout that falls outside the picture's cut is as lost as one not found
     const outside = ann.filter((m) => { const b = m.box || [m.x - m.r, m.y - m.r, 2 * m.r, 2 * m.r];
       return b[0] + b[2] <= c[0] || b[1] + b[3] <= c[1] || b[0] >= c[0] + c[2] || b[1] >= c[1] + c[3]; });

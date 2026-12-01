@@ -5,7 +5,7 @@
    "form": "pictures",
    "tag": "Fourth pass \u00b7 the overview",
    "title": "Told in pictures",
-   "lead": "Judged, fixed, shot again. Numbers mark where to look.",
+   "lead": "Judged twice, fixed twice. Numbers mark where to look.",
    "scenario": "today-empty",
    "open": "Open the prototype",
    "exhibits": [
@@ -18,18 +18,37 @@
       "alt": "The overview on the paused morning, Wed Mar 27, in the owner's window, with six numbered callouts.",
       "key": {
        "cell11": "A day's cell",
-       "fall": "Fall from yesterday",
-       "checks": "Checks; \u25cc not judged",
-       "named": "Held tables named",
+       "fall": "Fall to 0",
+       "checks": "Holds, named",
+       "named": "Rows readers keep",
        "choice": "The choice",
-       "key": "The key"
+       "key": "The month's key"
       }
      },
      "before": {
       "shot": "ov4b-page",
       "alt": "The same morning at the start of this pass: tick strips in the cells, a density curve, forty squares, a beak in the gutter and an empty band under the cards.",
       "label": "Before"
-     }
+     },
+     "more": [
+      {
+       "shot": "ov4-past",
+       "label": "Past day \u00b7 Mar 7",
+       "alt": "Thu Mar 7 in the panel: a small rose pill '27' in the masthead leads back to the day that waits; a short headline; the tables that went out with their rows as numbers; the day's line with its time once.",
+       "key": {
+        "pill": "Back to 27",
+        "headline": "Six words max"
+       }
+      },
+      {
+       "shot": "ov4-timeline",
+       "label": "Timeline",
+       "alt": "The Timeline view: each file a row of days, a day told by its shape as well as its colour: a tick, a triangle, a ticked box, the pause bars.",
+       "key": {
+        "tlShapes": "Shape, not colour"
+       }
+      }
+     ]
     },
     {
      "id": "cells",
@@ -37,14 +56,13 @@
      "ask": "Bars that read and scale",
      "main": {
       "shot": "ov4-cells",
-      "alt": "The calendar's first four weeks: each day that needed a look draws what was found, with a foot of how late it reached readers and how many outputs it held back; a quiet day is a tick; the quiet first week is shorter.",
+      "alt": "The calendar's first four weeks: Tue Mar 19 draws the hundred marks small; every decided day the ticked box in its corner; Mon Mar 11's late bar solid, Sat Mar 23's an outline (filled, its own rows never went out); a quiet day a tick.",
       "key": {
-       "found": "Found",
+       "hundred19": "Hundred marks",
+       "corner": "Decided",
        "late": "Late by",
-       "held": "Held back",
-       "tick": "Quiet day",
-       "week1": "Quiet week: {h} px",
-       "busy": "Busy week: {h} px"
+       "hollow": "Filled: outline",
+       "tick": "Quiet day"
       }
      },
      "before": {
@@ -54,17 +72,35 @@
      },
      "more": [
       {
-       "shot": "ov4-weeks34",
-       "label": "20 sources",
-       "alt": "The third and fourth weeks with the demo's twenty sources."
+       "shot": "ov4-key",
+       "label": "The month's key",
+       "alt": "The key under the calendar: the month's own held day as its specimen, an entry for every glyph the grid draws, and All marks at its end.",
+       "key": {
+        "keyAll": "All marks"
+       }
+      },
+      {
+       "shot": "ov4-allmarks",
+       "label": "Opened",
+       "narrow": true,
+       "alt": "All marks open: every glyph by name, how a day was decided, the cell's foot, and the kinds of thumbnail, each drawn small from a real day.",
+       "key": {
+        "amHow": "How decided",
+        "amPics": "Thumbnail kinds"
+       }
+      },
+      {
+       "shot": "ov4-short",
+       "label": "Short week",
+       "alt": "The third and fourth weeks in a short window: where a week row has no room under the pictures, each file's short name moves up to the numeral's row.",
+       "key": {
+        "topname": "Name moves up"
+       }
       },
       {
        "shot": "ov4-stress",
-       "label": "2,000 sources: the form holds",
-       "alt": "The same weeks with two thousand sources, four hundred off on a day that had something off: the same cells, the count of files off beside the name.",
-       "key": {
-        "more": "Files off, counted"
-       }
+       "label": "2,000 sources",
+       "alt": "The same weeks with two thousand sources, four hundred off on a day that had something off: the same cells, the count of files off beside the name."
       }
      ]
     },
@@ -74,12 +110,12 @@
      "ask": "Flip to the row count's trend",
      "main": {
       "shot": "ov4-why",
-      "alt": "Why: Access reviews over 28 days in one soft usual band; today at 0, the fall bracketed from yesterday; the switch Over time and Spread; the fifteen checks as marks, the dotted ones not judged.",
+      "alt": "Why: Access reviews over 28 days with one soft usual band that never fills the plot; today ringed at 0, the fall bracketed from yesterday; Over time and Spread; the strip of checks with the two holds named, Rows and Scope.",
       "key": {
        "band": "Usual band",
        "fall": "Fall from yesterday",
        "switch": "Over time | Spread",
-       "checks": "\u25cc not judged"
+       "holdNames": "Holds, named"
       }
      },
      "before": {
@@ -91,9 +127,17 @@
       {
        "shot": "ov4-why-spread",
        "label": "Spread",
-       "alt": "The same finding as Spread: the earlier days' row counts on round bins, today apart.",
+       "alt": "The same finding as Spread: the earlier days' row counts on round bins, today apart beyond a break.",
        "key": {
         "apartDay": "Today, apart"
+       }
+      },
+      {
+       "shot": "ov4-why-compact",
+       "label": "Compact",
+       "alt": "Why in a short window, compact: the group heads gone, the names of the two holds, Rows and Scope, kept under their marks.",
+       "key": {
+        "compactNames": "Names stay"
        }
       }
      ]
@@ -104,12 +148,13 @@
      "ask": "See the learned tests",
      "main": {
       "shot": "ov4-mar19",
-      "alt": "Tue Mar 19: a hundred marks, 71 filled (50 a coin's worth, 21 more in the day's colour), 29 empty; what tells today's rows apart as three bars; the test's own 28 days; the learned test named in the strip.",
+      "alt": "Tue Mar 19: a hundred marks, 71 filled (50 a coin's worth, 21 more in the day's colour), 29 empty; what tells today's rows apart, each bar its share on one fixed 0 to 100% track; the test's own 28 days, Feb 20's 100 standing beyond a drawn break so the rest keep their height; one ring, on Mar 19; the learned test named in the strip.",
       "key": {
        "hundred": "71 of 100",
-       "apart": "Tells apart",
-       "days28": "Its 28 days",
-       "classifier": "The test, named"
+       "track": "One 0\u2013100% track",
+       "far": "Far day, past break",
+       "ring": "One ring: today",
+       "classifier": "Test named"
       }
      },
      "before": {
@@ -120,11 +165,12 @@
      "more": [
       {
        "shot": "ov4-mar17",
-       "label": "The day as a whole \u00b7 Sun Mar 17",
-       "alt": "Sun Mar 17: the earlier days as a histogram from usual to odd, the day tying the highest; what sets it apart; its 28 days.",
+       "label": "Whole day \u00b7 Mar 17",
+       "alt": "Sun Mar 17: the earlier days as a histogram from usual to odd, the day tying the highest; what sets it apart, two pairs on the same fixed track, both short, each marked as seen less often than usual; its 28 days.",
        "key": {
         "rank": "Ties the highest",
-        "setsApart": "Sets apart",
+        "track": "Same track: short",
+        "dir": "\u25bc Less often",
         "forest": "Whole-day test"
        }
       }
@@ -136,11 +182,13 @@
      "ask": "The real impact",
      "main": {
       "shot": "ov4-waits",
-      "alt": "What waits: the held file reaches Posture and the published product; the product's held tables named, each with a bar of the rows readers still have from Tue Mar 26; beside Decide, two bars: rows readers keep against rows as is.",
+      "alt": "What waits: every section drawn (Org 0/4, Bronze 1/15, Apps 0/3, Posture 5/5) to the product's 5 of 13, the tiles adding to 40; each held table with the rows readers still have from Tue 26 as a number; a screen glyph on the three tables the dashboard reads and its line, Dashboard 93.6 on Tue 26; the eight tables that went out on their own line; then the choice.",
       "key": {
-       "reach": "File to product",
-       "product": "Tables held",
-       "named": "Rows readers keep",
+       "reach": "Every section: 40",
+       "nnum": "Rows readers keep",
+       "dg": "Dashboard reads it",
+       "dash": "Dashboard meanwhile",
+       "went": "Went out: 8",
        "choice": "The choice"
       }
      },
@@ -152,10 +200,10 @@
      "more": [
       {
        "shot": "ov4-shift",
-       "label": "A share held \u00b7 Tue Mar 5",
+       "label": "Share held \u00b7 Mar 5",
        "alt": "A paused morning a share caused: the choice drawn as two marks on one lane, Keep at 33% and As is at 53%.",
        "key": {
-        "lane": "Two marks, one lane"
+        "lane": "Two marks"
        }
       }
      ]
@@ -168,9 +216,9 @@
       "shot": "ov4-join",
       "alt": "Today's cell in corner brackets, the same brackets round the panel's numeral, and nothing in the gutter between.",
       "key": {
-       "brackets": "Brackets on the day",
-       "gutter": "Nothing in the gutter",
-       "echo": "Echoed on the numeral"
+       "brackets": "Day bracketed",
+       "gutter": "Empty gutter",
+       "echo": "Echo on numeral"
       }
      },
      "before": {
@@ -206,7 +254,15 @@
       {
        "shot": "ov4-w1366",
        "label": "1366 \u00d7 768",
-       "alt": "The paused morning at 1366 by 768."
+       "alt": "The paused morning at 1366 by 768, its sections in their compact forms."
+      },
+      {
+       "shot": "ov4-w1024",
+       "label": "One column \u00b7 1024",
+       "alt": "The paused morning at 1024 by 768 in one column, the phone's order, no sticky foot: Decide in the first view.",
+       "key": {
+        "decide": "Decide in view"
+       }
       }
      ]
     },
@@ -264,7 +320,7 @@
        "shot": "ov4-menu",
        "label": "The switch",
        "narrow": true,
-       "alt": "The user menu open on Verdigris: four themes with true small swatches, Contrast Standard or High, Accent Theme's own or Brand blue, Light, Dark or Auto.",
+       "alt": "The user menu open on Verdigris, its three headings whole: Colour theme (four themes with true small swatches), Contrast (Standard or High), Accent (Theme's own or Brand blue).",
        "key": {
         "themes": "Swatches",
         "contrast": "Contrast",
@@ -351,9 +407,15 @@
        6,
        5
       ],
-      "round2": null
+      "round2": [
+       7.5,
+       7.5,
+       7,
+       7,
+       7
+      ]
      },
-     "line": "Round one found 71: 9 blockers, 29 majors, 33 minors. Each ruled on, then fixed or answered."
+     "line": "Round one: 71 found, 9 blockers, 29 majors, 33 minors. Round two: 58, no blocker, 21 majors; each ruled on, fixed or answered."
     }
    ],
    "tried": [
@@ -578,12 +640,12 @@
     }
    ],
    "overrule": [
-    "A theme now changes the button too; Accent: Brand blue restores smalt.",
-    "Cobalt, the brand's own blue, stays the default theme.",
-    "Held tables are named only in a window 940 px tall or more.",
-    "A week with nothing to look at is a third shorter.",
-    "Learned tests are named in plain words; no scores on the screen.",
-    "Plum stays out: rose sinks into its aubergine ground."
+    "A theme changes the button too; Accent: Brand blue puts smalt back.",
+    "Held tables show the rows readers keep as numbers, not bars.",
+    "The way back to the waiting day is a pill, not a bar.",
+    "A headline's second half is cut to six words.",
+    "Walnut and Pewter draw data in grey: states are the only colour.",
+    "Cobalt, the brand's own blue, stays the default theme."
    ]
   },
   {
