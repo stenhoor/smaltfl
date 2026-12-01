@@ -31,7 +31,11 @@
 //      fields, the waiting cell, the masthead's band and the pill, above the week band, the action's wash, "where you
 //      are" as a wash and the amber and green washes; a button is not a field) and the most saturated mark (its ink
 //      above the link, "where you are" and the data ink); the status page's three bars ("went out", "decided", the
-//      paused day) told apart; the rose wash's edge on the paper. Each theme is checked twice: with its own accents and
+//      paused day) told apart; the rose wash's edge on the paper. A NEUTRAL data ink (Walnut's parchment grey,
+//      Pewter's steel: ruling 21 of the second round) is told from the green and from "decided" by lightness and by
+//      shape: rule.neutralStep units of OKLab lightness from the green in each simulated vision (15 OKLab in normal
+//      vision still), rule.decidedStep units from the status page's decided bar, whose quiet neighbours the look draws
+//      lower (greenApart, decidedApart below); the high ladder keeps it a neutral and holds its quiet alpha at 3:1. Each theme is checked twice: with its own accents and
 //      with Brand blue (the look's own over its ground). A failure of the look's own smalt and cerulean (on Cobalt, or
 //      with Brand blue: the button on the decision sheet, "where you are" beside the rose's chroma) is reported as the
 //      look's and not counted: it is the look's to decide;
@@ -134,6 +138,21 @@ const CVD = {
 const simulate = (c, m) => { const l = linOf(c); return ofLin(m.map((row) => row[0] * l[0] + row[1] * l[1] + row[2] * l[2])); };
 const R = spec.rule;
 const VISION = { normal: (c) => c, deuteranopia: (c) => simulate(c, CVD.deuteranopia), protanopia: (c) => simulate(c, CVD.protanopia) };
+// A NEUTRAL DATA INK (ruling 21 of the second round: Walnut's parchment grey, Pewter's steel, chroma under rule.neutral)
+// has no hue to hold it apart from the green of "as usual" or from the ink of "decided": it is told from them by
+// LIGHTNESS and by SHAPE. From the green (the tick glyph; the data ink is bars, dots and bands): 15 OKLab in normal
+// vision, and in each simulated vision at least rule.neutralStep units (x100) of OKLab lightness. From the status page's
+// decided bar (ink): at least rule.decidedStep units of lightness, and the look draws a quiet day's bar lower than a
+// decided day's (look.src.css, "a strip of days"). A chromatic data ink keeps 15 OKLab for both.
+const okL = (c) => linToOklab(linOf(c))[0];
+const neutralData = (p) => lchOf(p.data)[1] < R.neutral;
+/** The data ink c (8-bit, laid over its ground) apart from the green ok in every vision, by the neutral rule. */
+function greenApart(c, ok, margin) {
+  const m = margin == null ? 0.5 : margin;
+  return Object.entries(VISION).every(([v, fn]) => (v === 'normal' ? dE(fn(c), fn(ok)) >= R.awayFromGreen + m : Math.abs(okL(fn(c)) - okL(fn(ok))) * 100 >= R.neutralStep + m));
+}
+/** The status page's quiet ("went out") bar apart from its decided bar: 15 OKLab, or for a neutral ink a step of lightness. */
+const decidedApart = (outBar, decided, neutral, margin) => (neutral ? Math.abs(okL(outBar) - okL(decided)) * 100 >= R.decidedStep + (margin || 0) : dE(outBar, decided) >= 15 + (margin || 0));
 
 // ───────────────────────────────────────────────────────────────────────────────────── the tokens of a theme ────
 const css = (x) => (typeof x === 'string' ? x : `oklch(${x[0]} ${x[1]} ${x[2]})`);
@@ -239,10 +258,13 @@ function buttonOn(x, label, panel, band) {
   }
   return [+best.L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
 }
-/** The masthead's rose band's lightness by night: Cobalt's step (.45 over a panel of .25) above the theme's own panel. */
-const bandL = (p) => 0.45 + (lchOf(p.panel)[0] - 0.25);
+/** The masthead's rose band's lightness by night: Cobalt's step (BAND_L over a panel of .25) above the theme's own panel.
+ * .49 since the second round (it was .45): under deuteranopia the band turned a dull khaki and the blue Decide led the
+ * panel; .49 is as light as it goes while the cerulean echo keeps 3:1 on it and the second ink 4.5:1 (contrast.cjs). */
+const BAND_L = 0.49;
+const bandL = (p) => BAND_L + (lchOf(p.panel)[0] - 0.25);
 /** The masthead's rose band (--lk-band-rose) laid over the panel: its top, the strongest. */
-const roseBand = (s, panel, p) => (s === 'dark' ? rgb([p ? bandL(p) : 0.45, 0.125, 2]) : over(rgb([0.9, 0.06, 0]), 0.95, panel));
+const roseBand = (s, panel, p) => (s === 'dark' ? rgb([p ? bandL(p) : BAND_L, 0.125, 2]) : over(rgb([0.9, 0.06, 0]), 0.95, panel));
 function highOf(theme) {
   const out = { ...theme, dark: { ...theme.dark }, light: { ...theme.light } };
   for (const s of ['dark', 'light']) {
@@ -277,12 +299,21 @@ function highOf(theme) {
       return [+L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
     };
     for (const k of ['here', 'hereMark']) if (!far(rgb(p[k]))) p[k] = turn(p[k], (c) => far(rgb(c)));
-    if (![p.panel, p.bg].every((gk) => far(over(rgb(p.data), p.dataA[1], rgb(gk))))) p.data = turn(p.data, (c) => [p.panel, p.bg].every((gk) => far(over(rgb(c), p.dataA[1], rgb(gk)))));
+    // a neutral data ink (rule.neutral) is held from the green by its own rule (greenApart: lightness in the simulations)
+    const dataFar = neutralData(p) ? (c) => greenApart(c, ok) : far;
+    // the quiet data ink holds 3:1 on every surface it is drawn on at the high ladder's alpha (a neutral by day may
+    // need a step darker): step its lightness away from the grounds until it does
+    { const DRAWN_G = [p.surface, p.card, p.tile, p.panel].concat(s === 'dark' ? [p.tileTop] : []).map(rgb);
+      const holds3 = (x) => DRAWN_G.every((gk) => wcag(over(rgb(x), p.dataA[0], gk), gk) >= 3.05);
+      let [L, C, H] = lchOf(p.data);
+      for (let i = 0; i < 40 && !holds3([L, C, H]); i++) L += s === 'dark' ? 0.005 : -0.005;
+      p.data = [+L.toFixed(4), +C.toFixed(4), +H.toFixed(2)]; }
+    if (![p.panel, p.bg].every((gk) => dataFar(over(rgb(p.data), p.dataA[1], rgb(gk))))) p.data = turn(p.data, (c) => [p.panel, p.bg].every((gk) => dataFar(over(rgb(c), p.dataA[1], rgb(gk)))));
     // the status page's "went out" bar (quiet data ink) must stay 15 apart from its "decided" bar (ink): where the
     // ladder brought them together, step the data ink's lightness away from the ink's, keeping 3:1 on every surface
     if (s === 'light') {
       const card = rgb(p.card), decided = over(rgb(p.chart), 0.78, card);
-      const apart = (x) => dE(over(rgb(x), p.dataA[0], card), decided) >= 15.5;
+      const apart = (x) => decidedApart(over(rgb(x), p.dataA[0], card), decided, neutralData({ data: x }), 0.5);
       const holds = (x) => [p.card, p.panel, p.tile, p.surface].every((gk) => wcag(over(rgb(x), p.dataA[0], rgb(gk)), rgb(gk)) >= 3.05);
       let [L, C, H] = lchOf(p.data);
       for (let i = 0; i < 40 && !apart([L, C, H]) && holds([L + 0.005, C, H]); i++) L += 0.005;
@@ -385,8 +416,15 @@ function check(theme, high) {
     one('focus ring (the ink), worst ground', Math.min(...[...Object.values(g), rgb(p.roseField)].map((x) => wcag(rgb(p.ink), x))), 3, 'worst');
     // the status page's three bars
     const outBar = over(rgb(p.data), p.dataA[0], g.card), decided = D ? over(rgb(p.ink), 0.62, g.card) : over(rgb(p.chart), 0.78, g.card);
-    one('status bars: went out vs decided (OKLab x100, 15)', dE(outBar, decided), 0, 'dE');
-    if (dE(outBar, decided) < 15) fails.push(`${theme.name}${high ? ' high' : ''} ${s} status bars went-out vs decided only ${f(dE(outBar, decided))} apart`);
+    const neutral = neutralData(p);
+    if (neutral) {
+      const step = Math.abs(okL(outBar) - okL(decided)) * 100;
+      one(`status bars: went out vs decided, a neutral data ink: lightness step (x100, ${R.decidedStep}) and shape (the quiet bar lower)`, step, 0, 'dL');
+      if (!decidedApart(outBar, decided, true)) fails.push(`${theme.name}${high ? ' high' : ''} ${s} status bars went-out vs decided only ${f(step)} apart in lightness`);
+    } else {
+      one('status bars: went out vs decided (OKLab x100, 15)', dE(outBar, decided), 0, 'dE');
+      if (!decidedApart(outBar, decided, false)) fails.push(`${theme.name}${high ? ' high' : ''} ${s} status bars went-out vs decided only ${f(dE(outBar, decided))} apart`);
+    }
     one('status bars: went out vs the paused day (OKLab x100)', dE(outBar, rgb(p.bad)), 0, 'dE');
     // loudness. Rose is the most saturated FIELD: each of its fields (the waiting cell, the masthead's band, the pill)
     // more saturated than every other field on the page (the week band, the action's wash, "where you are" as a wash,
@@ -420,9 +458,12 @@ function check(theme, high) {
       for (const gk of ['window', 'panel']) {
         const di = fn(over(rgb(p.data), p.dataA[1], g[gk])), wh = fn(rgb(p.hereMark));
         const a1 = dE(di, gr), a2 = dE(wh, gr);
-        if (a1 < R.awayFromGreen) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${v}: data ink on ${gk} ${f(a1)} from green`);
+        // a neutral data ink: 15 OKLab in normal vision, a step of lightness in each simulation (greenApart)
+        const nStep = Math.abs(okL(di) - okL(gr)) * 100;
+        if (neutral && v !== 'normal') { if (nStep < R.neutralStep) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${v}: neutral data ink on ${gk} only ${f(nStep)} from green in lightness`); }
+        else if (a1 < R.awayFromGreen) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${v}: data ink on ${gk} ${f(a1)} from green`);
         if (a2 < R.awayFromGreen) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${v}: where you are ${f(a2)} from green`);
-        cells.push(`${a1.toFixed(1)} / ${a2.toFixed(1)}`);
+        cells.push(`${a1.toFixed(1)}${neutral && v !== 'normal' ? ` (dL ${nStep.toFixed(1)})` : ''} / ${a2.toFixed(1)}`);
       }
       const ro = fn(rgb(p.bad)), am = fn(rgb(p.warn));
       cvRows.push(`| ${v} | ${cells.join(' | ')} | ${dE(ro, am).toFixed(0)} / ${dE(ro, gr).toFixed(0)} / ${dE(am, gr).toFixed(0)} |`);

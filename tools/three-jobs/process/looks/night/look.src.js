@@ -63,17 +63,34 @@
     if (animate) { head.classList.remove('lk-in'); void head.offsetWidth; head.classList.add('lk-in'); }
   }
 
-  /** Where the masthead and the state would touch: a tighter masthead, then the state on its own line above. */
+  /** Where the masthead and the state would touch, in steps, keeping ONE row as long as it can (rulings 22 of the
+   *  second round: one row at 1180 px, with room for the page's way back to the day that waits beside the pill):
+   *  1 a tighter masthead; 2 the Month tab its calendar glyph alone (its word kept for the tab's accessible name);
+   *  3 the minutes beside a pill folded away (kept in the pill's title); only then 4, the state on its own line above.
+   *  The right side is whatever the head holds beside its tabs (the state, and any mark the page puts next to it). */
   function tighten(head) {
     if (!head || !head.getClientRects().length) return;
-    const state = head.querySelector('.ov-p-state'), tabs = head.querySelectorAll('.k-tab');
+    const tabs = head.querySelectorAll('.k-tab');
+    const right = Array.prototype.filter.call(head.children, (el) => !el.classList.contains('k-tabs') && el.getClientRects().length);
     head.removeAttribute('data-lk-tight');
-    if (!state || !tabs.length) return;
-    const clash = () => tabs[tabs.length - 1].getBoundingClientRect().right + 10 > state.getBoundingClientRect().left;
+    if (!right.length || !tabs.length) return;
+    const leftOf = () => Math.min.apply(null, right.map((el) => {
+      // the state's own box spans its room; its first child that shows is where it starts
+      const kids = Array.prototype.filter.call(el.children, (k) => k.getClientRects().length && getComputedStyle(k).position !== 'absolute');
+      return kids.length ? Math.min.apply(null, kids.map((k) => k.getBoundingClientRect().left)) : el.getBoundingClientRect().left;
+    }));
+    const clash = () => tabs[tabs.length - 1].getBoundingClientRect().right + 10 > leftOf();
     if (!clash()) return;
-    head.setAttribute('data-lk-tight', '1');
-    if (!clash()) return;
-    head.setAttribute('data-lk-tight', '2');
+    for (const level of ['1', '2', '3', '4']) {
+      head.setAttribute('data-lk-tight', level);
+      if (!clash()) break;
+    }
+    // the minutes folded at 3 stay in the pill's title
+    const pill = head.querySelector('.ov-p-pill'), clock = head.querySelector('.ov-p-clock');
+    if (pill && clock) {
+      if (pill.dataset.lkTitle == null) pill.dataset.lkTitle = pill.getAttribute('title') || '';
+      pill.setAttribute('title', head.getAttribute('data-lk-tight') === '3' ? (pill.dataset.lkTitle + ' · ' + clock.textContent).replace(/^ · /, '') : pill.dataset.lkTitle);
+    }
   }
 
   // ------------------------------------------------------------------------------------------ the headline ----

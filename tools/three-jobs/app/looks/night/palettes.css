@@ -294,7 +294,7 @@
     --lk-rose-lift: 0 0 0 1px rgb(255 165 200 / 0.08), 0 10px 26px -10px rgb(255 165 200 / 0.4);
     --lk-rose-tick: oklch(0.81 0.04 220);
     --lk-tick-glow: drop-shadow(0 0 3px rgb(255 165 200 / 0.85));
-    --lk-band-rose: linear-gradient(180deg, oklch(0.450 .125 2), oklch(0.420 .115 2));
+    --lk-band-rose: linear-gradient(180deg, oklch(0.490 .125 2), oklch(0.460 .115 2));
     --lk-pill: #ffa5c8;
     --lk-on-pill: #2b0716;
     --lk-card: oklch(0.178 0.027 192);
@@ -364,7 +364,7 @@
   --lk-rose-lift: 0 0 0 1px rgb(255 165 200 / 0.08), 0 10px 26px -10px rgb(255 165 200 / 0.4);
   --lk-rose-tick: oklch(0.81 0.04 220);
   --lk-tick-glow: drop-shadow(0 0 3px rgb(255 165 200 / 0.85));
-  --lk-band-rose: linear-gradient(180deg, oklch(0.450 .125 2), oklch(0.420 .115 2));
+  --lk-band-rose: linear-gradient(180deg, oklch(0.490 .125 2), oklch(0.460 .115 2));
   --lk-pill: #ffa5c8;
   --lk-on-pill: #2b0716;
   --lk-card: oklch(0.178 0.027 192);
@@ -445,7 +445,7 @@
   --lk-chip: oklch(0.92 0.075 208);
 }
 
-/* ── Walnut: Dark wood: a warm brown-black under a cobalt dusk, cream ink, and a cream ledger paper by day. Its own accents (ruling 9): the action an ink button, the cream by night and the walnut ink by day; 'where you are' a parchment of low chroma; the data ink a dusty slate. */
+/* ── Walnut: Dark wood: a warm brown-black under a cobalt dusk, cream ink, and a cream ledger paper by day. Its own accents (ruling 9): the action an ink button, the cream by night and the walnut ink by day; 'where you are' a parchment of low chroma; the data ink a parchment grey (ruling 21 of the second round: no steel blue). */
 :root[data-look="night"][data-palette="walnut"] {
   --bg: oklch(0.945 0.016 78);
   --surface: oklch(0.964 0.012 80);
@@ -567,7 +567,7 @@
     --lk-rose-lift: 0 0 0 1px rgb(255 165 200 / 0.08), 0 10px 26px -10px rgb(255 165 200 / 0.4);
     --lk-rose-tick: oklch(0.81 0.04 262);
     --lk-tick-glow: drop-shadow(0 0 3px rgb(255 165 200 / 0.85));
-    --lk-band-rose: linear-gradient(180deg, oklch(0.448 .125 2), oklch(0.418 .115 2));
+    --lk-band-rose: linear-gradient(180deg, oklch(0.488 .125 2), oklch(0.458 .115 2));
     --lk-pill: #ffa5c8;
     --lk-on-pill: #2b0716;
     --lk-card: oklch(0.18 0.014 52);
@@ -637,7 +637,7 @@
   --lk-rose-lift: 0 0 0 1px rgb(255 165 200 / 0.08), 0 10px 26px -10px rgb(255 165 200 / 0.4);
   --lk-rose-tick: oklch(0.81 0.04 262);
   --lk-tick-glow: drop-shadow(0 0 3px rgb(255 165 200 / 0.85));
-  --lk-band-rose: linear-gradient(180deg, oklch(0.448 .125 2), oklch(0.418 .115 2));
+  --lk-band-rose: linear-gradient(180deg, oklch(0.488 .125 2), oklch(0.458 .115 2));
   --lk-pill: #ffa5c8;
   --lk-on-pill: #2b0716;
   --lk-card: oklch(0.18 0.014 52);
@@ -654,7 +654,7 @@
   --lk-more: rgb(2 1 0 / 0.55);
   --lk-shade-rgb: 2 1 0;
 }
-/* Walnut's own accents: the action an ink button: the lightest cream with a walnut label by night, the walnut ink with a cream label by day (both neutrals, under chroma .04); 'where you are' parchment (C .035), a near-white by night and a dark umber by day, since only so far from the green's lightness does it stay 15 OKLab from it for a deuteranope; the data ink a dusty slate (h 248) */
+/* Walnut's own accents: the action an ink button: the lightest cream with a walnut label by night, the walnut ink with a cream label by day (both neutrals, under chroma .04); 'where you are' parchment (C .035), a near-white by night and a dark umber by day, since only so far from the green's lightness does it stay 15 OKLab from it for a deuteranope; the data ink a parchment grey, a warm neutral (C .022 by night, .028 by day: under the neutral limit, so no amber), told from the decided bar and from the green tick by lightness and by shape (rule.neutralStep, rule.decidedStep) */
 :root[data-look="night"][data-palette="walnut"]:not([data-accent="brand"]) {
   --action: oklch(0.33 0.035 52);
   --action-wash: oklch(0.92 0.02 70);
@@ -668,9 +668,9 @@
   --lk-do-hi: oklch(0.33 0.028 50);
   --lk-on-do: oklch(0.975 0.012 85);
   --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(62 40 27 / 0.3), 0 8px 18px -8px rgb(50 34 26 / 0.6);
-  --lk-data: rgb(40 97 147 / 0.72);
-  --lk-data-strong: rgb(40 97 147 / 0.78);
-  --lk-data-rgb: 40 97 147;
+  --lk-data: rgb(132 118 103 / 0.86);
+  --lk-data-strong: rgb(132 118 103 / 0.9);
+  --lk-data-rgb: 132 118 103;
   --lk-band: rgb(114 96 74 / 0.07);
   --lk-wave: oklch(0.33 0.035 52);
   --lk-chip: oklch(0.3 0.035 66);
@@ -689,9 +689,9 @@
     --lk-do-hi: oklch(0.97 0.022 86);
     --lk-on-do: oklch(0.22 0.02 50);
     --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(2 1 0 / 0.3), 0 1px 2px rgb(2 1 0 / 0.55), 0 4px 10px -6px rgb(241 231 210 / 0.45);
-    --lk-data: rgb(147 181 214 / 0.58);
-    --lk-data-strong: rgb(147 181 214 / 0.76);
-    --lk-data-rgb: 147 181 214;
+    --lk-data: rgb(185 176 162 / 0.6);
+    --lk-data-strong: rgb(185 176 162 / 0.7);
+    --lk-data-rgb: 185 176 162;
     --lk-band: rgb(248 238 213 / 0.08);
     --lk-wave: oklch(0.9 0.035 85);
     --lk-chip: oklch(0.975 0.032 90);
@@ -710,15 +710,15 @@
   --lk-do-hi: oklch(0.97 0.022 86);
   --lk-on-do: oklch(0.22 0.02 50);
   --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(2 1 0 / 0.3), 0 1px 2px rgb(2 1 0 / 0.55), 0 4px 10px -6px rgb(241 231 210 / 0.45);
-  --lk-data: rgb(147 181 214 / 0.58);
-  --lk-data-strong: rgb(147 181 214 / 0.76);
-  --lk-data-rgb: 147 181 214;
+  --lk-data: rgb(185 176 162 / 0.6);
+  --lk-data-strong: rgb(185 176 162 / 0.7);
+  --lk-data-rgb: 185 176 162;
   --lk-band: rgb(248 238 213 / 0.08);
   --lk-wave: oklch(0.9 0.035 85);
   --lk-chip: oklch(0.975 0.032 90);
 }
 
-/* ── Pewter: The soft grey metal: a low-chroma blue-grey lifted off black to keep open all day (GitHub Dark Dimmed, One Dark), a grey-white paper by day. Never the default. Its own accents (ruling 9) are near-neutral: a pale steel button with a dark label, a steel 'where you are', so the states are the only strong colour on the page; the data ink is its one quiet hue, a lilac grey. */
+/* ── Pewter: The soft grey metal: a low-chroma blue-grey lifted off black to keep open all day (GitHub Dark Dimmed, One Dark), a grey-white paper by day. Never the default. Its own accents (ruling 9) are near-neutral: a pale steel button with a dark label, a steel 'where you are', so the states are the only strong colour on the page; the data ink a steel grey (C .016), so that the states are the only colour on the page (ruling 21 of the second round). */
 :root[data-look="night"][data-palette="pewter"] {
   --bg: oklch(0.952 0.005 256);
   --surface: oklch(0.968 0.004 256);
@@ -840,7 +840,7 @@
     --lk-rose-lift: 0 0 0 1px rgb(255 165 200 / 0.08), 0 10px 26px -10px rgb(255 165 200 / 0.4);
     --lk-rose-tick: oklch(0.83 0.02 256);
     --lk-tick-glow: drop-shadow(0 0 3px rgb(255 165 200 / 0.85));
-    --lk-band-rose: linear-gradient(180deg, oklch(0.450 .125 2), oklch(0.420 .115 2));
+    --lk-band-rose: linear-gradient(180deg, oklch(0.490 .125 2), oklch(0.460 .115 2));
     --lk-pill: #ffa5c8;
     --lk-on-pill: #2b0716;
     --lk-card: oklch(0.205 0.011 256);
@@ -910,7 +910,7 @@
   --lk-rose-lift: 0 0 0 1px rgb(255 165 200 / 0.08), 0 10px 26px -10px rgb(255 165 200 / 0.4);
   --lk-rose-tick: oklch(0.83 0.02 256);
   --lk-tick-glow: drop-shadow(0 0 3px rgb(255 165 200 / 0.85));
-  --lk-band-rose: linear-gradient(180deg, oklch(0.450 .125 2), oklch(0.420 .115 2));
+  --lk-band-rose: linear-gradient(180deg, oklch(0.490 .125 2), oklch(0.460 .115 2));
   --lk-pill: #ffa5c8;
   --lk-on-pill: #2b0716;
   --lk-card: oklch(0.205 0.011 256);
@@ -927,7 +927,7 @@
   --lk-more: rgb(2 3 6 / 0.55);
   --lk-shade-rgb: 2 3 6;
 }
-/* Pewter's own accents: near-neutral: a pale steel button with a dark label by night and a dark steel one by day (C .022 to .03), a steel 'where you are' (a near-white by night, a dark steel by day); the data ink a quiet lilac grey (h 290, C .1 by night): a neutral data ink can't be told from the status page's decided bar and still hold 3:1 on a tile */
+/* Pewter's own accents: near-neutral: a pale steel button with a dark label by night and a dark steel one by day (C .022 to .03), a steel 'where you are' (a near-white by night, a dark steel by day); the data ink a steel grey (h 240, C .016): a neutral, so it is told from the status page's decided bar by a step of lightness (12 units, rule.decidedStep) and by shape (the look draws a quiet day's bar lower than a decided one), and from the green tick by lightness (rule.neutralStep) and by shape (the tick is a glyph) */
 :root[data-look="night"][data-palette="pewter"]:not([data-accent="brand"]) {
   --action: oklch(0.36 0.035 256);
   --action-wash: oklch(0.93 0.012 256);
@@ -941,9 +941,9 @@
   --lk-do-hi: oklch(0.32 0.03 256);
   --lk-on-do: #ffffff;
   --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(20 27 36 / 0.3), 0 8px 18px -8px rgb(53 65 80 / 0.6);
-  --lk-data: rgb(88 80 130 / 0.66);
-  --lk-data-strong: rgb(88 80 130 / 0.72);
-  --lk-data-rgb: 88 80 130;
+  --lk-data: rgb(109 118 125 / 0.86);
+  --lk-data-strong: rgb(109 118 125 / 0.9);
+  --lk-data-rgb: 109 118 125;
   --lk-band: rgb(34 50 65 / 0.07);
   --lk-wave: oklch(0.36 0.035 256);
   --lk-chip: oklch(0.31 0.035 248);
@@ -962,9 +962,9 @@
     --lk-do-hi: oklch(0.9 0.018 250);
     --lk-on-do: oklch(0.2 0.012 256);
     --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(2 3 6 / 0.3), 0 1px 2px rgb(2 3 6 / 0.55), 0 4px 10px -6px rgb(199 210 223 / 0.45);
-    --lk-data: rgb(170 160 230 / 0.6);
-    --lk-data-strong: rgb(170 160 230 / 0.75);
-    --lk-data-rgb: 170 160 230;
+    --lk-data: rgb(165 176 183 / 0.6);
+    --lk-data-strong: rgb(165 176 183 / 0.75);
+    --lk-data-rgb: 165 176 183;
     --lk-band: rgb(229 242 255 / 0.08);
     --lk-wave: oklch(0.85 0.03 250);
     --lk-chip: oklch(0.955 0.028 248);
@@ -983,9 +983,9 @@
   --lk-do-hi: oklch(0.9 0.018 250);
   --lk-on-do: oklch(0.2 0.012 256);
   --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(2 3 6 / 0.3), 0 1px 2px rgb(2 3 6 / 0.55), 0 4px 10px -6px rgb(199 210 223 / 0.45);
-  --lk-data: rgb(170 160 230 / 0.6);
-  --lk-data-strong: rgb(170 160 230 / 0.75);
-  --lk-data-rgb: 170 160 230;
+  --lk-data: rgb(165 176 183 / 0.6);
+  --lk-data-strong: rgb(165 176 183 / 0.75);
+  --lk-data-rgb: 165 176 183;
   --lk-band: rgb(229 242 255 / 0.08);
   --lk-wave: oklch(0.85 0.03 250);
   --lk-chip: oklch(0.955 0.028 248);
@@ -996,10 +996,10 @@
 /* ── Cobalt, high contrast: 43 tokens in light and 50 in dark move by the 'high' ladder */
 @media (prefers-color-scheme: light) {
   :root[data-look="night"][data-contrast="high"]:not([data-palette]):not([data-theme="dark"]) {
-    --bg: oklch(0.93 0.0104 261.79);
-    --surface: oklch(0.958 0.007 268.55);
-    --sunk: oklch(0.915 0.0104 261.79);
-    --well: oklch(0.945 0.0099 267.36);
+    --bg: oklch(0.9 0.0104 261.79);
+    --surface: oklch(0.94 0.007 268.55);
+    --sunk: oklch(0.9 0.0104 261.79);
+    --well: oklch(0.93 0.0099 267.36);
     --line: oklch(0.74 0.0132 266.69);
     --edge-control: oklch(0.42 0.0218 262.94);
     --muted: oklch(0.37 0.0248 261.69);
@@ -1018,8 +1018,8 @@
     --tint-2: rgb(20 36 73 / 0.132);
     --tint-3: rgb(20 36 73 / 0.209);
     --raise: 0 0 0 1px rgb(20 36 73 / 0.176), 0 1px 2px rgb(20 36 73 / 0.06), 0 6px 16px -6px rgb(20 36 73 / 0.16);
-    --glass: rgb(239 241 246 / 0.86);
-    --dim: .82;
+    --glass: rgb(233 235 240 / 0.86);
+    --dim: .84;
     --chart-axis: rgb(20 36 73 / 0.352);
     --chart-label: oklch(0.37 0.0248 261.69);
     --lk-here: oklch(0.4188 0.11 246.15);
@@ -1042,10 +1042,10 @@
   }
 }
 :root[data-look="night"][data-contrast="high"]:not([data-palette])[data-theme="light"] {
-  --bg: oklch(0.93 0.0104 261.79);
-  --surface: oklch(0.958 0.007 268.55);
-  --sunk: oklch(0.915 0.0104 261.79);
-  --well: oklch(0.945 0.0099 267.36);
+  --bg: oklch(0.9 0.0104 261.79);
+  --surface: oklch(0.94 0.007 268.55);
+  --sunk: oklch(0.9 0.0104 261.79);
+  --well: oklch(0.93 0.0099 267.36);
   --line: oklch(0.74 0.0132 266.69);
   --edge-control: oklch(0.42 0.0218 262.94);
   --muted: oklch(0.37 0.0248 261.69);
@@ -1064,8 +1064,8 @@
   --tint-2: rgb(20 36 73 / 0.132);
   --tint-3: rgb(20 36 73 / 0.209);
   --raise: 0 0 0 1px rgb(20 36 73 / 0.176), 0 1px 2px rgb(20 36 73 / 0.06), 0 6px 16px -6px rgb(20 36 73 / 0.16);
-  --glass: rgb(239 241 246 / 0.86);
-  --dim: .82;
+  --glass: rgb(233 235 240 / 0.86);
+  --dim: .84;
   --chart-axis: rgb(20 36 73 / 0.352);
   --chart-label: oklch(0.37 0.0248 261.69);
   --lk-here: oklch(0.4188 0.11 246.15);
@@ -1130,7 +1130,7 @@
     --lk-tile-hover: inset 0 1px 0 rgb(223 230 246 / 0.14), 0 0 0 1px rgb(180 197 229 / 0.308), 0 2px 4px rgb(2 4 13 / 0.45), 0 12px 24px -10px rgb(2 4 13 / 0.8);
     --lk-band: rgb(89 186 234 / 0.11);
     --lk-rose-edge: inset 0 0 0 1.5px oklch(0.8206 0.1139 354.98);
-    --lk-band-rose: linear-gradient(180deg, oklch(0.404 .125 2), oklch(0.374 .115 2));
+    --lk-band-rose: linear-gradient(180deg, oklch(0.444 .125 2), oklch(0.414 .115 2));
     --lk-pill: oklch(0.8206 0.1139 354.98);
     --lk-card: oklch(0.135 0.0177 263.98);
     --lk-card-edge: 0 0 0 1px rgb(180 197 229 / 0.187), inset 0 1px 0 rgb(223 230 246 / 0.04);
@@ -1183,7 +1183,7 @@
   --lk-tile-hover: inset 0 1px 0 rgb(223 230 246 / 0.14), 0 0 0 1px rgb(180 197 229 / 0.308), 0 2px 4px rgb(2 4 13 / 0.45), 0 12px 24px -10px rgb(2 4 13 / 0.8);
   --lk-band: rgb(89 186 234 / 0.11);
   --lk-rose-edge: inset 0 0 0 1.5px oklch(0.8206 0.1139 354.98);
-  --lk-band-rose: linear-gradient(180deg, oklch(0.404 .125 2), oklch(0.374 .115 2));
+  --lk-band-rose: linear-gradient(180deg, oklch(0.444 .125 2), oklch(0.414 .115 2));
   --lk-pill: oklch(0.8206 0.1139 354.98);
   --lk-card: oklch(0.135 0.0177 263.98);
   --lk-card-edge: 0 0 0 1px rgb(180 197 229 / 0.187), inset 0 1px 0 rgb(223 230 246 / 0.04);
@@ -1196,10 +1196,10 @@
 /* ── Verdigris, high contrast: 43 tokens in light and 45 in dark move by the 'high' ladder */
 @media (prefers-color-scheme: light) {
   :root[data-look="night"][data-palette="verdigris"][data-contrast="high"]:not([data-theme="dark"]) {
-    --bg: oklch(0.93 0.0159 192.07);
-    --surface: oklch(0.958 0.0107 189.82);
-    --sunk: oklch(0.915 0.0149 191.75);
-    --well: oklch(0.945 0.0128 190.96);
+    --bg: oklch(0.9 0.0159 192.07);
+    --surface: oklch(0.94 0.0107 189.82);
+    --sunk: oklch(0.9 0.0149 191.75);
+    --well: oklch(0.93 0.0128 190.96);
     --line: oklch(0.74 0.0195 192.76);
     --edge-control: oklch(0.42 0.0346 201.31);
     --muted: oklch(0.37 0.0357 206.39);
@@ -1218,8 +1218,8 @@
     --tint-2: rgb(0 53 58 / 0.132);
     --tint-3: rgb(0 53 58 / 0.209);
     --raise: 0 0 0 1px rgb(0 47 54 / 0.176), 0 1px 2px rgb(0 47 54 / 0.06), 0 6px 16px -6px rgb(0 47 54 / 0.16);
-    --glass: rgb(234 244 243 / 0.86);
-    --dim: .82;
+    --glass: rgb(228 238 237 / 0.86);
+    --dim: .84;
     --chart-axis: rgb(0 53 58 / 0.352);
     --chart-label: oklch(0.37 0.0357 206.39);
     --lk-focus: oklch(0.13 0.0319 220.84);
@@ -1234,10 +1234,10 @@
   }
 }
 :root[data-look="night"][data-palette="verdigris"][data-contrast="high"][data-theme="light"] {
-  --bg: oklch(0.93 0.0159 192.07);
-  --surface: oklch(0.958 0.0107 189.82);
-  --sunk: oklch(0.915 0.0149 191.75);
-  --well: oklch(0.945 0.0128 190.96);
+  --bg: oklch(0.9 0.0159 192.07);
+  --surface: oklch(0.94 0.0107 189.82);
+  --sunk: oklch(0.9 0.0149 191.75);
+  --well: oklch(0.93 0.0128 190.96);
   --line: oklch(0.74 0.0195 192.76);
   --edge-control: oklch(0.42 0.0346 201.31);
   --muted: oklch(0.37 0.0357 206.39);
@@ -1256,8 +1256,8 @@
   --tint-2: rgb(0 53 58 / 0.132);
   --tint-3: rgb(0 53 58 / 0.209);
   --raise: 0 0 0 1px rgb(0 47 54 / 0.176), 0 1px 2px rgb(0 47 54 / 0.06), 0 6px 16px -6px rgb(0 47 54 / 0.16);
-  --glass: rgb(234 244 243 / 0.86);
-  --dim: .82;
+  --glass: rgb(228 238 237 / 0.86);
+  --dim: .84;
   --chart-axis: rgb(0 53 58 / 0.352);
   --chart-label: oklch(0.37 0.0357 206.39);
   --lk-focus: oklch(0.13 0.0319 220.84);
@@ -1302,7 +1302,7 @@
     --lk-tile-lift: inset 0 1px 0 rgb(217 245 243 / 0.1), 0 0 0 1px rgb(172 220 217 / 0.211), 0 1px 2px rgb(0 2 2 / 0.4), 0 4px 10px -8px rgb(0 2 2 / 0.6);
     --lk-tile-hover: inset 0 1px 0 rgb(217 245 243 / 0.14), 0 0 0 1px rgb(172 220 217 / 0.308), 0 2px 4px rgb(0 2 2 / 0.45), 0 12px 24px -10px rgb(0 2 2 / 0.8);
     --lk-rose-edge: inset 0 0 0 1.5px oklch(0.8206 0.1139 354.98);
-    --lk-band-rose: linear-gradient(180deg, oklch(0.404 .125 2), oklch(0.374 .115 2));
+    --lk-band-rose: linear-gradient(180deg, oklch(0.444 .125 2), oklch(0.414 .115 2));
     --lk-pill: oklch(0.8206 0.1139 354.98);
     --lk-card: oklch(0.135 0.0273 190.67);
     --lk-card-edge: 0 0 0 1px rgb(172 220 217 / 0.187), inset 0 1px 0 rgb(217 245 243 / 0.04);
@@ -1341,7 +1341,7 @@
   --lk-tile-lift: inset 0 1px 0 rgb(217 245 243 / 0.1), 0 0 0 1px rgb(172 220 217 / 0.211), 0 1px 2px rgb(0 2 2 / 0.4), 0 4px 10px -8px rgb(0 2 2 / 0.6);
   --lk-tile-hover: inset 0 1px 0 rgb(217 245 243 / 0.14), 0 0 0 1px rgb(172 220 217 / 0.308), 0 2px 4px rgb(0 2 2 / 0.45), 0 12px 24px -10px rgb(0 2 2 / 0.8);
   --lk-rose-edge: inset 0 0 0 1.5px oklch(0.8206 0.1139 354.98);
-  --lk-band-rose: linear-gradient(180deg, oklch(0.404 .125 2), oklch(0.374 .115 2));
+  --lk-band-rose: linear-gradient(180deg, oklch(0.444 .125 2), oklch(0.414 .115 2));
   --lk-pill: oklch(0.8206 0.1139 354.98);
   --lk-card: oklch(0.135 0.0273 190.67);
   --lk-card-edge: 0 0 0 1px rgb(172 220 217 / 0.187), inset 0 1px 0 rgb(217 245 243 / 0.04);
@@ -1353,9 +1353,9 @@
     --lk-here: oklch(0.2897 0.11 211.61);
     --lk-here-mark: oklch(0.2897 0.11 211.61);
     --lk-here-rgb: 0 50 58;
-    --lk-data: rgb(0 96 138 / 0.8);
-    --lk-data-strong: rgb(0 96 138 / 0.86);
-    --lk-data-rgb: 0 96 138;
+    --lk-data: rgb(0 98 140 / 0.8);
+    --lk-data-strong: rgb(0 98 140 / 0.86);
+    --lk-data-rgb: 0 98 140;
     --lk-band: rgb(0 50 58 / 0.07);
     --lk-chip: oklch(0.2897 0.11 211.61);
   }
@@ -1364,9 +1364,9 @@
   --lk-here: oklch(0.2897 0.11 211.61);
   --lk-here-mark: oklch(0.2897 0.11 211.61);
   --lk-here-rgb: 0 50 58;
-  --lk-data: rgb(0 96 138 / 0.8);
-  --lk-data-strong: rgb(0 96 138 / 0.86);
-  --lk-data-rgb: 0 96 138;
+  --lk-data: rgb(0 98 140 / 0.8);
+  --lk-data-strong: rgb(0 98 140 / 0.86);
+  --lk-data-rgb: 0 98 140;
   --lk-band: rgb(0 50 58 / 0.07);
   --lk-chip: oklch(0.2897 0.11 211.61);
 }
@@ -1455,10 +1455,10 @@
 /* ── Walnut, high contrast: 42 tokens in light and 49 in dark move by the 'high' ladder */
 @media (prefers-color-scheme: light) {
   :root[data-look="night"][data-palette="walnut"][data-contrast="high"]:not([data-theme="dark"]) {
-    --bg: oklch(0.93 0.0165 79.35);
-    --surface: oklch(0.958 0.0119 79.78);
-    --sunk: oklch(0.915 0.016 73.68);
-    --well: oklch(0.945 0.0125 75.37);
+    --bg: oklch(0.9 0.0165 79.35);
+    --surface: oklch(0.94 0.0119 79.78);
+    --sunk: oklch(0.9 0.016 73.68);
+    --well: oklch(0.93 0.0125 75.37);
     --line: oklch(0.74 0.0204 69.96);
     --edge-control: oklch(0.42 0.0301 61.61);
     --muted: oklch(0.37 0.0323 56.2);
@@ -1477,8 +1477,8 @@
     --tint-2: rgb(61 40 26 / 0.132);
     --tint-3: rgb(61 40 26 / 0.209);
     --raise: 0 0 0 1px rgb(62 40 27 / 0.176), 0 1px 2px rgb(62 40 27 / 0.06), 0 6px 16px -6px rgb(62 40 27 / 0.16);
-    --glass: rgb(245 240 232 / 0.86);
-    --dim: .81;
+    --glass: rgb(239 234 226 / 0.86);
+    --dim: .84;
     --chart-axis: rgb(61 40 26 / 0.352);
     --chart-label: oklch(0.37 0.0323 56.2);
     --lk-focus: oklch(0.13 0.0249 49.3);
@@ -1493,10 +1493,10 @@
   }
 }
 :root[data-look="night"][data-palette="walnut"][data-contrast="high"][data-theme="light"] {
-  --bg: oklch(0.93 0.0165 79.35);
-  --surface: oklch(0.958 0.0119 79.78);
-  --sunk: oklch(0.915 0.016 73.68);
-  --well: oklch(0.945 0.0125 75.37);
+  --bg: oklch(0.9 0.0165 79.35);
+  --surface: oklch(0.94 0.0119 79.78);
+  --sunk: oklch(0.9 0.016 73.68);
+  --well: oklch(0.93 0.0125 75.37);
   --line: oklch(0.74 0.0204 69.96);
   --edge-control: oklch(0.42 0.0301 61.61);
   --muted: oklch(0.37 0.0323 56.2);
@@ -1515,8 +1515,8 @@
   --tint-2: rgb(61 40 26 / 0.132);
   --tint-3: rgb(61 40 26 / 0.209);
   --raise: 0 0 0 1px rgb(62 40 27 / 0.176), 0 1px 2px rgb(62 40 27 / 0.06), 0 6px 16px -6px rgb(62 40 27 / 0.16);
-  --glass: rgb(245 240 232 / 0.86);
-  --dim: .81;
+  --glass: rgb(239 234 226 / 0.86);
+  --dim: .84;
   --chart-axis: rgb(61 40 26 / 0.352);
   --chart-label: oklch(0.37 0.0323 56.2);
   --lk-focus: oklch(0.13 0.0249 49.3);
@@ -1561,7 +1561,7 @@
     --lk-tile-lift: inset 0 1px 0 rgb(252 240 224 / 0.1), 0 0 0 1px rgb(235 219 201 / 0.211), 0 1px 2px rgb(2 1 0 / 0.4), 0 4px 10px -8px rgb(2 1 0 / 0.6);
     --lk-tile-hover: inset 0 1px 0 rgb(252 240 224 / 0.14), 0 0 0 1px rgb(235 219 201 / 0.308), 0 2px 4px rgb(2 1 0 / 0.45), 0 12px 24px -10px rgb(2 1 0 / 0.8);
     --lk-rose-edge: inset 0 0 0 1.5px oklch(0.8206 0.1139 354.98);
-    --lk-band-rose: linear-gradient(180deg, oklch(0.405 .125 2), oklch(0.375 .115 2));
+    --lk-band-rose: linear-gradient(180deg, oklch(0.445 .125 2), oklch(0.415 .115 2));
     --lk-pill: oklch(0.8206 0.1139 354.98);
     --lk-card: oklch(0.135 0.0143 51.24);
     --lk-card-edge: 0 0 0 1px rgb(235 219 201 / 0.187), inset 0 1px 0 rgb(252 240 224 / 0.04);
@@ -1600,7 +1600,7 @@
   --lk-tile-lift: inset 0 1px 0 rgb(252 240 224 / 0.1), 0 0 0 1px rgb(235 219 201 / 0.211), 0 1px 2px rgb(2 1 0 / 0.4), 0 4px 10px -8px rgb(2 1 0 / 0.6);
   --lk-tile-hover: inset 0 1px 0 rgb(252 240 224 / 0.14), 0 0 0 1px rgb(235 219 201 / 0.308), 0 2px 4px rgb(2 1 0 / 0.45), 0 12px 24px -10px rgb(2 1 0 / 0.8);
   --lk-rose-edge: inset 0 0 0 1.5px oklch(0.8206 0.1139 354.98);
-  --lk-band-rose: linear-gradient(180deg, oklch(0.405 .125 2), oklch(0.375 .115 2));
+  --lk-band-rose: linear-gradient(180deg, oklch(0.445 .125 2), oklch(0.415 .115 2));
   --lk-pill: oklch(0.8206 0.1139 354.98);
   --lk-card: oklch(0.135 0.0143 51.24);
   --lk-card-edge: 0 0 0 1px rgb(235 219 201 / 0.187), inset 0 1px 0 rgb(252 240 224 / 0.04);
@@ -1612,9 +1612,9 @@
     --lk-here: oklch(0.2595 0.0346 64.04);
     --lk-here-mark: oklch(0.2595 0.0346 64.04);
     --lk-here-rgb: 48 32 17;
-    --lk-data: rgb(0 96 162 / 0.8);
-    --lk-data-strong: rgb(0 96 162 / 0.86);
-    --lk-data-rgb: 0 96 162;
+    --lk-data: rgb(119 105 90 / 0.8);
+    --lk-data-strong: rgb(119 105 90 / 0.86);
+    --lk-data-rgb: 119 105 90;
     --lk-chip: oklch(0.2595 0.0346 64.04);
   }
 }
@@ -1622,9 +1622,9 @@
   --lk-here: oklch(0.2595 0.0346 64.04);
   --lk-here-mark: oklch(0.2595 0.0346 64.04);
   --lk-here-rgb: 48 32 17;
-  --lk-data: rgb(0 96 162 / 0.8);
-  --lk-data-strong: rgb(0 96 162 / 0.86);
-  --lk-data-rgb: 0 96 162;
+  --lk-data: rgb(119 105 90 / 0.8);
+  --lk-data-strong: rgb(119 105 90 / 0.86);
+  --lk-data-rgb: 119 105 90;
   --lk-chip: oklch(0.2595 0.0346 64.04);
 }
 @media (prefers-color-scheme: dark) {
@@ -1637,9 +1637,9 @@
     --lk-do: oklch(0.9778 0.0299 85.56);
     --lk-do-hi: oklch(0.9578 0.0239 85.79);
     --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(2 1 0 / 0.3), 0 1px 2px rgb(2 1 0 / 0.55), 0 4px 10px -6px rgb(255 247 230 / 0.45);
-    --lk-data: rgb(121 183 241 / 0.62);
-    --lk-data-strong: rgb(121 183 241 / 0.84);
-    --lk-data-rgb: 121 183 241;
+    --lk-data: rgb(183 174 160 / 0.62);
+    --lk-data-strong: rgb(183 174 160 / 0.84);
+    --lk-data-rgb: 183 174 160;
     --lk-wave: oklch(0.84 0.0358 85.41);
     --lk-chip: oklch(0.9791 0.0316 89.14);
   }
@@ -1653,9 +1653,9 @@
   --lk-do: oklch(0.9778 0.0299 85.56);
   --lk-do-hi: oklch(0.9578 0.0239 85.79);
   --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(2 1 0 / 0.3), 0 1px 2px rgb(2 1 0 / 0.55), 0 4px 10px -6px rgb(255 247 230 / 0.45);
-  --lk-data: rgb(121 183 241 / 0.62);
-  --lk-data-strong: rgb(121 183 241 / 0.84);
-  --lk-data-rgb: 121 183 241;
+  --lk-data: rgb(183 174 160 / 0.62);
+  --lk-data-strong: rgb(183 174 160 / 0.84);
+  --lk-data-rgb: 183 174 160;
   --lk-wave: oklch(0.84 0.0358 85.41);
   --lk-chip: oklch(0.9791 0.0316 89.14);
 }
@@ -1720,10 +1720,10 @@
 /* ── Pewter, high contrast: 43 tokens in light and 45 in dark move by the 'high' ladder */
 @media (prefers-color-scheme: light) {
   :root[data-look="night"][data-palette="pewter"][data-contrast="high"]:not([data-theme="dark"]) {
-    --bg: oklch(0.93 0.0046 258.32);
-    --surface: oklch(0.958 0.0034 247.86);
-    --sunk: oklch(0.915 0.0058 264.53);
-    --well: oklch(0.945 0.0034 247.86);
+    --bg: oklch(0.9 0.0046 258.32);
+    --surface: oklch(0.94 0.0034 247.86);
+    --sunk: oklch(0.9 0.0058 264.53);
+    --well: oklch(0.93 0.0034 247.86);
     --line: oklch(0.74 0.0076 260.73);
     --edge-control: oklch(0.42 0.0143 255.56);
     --muted: oklch(0.37 0.0163 258.37);
@@ -1742,8 +1742,8 @@
     --tint-2: rgb(29 34 41 / 0.128);
     --tint-3: rgb(29 34 41 / 0.198);
     --raise: 0 0 0 1px rgb(20 27 36 / 0.176), 0 1px 2px rgb(20 27 36 / 0.06), 0 6px 16px -6px rgb(20 27 36 / 0.16);
-    --glass: rgb(239 241 243 / 0.86);
-    --dim: .82;
+    --glass: rgb(233 235 237 / 0.86);
+    --dim: .84;
     --chart-axis: rgb(29 34 41 / 0.352);
     --chart-label: oklch(0.37 0.0163 258.37);
     --lk-focus: oklch(0.13 0.014 253.12);
@@ -1758,10 +1758,10 @@
   }
 }
 :root[data-look="night"][data-palette="pewter"][data-contrast="high"][data-theme="light"] {
-  --bg: oklch(0.93 0.0046 258.32);
-  --surface: oklch(0.958 0.0034 247.86);
-  --sunk: oklch(0.915 0.0058 264.53);
-  --well: oklch(0.945 0.0034 247.86);
+  --bg: oklch(0.9 0.0046 258.32);
+  --surface: oklch(0.94 0.0034 247.86);
+  --sunk: oklch(0.9 0.0058 264.53);
+  --well: oklch(0.93 0.0034 247.86);
   --line: oklch(0.74 0.0076 260.73);
   --edge-control: oklch(0.42 0.0143 255.56);
   --muted: oklch(0.37 0.0163 258.37);
@@ -1780,8 +1780,8 @@
   --tint-2: rgb(29 34 41 / 0.128);
   --tint-3: rgb(29 34 41 / 0.198);
   --raise: 0 0 0 1px rgb(20 27 36 / 0.176), 0 1px 2px rgb(20 27 36 / 0.06), 0 6px 16px -6px rgb(20 27 36 / 0.16);
-  --glass: rgb(239 241 243 / 0.86);
-  --dim: .82;
+  --glass: rgb(233 235 237 / 0.86);
+  --dim: .84;
   --chart-axis: rgb(29 34 41 / 0.352);
   --chart-label: oklch(0.37 0.0163 258.37);
   --lk-focus: oklch(0.13 0.014 253.12);
@@ -1826,7 +1826,7 @@
     --lk-tile-lift: inset 0 1px 0 rgb(243 245 248 / 0.1), 0 0 0 1px rgb(210 216 223 / 0.211), 0 1px 2px rgb(2 3 6 / 0.4), 0 4px 10px -8px rgb(2 3 6 / 0.6);
     --lk-tile-hover: inset 0 1px 0 rgb(243 245 248 / 0.14), 0 0 0 1px rgb(210 216 223 / 0.308), 0 2px 4px rgb(2 3 6 / 0.45), 0 12px 24px -10px rgb(2 3 6 / 0.8);
     --lk-rose-edge: inset 0 0 0 1.5px oklch(0.8206 0.1139 354.98);
-    --lk-band-rose: linear-gradient(180deg, oklch(0.404 .125 2), oklch(0.374 .115 2));
+    --lk-band-rose: linear-gradient(180deg, oklch(0.444 .125 2), oklch(0.414 .115 2));
     --lk-pill: oklch(0.8206 0.1139 354.98);
     --lk-card: oklch(0.135 0.011 260.67);
     --lk-card-edge: 0 0 0 1px rgb(210 216 223 / 0.187), inset 0 1px 0 rgb(243 245 248 / 0.04);
@@ -1865,7 +1865,7 @@
   --lk-tile-lift: inset 0 1px 0 rgb(243 245 248 / 0.1), 0 0 0 1px rgb(210 216 223 / 0.211), 0 1px 2px rgb(2 3 6 / 0.4), 0 4px 10px -8px rgb(2 3 6 / 0.6);
   --lk-tile-hover: inset 0 1px 0 rgb(243 245 248 / 0.14), 0 0 0 1px rgb(210 216 223 / 0.308), 0 2px 4px rgb(2 3 6 / 0.45), 0 12px 24px -10px rgb(2 3 6 / 0.8);
   --lk-rose-edge: inset 0 0 0 1.5px oklch(0.8206 0.1139 354.98);
-  --lk-band-rose: linear-gradient(180deg, oklch(0.404 .125 2), oklch(0.374 .115 2));
+  --lk-band-rose: linear-gradient(180deg, oklch(0.444 .125 2), oklch(0.414 .115 2));
   --lk-pill: oklch(0.8206 0.1139 354.98);
   --lk-card: oklch(0.135 0.011 260.67);
   --lk-card-edge: 0 0 0 1px rgb(210 216 223 / 0.187), inset 0 1px 0 rgb(243 245 248 / 0.04);
@@ -1877,9 +1877,9 @@
     --lk-here: oklch(0.29 0.0345 247.38);
     --lk-here-mark: oklch(0.29 0.0345 247.38);
     --lk-here-rgb: 29 45 60;
-    --lk-data: rgb(89 76 144 / 0.8);
-    --lk-data-strong: rgb(89 76 144 / 0.86);
-    --lk-data-rgb: 89 76 144;
+    --lk-data: rgb(100 109 116 / 0.8);
+    --lk-data-strong: rgb(100 109 116 / 0.86);
+    --lk-data-rgb: 100 109 116;
     --lk-band: rgb(29 45 60 / 0.07);
     --lk-chip: oklch(0.29 0.0345 247.38);
   }
@@ -1888,9 +1888,9 @@
   --lk-here: oklch(0.29 0.0345 247.38);
   --lk-here-mark: oklch(0.29 0.0345 247.38);
   --lk-here-rgb: 29 45 60;
-  --lk-data: rgb(89 76 144 / 0.8);
-  --lk-data-strong: rgb(89 76 144 / 0.86);
-  --lk-data-rgb: 89 76 144;
+  --lk-data: rgb(100 109 116 / 0.8);
+  --lk-data-strong: rgb(100 109 116 / 0.86);
+  --lk-data-rgb: 100 109 116;
   --lk-band: rgb(29 45 60 / 0.07);
   --lk-chip: oklch(0.29 0.0345 247.38);
 }
@@ -1901,9 +1901,9 @@
     --lk-do: oklch(0.9793 0.0217 252.52);
     --lk-do-hi: oklch(0.9601 0.0096 252.81);
     --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(2 3 6 / 0.3), 0 1px 2px rgb(2 3 6 / 0.55), 0 4px 10px -6px rgb(244 249 255 / 0.45);
-    --lk-data: rgb(176 166 239 / 0.62);
-    --lk-data-strong: rgb(176 166 239 / 0.84);
-    --lk-data-rgb: 176 166 239;
+    --lk-data: rgb(168 179 186 / 0.62);
+    --lk-data-strong: rgb(168 179 186 / 0.84);
+    --lk-data-rgb: 168 179 186;
     --lk-wave: oklch(0.84 0.0294 249.8);
   }
 }
@@ -1913,9 +1913,9 @@
   --lk-do: oklch(0.9793 0.0217 252.52);
   --lk-do-hi: oklch(0.9601 0.0096 252.81);
   --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(2 3 6 / 0.3), 0 1px 2px rgb(2 3 6 / 0.55), 0 4px 10px -6px rgb(244 249 255 / 0.45);
-  --lk-data: rgb(176 166 239 / 0.62);
-  --lk-data-strong: rgb(176 166 239 / 0.84);
-  --lk-data-rgb: 176 166 239;
+  --lk-data: rgb(168 179 186 / 0.62);
+  --lk-data-strong: rgb(168 179 186 / 0.84);
+  --lk-data-rgb: 168 179 186;
   --lk-wave: oklch(0.84 0.0294 249.8);
 }
 /* Pewter with Brand blue, high contrast: Cobalt's high accents */

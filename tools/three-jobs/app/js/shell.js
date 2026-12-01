@@ -639,8 +639,8 @@
   }
 
   // How a flow's day is drawn: the month's head strip's own shapes (home.js stripMark, home.css .ov-sm), so a flow's
-  // month reads as a row of the calendar's: a thin bar where it went out as usual, a triangle where it was unusual, a
-  // square where it was decided, a square struck through where it was kept back, a ring where it was not judged, a
+  // month reads as a row of the calendar's: a thin bar where it went out as usual, a triangle where it was unusual, the
+  // ticked box where it was decided (kept back as well: rulings 13 of the second round), a ring where it was not judged, a
   // hollow bar where it waited on another flow, a faint dot for a day to come; a pause is two bars, and the day that
   // waits NOW stands on its own rose tile, the loudest mark in the rail. Today, where nothing waits, has the strip's
   // own underline. Never colour alone.
@@ -682,8 +682,10 @@
       else if (c.kind === 'muted') rect(cx - 1.1, t + 0.5, 2.2, Z - 1, 'sh-m-muted', 1.1);
       else if (c.kind === 'warn') path(`M${cx - 3.1},${t + Z + 0.3}L${cx},${t - 0.5}L${cx + 3.1},${t + Z + 0.3}Z`, 'sh-m-warn');
       else if (c.kind === 'bad') { const hh = now ? H_STRIP - 6 : Z + 1; rect(cx - 2.4, MID - hh / 2, 1.8, hh, 'sh-m-bad', 0.6); rect(cx + 0.6, MID - hh / 2, 1.8, hh, 'sh-m-bad', 0.6); }
-      else if (c.kind === 'ink') rect(cx - Z / 2 + 0.6, t + 0.6, Z - 1.2, Z - 1.2, 'sh-m-ink', 1);
-      else if (c.kind === 'kept') { rect(cx - Z / 2 + 0.6, t + 0.6, Z - 1.2, Z - 1.2, 'sh-m-kept', 1); path(`M${cx - Z / 2 + 1.3},${t + Z - 1.3}L${cx + Z / 2 - 1.3},${t + 1.3}`, 'sh-m-kept'); }
+      // decided: the page's one glyph for it, the ticked box (rulings 13 of the second round), an outlined square with
+      // its tick as far as the rail's size draws it; never a filled square, which reads as another state. A day kept
+      // back was decided too: the same box (how it was decided is the cell's foot's to say, not the rail's)
+      else if (c.kind === 'ink' || c.kind === 'kept') { rect(cx - Z / 2 + 0.55, t + 0.55, Z - 1.1, Z - 1.1, 'sh-m-ink', 1); path(`M${cx - 1.7},${MID + 0.1}L${cx - 0.45},${MID + 1.35}L${cx + 1.75},${MID - 1.25}`, 'sh-m-tick'); }
       else if (c.kind === 'unjudged') g.appendChild(sv('circle', { cx: cx, cy: MID, r: Z / 2 - 0.7, class: 'sh-m-unjudged' }));
       else g.appendChild(sv('circle', { cx: cx, cy: MID, r: 0.75, class: 'sh-m-none' }));
       if (c.e.d === today && !now) rect(cx - 2, H_STRIP - 1.4, 4, 1.2, 'sh-m-today', 0.6);

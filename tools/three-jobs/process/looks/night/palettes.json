@@ -1,9 +1,9 @@
 {
-  "about": "The night look's themes, the record palettes.cjs writes app/looks/night/palettes.css from and checks. A theme keeps the look's ladder of lightness, turns the GROUND and its tinted greys, and has its OWN accents (the page's first round, ruling 9: 'a theme changes the blue'): one action colour (btn, btnHi, onBtn; link, actionWash, onAction), one 'where you are' (here, hereMark, band, bandColor) and one data ink (data, dataA), each written apart under :not([data-accent=\"brand\"]) so that the Accent setting's Brand blue leaves the look's own smalt and cerulean over the theme's ground. It never moves rose, amber or green (decisions section 6). focus 'look' writes no token: the look's own ring stands by night. highKeep names what the high ladder leaves (a theme's 'where you are' by day, which only its own lightness keeps 15 OKLab from the green for a deuteranope). Each theme's values were set by eye, two candidates pictured on the paused morning where it was unsure; the candidates that lost are kept under 'tried' (each its base theme with other accents, and why it lost), written only with --tried, for a picture. The generator does not regenerate the values: it expands them into every token of the look, checks them and prints the tables. A colour is [L, C, H] in OKLCH or a '#hex'; in a gradient string, ok(L C H / a) is written as rgb(). cobalt is the default: the look's own tokens, which another file holds; it is entered here so that the high-contrast setting can be made for it and its table printed beside the others, and no standard block is written for it. 'high' is the contrast setting's ladder: the lightnesses each theme's own values move to, keeping their chroma and hue. rule.neutral: a role under this chroma is a neutral, exempt from the hue rules.",
-  "rule": {"rose": 355, "amber": 80, "green": 155, "keepOff": 35, "neutral": 0.04, "freeArc": [190, 325], "awayFromGreen": 15},
+  "about": "The night look's themes, the record palettes.cjs writes app/looks/night/palettes.css from and checks. A theme keeps the look's ladder of lightness, turns the GROUND and its tinted greys, and has its OWN accents (the page's first round, ruling 9: 'a theme changes the blue'): one action colour (btn, btnHi, onBtn; link, actionWash, onAction), one 'where you are' (here, hereMark, band, bandColor) and one data ink (data, dataA), each written apart under :not([data-accent=\"brand\"]) so that the Accent setting's Brand blue leaves the look's own smalt and cerulean over the theme's ground. It never moves rose, amber or green (decisions section 6). focus 'look' writes no token: the look's own ring stands by night. highKeep names what the high ladder leaves (a theme's 'where you are' by day, which only its own lightness keeps 15 OKLab from the green for a deuteranope). Each theme's values were set by eye, two candidates pictured on the paused morning where it was unsure; the candidates that lost are kept under 'tried' (each its base theme with other accents, and why it lost), written only with --tried, for a picture. The generator does not regenerate the values: it expands them into every token of the look, checks them and prints the tables. A colour is [L, C, H] in OKLCH or a '#hex'; in a gradient string, ok(L C H / a) is written as rgb(). cobalt is the default: the look's own tokens, which another file holds; it is entered here so that the high-contrast setting can be made for it and its table printed beside the others, and no standard block is written for it. 'high' is the contrast setting's ladder: the lightnesses each theme's own values move to, keeping their chroma and hue. rule.neutral: a role under this chroma is a neutral, exempt from the hue rules. A NEUTRAL DATA INK (Walnut's parchment grey, Pewter's steel: ruling 21 of the second round) has no hue to keep it from the green of as usual or from the ink of decided, so it is told from them by lightness and by shape: from the green, 15 OKLab in normal vision and, in each simulated vision, at least rule.neutralStep units (x100) of OKLab lightness (the green is always the tick glyph, the data ink bars, dots and bands); from the status page's decided bar, at least rule.decidedStep units of lightness (the look draws a quiet day's bar lower than a decided day's, look.src.css). A chromatic data ink keeps the 15 OKLab rule for both.",
+  "rule": {"rose": 355, "amber": 80, "green": 155, "keepOff": 35, "neutral": 0.04, "freeArc": [190, 325], "awayFromGreen": 15, "neutralStep": 10, "decidedStep": 12},
   "high": {
     "dark": {"bg": 0.115, "surface": 0.155, "card": 0.135, "well": 0.135, "sunk": 0.235, "panel": 0.205, "float": 0.26, "tile": 0.245, "tileTop": 0.265, "line": 0.55, "edge": 0.78, "muted": 0.86, "ink2": 0.935, "ink": 0.985, "link": 0.84, "states": 0, "dataA": [0.62, 0.84], "dataC": 2.0, "dataCmax": 0.105, "dataL": 0.76, "hair": 2.2, "dim": ".42", "dimFor": 7},
-    "light": {"bg": 0.93, "surface": 0.958, "card": 0.99, "well": 0.945, "sunk": 0.915, "line": 0.74, "edge": 0.42, "muted": 0.37, "ink2": 0.27, "ink": 0.13, "here": 0.42, "hereMark": 0.48, "states": -0.05, "dataA": [0.8, 0.86], "dataC": 1.35, "dataCmax": 0.165, "hair": 2.2, "dim": ".56", "dimFor": 7}
+    "light": {"bg": 0.9, "surface": 0.94, "card": 0.99, "well": 0.93, "sunk": 0.9, "line": 0.74, "edge": 0.42, "muted": 0.37, "ink2": 0.27, "ink": 0.13, "here": 0.42, "hereMark": 0.48, "states": -0.05, "dataA": [0.8, 0.86], "dataC": 1.35, "dataCmax": 0.165, "hair": 2.2, "dim": ".56", "dimFor": 7}
   },
   "themes": [
     {
@@ -208,7 +208,7 @@
     {
       "name": "walnut",
       "label": "Walnut",
-      "idea": "Dark wood: a warm brown-black under a cobalt dusk, cream ink, and a cream ledger paper by day. Its own accents (ruling 9): the action an ink button, the cream by night and the walnut ink by day; 'where you are' a parchment of low chroma; the data ink a dusty slate.",
+      "idea": "Dark wood: a warm brown-black under a cobalt dusk, cream ink, and a cream ledger paper by day. Its own accents (ruling 9): the action an ink button, the cream by night and the walnut ink by day; 'where you are' a parchment of low chroma; the data ink a parchment grey (ruling 21 of the second round: no steel blue).",
       "dark": {
         "swatchLight": [0.36, 0.045, 52],
         "bad": "#ffa5c8",
@@ -249,8 +249,8 @@
         "btn": [0.93, 0.03, 86],
         "btnHi": [0.97, 0.022, 86],
         "onBtn": [0.22, 0.02, 50],
-        "data": [0.76, 0.06, 248],
-        "dataA": [0.58, 0.76],
+        "data": [0.76, 0.022, 80],
+        "dataA": [0.6, 0.7],
         "roseTick": [0.81, 0.04, 262],
         "panelLight": [0.95, 0.03, 75],
         "ground": "radial-gradient(780px 560px at 100% -10%, ok(.38 .045 62 / .5), transparent 68%), radial-gradient(1100px 760px at 100% 112%, ok(.21 .03 48 / .8), transparent 70%), radial-gradient(1000px 640px at 0% -10%, ok(.33 .035 55 / .55), transparent 70%), radial-gradient(900px 600px at 0% 110%, ok(.12 .02 50 / .7), transparent 70%)",
@@ -297,20 +297,20 @@
         "btn": [0.27, 0.028, 50],
         "btnHi": [0.33, 0.028, 50],
         "onBtn": [0.975, 0.012, 85],
-        "data": [0.48, 0.1, 248],
-        "dataA": [0.72, 0.78],
+        "data": [0.575, 0.028, 70],
+        "dataA": [0.86, 0.9],
         "panelLight": [1, 0, 0],
         "ground": "radial-gradient(900px 620px at 0% -10%, ok(.99 .02 85 / .7), transparent 65%), radial-gradient(1100px 700px at 100% 115%, ok(.9 .03 60 / .5), transparent 62%)",
         "rail": "transparent",
         "paneLight": "radial-gradient(1000px 420px at 82% -160px, ok(.93 .03 70 / .3), transparent 70%)"
       },
-      "accents": "the action an ink button: the lightest cream with a walnut label by night, the walnut ink with a cream label by day (both neutrals, under chroma .04); 'where you are' parchment (C .035), a near-white by night and a dark umber by day, since only so far from the green's lightness does it stay 15 OKLab from it for a deuteranope; the data ink a dusty slate (h 248)",
+      "accents": "the action an ink button: the lightest cream with a walnut label by night, the walnut ink with a cream label by day (both neutrals, under chroma .04); 'where you are' parchment (C .035), a near-white by night and a dark umber by day, since only so far from the green's lightness does it stay 15 OKLab from it for a deuteranope; the data ink a parchment grey, a warm neutral (C .022 by night, .028 by day: under the neutral limit, so no amber), told from the decided bar and from the green tick by lightness and by shape (rule.neutralStep, rule.decidedStep)",
       "highKeep": {"light": ["here", "hereMark"]}
     },
     {
       "name": "pewter",
       "label": "Pewter",
-      "idea": "The soft grey metal: a low-chroma blue-grey lifted off black to keep open all day (GitHub Dark Dimmed, One Dark), a grey-white paper by day. Never the default. Its own accents (ruling 9) are near-neutral: a pale steel button with a dark label, a steel 'where you are', so the states are the only strong colour on the page; the data ink is its one quiet hue, a lilac grey.",
+      "idea": "The soft grey metal: a low-chroma blue-grey lifted off black to keep open all day (GitHub Dark Dimmed, One Dark), a grey-white paper by day. Never the default. Its own accents (ruling 9) are near-neutral: a pale steel button with a dark label, a steel 'where you are', so the states are the only strong colour on the page; the data ink a steel grey (C .016), so that the states are the only colour on the page (ruling 21 of the second round).",
       "dark": {
         "swatchLight": [0.36, 0.012, 256],
         "bad": "#ffa5c8",
@@ -350,7 +350,7 @@
         "btn": [0.86, 0.022, 250],
         "btnHi": [0.9, 0.018, 250],
         "onBtn": [0.2, 0.012, 256],
-        "data": [0.74, 0.1, 290],
+        "data": [0.75, 0.016, 240],
         "dataA": [0.6, 0.75],
         "roseTick": [0.83, 0.02, 256],
         "panelLight": [0.98, 0.005, 256],
@@ -397,14 +397,14 @@
         "btn": [0.37, 0.03, 256],
         "btnHi": [0.32, 0.03, 256],
         "onBtn": "#ffffff",
-        "data": [0.46, 0.08, 290],
-        "dataA": [0.66, 0.72],
+        "data": [0.56, 0.015, 241],
+        "dataA": [0.86, 0.9],
         "panelLight": [1, 0, 0],
         "ground": "radial-gradient(1000px 700px at 0% -10%, ok(1 0 0 / .6), transparent 65%)",
         "rail": "transparent",
         "paneLight": "linear-gradient(transparent, transparent)"
       },
-      "accents": "near-neutral: a pale steel button with a dark label by night and a dark steel one by day (C .022 to .03), a steel 'where you are' (a near-white by night, a dark steel by day); the data ink a quiet lilac grey (h 290, C .1 by night): a neutral data ink can't be told from the status page's decided bar and still hold 3:1 on a tile",
+      "accents": "near-neutral: a pale steel button with a dark label by night and a dark steel one by day (C .022 to .03), a steel 'where you are' (a near-white by night, a dark steel by day); the data ink a steel grey (h 240, C .016): a neutral, so it is told from the status page's decided bar by a step of lightness (12 units, rule.decidedStep) and by shape (the look draws a quiet day's bar lower than a decided one), and from the green tick by lightness (rule.neutralStep) and by shape (the tick is a glyph)",
       "highKeep": {"light": ["here", "hereMark"]}
     }
   ],

@@ -14,7 +14,9 @@
 //
 // For each theme, standard and high, dark and light: the OKLab distance (x100) between green ("as usual") and each of
 // rose, amber, the data ink (strong, on the window and on the panel) and "where you are", in normal vision and in each
-// simulation. 15 is the floor for the data ink and "where you are" (decisions section 6). The states' own distances are
+// simulation. 15 is the floor for the data ink and "where you are" (decisions section 6); a NEUTRAL data ink (Walnut's
+// parchment grey, Pewter's steel: ruling 21 of the second round) is told from the green by lightness and by shape, so
+// in a simulation its floor is rule.neutralStep units of OKLab lightness (printed as "dL"). The states' own distances are
 // printed for the record: their hues are fixed in every theme, and where two collapse the page's glyphs and words carry
 // the difference.
 //
@@ -48,10 +50,15 @@ function distances() {
   const out = [];
   for (const theme of P.spec.themes) for (const [th, high] of [[theme, false], [P.highOf(theme), true]]) for (const s of ['dark', 'light']) {
     const p = th[s], ok = P.rgb(p.ok);
+    // a neutral data ink (Walnut's, Pewter's: ruling 21) is held from the green by lightness in the simulations
+    // (palettes.cjs greenApart, rule.neutralStep): its lightness step is printed after its distance, as "dL"
+    const neutral = P.lchOf(p.data)[1] < P.spec.rule.neutral;
     const cells = Object.entries(P.VISION).map(([v, fn]) => {
       const g = fn(ok), d = (c) => P.dE(fn(c), g).toFixed(0);
-      const dw = d(P.over(P.rgb(p.data), p.dataA[1], P.rgb(p.bg))), dp = d(P.over(P.rgb(p.data), p.dataA[1], P.rgb(p.panel)));
-      return `${v.slice(0, 4)} rose ${d(P.rgb(p.bad))} amber ${d(P.rgb(p.warn))} data ${dw}/${dp} here ${d(P.rgb(p.hereMark))}`;
+      const L = (c) => P.lchOf(P.hexOf(fn(c)))[0], dl = (c) => (Math.abs(L(c) - L(ok)) * 100).toFixed(0);
+      const onW = P.over(P.rgb(p.data), p.dataA[1], P.rgb(p.bg)), onP = P.over(P.rgb(p.data), p.dataA[1], P.rgb(p.panel));
+      const step = neutral && v !== 'normal' ? ` dL ${dl(onW)}/${dl(onP)}` : '';
+      return `${v.slice(0, 4)} rose ${d(P.rgb(p.bad))} amber ${d(P.rgb(p.warn))} data ${d(onW)}/${d(onP)}${step} here ${d(P.rgb(p.hereMark))}`;
     });
     out.push(`${(theme.name + (high ? ' high' : '')).padEnd(15)} ${s.padEnd(5)}  ${cells.join('  |  ')}`);
   }
