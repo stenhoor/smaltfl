@@ -401,6 +401,7 @@
   --lk-band: rgb(0 58 67 / 0.07);
   --lk-wave: oklch(0.4 0.08 205);
   --lk-chip: oklch(0.32 0.07 212);
+  --lk-link-line: transparent;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-look="night"][data-palette="verdigris"]:not([data-accent="brand"]):not([data-theme="light"]) {
@@ -422,6 +423,7 @@
     --lk-band: rgb(169 243 255 / 0.11);
     --lk-wave: oklch(0.8 0.09 200);
     --lk-chip: oklch(0.92 0.075 208);
+    --lk-link-line: transparent;
   }
 }
 :root[data-look="night"][data-palette="verdigris"]:not([data-accent="brand"])[data-theme="dark"] {
@@ -443,6 +445,7 @@
   --lk-band: rgb(169 243 255 / 0.11);
   --lk-wave: oklch(0.8 0.09 200);
   --lk-chip: oklch(0.92 0.075 208);
+  --lk-link-line: transparent;
 }
 
 /* ── Walnut: Dark wood: a warm brown-black under a cobalt dusk, cream ink, and a cream ledger paper by day. Its own accents (ruling 9): the action an ink button, the cream by night and the walnut ink by day; 'where you are' a parchment of low chroma; the data ink a parchment grey (ruling 21 of the second round: no steel blue). */
@@ -674,6 +677,7 @@
   --lk-band: rgb(114 96 74 / 0.07);
   --lk-wave: oklch(0.33 0.035 52);
   --lk-chip: oklch(0.3 0.035 66);
+  --lk-link-line: currentColor;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-look="night"][data-palette="walnut"]:not([data-accent="brand"]):not([data-theme="light"]) {
@@ -695,6 +699,7 @@
     --lk-band: rgb(248 238 213 / 0.08);
     --lk-wave: oklch(0.9 0.035 85);
     --lk-chip: oklch(0.975 0.032 90);
+    --lk-link-line: currentColor;
   }
 }
 :root[data-look="night"][data-palette="walnut"]:not([data-accent="brand"])[data-theme="dark"] {
@@ -716,6 +721,7 @@
   --lk-band: rgb(248 238 213 / 0.08);
   --lk-wave: oklch(0.9 0.035 85);
   --lk-chip: oklch(0.975 0.032 90);
+  --lk-link-line: currentColor;
 }
 
 /* ── Pewter: The soft grey metal: a low-chroma blue-grey lifted off black to keep open all day (GitHub Dark Dimmed, One Dark), a grey-white paper by day. Never the default. Its own accents (ruling 9) are near-neutral: a pale steel button with a dark label, a steel 'where you are', so the states are the only strong colour on the page; the data ink a steel grey (C .016), so that the states are the only colour on the page (ruling 21 of the second round). */
@@ -947,6 +953,7 @@
   --lk-band: rgb(34 50 65 / 0.07);
   --lk-wave: oklch(0.36 0.035 256);
   --lk-chip: oklch(0.31 0.035 248);
+  --lk-link-line: currentColor;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-look="night"][data-palette="pewter"]:not([data-accent="brand"]):not([data-theme="light"]) {
@@ -968,6 +975,7 @@
     --lk-band: rgb(229 242 255 / 0.08);
     --lk-wave: oklch(0.85 0.03 250);
     --lk-chip: oklch(0.955 0.028 248);
+    --lk-link-line: currentColor;
   }
 }
 :root[data-look="night"][data-palette="pewter"]:not([data-accent="brand"])[data-theme="dark"] {
@@ -989,6 +997,7 @@
   --lk-band: rgb(229 242 255 / 0.08);
   --lk-wave: oklch(0.85 0.03 250);
   --lk-chip: oklch(0.955 0.028 248);
+  --lk-link-line: currentColor;
 }
 
 /* ═══════════════════════════════════════════════════════════════ the contrast setting: high, over each theme ═══ */

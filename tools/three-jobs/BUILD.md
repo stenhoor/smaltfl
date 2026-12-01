@@ -189,6 +189,10 @@ the owner is still choosing, the next change is one file and going back is one w
   `looks/night/palettes.css`; `?sources=N&off=K` is the stress picture: every calendar cell as N files, K of them off on a day that had something off, State.cell answering the same (STATE.md); `try-shots.cjs --sources N --off K`.
 - The rules of §4 hold inside a look, with what the pass changed: colours and their jobs are DIRECTION.md §5's third
   pass; Martian Mono may be set at 11 px for short labels (`scripts/smoke.cjs` accepts 11 for that face alone).
+- A link looks like a link in every theme: where a theme's action colour is a neutral (Walnut, Pewter), its record in
+  `palettes.json` sets `linkLine` and `palettes.cjs` writes it as `--lk-link-line`, the colour of a `.link`'s underline
+  at rest (the look's own value is `transparent`: a chromatic action is underlined on hover alone). `palettes.cjs`
+  counts a neutral link with no `linkLine` as a rule problem.
 - To compare looks like for like: `node scripts/look-shots.cjs <id|none> <folder>` takes the same nineteen pictures
   of any of them. `VX_LOOK=<id>` rehearses or records a walkthrough on one; `VX_SCHEME=dark` records in dark.
 - When the look is confirmed it is folded into `tokens.css` and each part's own sheet and script (process/overview-3.md,

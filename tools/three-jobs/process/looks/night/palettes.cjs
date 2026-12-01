@@ -218,6 +218,10 @@ function block(s, p) {
     '--lk-pane-edge': D ? `0 0 0 1px ${a(p.hairc, Math.min(1, 0.09 * (p.firm || 1)))}, inset 0 1px 0 ${a(p.lit, 0.07)}, 0 30px 60px -30px ${a(sh, 0.8)}`
       : `0 0 0 1px ${a(sh, 0.08)}, 0 1px 2px ${a(sh, 0.04)}, 0 24px 48px -28px ${a(sh, 0.3)}`,
     '--lk-wave': css(p.link), '--lk-chip': css(p.hereMark),
+    // a link's underline at rest (rulings 21 of the third round): where the action colour is a neutral (Walnut, Pewter)
+    // a link is told from body text by its line, so the theme sets linkLine; a chromatic action keeps the kit's
+    // underline on hover alone
+    '--lk-link-line': p.linkLine || 'transparent',
     '--lk-more': a(D ? sh : p.hairc, D ? 0.55 : 0.12),
     '--lk-shade-rgb': t3(sh),
   };
@@ -227,9 +231,9 @@ function block(s, p) {
  * ink, with the focus ring and the mark's two colours. Everything else is its ground. */
 const ACCENT = new Set(['--action', '--action-wash', '--on-action', '--on-action-tint', '--action-rgb',
   '--lk-here', '--lk-here-mark', '--lk-here-rgb', '--lk-band',
-  '--lk-do', '--lk-do-hi', '--lk-on-do', '--lk-do-shadow', '--lk-data', '--lk-data-strong', '--lk-data-rgb', '--lk-wave', '--lk-chip']);
+  '--lk-do', '--lk-do-hi', '--lk-on-do', '--lk-do-shadow', '--lk-data', '--lk-data-strong', '--lk-data-rgb', '--lk-wave', '--lk-chip', '--lk-link-line']);
 /** The accent keys of the record (what Brand blue takes from the look's own values). */
-const ACCENT_KEYS = ['link', 'actionWash', 'onAction', 'here', 'hereMark', 'band', 'bandColor', 'btn', 'btnHi', 'onBtn', 'data', 'dataA'];
+const ACCENT_KEYS = ['link', 'linkLine', 'actionWash', 'onAction', 'here', 'hereMark', 'band', 'bandColor', 'btn', 'btnHi', 'onBtn', 'data', 'dataA'];
 /** A theme with Brand blue: its ground, the look's own accents (Cobalt's, standard or high). */
 function branded(theme, cobalt) {
   const out = { ...theme, name: theme.name, label: theme.label + ' with Brand blue', brand: true, dark: { ...theme.dark }, light: { ...theme.light } };
@@ -354,6 +358,9 @@ function check(theme, high) {
         problems.push(`${s} ${k} (H ${H.toFixed(0)}) within ${R.keepOff} deg of the focus ring (H ${fH.toFixed(0)})`);
       if (['link', 'here', 'hereMark', 'btn', 'data'].includes(k) && (H < R.freeArc[0] || H > R.freeArc[1])) problems.push(`${s} ${k} hue ${H.toFixed(0)} outside the free arc`);
     }
+    // a link looks like a link (rulings 21 of the third round): a neutral action colour has no hue to tell a link from
+    // body text, so the theme underlines its links at rest (linkLine)
+    if (lchOf(p.link)[1] <= R.neutral && !p.linkLine) problems.push(`${s} link is a neutral (C ${lchOf(p.link)[1].toFixed(3)}) with no linkLine: links would read as body text`);
     // the ladder
     const Ls = (ks) => ks.map((k) => lchOf(p[k])[0]);
     const up = (ks) => Ls(ks).every((v, i, l) => i === 0 || v >= l[i - 1] - 1e-6);

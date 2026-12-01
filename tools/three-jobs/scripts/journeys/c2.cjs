@@ -13,7 +13,7 @@ const { session } = require('../vxkit.cjs');
   await v.title('“Why did coverage fall on the 28th?”', 'Mon Apr 1 · a why, answered with its evidence');
 
   // 1 · the landing page: the score is on the panel's March tab
-  await v.say('The panel’s March tab holds the month’s score.', 1);
+  await v.say('The panel’s Month tab holds the month’s score.', 1);
   await v.tap('[data-act=side-month]', { after: 600 });
   await v.p.waitForSelector('.ov-panel[data-face=month] .ov-score');
   await v.say('March’s score held steady: 93.8, up 0.3 since the first.', 2);

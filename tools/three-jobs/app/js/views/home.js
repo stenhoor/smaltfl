@@ -16,7 +16,7 @@
  *                       action colour; the keyboard's place a dashed outline outside the cell, never like the ring
  *   the panel           at the right, from the month's head down, on the tiles' raised surface. Its head is two tabs, the
  *                       Day tab in the cell's own words ("Wed Mar 27 · Today", "Wed Mar 27 · waiting 5 days") and the
- *                       Month tab the month's name, with the selected day's state and minutes waited at the right:
+ *                       Month tab "Month" (its accessible name the month's), with the selected day's state and minutes waited at the right:
  *     Day                 the headline in two tones (24 for the day that waits, 20 for any other), its second half State's
  *                         short words (`brief`: what moved and which way, at most six words and one number); nothing
  *                         between it and the masthead: where another day waits, the way back is a small rose pill in
@@ -197,7 +197,14 @@
   /** What a screen reader hears of a day's cell. */
   function nameOfDay(day) {
     const parts = [day.label + (day.isToday ? ', today' : ''), day.word + (day.mark && day.mark !== day.word ? ', ' + day.mark.toLowerCase() : '')];
-    if (day.cause) parts.push(day.cause.human);
+    // what was off as the screen says it (rulings 22 of the third round): the headline's short words where it has them
+    // ("Logging: log-east up 20 points"), the record's sentence only where it has none
+    if (day.cause) {
+      let brief = null;
+      try { const hp = headParts(day); brief = hp && hp.detail ? String(hp.detail).replace(/\.$/, '') : null; } catch (e) { brief = null; }
+      const name = day.cause.short || day.cause.name;
+      parts.push(brief ? (name && brief.indexOf(name) !== 0 && brief.indexOf(day.cause.name || '\u0000') !== 0 ? name + ': ' + brief : brief) : day.cause.human);
+    }
     day.events.forEach((e) => parts.push(e.name));
     day.changes.filter((c) => c.role === 'from').forEach((c) => parts.push(c.said));
     return parts.join('. ');
@@ -478,17 +485,6 @@
     return button;
   }
 
-  /** What was going on, as a thin bar along the top of the days it covers (a bar a week it runs through). */
-  function eventBars(month) {
-    const runs = [];
-    month.days.forEach((day, i) => day.events.forEach((e) => {
-      const at = placeOf(month, i), last = runs[runs.length - 1];
-      if (last && last.id === e.id && last.row === at.row && last.col + last.span === at.col) last.span += 1;
-      else runs.push({ id: e.id, row: at.row, col: at.col, span: 1 });
-    }));
-    return runs.map((r) => h('i.ov-ev', { 'aria-hidden': 'true', style: { gridRow: r.row + 1, gridColumn: (r.col + 1) + ' / span ' + r.span } }));
-  }
-
   /** The month as a calendar: weeks from Monday; under a young month, the month before. */
   function calendar(month) {
     const rows = rowsOf(month), live = lastLiveRow(month), young = isYoung(month);
@@ -504,7 +500,9 @@
     return h('div.ov-cal', null, dow, grid, young ? monthBefore(month) : null);
   }
 
-  /** A grid's days, the empty cells that keep the hairline between weeks whole, and what was going on. */
+  /** A grid's days and the empty cells that keep the hairline between weeks whole. What was going on is not drawn on
+   *  the days (rulings 15 of the third round: a bar on a cell's top edge read as a tile cut off): the Timeline's Going
+   *  on row, the panel's chip and the day's hover card tell it. */
   function fill(grid, month, small) {
     const rows = rowsOf(month);
     for (let n = 0; n < rows * 7; n++) {
@@ -513,7 +511,6 @@
       grid.append(h('i.ov-blank', { 'aria-hidden': 'true', 'data-row': Math.floor(n / 7), style: { gridColumn: (n % 7) + 1, gridRow: Math.floor(n / 7) + 1 } }));
     }
     month.days.forEach((day, i) => grid.append(cell(month, day, i, small)));
-    eventBars(month).forEach((bar) => grid.append(bar));
   }
 
   /** The month before, under a month still young: its name and sentence, then its weeks as a smaller calendar of the
@@ -637,8 +634,13 @@
     let cell = null;
     try { cell = State.cell(d); } catch (e) { cell = null; }
     const own = partOf('card') ? tryPart('card', { day, date: d, cell }) : null;
-    if (own) return own;
-    return cardOf(day, cell);
+    const inside = own || cardOf(day, cell);
+    // what was going on that day, which the cell itself no longer draws (rulings 15 of the third round): its mark and its
+    // name under the card's own inside, unless the part already says it
+    const said = own && own.nodeType && own.querySelector && own.querySelector('.ov-mk-ev');
+    const going = !said && day.events.length ? h('div.ov-hc-marks', null, day.events.map((e) => h('div.ov-hc-mark', null, h('i.ov-mk-ev'), h('span', null, e.name)))) : null;
+    if (!going) return inside;
+    return (Array.isArray(inside) ? inside : [inside]).concat(going);
   }
   /** The default inside of a day's hover card: the day, its one word with its glyph; what was off by its short name. */
   function cardOf(day, cell) {
@@ -908,7 +910,7 @@
    * the hold, as the record counts them, State.day's done.steps). Words are labels and numbers; the steps as told are
    * the press beside it. Returns { el, said } or null where the day has no step.
    */
-  function timeLine(day, compact) {
+  function timeLine(day, compact, noWho) {
     const told = (day.timeline || []).slice();
     if (!told.length) return null;
     // the hold's mark says what the record holds (rulings 6): the file that held the day and its checks that held, by
@@ -937,6 +939,9 @@
         title: did ? did.text : kind === 'held' ? (/^\d+ files? arrived$/.test(first) ? first + ' · ' : '') + heldSaid(x) : first };
     });
     if (now) marks.push({ at: now, t: ms(now), time: fmt.time(now), kind: 'now', step: null, who: null, fromHeld: null, title: 'Now' });
+    // the compact line where its marks would touch (rulings 19 of the third round): the persons' discs give way (a
+    // decision's who), the states' glyphs and the break stay; the steps as told still say who, a press away
+    if (compact && noWho) for (let i = marks.length - 1; i >= 0; i--) if (marks[i].kind === 'decided' && marks[i].who && marks.length > 2) marks.splice(i, 1);
     // calendar days: within one, to scale; between two, a break
     const groups = [];
     marks.forEach((m) => { const d = date.of(m.at), g = groups[groups.length - 1]; if (g && g.d === d) g.marks.push(m); else groups.push({ d, marks: [m] }); });
@@ -1008,7 +1013,8 @@
     // label never touches its first mark (rulings 6)
     if (compact) {
       const end = (at, m) => h('span.ov-tk-end.num', { 'data-at': at, 'data-tone': m.kind === 'now' ? 'now' : null }, m.time);
-      return { el: h('span.ov-tk', { 'aria-hidden': 'true', 'data-compact': '' }, end('start', all[0]), h('span.ov-tk-in', null, kids), all.length > 1 ? end('end', all[all.length - 1]) : null), said };
+      return { el: h('span.ov-tk', { 'aria-hidden': 'true', 'data-compact': '', 'data-slots': String(all.length > 1 ? all.length - 1 + (groups.length - 1) : 0), 'data-who': all.some((m) => m.kind === 'decided' && m.who) ? '' : null },
+        end('start', all[0]), h('span.ov-tk-in', null, kids), all.length > 1 ? end('end', all[all.length - 1]) : null), said };
     }
     return { el: h('span.ov-tk', { 'aria-hidden': 'true', 'data-up': up ? '' : null, 'data-lone': oneStep ? '' : null }, kids), said };
   }
@@ -1059,10 +1065,19 @@
         const now = el.getAttribute('data-fit') === 'compact';
         if (now === was) return;
         was = now;
-        const next = timeLine(day, now);
+        let next = timeLine(day, now);
         if (!next) return;
         line.el.replaceWith(next.el);
         line = next;
+        // at least 12 px between two marks of the compact line (a mark is 16 px): where its row is too short for that, it
+        // is drawn again without the persons' discs (the accessible name keeps who decided)
+        if (now && next.el.hasAttribute('data-who')) {
+          const inner = next.el.querySelector('.ov-tk-in'), slots = +next.el.getAttribute('data-slots') || 0;
+          if (inner && slots && inner.clientWidth / slots < 28) {
+            const bare = timeLine(day, true, true);
+            if (bare) { bare.said = next.said; line.el.replaceWith(bare.el); line = bare; }
+          }
+        }
       }).observe(el, { attributes: true, attributeFilter: ['data-fit'] });
     }
     return el;
@@ -1439,7 +1454,7 @@
 
   /**
    * The panel's head: its two faces as tabs, the Day tab in the words of the selected cell ("Wed Mar 27 · Today") and
-   * the Month tab the month on show, and at the right the selected day's state. It is where the line from the cell ends.
+   * the Month tab "Month" (the month on show its accessible name), and at the right the selected day's state. It is where the line from the cell ends.
    */
   function panelHead(face) {
     const day = dayOf(view.p.day);
@@ -1449,9 +1464,13 @@
     let t = null; try { t = State.today(); } catch (e) { t = null; }
     const dayLabel = face === 'month' && t && t.label ? t.label + ' · Today' : day ? dayTitle(day) : 'Day';
     const tabs = Kit.tabs({ label: 'The panel shows', value: face,
-      tabs: [{ id: 'day', label: dayLabel }, { id: 'month', label: fmt.monthName(view.month.month) }],
+      tabs: [{ id: 'day', label: dayLabel }, { id: 'month', label: 'Month' }],
       onChange: (side) => show({ side }) });
     tabs.querySelectorAll('[data-tab]').forEach((b) => { b.setAttribute('data-act', 'side-' + b.dataset.tab); b.setAttribute('data-seg', b.dataset.tab); });
+    // the Month tab says "Month" (rulings 17 of the third round: the masthead's date already names the month); its
+    // accessible name keeps the month's name
+    const monthTab = tabs.querySelector('[data-tab="month"]');
+    if (monthTab) monthTab.setAttribute('aria-label', 'Month: ' + (view.month.name || fmt.monthName(view.month.month)));
     const dayTab = tabs.querySelector('[data-tab="day"]');
     if (dayTab && dayTab.firstElementChild) dayTab.firstElementChild.id = 'ov-p-day';
     view.at.side = tabs;
@@ -1711,7 +1730,23 @@
     return act.getBoundingClientRect().top - low;
   }
 
+  /**
+   * A young month in a short window (rulings 16 of the third round): where this month and the month before cannot both
+   * stand in the card above the window's foot (the view would scroll), the month before folds to its one line
+   * ("February 2024 · 27 of 29 on their own ›", which opens it): data-fold on .ov-before, its weeks hidden. Measured with
+   * it open each time (no paint between); in one column the page scrolls anyway and it stays open.
+   */
+  function fitBefore() {
+    const b = view.at.stage && view.at.stage.querySelector('.ov-cal > .ov-before');
+    if (!b) return;
+    const sc = view.root && view.root.closest('.sh-view');
+    if (b.hasAttribute('data-fold')) b.removeAttribute('data-fold');
+    if (stacked() || !sc) return;
+    if (sc.scrollHeight - sc.clientHeight > 1) b.setAttribute('data-fold', '');
+  }
+
   function placeLine(animate) {
+    fitBefore();
     fitSoon();
     tidyCounts();
     const pn = view.at.panel, notch = view.at.notch, svg = view.at.wire, stage = view.at.stage;
@@ -1838,7 +1873,20 @@
     wireDays(el);
     view.at.grid = el;
     view.at.ticks = [];
-    return h('div.ov-cal', null, el);
+    return h('div.ov-cal', null, el, timelineKey(el));
+  }
+
+  /** The Timeline's key (rulings 18 of the third round): one line under it, each shape its rows draw with a word, in the
+   *  order of the strip (went out, unusual, decided, waits, waited on another, not judged); a shape no row draws has
+   *  no entry. */
+  const TL_KEY = [['normal', 'Went out'], ['unusual', 'Unusual'], ['decided', 'Decided'], ['waits', 'Waits'], ['square', 'Waited on another'], ['unjudged', 'Not judged']];
+  function timelineKey(tl) {
+    const drawn = {};
+    tl.querySelectorAll('.ov-tl-mk[data-mark]').forEach((m) => { drawn[m.getAttribute('data-mark')] = true; });
+    const entries = TL_KEY.filter(([k]) => drawn[k]);
+    if (!entries.length) return null;
+    return h('div.ov-tl-key', { role: 'list', 'aria-label': 'Key to the rows' }, entries.map(([k, word]) =>
+      h('span.ov-tl-key-i', { role: 'listitem', 'data-mark': k }, stripMark(k, 9), h('span', null, word))));
   }
 
   /**

@@ -31,7 +31,8 @@
 // day's panel at 1440x900 (Mon Mar 11, Thu Mar 7, Tue Mar 19, Tue Mar 12) has no element between the masthead and the
 // headline, and the way back to the day that waits in the masthead; at 1024x768 every paused morning's Decide is inside
 // the first view (8 px clear of the scrolling view's foot) and nothing of the panel is sticky; no title or accessible name on the paused morning says a file's
-// rows were "as usual" (Access reviews arrived with none).
+// rows were "as usual" (Access reviews arrived with none). Two of the third round (rulings 15 and 16): the calendar's grid
+// holds no event bar; at 1366x768 on today-shift the main view does not scroll and the key stands above the card's foot.
 //
 //   --only overview,pipeline   these cases only: view names, and "panel" and "sheet" for the two that follow the views
 //   --scenario today-empty     one scenario
@@ -441,6 +442,34 @@ const wordsInView = () => {
       }
       await fitCase(1366, 768, null, (m) => say(`today-empty     1366x768-dark What waits ends above the foot · ${m ? m.waitsBottom + ' / ' + m.actTop + (m.fit ? ' (' + m.fit + ')' : '') : '?'}`, m && m.waitsBottom > m.actTop, m));
       await fitCase(1410, 990, '2024-03-07', (m) => say(`today-empty     1410x990-dark Thu Mar 7: at most 64 px blank above the foot · ${m ? m.blank + (m.waitsFit ? ' (' + m.waitsFit + ')' : '') : '?'}`, m && (m.blank > 64 || m.over > 1), m));
+      // (5) The third round's (rulings 15 and 16). The calendar's grid holds no event bar (what was going on is told by
+      // the Timeline, the panel's chip and the hover card); and a young month in a short window: at 1366x768 on
+      // today-shift the main view does not scroll (the month before folds to its line) and the key stands above the
+      // calendar card's foot
+      {
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(500);
+        const m = await page.evaluate(() => ({ bars: document.querySelectorAll('.ov-grid .ov-ev').length, days: document.querySelectorAll('.ov-grid .ov-day').length })).catch(() => null);
+        say(`today-empty     1440-dark  the calendar's grid holds no event bar${m ? ' · ' + m.bars + ' in ' + m.days + ' days' : ''}`, !m || !m.days || m.bars > 0, m);
+        await ctx.close();
+      }
+      {
+        const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-shift', { waitUntil: 'load' });
+        await page.waitForTimeout(700);
+        const m = await page.evaluate(() => {
+          const v = document.querySelector('.sh-view'), key = document.querySelector('.ov-slot > .ov-cells-foot'), st = document.querySelector('.ov-stage');
+          if (!v || !st) return null;
+          return { scroll: v.scrollHeight, client: v.clientHeight, keyBottom: key ? Math.round(key.getBoundingClientRect().bottom) : null,
+            cardBottom: Math.round(st.getBoundingClientRect().bottom), folded: !!document.querySelector('.ov-before[data-fold]') };
+        }).catch(() => null);
+        say(`today-shift     1366x768-dark the main view does not scroll, the key above the card's foot${m ? ' · ' + m.scroll + ' / ' + m.client + (m.folded ? ', the month before folded' : '') : ''}`,
+          !m || m.scroll - m.client > 1 || (m.keyBottom !== null && m.keyBottom > m.cardBottom), m);
+        await ctx.close();
+      }
     }
   }
 

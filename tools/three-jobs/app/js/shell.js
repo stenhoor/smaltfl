@@ -623,8 +623,7 @@
   function flowRow(flow, holds) {
     // Rose only while it holds a day that waits now; a hold that was decided is ink.
     const word = holds.length ? 'Holds ' + fmt.list(holds.map((w) => w.label)) + ' · ' + holds[0].waited : (flow.word || 'Normal');
-    const mark = holds.length ? Kit.state('held', { thing: true, bare: true, size: 'sm', word: word })
-      : Kit.state.thing(flow, { bare: true, size: 'sm', now: false });
+    const mark = holds.length ? Kit.state('held', { thing: true, bare: true, size: 'sm', word: word }) : ownMark(flow);
     const point = (id) => () => App.set('hover:flow', id);
     const row = h('button.sh-b.sh-row.sh-flow-row', {
       type: 'button', 'data-act': 'flow', 'data-flow': flow.id, 'aria-label': flow.name + ': ' + word,
@@ -636,6 +635,22 @@
       flow.strip && flow.strip.length ? monthOf(flow) : null);
     if (holds.length || flow.word) Kit.tip(row, word, { placement: 'right' });     // a flow as usual needs no word
     return row;
+  }
+
+  /** A flow's mark where it holds no day that waits: its day's, as the calendar draws it (rulings 20 of the third round).
+   *  A day it held that was decided since wears the ticked box (the cell's, the strip's), never a grey pause; a glyph
+   *  only the rail draws (the clock of files not arrived yet, a day to come) carries its word as its title. */
+  function ownMark(flow) {
+    const t = todayD(), e = (flow.strip || []).find((x) => x.d === t) || null;
+    if (flow.state === 'held' && (!e || dayKind(e) === 'ink' || dayKind(e) === 'kept')) {
+      return Kit.state('decided', { bare: true, size: 'sm', word: (flow.word || 'Held the day') + ', decided' });
+    }
+    if (flow.state === 'notArrived' || flow.state === 'toCome' || flow.state === 'awaited') {
+      const word = flow.word || (flow.state === 'notArrived' ? 'Not arrived yet' : 'To come');
+      return h('span.k-state', { 'data-state': flow.state, 'data-tone': 'faint', 'data-size': 'sm', 'data-bare': '', title: word },
+        Kit.icon(flow.state === 'notArrived' ? 'clock' : 'circle', { size: 12 }), h('span.sr', null, word));
+    }
+    return Kit.state.thing(flow, { bare: true, size: 'sm', now: false });
   }
 
   // How a flow's day is drawn: the month's head strip's own shapes (home.js stripMark, home.css .ov-sm), so a flow's

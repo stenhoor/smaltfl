@@ -166,8 +166,8 @@
 /* a count or a note is pointed at: its days are lit, and the other raised days step back */
 .ov-grid[data-lit] .ov-day[data-raised]:not(.is-lit):not([aria-pressed="true"]) { opacity: var(--dim); }
 
-/* What was going on: a thin bar along the top of the days it covers. */
-.ov-ev { z-index: 1; align-self: start; height: 3px; margin: 3px 9px 0; border-radius: 0 0 calc(var(--r-1) / 3) calc(var(--r-1) / 3); background: var(--ink-2); pointer-events: none; }
+/* What was going on: no mark on the days (rulings 15 of the third round); its mark in the Timeline, the chip and the
+   hover card. */
 .ov-mk-ev { flex: none; display: inline-block; width: 12px; height: 3px; border-radius: var(--r-full); background: var(--ink-2); }
 
 /* The month before, under a month still young: its name and sentence, then the same cells a size smaller. */
@@ -179,6 +179,8 @@
 .ov-before-h > span { min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-before-h > .ico { align-self: center; }
 .ov-stage { --ov-row-before: 42px; }
+/* folded where the window is too short for both months (home.js fitBefore): its one line, which opens it */
+.ov-before[data-fold] > .ov-bgrid { display: none; }
 .ov-bgrid .ov-day { padding-top: 4px; padding-bottom: 4px; }
 .ov-bgrid .ov-glyph { width: 12px; height: 12px; }
 
@@ -378,7 +380,7 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 .ov-sofar[data-fit="compact"] > .ov-acts { display: none; }
 .ov-sofar[data-fit="compact"] > .ov-sec-top { min-height: 24px; }
 .ov-sofar[data-fit="compact"] .ov-sofar-sum.ov-tk-btn { min-height: 24px; padding-top: 0; padding-bottom: 0; }
-.ov-tk[data-compact] { --tk-y: 3px; display: flex; align-items: center; gap: var(--s-3); height: 24px; margin-left: var(--s-3); }
+.ov-tk[data-compact] { --tk-y: 3px; display: flex; align-items: center; gap: var(--s-3); height: 24px; margin-left: var(--s-3); margin-right: 0; }
 /* its two end times as numbers at its ends, the marks between them: the label never touches the first mark */
 .ov-tk-in { position: relative; flex: 1 1 auto; align-self: stretch; min-width: 0; margin: 0 9px; }
 .ov-tk-end { flex: none; font-family: var(--mono); font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap; }
@@ -590,6 +592,12 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 .ov-tl-mk > .ov-sm { width: 9px; height: 9px; }
 .ov-tl-mk[data-mark="normal"] > .ov-sm { opacity: .55; }
 .ov-sm[data-mark="square"] { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+/* The Timeline's key: one line under its rows, each shape its rows draw and a word (rulings 18 of the third round). */
+.ov-tl-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-4); min-width: 0; padding: 0 var(--s-2) 0 var(--s-3); color: var(--muted); }
+.ov-tl-key-i { display: inline-flex; align-items: center; gap: 6px; height: 16px; white-space: nowrap;
+  font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 13px; }
+.ov-tl-key-i > .ov-sm { width: 9px; height: 9px; }
+.ov-tl-key-i[data-mark="normal"] > .ov-sm { opacity: .55; }
 /* A hairline each Monday, and the day pointed at as a band, down every row. */
 .ov-tl-week { position: absolute; top: var(--s-2); bottom: var(--s-2); left: calc(var(--ov-lab) + (100% - var(--ov-lab) - var(--s-2)) * var(--i) / var(--n)); width: 1px; background: var(--hair); pointer-events: none; }
 .ov-tl-band { position: absolute; top: var(--s-2); bottom: var(--s-2); left: calc(var(--ov-lab) + (100% - var(--ov-lab) - var(--s-2)) * var(--i, 0) / var(--n)); width: calc((100% - var(--ov-lab) - var(--s-2)) / var(--n)); border-radius: calc(var(--r-1) / 2); background: var(--tint-2); opacity: 0; pointer-events: none; transition: opacity var(--d-1) var(--ease); }

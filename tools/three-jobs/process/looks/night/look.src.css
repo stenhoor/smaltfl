@@ -45,6 +45,8 @@
 
 :root[data-look="night"] {
   --lk-label: "Martian Mono", "Geist Mono", ui-monospace, monospace;
+  /* a link's underline at rest: none where the action is a colour; a theme whose action is a neutral sets it (palettes) */
+  --lk-link-line: transparent;
   --r-1: 8px; --r-2: 12px; --r-3: 18px;
 
   /* light: Cobalt by day, a near-grey paper with a breath of the smalt hue (chroma .011), white cards; smalt #003399
@@ -172,6 +174,10 @@
 :where(:root[data-look="night"]) :focus-visible, :where(:root[data-look="night"]) .is-focus { outline-color: var(--lk-focus); outline-style: solid; }
 :root[data-look="night"] .ch:focus-visible { outline-color: var(--lk-focus); }
 :root[data-look="night"] ::selection { background: rgb(var(--lk-here-rgb) / .3); }
+
+/* a link looks like a link in every theme (rulings 21 of the third round): where the theme's action is a neutral
+   (Walnut, Pewter) it is underlined at rest; elsewhere the kit's underline on hover alone */
+:root[data-look="night"] .link:not(:hover):not(.is-hover):not([aria-disabled="true"]):not(.link-in) { text-decoration-color: var(--lk-link-line); }
 
 /* the one filled button: a true smalt fill, white text, in both schemes */
 :root[data-look="night"] .btn-primary { background: var(--lk-do); color: var(--lk-on-do); --edge: var(--lk-do-shadow); --on-action-tint: rgb(255 255 255 / .14); }
@@ -334,8 +340,6 @@
 :root[data-look="night"] .ov-day:not([data-tone="bad"]) > .ov-day-now::before {
   content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; background: var(--lk-here-mark);
 }
-/* what was going on: a thin bar along the top of its days, ink, rounded to the tiles */
-:root[data-look="night"] .ov-ev { margin: 3px 11px 0; border-radius: 0 0 2px 2px; background: rgb(var(--ink-rgb) / .45); }
 
 /* ── the join: the brackets round the day and the band behind its week (look.js places them; they move as one). No
    shape crosses the gutter: the panel's masthead echoes the brackets round its numeral instead. ── */
@@ -362,7 +366,6 @@
 .lk-brackets, .lk-band { transition: opacity var(--d-2) var(--ease); }
 :root[data-look="night"] .ov-grid > .ov-day, :root[data-look="night"] .ov-grid > .ov-blank { position: relative; z-index: 1; }
 :root[data-look="night"] .ov-grid > .ov-day:focus-visible { z-index: 2; }
-:root[data-look="night"] .ov-grid > .ov-ev { position: relative; z-index: 2; }
 
 /* the timeline's day: a column of the panel's surface, ringed in cerulean, kept inside its own column so that it never
    cuts a neighbour's numeral (look.js) */
@@ -558,7 +561,7 @@
   :root[data-look="night"] .ov-stage:has(.ov-before) { --ov-row: minmax(72px, 1fr); --ov-row-before: 48px; }
   :root[data-look="night"] .ov-cal:has(> .ov-before) { grid-template-rows: auto minmax(0, 1fr) auto; }
   :root[data-look="night"] .ov-before { grid-template-rows: auto auto; margin-top: var(--s-4); padding-top: var(--s-3); box-shadow: inset 0 1px 0 var(--hair); }
-  :root[data-look="night"] .ov-cal:has(> .ov-tl) { grid-template-rows: minmax(0, 1fr); }
+  :root[data-look="night"] .ov-cal:has(> .ov-tl) { grid-template-rows: minmax(0, 1fr) auto; }
   :root[data-look="night"] .ov-tl { margin-left: calc(var(--s-3) * -1 + 3px); padding-top: 0; }
   /* the timeline's rows grown into the card's room (look.js measures --lk-tl-grow) */
   :root[data-look="night"] .ov-tl-row[data-row="file"] { min-height: calc(18px + var(--lk-tl-grow, 0px)); }
@@ -575,8 +578,10 @@
   :root[data-look="night"] .ov-stage:has(.ov-before) > .ov-panel { align-self: stretch; contain: size; display: flex; flex-direction: column; overflow: visible; }
   /* a young month (the month before under the calendar) is taller than a low window and the page scrolls: the panel
      keeps to the window, held where it starts while the calendar scrolls, so its foot and Decide stay in view (rulings
-     11); the view's top bar is above it (80 px) and the cards' bottom room under it (22 px) */
-  :root[data-look="night"] .ov-stage:has(.ov-before) > .ov-panel { position: sticky; top: 0; max-height: calc(100dvh - 102px); }
+     11); the view's top bar is above it (80 px) and the cards' bottom room under it (22 px). Where the page folds the
+     month before to its line (home.js fitBefore, rulings 16 of the third round) nothing scrolls and the panel is the
+     card's height, as in any month */
+  :root[data-look="night"] .ov-stage:has(.ov-before:not([data-fold])) > .ov-panel { position: sticky; top: 0; max-height: calc(100dvh - 102px); }
   :root[data-look="night"] .ov-p-head { flex: none; padding: var(--s-2) var(--lk-pad) 0 calc(var(--lk-pad) - 6px); }
   :root[data-look="night"] .ov-p-state { right: var(--lk-pad); }
   :root[data-look="night"] .ov-panel-in {
