@@ -42,6 +42,12 @@ one top and one foot; the recommendation and *Decide* live in a foot of the pane
 waits the masthead sits on a rose band and the month's first words are a rose pill. Where the items below still
 speak of a line, a notch or the action colour on the selection, that file is the later word.
 
+Fourth pass, 2026-12-01, six asks and then the owner's steer ([process/overview-4.md](process/overview-4.md)):
+**pictures first.** The beak is gone (the cell's brackets are echoed round the panel's day numeral); both cards fill
+the window's height; a day cell is a thumbnail of the day's finding, Why one picture that rings the odd point, What
+waits a small diagram of the reach with the published product ringed. Cover the words and the decision still shows.
+Where the items below put words in a cell or a sentence under a picture, that file is the later word.
+
 1. **The month's head**, over the calendar: its name with ‹ › and *Calendar | Timeline* beside them; one line of
    counts in body type that also filters, the one that waits first and naming its day ("‖ Wed Mar 27 waits · 21 of 27
    went out on their own · 5 decided · 5 unusual"; a press on it selects that day); under it what the page covers
@@ -147,6 +153,10 @@ and a tick. Kiln is the keyboard's focus ring in dark (smalt in light). Data tha
 one hue by lightness. A decided mark is ink. So of the bullets below, "the action blue is for … the focus ring, the
 selected tab" no longer holds: selection and the active tab are cerulean, the focus ring kiln.
 
+Fourth pass, 2026-12-01 ([process/overview-4.md](process/overview-4.md)): a file is no longer a tick in a cell. A
+day is drawn by its finding (a thumbnail), and words are labels of at most three words and numbers (BUILD.md §4,
+rule 2). The colours keep their jobs in every theme: a theme turns the ground, never rose, amber or green.
+
 | Thing | Drawn as |
 |---|---|
 | A file | a tick in a strip; a row or a card with the file icon and its plain name where it is a subject |
@@ -176,6 +186,11 @@ smalt-tinted ground in light; radii 8, 12 and 18; raised surfaces lit on their t
 Martian Mono, uppercase at 11 px, for short labels; the Twin mark in the rail. It is a layer
 (`app/looks/night/`, built from `process/looks/night/`) over what this section describes, which is the first look
 and still opens with `index.html?look=none`.
+
+Fourth pass, 2026-12-01 ([process/overview-4.md](process/overview-4.md), "Themes"): four themes and a contrast
+setting. **Cobalt**, the default, is night with about half the colour taken out of the ground; **Verdigris**,
+**Walnut** and **Pewter** turn the ground and keep the ladder of lightness (`?palette=verdigris|walnut|pewter`);
+**Contrast: High** works over each (`?contrast=high`). Their values are in `process/looks/night/palettes.json`.
 
 Lift a-quiet's base (`D/a-quiet/src/base.css`) and keep to BRIEF §2. Radii 6, 10 and 14. Hairlines are ink at 8
 to 10% alpha. Two shadows only: raised (a tile, a card on the pane) and floating (a panel, a popover, the command

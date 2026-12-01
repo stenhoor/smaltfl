@@ -70,6 +70,30 @@ app, and an amendment to ADR 0028 follows their answers.
 | Q-367 | The join between a selected day and its panel, now that the line is gone: corner brackets on the day, a soft band under its week, a beak on the panel's edge, and the day shown again in the panel's head. All four, or without the beak? | **All four, the beak a solid part of the panel.** If it still reads as an arrow, the other three hold without it | open |
 | Q-368 | A state as a field of colour: may a panel's head sit on a rose band while its day waits (that row only), and the month's first words be a rose pill? | **Yes, while a day waits and never otherwise:** rose stays one hue with one meaning, and it is the first thing seen on a paused morning | open |
 
+## The prototype's overview, fourth pass: six asks, then pictures first (2026-12-01)
+
+The maintainer sent six asks on the prototype's overview in its new look: themes to swap between, by "some golden
+rule trick" of the colour wheel; the beak between the calendar and the panel dropped; day cells that read and scale
+in place of their little bars; a flip to the row count's trend and a way to see the learned tests; the real impact of
+what waits; the empty band at the foot of the window. On seeing the first choices, which leaned on words, they
+steered: "more images and visuals that dive into details and highlight areas you should think about not sentances
+you need to think through to get to the decision".
+[tools/three-jobs/process/overview-4.md](../tools/three-jobs/process/overview-4.md) has the study, both rounds of
+candidates, the panels and what was decided. Nothing in `src/app` changed. Each row is the prototype's proposal, for
+the maintainers to confirm before any of it is taken into the app; an amendment to ADR 0028 would follow their answers.
+
+| ID | Question | Proposal | Status |
+| --- | --- | --- | --- |
+| Q-369 | Themes: one look, or a few to swap between, and which is the default? | **Four, and Cobalt the default:** Cobalt (the blue dark with about half the colour taken out of its ground, so the selection and the button stand clear of it), Verdigris, Walnut and Pewter. A theme turns the ground and its greys and keeps the ladder of lightness; smalt stays "do this" and cerulean "where you are" in the free arc of hue; rose, amber and green never move, since from the brand's blue the colour wheel's harmonies already land on them. Chosen in the user menu and `Ctrl K`, live, kept in the browser; light, dark and system stay their own setting | open |
+| Q-370 | A contrast setting: none, a high-contrast theme of its own, or a setting over every theme? | **A setting, Standard or High, over each theme,** as Linear's contrast input does: the lightnesses stretched, each theme's chroma and hue kept | open |
+| Q-371 | "Pictures first" as a rule of the product's screens: cover every sentence and the engineer still sees what is wrong, how far it reaches and what to do; a screen's one sentence its headline; a part's words labels of at most three words, and numbers; the rest on demand? And are a calendar's day cells counted apart from a screen's 200 words? | **Yes to both,** as BUILD.md §4 now has it for the prototype: at most 45 words in a month's cells at 1440×900, at most four in a cell that needed a look, none in a quiet one; the regression reports each run of seven words or more | open |
+| Q-372 | A day in a month calendar: a mark a file, the day in words, or a picture? | **A thumbnail of the day's lead finding,** the same picture the day's Why draws large (the row line to a ringed point past a break, a share's dot off its band), with how late the day went out as a bar and the held count on held days. No mark a file at any scale; a quiet day shows it went out, a day to come only its numeral | open |
+| Q-373 | The learned tests on screen: as sentences, as scores, or drawn? And under what names? | **Drawn, and named in plain words:** the test that tells rows apart as a hundred marks filled to its AUC, chance at 50 and the shuffled-label floor shaded; the test of the day as a whole as the day's rank among the days before, on an axis with its cut; "Rows told apart", "The day as a whole", "Value shares", "Pairs", never "classifier" or "forest". A learned test warns and is never drawn as proof | open |
+| Q-374 | The impact of a paused day: a count of outputs, a list by who reads them, or a picture? | **The published product's share that waits, drawn:** the reach as a box a section with a mark an output, the product's box ringed with "5 / 13" and its readers' day; the choice drawn beside the recommendation (the held file's rows each way), and as the two days with a warning where they are nearly the same. No reader counts or deadlines, which the record does not hold | open |
+| Q-375 | May a theme ever move the action off smalt (plum: a violet button on an aubergine ground), given ADR 0028 reserves smalt for action? | **No, not now.** Plum was the most exciting theme to one judge, but rose sinks into its ground and the action leaves smalt; it is kept as a picture | open |
+| Q-376 | The join without the beak: the cell's brackets, the week's band, and the brackets echoed round the panel's day numeral? And both cards filling the window's height? | **Yes to both** (this replaces Q-367's proposal): no shape in the gutter, "where you are" said three times; week rows from 84 to 156 px, the panel's foot pinned with free room above it, a key inside the calendar's card | open |
+| Q-377 | How the overview is built: one page file, or parts a version can replace (`window.OverviewParts`: the cell, Why, What waits, the foot, a cell's hover card), so several versions are made and judged side by side? | **Parts,** as the prototype has them: a part returns the inside of its wrapper, and the page draws its own where none is given or one fails | open |
+
 ## UX beyond the visuals: the maintainer's answers of 2026-11-21 (ADR 0028 amendment 1)
 
 The maintainer then asked for a deep dive on UX as a whole (docs/research/ux-deep-dive.md). The app was measured against
