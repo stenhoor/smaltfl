@@ -1,17 +1,526 @@
 {
  "passes": [
   {
+   "id": "overview-4",
+   "form": "pictures",
+   "tag": "Fourth pass \u00b7 the overview",
+   "title": "Told in pictures",
+   "lead": "Six asks, answered. The numbers mark where to look.",
+   "scenario": "today-empty",
+   "open": "Open the prototype",
+   "exhibits": [
+    {
+     "id": "page",
+     "title": "The page",
+     "quote": "\u2026polished, well thought out modern app design",
+     "main": {
+      "shot": "ov4-page",
+      "alt": "The overview on the paused morning, Wed Mar 27, in the owner's window, with six numbered callouts.",
+      "key": {
+       "thumbToday": "The finding, in its cell",
+       "fall": "The fall, measured",
+       "checks": "Fifteen checks",
+       "product": "The product readers see",
+       "choice": "The choice, in rows",
+       "foot": "Cards meet the edge"
+      }
+     },
+     "before": {
+      "shot": "ov4b-page",
+      "alt": "The same morning before this pass: tick strips in the cells, a density curve, forty squares, a beak in the gutter and an empty band under the cards.",
+      "label": "Before"
+     }
+    },
+    {
+     "id": "cells",
+     "title": "Day cells",
+     "ask": "Bars that read and scale",
+     "main": {
+      "shot": "ov4-cells",
+      "alt": "The calendar's third and fourth weeks: each day that needed a look shows a small picture of what was found.",
+      "key": {
+       "thumb": "What was found",
+       "name": "Whose file",
+       "late": "How late",
+       "held": "How much held",
+       "tick": "Quiet: went out"
+      }
+     },
+     "before": {
+      "shot": "ov4b-cells",
+      "alt": "The same weeks before: twenty tiny ticks in every cell.",
+      "label": "Before"
+     }
+    },
+    {
+     "id": "why",
+     "title": "Why",
+     "ask": "Flip to the row count's trend",
+     "main": {
+      "shot": "ov4-why",
+      "alt": "Why: Access reviews over 28 days on their usual band; today at 0 rows, apart, the fall measured; the switch Over time and Spread; the fifteen checks as marks.",
+      "key": {
+       "band": "Usual band",
+       "fall": "Today, apart",
+       "switch": "The flip",
+       "checks": "Checks that held"
+      }
+     },
+     "before": {
+      "shot": "ov4b-why",
+      "alt": "Why before: a smooth density curve with 0 rows beyond a break.",
+      "label": "Before"
+     },
+     "more": [
+      {
+       "shot": "ov4-why-spread",
+       "label": "Spread",
+       "alt": "The same finding as Spread: a histogram on round bins, today's 0 apart.",
+       "key": {
+        "apartDay": "Today, apart",
+        "switch": "The flip"
+       }
+      }
+     ]
+    },
+    {
+     "id": "learned",
+     "title": "Learned tests",
+     "ask": "See the learned tests",
+     "main": {
+      "shot": "ov4-mar19",
+      "alt": "Tue Mar 19: a hundred squares, 71 lit; what gives the rows away as three ranked bars; the three like days; the learned test marked.",
+      "key": {
+       "hundred": "71 in 100",
+       "bars": "What gives it away",
+       "likeDays": "Three like days",
+       "classifier": "The test that spoke"
+      }
+     },
+     "before": {
+      "shot": "ov4b-mar19",
+      "alt": "Tue Mar 19 before: a row-count curve, though the row count was normal.",
+      "label": "Before"
+     },
+     "more": [
+      {
+       "shot": "ov4-mar17",
+       "label": "The day as a whole \u00b7 Sun Mar 17",
+       "alt": "Sun Mar 17: the earlier days' scores as a histogram, the day past all 201 of them; what sets it apart.",
+       "key": {
+        "beyond": "Past all 201",
+        "setsApart": "What sets it apart",
+        "forest": "Whole-day test"
+       }
+      }
+     ]
+    },
+    {
+     "id": "waits",
+     "title": "What waits",
+     "ask": "The real impact",
+     "main": {
+      "shot": "ov4-waits",
+      "alt": "What waits: the held file reaches Posture and the published product, ringed, 5 of 13 tables; all forty outputs as one bar; beside Recommended, two bars: rows readers keep against rows as is.",
+      "key": {
+       "product": "Published product",
+       "frac": "5 of 13 wait",
+       "strip": "All 40 outputs",
+       "choice": "Keep vs as is"
+      }
+     },
+     "before": {
+      "shot": "ov4b-waits",
+      "alt": "What waits before: forty squares, eleven outlined.",
+      "label": "Before"
+     }
+    },
+    {
+     "id": "join",
+     "title": "The triangle",
+     "quote": "\u2026the blue triangle\u2026",
+     "main": {
+      "shot": "ov4-join",
+      "alt": "Today's cell in corner brackets, the same brackets round the panel's numeral, and nothing in the gutter between.",
+      "key": {
+       "brackets": "Brackets on the day",
+       "gutter": "Nothing in the gutter",
+       "echo": "Echoed on the numeral"
+      }
+     },
+     "before": {
+      "shot": "ov4b-join",
+      "alt": "Before: a small blue beak in the gutter, pointing at the selected week.",
+      "label": "Before"
+     }
+    },
+    {
+     "id": "window",
+     "title": "The window",
+     "quote": "\u2026dead space\u2026",
+     "main": {
+      "shot": "ov4-window",
+      "alt": "The owner's window, 1410 by 990: the calendar rows grown, both cards ending at the window's foot.",
+      "key": {
+       "rows": "Rows: {h} px",
+       "foot": "Cards meet the edge"
+      }
+     },
+     "before": {
+      "shot": "ov4b-window",
+      "alt": "Before: an empty band of 145 pixels under both cards.",
+      "label": "Before"
+     },
+     "more": [
+      {
+       "shot": "ov4-w1920",
+       "label": "1920 \u00d7 1080",
+       "alt": "The paused morning at 1920 by 1080.",
+       "key": {
+        "rows": "Rows: {h} px, capped"
+       }
+      },
+      {
+       "shot": "ov4-w1366",
+       "label": "1366 \u00d7 768",
+       "alt": "The paused morning at 1366 by 768.",
+       "key": {
+        "rows": "Rows: {h} px"
+       }
+      }
+     ]
+    },
+    {
+     "id": "themes",
+     "title": "Themes",
+     "quote": "I'm not against the blue but\u2026",
+     "wheel": true,
+     "wheelKey": [
+      "Brand blue, 265\u00b0",
+      "Harmonies: the states",
+      "Free arc: theme blues",
+      "Themes turn the ground"
+     ],
+     "grid": [
+      {
+       "shot": "ov4-theme-cobalt-dark",
+       "label": "Cobalt",
+       "tag": "Default"
+      },
+      {
+       "shot": "ov4-theme-verdigris-dark",
+       "label": "Verdigris"
+      },
+      {
+       "shot": "ov4-theme-walnut-dark",
+       "label": "Walnut"
+      },
+      {
+       "shot": "ov4-theme-pewter-dark",
+       "label": "Pewter"
+      },
+      {
+       "shot": "ov4-theme-cobalt-light",
+       "label": "Cobalt"
+      },
+      {
+       "shot": "ov4-theme-verdigris-light",
+       "label": "Verdigris"
+      },
+      {
+       "shot": "ov4-theme-walnut-light",
+       "label": "Walnut"
+      },
+      {
+       "shot": "ov4-theme-pewter-light",
+       "label": "Pewter"
+      }
+     ],
+     "more": [
+      {
+       "shot": "ov4-menu",
+       "label": "The switch",
+       "alt": "The user menu open: four colour themes with swatches, Contrast Standard or High, Light, Dark or Auto.",
+       "key": {
+        "themes": "Four themes",
+        "contrast": "Contrast setting"
+       },
+       "narrow": true
+      },
+      {
+       "shot": "ov4-theme-high-dark",
+       "label": "Contrast: High",
+       "alt": "The paused morning with Contrast set to High."
+      }
+     ]
+    },
+    {
+     "id": "steer",
+     "title": "Words, then pictures",
+     "quote": "\u2026falling back to a lot of words\u2026",
+     "pairs": [
+      {
+       "label": "Day cell",
+       "before": "ov4w-cell",
+       "after": "ov4-cells-plain"
+      },
+      {
+       "label": "Why",
+       "before": "ov4w-why",
+       "after": "ov4-why-plain"
+      },
+      {
+       "label": "What waits",
+       "before": "ov4w-waits",
+       "after": "ov4-waits-plain"
+      }
+     ],
+     "pairBefore": "Words",
+     "pairAfter": "Pictures"
+    }
+   ],
+   "tried": [
+    {
+     "title": "Day cell",
+     "items": [
+      {
+       "shot": "cell-bar",
+       "name": "Bars",
+       "round": 1,
+       "try": "cell-bar"
+      },
+      {
+       "shot": "cell-flows",
+       "name": "Flows",
+       "round": 1,
+       "try": "cell-flows"
+      },
+      {
+       "shot": "cell-words",
+       "name": "Words",
+       "round": 1,
+       "tag": "Round 1 pick",
+       "picked": true,
+       "try": "cell-words"
+      },
+      {
+       "shot": "cell-thumb",
+       "name": "Thumbnail",
+       "round": 2,
+       "tag": "Chosen",
+       "picked": true,
+       "try": "cell-thumb"
+      },
+      {
+       "shot": "cell-reach",
+       "name": "Reach",
+       "round": 2,
+       "try": "cell-reach"
+      }
+     ]
+    },
+    {
+     "title": "Why",
+     "tall": true,
+     "items": [
+      {
+       "shot": "why-both",
+       "name": "Both",
+       "round": 1,
+       "try": "why-both"
+      },
+      {
+       "shot": "why-flip",
+       "name": "Flip",
+       "round": 1,
+       "try": "why-flip"
+      },
+      {
+       "shot": "why-instrument",
+       "name": "Instrument",
+       "round": 1,
+       "tag": "Round 1 pick",
+       "picked": true,
+       "try": "why-instrument"
+      },
+      {
+       "shot": "why-annotated",
+       "name": "Annotated",
+       "round": 2,
+       "tag": "Chosen",
+       "picked": true,
+       "try": "why-annotated"
+      },
+      {
+       "shot": "why-board",
+       "name": "Board",
+       "round": 2,
+       "try": "why-board"
+      }
+     ]
+    },
+    {
+     "title": "What waits",
+     "tall": true,
+     "items": [
+      {
+       "shot": "waits-choices",
+       "name": "Choices",
+       "round": 1,
+       "try": "waits-choices"
+      },
+      {
+       "shot": "waits-layers",
+       "name": "Layers",
+       "round": 1,
+       "try": "waits-layers"
+      },
+      {
+       "shot": "waits-reach",
+       "name": "Reach",
+       "round": 1,
+       "try": "waits-reach"
+      },
+      {
+       "shot": "waits-readers",
+       "name": "Readers",
+       "round": 1,
+       "tag": "Round 1 pick",
+       "picked": true,
+       "try": "waits-readers"
+      },
+      {
+       "shot": "waits-diagram",
+       "name": "Diagram",
+       "round": 2,
+       "tag": "Chosen",
+       "picked": true,
+       "try": "waits-diagram"
+      },
+      {
+       "shot": "waits-product",
+       "name": "Product",
+       "round": 2,
+       "try": "waits-product"
+      }
+     ]
+    },
+    {
+     "title": "Join and window",
+     "items": [
+      {
+       "shot": "join-echo",
+       "name": "Echo",
+       "round": 1,
+       "tag": "Chosen",
+       "picked": true
+      },
+      {
+       "shot": "join-edge",
+       "name": "Edge",
+       "round": 1
+      },
+      {
+       "shot": "join-none",
+       "name": "None",
+       "round": 1
+      },
+      {
+       "shot": "fill",
+       "name": "Fill",
+       "round": 1,
+       "tag": "Chosen",
+       "picked": true
+      },
+      {
+       "shot": "fill-coming",
+       "name": "Fill and coming",
+       "round": 1
+      }
+     ]
+    },
+    {
+     "title": "Themes",
+     "items": [
+      {
+       "shot": "pal-cobalt-soft",
+       "name": "Cobalt, softer",
+       "round": 1,
+       "tag": "Default",
+       "picked": true
+      },
+      {
+       "shot": "pal-verdigris",
+       "name": "Verdigris",
+       "round": 1,
+       "tag": "Shipped",
+       "picked": true
+      },
+      {
+       "shot": "pal-walnut",
+       "name": "Walnut",
+       "round": 1,
+       "tag": "Shipped",
+       "picked": true
+      },
+      {
+       "shot": "pal-pewter",
+       "name": "Pewter",
+       "round": 1,
+       "tag": "Shipped",
+       "picked": true
+      },
+      {
+       "shot": "pal-contrast",
+       "name": "High contrast",
+       "round": 1,
+       "tag": "A setting",
+       "picked": true
+      },
+      {
+       "shot": "pal-plum",
+       "name": "Plum",
+       "round": 1
+      },
+      {
+       "shot": "pal-deepsea",
+       "name": "Deep sea",
+       "round": 1
+      },
+      {
+       "shot": "pal-graphite",
+       "name": "Graphite",
+       "round": 1
+      },
+      {
+       "shot": "pal-kiln",
+       "name": "Kiln",
+       "round": 1
+      }
+     ]
+    }
+   ],
+   "overrule": [
+    "Cobalt, softer, is the default; three others a tap away.",
+    "A day's cell draws the finding, not the file's name.",
+    "Fifteen checks as marks, nameless until pressed.",
+    "The choice drawn as two bars beside Decide.",
+    "Calendar rows stop growing at 156 px.",
+    "Plum left out: it moves the action off smalt."
+   ]
+  },
+  {
    "id": "overview-3",
-   "tag": "Third pass · the overview's look",
+   "tag": "Third pass \u00b7 the overview's look",
    "title": "A blue dark, colour with jobs, and no line",
    "lead": "You asked for a pass on the look before going into the content: the line with its three prongs is wonky, the two columns end at different heights, and the page is generic where it should be exciting, a polished modern app. Below: the page before and now, what you said against what changed, everything that was tried on the way, and what the study and two panels of judges found.",
    "beforeSaid": "Before: grey on grey, one blue for everything, a line with three turns",
    "before": "overview-2",
    "beforeAlt": "The overview after the second pass, dark: a grey calendar and a grey panel joined by a thin periwinkle line that runs along the calendar's foot, up the gutter and into the panel's corner, ending in a chevron.",
    "afterSaid": "Now: the brand's own blue, rose for what waits, brackets, a band and a beak",
-   "after": "home",
+   "after": "overview-3",
    "afterAlt": "The overview now, dark: a deep blue ground with a cobalt light behind the rail, the calendar and the panel as two cards of one height, the paused day rose and held in cerulean corner brackets, its week on a soft band, a small beak on the panel's edge level with it, the panel's head showing the day large on a rose band, and a filled blue Decide in the panel's foot.",
-   "plan": "Colour gets jobs (smalt acts, cerulean says where you are, rose means it waits, and nothing else is coloured), the ground takes the brand's own blue, and the line gives way to three quiet things that say “this day, this panel”: brackets on the day, a band under its week, a beak on the panel.",
+   "plan": "Colour gets jobs (smalt acts, cerulean says where you are, rose means it waits, and nothing else is coloured), the ground takes the brand's own blue, and the line gives way to three quiet things that say \u201cthis day, this panel\u201d: brackets on the day, a band under its week, a beak on the panel.",
    "said": [
     {
      "said": "The box that connects the day and the calendar, like with the line over to the other section, feels really wonky with like the three little prongs.",
@@ -23,7 +532,7 @@
     },
     {
      "said": "It's very generic and not like something that is like exciting to look at. So from like a color point of view and like design, like generate excitement.",
-     "now": "On the old page 0.7% of the screen had any colour, and one blue did every job. Now the ground is a blue dark drawn from smalt, the pigment the product is named after, with one cobalt light behind the rail. Smalt is “do this”, cerulean is “where you are”, rose is “this waits” and is the strongest thing on a paused morning. Decide is a real filled button: in dark it had been the palest thing on the page."
+     "now": "On the old page 0.7% of the screen had any colour, and one blue did every job. Now the ground is a blue dark drawn from smalt, the pigment the product is named after, with one cobalt light behind the rail. Smalt is \u201cdo this\u201d, cerulean is \u201cwhere you are\u201d, rose is \u201cthis waits\u201d and is the strongest thing on a paused morning. Decide is a real filled button: in dark it had been the palest thing on the page."
     },
     {
      "said": "Make it look and feel like a really polished, well thought out modern app design.",
@@ -33,22 +542,22 @@
    "statesTitle": "Up close, and the other states",
    "states": [
     {
-     "shot": "look-join",
+     "shot": "overview-3-join",
      "said": "Up close: brackets on the day, a band under its week, a beak on the panel's edge.",
      "alt": "A close-up of the join: the rose cell of Wed 27 held in four cerulean corner brackets, a soft band across its week, and a small pointed beak on the panel's left edge level with it."
     },
     {
-     "shot": "look-past",
+     "shot": "overview-3-past",
      "said": "A past day selected: the brackets, the band and the beak move to its week; today keeps its rose.",
      "alt": "Mon Mar 11 selected: cerulean brackets around the 11th, a band across its week, the beak on the panel's edge level with it, the panel headed 11 Mon Mar."
     },
     {
-     "shot": "look-quiet",
+     "shot": "overview-3-quiet",
      "said": "A quiet morning: no rose anywhere, and colour stays rare.",
      "alt": "Fri Mar 22 with nothing waiting: the panel on the month, with the days that needed a decision and the score."
     },
     {
-     "shot": "look-phone",
+     "shot": "overview-3-phone",
      "said": "On a phone the panel comes first, under the selected day's week.",
      "phone": true,
      "alt": "The phone layout in the new look."
@@ -160,12 +669,12 @@
        "name": "Night",
        "tag": "Chosen, 4 of 4",
        "picked": true,
-       "said": "A blue dark from the smalt scale. “Yes, that is a designed app.”"
+       "said": "A blue dark from the smalt scale. \u201cYes, that is a designed app.\u201d"
       },
       {
        "shot": "look-graphite",
        "name": "Graphite",
-       "said": "The brand kit's neutral graphite. Tidy, and “still a bit generic”.",
+       "said": "The brand kit's neutral graphite. Tidy, and \u201cstill a bit generic\u201d.",
        "open": "graphite"
       }
      ]
@@ -173,7 +682,7 @@
    ],
    "foundTitle": "What the study measured on the old page",
    "found": [
-    "The join was one stroke about 970 px long with three turns, ending in a chevron that points back the way the line came: three strokes meeting at a point, the “three prongs”.",
+    "The join was one stroke about 970 px long with three turns, ending in a chevron that points back the way the line came: three strokes meeting at a point, the \u201cthree prongs\u201d.",
     "It was the loudest coloured thing on the page, about ten times the area of Decide, and in the same colour.",
     "0.74% of the paused screen had any colour; the rest was five greys within 15 points of lightness.",
     "One blue did every job: the button, the selected day, the line, the tab, every link and the focus ring.",
@@ -232,42 +741,42 @@
      "label": "A day five days late"
     }
    ],
-   "note": "Three things for you to overrule. The blue: the brand kit's own dark is a neutral graphite, and this pass goes bluer because that is what read as exciting; the graphite version is above. The beak: it is the one part of the join that still points, and if it reads as “the little arrow” again, the brackets, the band and the panel's head hold without it. The rose band in the panel's head: it is there only while a day waits, and it is the first thing to soften if a paused morning feels heavy. The plan, both panels' verdicts and the sources are in tools/three-jobs/process/overview-3.md."
+   "note": "Three things for you to overrule. The blue: the brand kit's own dark is a neutral graphite, and this pass goes bluer because that is what read as exciting; the graphite version is above. The beak: it is the one part of the join that still points, and if it reads as \u201cthe little arrow\u201d again, the brackets, the band and the panel's head hold without it. The rose band in the panel's head: it is there only while a day waits, and it is the first thing to soften if a paused morning feels heavy. The plan, both panels' verdicts and the sources are in tools/three-jobs/process/overview-3.md."
   },
   {
    "id": "overview-2",
-   "tag": "Second pass · the overview page",
-   "title": "Today’s problem now stands beside its day",
-   "lead": "You said the calendar is doing well, and named three concerns: today’s highlight feels cut off from the calendar, the two sections beside the calendar split the focus, and what is wrong is not tied to where it is or to the way to address it. Below: the page before and now, what a study of it found, what practice says, and what changed against each thing you said.",
-   "beforeSaid": "Before: today’s detail at the top right, three columns of equal weight",
+   "tag": "Second pass \u00b7 the overview page",
+   "title": "Today\u2019s problem now stands beside its day",
+   "lead": "You said the calendar is doing well, and named three concerns: today\u2019s highlight feels cut off from the calendar, the two sections beside the calendar split the focus, and what is wrong is not tied to where it is or to the way to address it. Below: the page before and now, what a study of it found, what practice says, and what changed against each thing you said.",
+   "beforeSaid": "Before: today\u2019s detail at the top right, three columns of equal weight",
    "before": "overview-1",
    "beforeAlt": "The overview as it was: a headline at the top left, two cards about today at the top right, and under them three columns: the calendar, a list of notes and the posture score.",
    "afterSaid": "After the second pass: one panel, joined to the selected day by a line",
    "after": "overview-2",
-   "afterAlt": "The overview now: the calendar at the left with Wed Mar 27 ringed, a line from the ring to a panel at the right whose first tab reads Wed Mar 27 · Today, and in the panel the headline, why, what waits, the recommendation and Decide.",
+   "afterAlt": "The overview now: the calendar at the left with Wed Mar 27 ringed, a line from the ring to a panel at the right whose first tab reads Wed Mar 27 \u00b7 Today, and in the panel the headline, why, what waits, the recommendation and Decide.",
    "plan": "The day in focus gets one panel, bound to its cell in the calendar, and everything about that day lives there: what is wrong, where, what waits, and the button.",
    "foundTitle": "What a study of the old page measured",
    "found": [
-    "A day’s detail lived in three places: two cards at the top right for today, the middle column for a selected day, a floating card for a day pointed at.",
+    "A day\u2019s detail lived in three places: two cards at the top right for today, the middle column for a selected day, a floating card for a day pointed at.",
     "Two selections at once. Select Mon Mar 11 and the page spoke of Wed 27 at the top and of Mon 11 in the middle.",
-    "Nothing joined the cards to the day. They stood about 820 px from today’s cell, on another surface, and Decide was 535 px from the day it decides.",
+    "Nothing joined the cards to the day. They stood about 820 px from today\u2019s cell, on another surface, and Decide was 535 px from the day it decides.",
     "Five things at the largest size and three columns of equal weight: after the headline the eye had no second step.",
     "The score did not say what it covers, and it is about something else: what the data says, where the calendar is about whether the pipeline ran.",
-    "Today’s pause was said six to eight times, and rose stood in about eleven places, which reads as more than one problem."
+    "Today\u2019s pause was said six to eight times, and rose stood in about eleven places, which reads as more than one problem."
    ],
    "rulesTitle": "What practice says, as rules for this page",
    "rules": [
     {
      "rule": "One detail pane that follows the selection, with something selected when the page opens.",
-     "from": "Material’s list-detail, PatternFly’s primary-detail, Airflow’s grid, SAP Fiori"
+     "from": "Material\u2019s list-detail, PatternFly\u2019s primary-detail, Airflow\u2019s grid, SAP Fiori"
     },
     {
      "rule": "Show the selection in both places: a selected state on the cell, and a pane whose title names it.",
-     "from": "Apple’s split views, PatternFly"
+     "from": "Apple\u2019s split views, PatternFly"
     },
     {
      "rule": "Put the alert at the thing it is about.",
-     "from": "Carbon’s inline notifications, Grafana, Statuspage"
+     "from": "Carbon\u2019s inline notifications, Grafana, Statuspage"
     },
     {
      "rule": "A shared region binds harder than a line, and a line harder than nearness.",
@@ -282,50 +791,50 @@
      "from": "Shneiderman, Nielsen Norman Group"
     },
     {
-     "rule": "Say what a figure covers, and keep “did it run” apart from “what the data says”.",
-     "from": "dbt’s health tiles, SRE practice"
+     "rule": "Say what a figure covers, and keep \u201cdid it run\u201d apart from \u201cwhat the data says\u201d.",
+     "from": "dbt\u2019s health tiles, SRE practice"
     },
     {
      "rule": "Conclusion first, action last, in one block.",
-     "from": "BLUF and SBAR, Datadog’s and PagerDuty’s incident pages"
+     "from": "BLUF and SBAR, Datadog\u2019s and PagerDuty\u2019s incident pages"
     }
    ],
-   "method": "How it was studied: two researchers searched for published practice. This machine can search the web but cannot open pages, so the plan marks each finding as resting on a search result’s own words or on memory. Three designers each read the page from screenshots through one lens (the engineer on call, an information designer, a product lead) and proposed a layout without seeing each other’s; all three proposed this one. It was then built, judged against the old page by three reviewers, and finished from what they found.",
+   "method": "How it was studied: two researchers searched for published practice. This machine can search the web but cannot open pages, so the plan marks each finding as resting on a search result\u2019s own words or on memory. Three designers each read the page from screenshots through one lens (the engineer on call, an information designer, a product lead) and proposed a layout without seeing each other\u2019s; all three proposed this one. It was then built, judged against the old page by three reviewers, and finished from what they found.",
    "said": [
     {
      "said": "It just feels disconnected from the calendar.",
-     "now": "Today’s detail is one panel, joined to its day three ways: the selected day is ringed, a line runs from the ring to the panel’s head, and the panel’s first tab repeats the cell (“Wed Mar 27 · Today”). Select another day and all of it moves together. The two cards at the top right are gone."
+     "now": "Today\u2019s detail is one panel, joined to its day three ways: the selected day is ringed, a line runs from the ring to the panel\u2019s head, and the panel\u2019s first tab repeats the cell (\u201cWed Mar 27 \u00b7 Today\u201d). Select another day and all of it moves together. The two cards at the top right are gone."
     },
     {
      "said": "With the two sections on the right of the calendar, it's a little confusing as to like where your focus is. [...] Maybe only one should appear and you should be able to swap between the two views.",
-     "now": "One panel, two tabs. The day’s tab is everything about the selected day; the month’s tab holds the days that needed someone and the score. They swap in place, so the calendar never moves, and a quiet morning opens on the month."
+     "now": "One panel, two tabs. The day\u2019s tab is everything about the selected day; the month\u2019s tab holds the days that needed someone and the score. They swap in place, so the calendar never moves, and a quiet morning opens on the month."
     },
     {
      "said": "I'm not sure if it's one flow or all flows together.",
-     "now": "Said where it stands. Under the month’s name: “All four flows · 20 files a day”. On the score: “Control Posture · all four flows · 2,416 applications”. The score also left the first screen of a paused morning: it is about what the data says, and that morning is about whether the pipeline ran."
+     "now": "Said where it stands. Under the month\u2019s name: \u201cAll four flows \u00b7 20 files a day\u201d. On the score: \u201cControl Posture \u00b7 all four flows \u00b7 2,416 applications\u201d. The score also left the first screen of a paused morning: it is about what the data says, and that morning is about whether the pipeline ran."
     },
     {
      "said": "Hey, today something is wrong, can be more attached to where the problem is and how I can go address it.",
-     "now": "The panel reads top to bottom as one answer: what is wrong, what readers see, why (the file, its flow, its picture), what waits, the recommendation, then the page’s one filled button, Decide. The month’s first words name the day that waits (“Wed Mar 27 waits”), and pressing them takes you to it."
+     "now": "The panel reads top to bottom as one answer: what is wrong, what readers see, why (the file, its flow, its picture), what waits, the recommendation, then the page\u2019s one filled button, Decide. The month\u2019s first words name the day that waits (\u201cWed Mar 27 waits\u201d), and pressing them takes you to it."
     }
    ],
    "statesTitle": "The other states",
    "states": [
     {
      "shot": "overview-2-quiet",
-     "said": "A quiet morning opens on the month: today’s line, the days that needed someone, then the score.",
-     "alt": "Fri Mar 22 with nothing waiting: the panel shows March, with today’s line, the days that needed a decision and the score with its trend."
+     "said": "A quiet morning opens on the month: today\u2019s line, the days that needed someone, then the score.",
+     "alt": "Fri Mar 22 with nothing waiting: the panel shows March, with today\u2019s line, the days that needed a decision and the score with its trend."
     },
     {
      "shot": "overview-2-past",
-     "said": "A past day selected: the panel is that day’s, and one pinned line keeps the day that waits in sight.",
-     "alt": "Mon Mar 11 selected while Wed Mar 27 waits: a line runs from the 11th to the panel, which says Corrected, who decided and what it held back, under a pinned line that reads Wed Mar 27 still waits · Back to it."
+     "said": "A past day selected: the panel is that day\u2019s, and one pinned line keeps the day that waits in sight.",
+     "alt": "Mon Mar 11 selected while Wed Mar 27 waits: a line runs from the 11th to the panel, which says Corrected, who decided and what it held back, under a pinned line that reads Wed Mar 27 still waits \u00b7 Back to it."
     },
     {
      "shot": "overview-2-phone",
-     "said": "On a phone the panel comes first, under the selected day’s week.",
+     "said": "On a phone the panel comes first, under the selected day\u2019s week.",
      "phone": true,
-     "alt": "The phone layout: the panel first, headed by a strip of the week with Wed 27 ringed, then the headline, the cause’s picture and Decide."
+     "alt": "The phone layout: the panel first, headed by a strip of the week with Wed 27 ringed, then the headline, the cause\u2019s picture and Decide."
     }
    ],
    "scenario": "today-empty",
@@ -348,7 +857,7 @@
      "label": "A day five days late"
     }
    ],
-   "note": "One thing left for you to overrule: the headline moved from the page’s top left into the panel. If the panel reads as secondary when you walk it, the same layout mirrored (the panel at the left, the calendar at the right) keeps “Today is paused.” at the top left, and is the next thing to try. The plan, the study and its sources are in tools/three-jobs/process/overview-2.md."
+   "note": "One thing left for you to overrule: the headline moved from the page\u2019s top left into the panel. If the panel reads as secondary when you walk it, the same layout mirrored (the panel at the left, the calendar at the right) keeps \u201cToday is paused.\u201d at the top left, and is the next thing to try. The plan, the study and its sources are in tools/three-jobs/process/overview-2.md."
   }
  ],
  "changes": [
@@ -386,7 +895,7 @@
   {
    "id": "b",
    "title": "Finding what went wrong and correcting it",
-   "said": "From “Today is paused” to a decision on the record: the quick case, the detailed one, the day the data was right and the check was not, and the day the rule itself should change."
+   "said": "From \u201cToday is paused\u201d to a decision on the record: the quick case, the detailed one, the day the data was right and the check was not, and the day the rule itself should change."
   },
   {
    "id": "c",
@@ -400,7 +909,7 @@
    "title": "A file arrived empty",
    "today": "Wed Mar 27, 05:40",
    "find": "Today is paused: Access reviews arrived with no rows, and 11 of 40 outputs wait.",
-   "walks": "B1 · C4"
+   "walks": "B1 \u00b7 C4"
   },
   {
    "id": "today-mislabel",
@@ -428,7 +937,7 @@
    "title": "March is complete",
    "today": "Mon Apr 1, 08:00",
    "find": "The month is over and one day still waits. Can March's number be quoted?",
-   "walks": "C1 · C2 · C3"
+   "walks": "C1 \u00b7 C2 \u00b7 C3"
   },
   {
    "id": "new-catalogue",
@@ -455,7 +964,7 @@
  "real": [
   "Every day, file, row count, check, decision, reason and score is Larkspur's recorded February and March, as the app's own build records them.",
   "Decisions you take change what the pages show from then on, by the same rules the record follows, with Undo.",
-  "A rule tried on the days recorded is counted on those days: “would have paused 6 of 55 days” is a count, not an estimate.",
+  "A rule tried on the days recorded is counted on those days: \u201cwould have paused 6 of 55 days\u201d is a count, not an estimate.",
   "The rows shown for a file are the file's own rows on the days the data carries them."
  ],
  "acted": [
@@ -463,31 +972,19 @@
   "A file whose key column arrives under another name: no recorded file has one, so that step is scripted.",
   "The check proposed too tight: the premise is scripted; the count and the days it would have paused are real.",
   "What the app proposes for a new file: taken from the data model's own facts about it, not read from bytes.",
-  "The folder a new flow saves, and “Wait for the file” as a choice on a paused day: the product has neither today."
+  "The folder a new flow saves, and \u201cWait for the file\u201d as a choice on a paused day: the product has neither today."
  ],
  "asks": [
-  {
-   "ask": "Is the blue dark the right amount of colour?",
-   "why": "Four judges chose it over the brand kit's neutral graphite because it reads as designed at a glance. One judge wanted the grounds less blue, so that cerulean and rose stand out more on a quiet day. Graphite is one switch away."
-  },
-  {
-   "ask": "Does the beak read as part of the panel, or as the little arrow again?",
-   "why": "The day and its panel are joined by brackets, a band and the panel's head. The beak is the fourth thing and the only one that points; the join holds without it."
-  },
   {
    "ask": "Does the panel beside the calendar read as the main thing?",
    "why": "The verdict sits in the panel at the right. If your eye still goes to the calendar first and stays there, the mirrored layout (panel left, calendar right) is the next thing to try."
   },
   {
-   "ask": "Is the calendar now the right amount?",
-   "why": "Ordinary days lost their boxes on purpose. If you want more on each day, the tick strip can carry it; if less, Timeline can be the default."
-  },
-  {
    "ask": "Should a paused day open on the pipeline or stay on the landing page?",
-   "why": "Today the landing page says what is wrong and offers Decide; “See why” goes to the canvas. The on-call engineer may want the canvas first."
+   "why": "Today the landing page says what is wrong and offers Decide; \u201cSee why\u201d goes to the canvas. The on-call engineer may want the canvas first."
   },
   {
-   "ask": "Is “Search or ask” something to build for real?",
+   "ask": "Is \u201cSearch or ask\u201d something to build for real?",
    "why": "The prototype answers a fixed set of questions from the record. Built for real it needs a decision on how questions are understood."
   },
   {
@@ -495,7 +992,7 @@
    "why": "It leads with one sentence and one figure. A leader may want the segments too; an engineer may want it to stay this short."
   },
   {
-   "ask": "“Wait for the file” as a recorded choice",
+   "ask": "\u201cWait for the file\u201d as a recorded choice",
    "why": "The product has no such option today. In the walkthroughs it is the honest choice when a corrected file is on its way."
   }
  ]

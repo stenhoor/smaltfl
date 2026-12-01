@@ -9,6 +9,9 @@
 // OUT/posters/<id>.jpg and OUT/shots/. A video over 14 MB is encoded again a little smaller, since a host may refuse
 // a larger file. It also writes OUT/prototype.html: app/index.html without its outer tags, for a host that wraps a
 // page in a document of its own. Its last line is the list of files, as JSON.
+//
+// A pass with "form": "pictures" is told in pictures (picturesOf below): run scripts/site-shots.cjs first, which takes
+// the numbered pictures and writes site/shots/overview-4.json, the callouts each carries; its key is printed from that.
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 
 const a = process.argv.slice(2);
@@ -109,9 +112,124 @@ const passOf = (p) => `<section class="wrap pass" id="pass-${p.id}">
   ${p.method ? `<p class="note">${esc(p.method)}</p>` : ''}
   ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
 </section>`;
+// ------------------------------------------------------------------------------------- a pass told in pictures ----
+// A pass with form "pictures" (the fourth on the overview): a short head, then exhibits, each one large picture with its
+// callouts numbered ON it (scripts/site-shots.cjs takes them and writes site/shots/overview-4.json: which callouts each
+// picture carries, in their order, and what they measured), the page before it small, the owner's words it answers,
+// and a key of a few words a number. Then small galleries of what was tried, and what is the owner's to overrule.
+const marksOf = (() => { try { return JSON.parse(fs.readFileSync(path.join(here, 'site/shots/overview-4.json'), 'utf8')); } catch (e) { return {}; } })();
+const shotFile = (name) => `shots/${name}.jpg`;
+const img = (name, alt, cls) => `<a class="zoom${cls ? ' ' + cls : ''}" href="${shotFile(name)}" target="_blank" rel="noopener" aria-label="${esc(alt || name)}: open full size"><img src="${shotFile(name)}" alt="${esc(alt || '')}" loading="lazy"></a>`;
+// The key of a picture: only the callouts the picture carries, numbered as on it; "{h}" is a measure of the callout.
+function keyOf(name, key) {
+  if (!key) return '';
+  const got = marksOf[name];
+  const ids = got ? got.marks.filter((id) => key[id]) : Object.keys(key);
+  if (!ids.length) return '';
+  const say = (id) => key[id].replace(/\{(\w+)\}/g, (m, k) => (got && got.measures && got.measures[id] && got.measures[id][k] !== undefined ? String(got.measures[id][k]) : '…'));
+  return `<ol class="key">${ids.map((id) => `<li><span class="kn" aria-hidden="true">${(got ? got.marks.indexOf(id) : ids.indexOf(id)) + 1}</span>${esc(say(id))}</li>`).join('')}</ol>`;
+}
+const said = (x) => (x.quote ? `<blockquote class="ex-q">${esc(x.quote)}</blockquote>` : x.ask ? `<p class="ex-ask"><svg viewBox="0 0 24 24" aria-label="You asked" role="img"><path d="M5 5h14v10H10l-4 4v-4H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>${esc(x.ask)}</p>` : '');
+
+// The colour wheel, drawn from the themes' record (process/looks/night/palettes.json): the brand's blue, the hues its
+// harmonies land on and the page's states at their real hues, the free arc, and each theme's ground near the centre.
+function wheel(numbers) {
+  const pal = JSON.parse(read('process/looks/night/palettes.json'));
+  const cob = pal.themes.find((t) => t.default) || pal.themes[0];
+  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const hueOf = (v) => {
+    if (Array.isArray(v)) return v[2];
+    const n = parseInt(v.slice(1), 16), r = lin(n >> 16 & 255), g = lin(n >> 8 & 255), b = lin(n & 255);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    return (Math.atan2(B, A) * 180 / Math.PI + 360) % 360;
+  };
+  const css = (v) => (Array.isArray(v) ? `oklch(${v[0]} ${v[1]} ${v[2]})` : v);
+  const d = cob.dark, brand = hueOf(d.btn), free = pal.rule.freeArc;
+  const W = 640, H = 560, cx = 320, cy = 282, R = 196, ring = 26;
+  const pt = (h, r) => [cx + r * Math.cos(h * Math.PI / 180), cy - r * Math.sin(h * Math.PI / 180)];
+  const f = (v) => Math.round(v * 10) / 10;
+  const arc = (h0, h1, r0, r1) => { const a = pt(h0, r1), b = pt(h1, r1), c = pt(h1, r0), e = pt(h0, r0), big = ((h1 - h0 + 360) % 360) > 180 ? 1 : 0;
+    return `M${f(a[0])},${f(a[1])} A${r1},${r1} 0 ${big} 0 ${f(b[0])},${f(b[1])} L${f(c[0])},${f(c[1])} A${r0},${r0} 0 ${big} 1 ${f(e[0])},${f(e[1])}Z`; };
+  const parts = [];
+  // the hue ring, quiet where a theme may not go
+  for (let h = 0; h < 360; h += 5) {
+    const inFree = h >= free[0] && h < free[1];
+    parts.push(`<path d="${arc(h, h + 5.4, R - ring, R)}" style="fill:oklch(.72 .13 ${h + 2.5})" opacity="${inFree ? 1 : 0.5}"/>`);
+  }
+  parts.push(`<path d="${arc(free[0], free[1], R + 6, R + 16)}" class="wh-free"/>`);
+  const FREE_AT = free[1] - 18, [fl0, fl1] = pt(FREE_AT, R + 30);
+  parts.push(`<text x="${f(fl0)}" y="${f(fl1) + 5}" class="wh-l wh-c" text-anchor="start">Free arc</text>`);
+  // the grounds: a circle of low colour, each theme's ground at its hue, as far out as it has colour
+  const G = 82;
+  const [gl0, gl1] = pt(112, G - 24);
+  parts.push(`<circle cx="${cx}" cy="${cy}" r="${G}" class="wh-ground"/><text x="${f(gl0)}" y="${f(gl1) + 4}" class="wh-l wh-m" text-anchor="middle">Grounds</text>`);
+  // the spokes: the brand's blue and its harmonies, each to the state that sits on its hue
+  const states = [
+    { h: hueOf(d.warn), at: brand + 180, step: '+180°', name: 'Unusual', fill: d.warn },
+    { h: hueOf(d.bad), at: brand + 120, step: '+120°', name: 'Waits', fill: d.bad },
+    { h: hueOf(d.ok), at: brand - 120, step: '−120°', name: 'As usual', fill: d.ok },
+    { h: hueOf(d.focus), at: brand + 137.5, step: 'golden', name: 'Focus', fill: d.focus },
+  ];
+  const spoke = (h, cls, r = R - ring - 4) => { const [x, y] = pt(h, G + 6), [x2, y2] = pt(h, r); return `<line x1="${f(x)}" y1="${f(y)}" x2="${f(x2)}" y2="${f(y2)}" class="${cls}"/>`; };
+  parts.push(spoke(brand, 'wh-brand', R + 4));
+  states.forEach((s) => parts.push(spoke(s.at % 360, 'wh-spoke')));
+  const dot = (h, r, fill, rr) => { const [x, y] = pt(h, r); return `<circle cx="${f(x)}" cy="${f(y)}" r="${rr}" style="fill:${css(fill)}" class="wh-dot"/>`; };
+  const label = (h, r, text, cls) => { const [x, y] = pt(h, r); const c = Math.cos(h * Math.PI / 180); return `<text x="${f(x)}" y="${f(y) + 5}" class="wh-l ${cls || ''}" text-anchor="${c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle'}">${esc(text)}</text>`; };
+  states.forEach((s) => { parts.push(dot(s.h, R - ring / 2, s.fill, 9)); parts.push(label(s.h, R + 24, s.name)); const [sx, sy] = pt(s.at % 360, (G + R - ring) / 2 + 8); parts.push(`<text x="${f(sx + 8)}" y="${f(sy) + 4}" class="wh-l wh-m wh-s">${esc(s.step)}</text>`); });
+  parts.push(dot(brand, R - ring / 2, d.btn, 11)); parts.push(label(brand, R + 26, 'Smalt', 'wh-b'));
+  const here = hueOf(d.here); parts.push(dot(here, R - ring / 2, d.here, 8)); parts.push(label(here, R + 24, 'Here'));
+  // the four grounds
+  const maxC = Math.max(...pal.themes.map((t) => t.dark.bg[1]));
+  pal.themes.forEach((t) => {
+    const g = t.dark.bg, r = 16 + (G - 30) * g[1] / maxC;
+    const [x, y] = pt(g[2], r);
+    parts.push(`<circle cx="${f(x)}" cy="${f(y)}" r="9" style="fill:${css(t.dark.swatchLight || g)}" class="wh-dot"/>`);
+    const c = Math.cos(g[2] * Math.PI / 180), right = c >= -0.2;
+    parts.push(`<text x="${f(x + (right ? 14 : -14))}" y="${f(y) + 4}" class="wh-l wh-g" text-anchor="${right ? 'start' : 'end'}">${esc(t.label)}</text>`);
+  });
+  // numbered as the key under it, in the pictures' own callout style
+  const num = (n, x, y) => `<g class="wh-n"><circle cx="${f(x)}" cy="${f(y)}" r="11"/><text x="${f(x)}" y="${f(y) + 4.5}" text-anchor="middle">${n}</text></g>`;
+  if (numbers) {
+    const b = pt(brand, R + 26); parts.push(num(1, b[0] - 38, b[1] + 1));
+    const a = pt(states[0].at % 360, G + 22); parts.push(num(2, a[0] - 16, a[1]));
+    parts.push(num(3, fl0 - 16, fl1));
+    parts.push(num(4, gl0 - 44, gl1));
+  }
+  return `<svg class="wheel" viewBox="0 0 ${W} ${H}" role="img" aria-label="The OKLCH hue wheel. The brand's blue sits at ${Math.round(brand)} degrees; turned by 180, 120 and the golden 137.5 degrees it lands on amber for unusual, rose for what waits, green for as usual and the kiln orange of the focus ring, so the states are already the blue's harmony. The arc from ${free[0]} to ${free[1]} degrees is free for a theme's own blues. The four themes' grounds sit near the centre, with little colour, at their own hues: so a theme turns the ground, never the accents."><title>Why a theme turns the ground</title>${parts.join('')}</svg>`;
+}
+
+function exhibitOf(x, i) {
+  const letter = String.fromCharCode(65 + i);
+  const main = x.main ? `<figure class="ex-main">${img(x.main.shot, x.main.alt)}</figure>` : '';
+  const wh = x.wheel ? `<figure class="ex-main ex-wheel">${wheel(true)}</figure>` : '';
+  const key = x.main ? keyOf(x.main.shot, x.main.key) : x.wheelKey ? `<ol class="key">${x.wheelKey.map((t, j) => `<li><span class="kn" aria-hidden="true">${j + 1}</span>${esc(t)}</li>`).join('')}</ol>` : '';
+  const before = x.before ? `<figure class="ex-before"><figcaption><span class="was">${esc(x.before.label || 'Before')}</span></figcaption>${img(x.before.shot, x.before.alt)}${keyOf(x.before.shot, x.before.key)}</figure>` : '';
+  const body = main || wh ? `<div class="ex-body">${main}${wh}<div class="ex-side">${key}${before}</div></div>` : '';
+  const more = (x.more || []).length ? `<div class="ex-more">${x.more.map((m) => `<figure${m.narrow ? ' class="narrow"' : ''}><figcaption>${esc(m.label)}</figcaption>${img(m.shot, m.alt)}${keyOf(m.shot, m.key)}</figure>`).join('')}</div>` : '';
+  const grid = x.grid ? `<div class="ex-grid">${x.grid.map((g) => `<figure>${img(g.shot, g.label + (g.shot.endsWith('light') ? ', light' : ', dark'))}<figcaption>${esc(g.label)}${g.tag ? ` <span class="chip">${esc(g.tag)}</span>` : ''}</figcaption></figure>`).join('')}</div>` : '';
+  const pairs = x.pairs ? `<div class="ex-pairs"><div class="ex-ph"><span></span><span class="was">${esc(x.pairBefore)}</span><span class="now">${esc(x.pairAfter)}</span></div>${x.pairs.map((p) => `<div class="ex-pair"><b>${esc(p.label)}</b>${img(p.before, p.label + ' in words, as the first round chose')}${img(p.after, p.label + ' in pictures, now')}</div>`).join('')}</div>` : '';
+  return `<article class="ex" id="ex-${x.id}">
+    <header class="ex-h"><span class="ex-l" aria-hidden="true">${letter}</span><h3>${esc(x.title)}</h3>${said(x)}</header>
+    ${body}${more}${grid}${pairs}
+  </article>`;
+}
+
+const picturesOf = (p) => `<section class="wrap pass pics" id="pass-${p.id}">
+  <div class="sect-h"><span class="tag">${esc(p.tag)}</span><h2>${esc(p.title)}</h2><p>${esc(p.lead)}</p></div>
+  <div class="after"><a class="btn" href="app/index.html#${p.scenario}">${esc(p.open)} ${arrow}</a></div>
+  ${p.exhibits.map(exhibitOf).join('\n  ')}
+  <h3 class="sub tried-h">What was tried</h3>
+  ${(p.tried || []).map((g) => `<div class="tg"><h4>${esc(g.title)}</h4><div class="tried${g.tall ? ' tall' : ''}">
+    ${g.items.map((x) => `<figure${x.picked ? ' class="picked"' : ''}><div class="shot">${img(x.shot, x.name, 'flat')}</div><figcaption><b>${esc(x.name)}</b><span class="rd">Round ${x.round}</span>${x.tag ? `<span class="chip pick">${esc(x.tag)}</span>` : ''}${x.try ? `<a class="open" href="app/index.html?try=${encodeURIComponent(x.try)}#${p.scenario}">Open it</a>` : ''}</figcaption></figure>`).join('\n    ')}
+  </div></div>`).join('\n  ')}
+  ${p.overrule ? `<div class="overrule"><h3>Yours to overrule</h3><ol>${p.overrule.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}
+</section>`;
+
 // The latest pass stands open; each earlier one is folded under its title, so the page leads with what is new.
-const passes = (content.passes || []).map((p, i) => (i === 0 ? passOf(p)
-  : `<details class="wrap older" id="older-${p.id}"><summary><span class="tag">${esc(p.tag)}</span><b>${esc(p.title)}</b><span class="more">Open</span></summary>\n${passOf(p)}\n</details>`)).join('\n\n');
+const passOrPics = (p) => (p.form === 'pictures' ? picturesOf(p) : passOf(p));
+const passes = (content.passes || []).map((p, i) => (i === 0 ? passOrPics(p)
+  : `<details class="wrap older" id="older-${p.id}"><summary><span class="tag">${esc(p.tag)}</span><b>${esc(p.title)}</b><span class="more">Open</span></summary>\n${passOrPics(p)}\n</details>`)).join('\n\n');
 const html = read('site/index.html').replace('{{passes}}', passes).replace('{{changes}}', changes).replace('{{jobs}}', jobs).replace('{{scenarios}}', scenarios)
   .replace('{{real}}', li(content.real)).replace('{{acted}}', li(content.acted)).replace('{{asks}}', asks);
 fs.writeFileSync(path.join(out, 'index.html'), html);

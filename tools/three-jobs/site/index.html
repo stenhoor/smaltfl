@@ -139,6 +139,89 @@ section { padding-block: 56px 8px; }
 .pass .after { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 28px; }
 .pass .note { margin-top: 16px; max-width: 78ch; color: var(--ink-2); font-size: 14px; }
 
+/* A pass told in pictures: exhibits, each a large picture numbered where to look, its key, the page before it small */
+.pics .after { margin-top: 20px; }
+.ex-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.ex-nav a { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink); font-size: 13px; font-weight: 500; }
+.ex-nav a b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--sunk); font: 600 12px/1 var(--mono); color: var(--ink-2); }
+.ex-nav a:hover { text-decoration: none; background: var(--sunk); }
+.ex { margin-top: 56px; scroll-margin-top: 24px; }
+.ex-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.ex-l { align-self: center; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--action); color: var(--on-action); font: 600 15px/1 var(--mono); }
+.ex-h h3 { font-size: 24px; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; }
+.ex-q, .ex-ask { flex-basis: 100%; margin-top: 4px; font-size: 17px; line-height: 1.35; color: var(--ink-2); max-width: 60ch; }
+.ex-q { padding-left: 14px; border-left: 3px solid var(--hair-2); font-style: italic; }
+.ex-q::before { content: "\201C"; } .ex-q::after { content: "\201D"; }
+.ex-ask { display: flex; align-items: center; gap: 10px; }
+.ex-ask svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.ex-body { display: grid; gap: 18px 24px; margin-top: 18px; align-items: start; }
+@media (min-width: 900px) { .ex-body { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); } }
+.zoom { display: block; border-radius: 12px; overflow: hidden; box-shadow: var(--raise); background: #0b0e13; cursor: zoom-in; }
+.zoom img { width: 100%; height: auto; transition: transform .18s var(--ease); }
+.zoom:hover img { transform: scale(1.01); }
+.zoom.flat { border-radius: 10px; box-shadow: none; }
+.ex-side { display: grid; gap: 22px; align-content: start; }
+.key { display: grid; gap: 10px; counter-reset: none; }
+.key li { display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--ink); }
+.kn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #ffffff; color: #0b1020; box-shadow: 0 0 0 1.5px #0b1020, 0 0 0 2.5px var(--hair-2); font: 600 13px/1 var(--sans); font-variant-numeric: tabular-nums; }
+.ex-before { display: grid; gap: 8px; }
+.ex-before figcaption, .ex-more figcaption, .ex-ph span { font: 500 12px/1.2 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.was { color: var(--muted); }
+.ex-before .zoom { opacity: .92; }
+.ex-before .key li { font-size: 13px; grid-template-columns: 22px 1fr; gap: 8px; color: var(--ink-2); }
+.ex-before .kn { width: 20px; height: 20px; font-size: 12px; }
+.ex-more { display: grid; gap: 22px 24px; margin-top: 22px; }
+@media (min-width: 760px) { .ex-more { grid-template-columns: repeat(auto-fill, minmax(280px, 380px)); } .ex-more figure.narrow { max-width: 300px; } }
+.ex-more figure { display: grid; gap: 10px; align-content: start; max-width: 560px; }
+.ex-more .key li { font-size: 14px; }
+.ex-wheel { padding: 8px; border-radius: 14px; background: var(--surface); box-shadow: var(--raise); }
+.wheel { display: block; width: 100%; height: auto; }
+.wheel .wh-free { fill: var(--action); opacity: .22; }
+.wheel .wh-ground { fill: var(--sunk); stroke: var(--hair-2); stroke-width: 1; }
+.wheel .wh-spoke { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.wheel .wh-brand { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.wheel .wh-dot { stroke: var(--bg); stroke-width: 2.5; }
+.wheel .wh-l { font: 500 15px/1 var(--sans); fill: var(--ink); }
+.wheel .wh-b { font-weight: 600; }
+.wheel .wh-m { fill: var(--muted); font: 500 12px/1 var(--mono); letter-spacing: .03em; }
+.wheel .wh-s { font-size: 12px; }
+.wheel .wh-c { fill: var(--action); font-weight: 600; }
+.wheel .wh-g { font-size: 13px; fill: var(--ink-2); }
+.wheel .wh-n circle { fill: #ffffff; stroke: #0b1020; stroke-width: 1.5; }
+.wheel .wh-n text { font: 600 13px/1 var(--sans); fill: #0b1020; }
+.ex-grid { display: grid; gap: 16px 14px; margin-top: 22px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .ex-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ex-grid figure { display: grid; gap: 8px; align-content: start; }
+.ex-grid figcaption { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+.ex-grid .zoom { border-radius: 9px; }
+.ex-pairs { display: grid; gap: 16px; margin-top: 18px; }
+.ex-ph, .ex-pair { display: grid; gap: 10px 20px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.ex-ph > span:first-child { display: none; }
+.ex-pair b { grid-column: 1 / -1; font-size: 15px; font-weight: 600; }
+@media (min-width: 900px) {
+  .ex-ph, .ex-pair { grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); }
+  .ex-ph > span:first-child { display: block; }
+  .ex-pair b { grid-column: auto; padding-top: 6px; }
+}
+.ex-ph .now { color: var(--ink); }
+.tried-h { margin-top: 64px !important; font-size: 20px !important; color: var(--ink) !important; letter-spacing: -.01em; }
+.tg { margin-top: 22px; }
+.tg h4 { font-size: 13px; font-weight: 600; color: var(--muted); }
+.pics .tried { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .pics .tried { grid-template-columns: repeat(5, minmax(0, 1fr)); } .pics .tried.tall { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.pics .tried .shot { box-shadow: var(--raise); }
+.pics .tried figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pics .tried figcaption b { flex-basis: 100%; font-size: 14px; }
+.pics .tried .rd { font: 500 12px/1 var(--mono); color: var(--muted); }
+.chip.pick { background: var(--action-wash); color: var(--action); }
+.overrule { margin-top: 56px; padding: 22px 24px; border-radius: 14px; background: var(--surface); box-shadow: var(--raise); }
+.overrule h3 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.overrule ol { counter-reset: o; display: grid; gap: 10px; margin-top: 14px; }
+@media (min-width: 900px) { .overrule ol { grid-template-columns: 1fr 1fr; column-gap: 32px; } }
+.overrule li { counter-increment: o; display: grid; grid-template-columns: 24px 1fr; gap: 8px; color: var(--ink-2); }
+.overrule li::before { content: counter(o); font: 500 13px/1.55 var(--mono); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .zoom img { transition: none; } .zoom:hover img { transform: none; } }
+
 /* The walkthroughs */
 .jobs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .jobs a { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink); font-size: 13px; font-weight: 500; }
@@ -196,12 +279,12 @@ footer code { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
 </style>
 
 <header class="wrap top">
-  <div class="eyebrow"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 15a5.5 5.5 0 0 1 7 0 5.5 5.5 0 0 0 7 0M5 9a5.5 5.5 0 0 1 7 0 5.5 5.5 0 0 0 7 0"/></svg></span>smaltfl · the app by the job · second pass</div>
+  <div class="eyebrow"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 15a5.5 5.5 0 0 1 7 0 5.5 5.5 0 0 0 7 0M5 9a5.5 5.5 0 0 1 7 0 5.5 5.5 0 0 0 7 0"/></svg></span>smaltfl · the app by the job · fourth pass on the overview</div>
   <h1>The app by the engineer’s job. <span>Walk it, or watch it walked.</span></h1>
-  <p class="lead">A working prototype of the next interface, on Larkspur’s recorded February and March, and eleven short walkthroughs of three engineers using it. Each walkthrough starts on the landing page and ends at an outcome. The latest pass, on its look, is first below.</p>
+  <p class="lead">A working prototype of the next interface, on Larkspur’s recorded February and March, and eleven short walkthroughs of three engineers using it. Each walkthrough starts on the landing page and ends at an outcome. The latest pass on the overview is first below, in pictures.</p>
   <div class="acts">
     <a class="btn" href="app/index.html#today-empty">Open the prototype <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-    <a class="more" href="#pass-overview-3">The new look, and what was tried <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+    <a class="more" href="#pass-overview-4">The overview, in pictures <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
     <a class="more" href="#walkthroughs">Watch the walkthroughs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
   </div>
   <figure class="hero">
