@@ -169,6 +169,7 @@
     data.days.forEach((d) => { ix.day[d.d] = d; });
     data.files.forEach((f) => { ix.file[f.id] = f; });
     data.days.forEach((d) => { if (d.cause && d.cause.human && !d.cause.app) { d.cause.app = d.cause.human; d.cause.human = plainCause(d.cause.human); } });   // the app's own sentence is kept as `app`
+    plainLearnedWords(data);
     data.outputs.forEach((o) => { ix.output[o.id] = o; });
     data.flows.forEach((f) => { ix.flow[f.id] = f; });
     data.flow.people.forEach((p) => { ix.person[p.id] = p; });
@@ -240,6 +241,47 @@
     const own = DATA.files.find((f) => f.name === datasetName);
     const has = (f) => (f.columns || []).find((c) => c.name === name);
     return (own && has(own)) || DATA.files.map(has).find(Boolean) || null;
+  }
+
+  /**
+   * A learned test's finding in plain words (ruling 4 of the page's first round): no score, no "AUC", no parenthesis of
+   * column names. The record says "Rows unlike earlier days: AUC 0.71" and "Unlike any day: hosting cloud with lifecycle
+   * build"; the screen says "Rows look unlike earlier days" and "The day as a whole looks unlike earlier days". The
+   * picture carries the number (State.learned's numbers). A sentence of any other kind is returned as it is.
+   */
+  const LEARNED_SAID = { classifier: 'Rows look unlike earlier days', forest: 'The day as a whole looks unlike earlier days' };
+  const isApartSaid = (s) => /^Rows (look )?unlike earlier days/i.test(String(s || ''));
+  const isWholeSaid = (s) => /^Unlike any day|^The day as a whole looks unlike/i.test(String(s || ''));
+  function plainLearned(text) {
+    if (typeof text !== 'string') return text;
+    const cut = text.indexOf(': ');
+    // "Findings: rows unlike earlier days (AUC 0.71)", "CMDB: unlike any day before (hosting cloud …)"
+    const who = cut < 0 ? '' : text.slice(0, cut), rest = cut < 0 ? text : text.slice(cut + 2);
+    if (who && /^rows unlike earlier days\b/i.test(rest)) return `${who}: ${lowerFirst(LEARNED_SAID.classifier)}`;
+    if (who && /^unlike any day before\b/i.test(rest)) return `${who}: ${lowerFirst(LEARNED_SAID.forest)}`;
+    // "Rows unlike earlier days: AUC 0.71", "Unlike any day: status pass"
+    if (/^Rows unlike earlier days(:|$)/.test(text)) return LEARNED_SAID.classifier;
+    if (/^Unlike any day(:|$)/.test(text)) return LEARNED_SAID.forest;
+    // a day's line: "Tue Mar 19: 19,292 results, unusual: findings: Rows unlike earlier days: AUC 0.71"
+    return text.replace(/Rows unlike earlier days: [^;]*$/, LEARNED_SAID.classifier).replace(/Unlike any day: [^;]*$/, LEARNED_SAID.forest);
+  }
+  /** Every sentence of the record a screen may show about a learned test, said plainly once, at load; the record's own
+   *  words are kept beside it as `app` where a finding had none. */
+  function plainLearnedWords(data) {
+    const finding = (f) => {
+      if (!f || typeof f.said !== 'string') return;
+      const plain = plainLearned(f.said);
+      if (plain !== f.said) { if (!f.app) f.app = f.said; f.said = plain; }
+      if (f.numbers && f.numbers.cause) finding(f.numbers.cause);
+      ((f.numbers && f.numbers.also) || []).forEach(finding);
+    };
+    data.days.forEach((d) => {
+      if (typeof d.line === 'string') d.line = plainLearned(d.line);
+      if (d.cause) { d.cause.said = plainLearned(d.cause.said); d.cause.human = plainLearned(d.cause.human); }
+      (d.held || []).forEach(finding);
+      (d.unusual || []).forEach(finding);
+    });
+    data.files.forEach((f) => Object.keys(f.found || {}).forEach((d) => (f.found[d] || []).forEach(finding)));
   }
 
   /**
@@ -979,7 +1021,7 @@
         : 'Published as is';
       const after = sinceHeld(m);
       return { text, by: it.by ? person(it.by) : null, at: iso(m.at), when: fmt.moment(iso(m.at)), afterMinutes: after, after: after === null ? null : fmt.spanShort(after),
-        why: it.why || null, option: it.option || null, out: !!(m.state && PUBLISHED[m.state.outcome]), session: !!m.session };
+        why: it.why || null, option: it.option || null, from: it.option === 'fill' && it.fill ? it.fill.from : null, out: !!(m.state && PUBLISHED[m.state.outcome]), session: !!m.session };
     });
     const last = steps[steps.length - 1];
     const firstOut = steps.find((x) => x.out) || null;
@@ -1086,8 +1128,8 @@
       if (n.part) out.push({ check: 'shares', said: f.said, detail: null });
       (n.also || []).forEach((a) => { if (a.check) out.push(one(a)); });
     } else {
-      const check = /^Rows unlike earlier days/.test(f.said) ? 'classifier'
-        : /^Unlike any day/.test(f.said) ? 'forest'
+      const check = isApartSaid(f.app || f.said) ? 'classifier'
+        : isWholeSaid(f.app || f.said) ? 'forest'
         : /^expectations failed|^not in the ontology/.test(f.said) ? 'rules'
         : /reconcile|repeat a key/.test(f.said) ? 'reconcile'
         : /% \(usually/.test(f.said) ? 'shares' : null;
@@ -1201,6 +1243,41 @@
     return relief ? `Readers kept ${fmt.day(before)} until ${fmt.day(relief.day)} went out.` : `Readers see ${fmt.day(before)}.`;
   }
 
+  /**
+   * The share that held a day, where one did: the held file, the column and the value whose share moved, and the band
+   * the record gives it (a share's usual range, or the part's usual share; [lo, hi], lo = hi where the record gives one
+   * share). Null where no held finding is about a share the record counts day by day (DATA.files[].values).
+   */
+  function shareCause(rec) {
+    const held = (rec && rec.held) || [];
+    for (let j = 0; j < held.length; j++) {
+      const f = held[j], n = f.numbers, file = ix.file[f.kind === 'file' ? f.of : f.on];
+      if (!n || !file || !file.values) continue;
+      let column = null, value = null, usual = null;
+      if (n.part) {
+        column = n.part.column; value = n.part.value;
+        usual = n.rows && n.rows.expected ? [n.part.usual / n.rows.expected, n.part.usual / n.rows.expected] : null;
+      } else if (n.cause && n.cause.check === 'shares' && Array.isArray(n.cause.usual) && typeof n.cause.value === 'number') {
+        column = (n.cause.columns || [])[0] || null; value = (n.cause.values || [])[0]; usual = n.cause.usual.slice();
+      }
+      if (column && value !== undefined && value !== null && file.values[column] && file.values[column][value]) {
+        return { file, column, value: String(value), title: columnTitle(file.id, column), label: valueLabel(file.id, column, value), usual };
+      }
+    }
+    return null;
+  }
+  /** That value's share on one day, as the record counts it (its rows with the value over the day's rows); null where
+   *  the choice gives readers no day's rows, or the record has no count for that day. */
+  function shareOn(sc, on) {
+    const i = on ? dayIx(on) : undefined;
+    const rows = i === undefined ? null : rowsAt(sc.file, i);
+    const n = i === undefined ? null : sc.file.values[sc.column][sc.value][i];
+    if (!rows || typeof n !== 'number') return null;
+    const share = n / rows;
+    return { d: on, label: fmt.wd(on), column: sc.column, title: sc.title, value: sc.value, valueLabel: sc.label, n, rows, share,
+      usual: sc.usual ? sc.usual.slice() : null, within: sc.usual && sc.usual[1] > sc.usual[0] ? share >= sc.usual[0] && share <= sc.usual[1] : null };
+  }
+
   /** What a paused day really offers, from the decision sheet the record tells for it. */
   function choicesOf(k, rec, versions) {
     if (k.outcome !== 'waiting') return [];
@@ -1209,7 +1286,7 @@
     // every choice has every field (null where it has none), and says who may take it, by name
     const whole = (c) => {
       const option = OPTION[c.choice];
-      return Object.assign({ recommended: false, why: null, rows: null, noun: null, from: null, day: null }, c,
+      return Object.assign({ recommended: false, why: null, rows: null, noun: null, from: null, day: null, share: null }, c,
         { mayWho: DATA.flow.people.filter((p) => !option || p.may.indexOf(option) >= 0).map((p) => p.name) });
     };
     const sheet = rec.sheet || null;
@@ -1247,6 +1324,9 @@
       const proposed = sheet.proposed === 'dont' ? 'keep' : sheet.proposed;
       const rec1 = out.find((c) => c.choice === proposed);
       if (rec1) { rec1.recommended = true; rec1.why = sheet.why; }
+      // where a share held the day: each choice's share of that value on the day readers would get, beside the band
+      const sc = shareCause(rec);
+      if (sc) out.forEach((c) => { c.share = shareOn(sc, c.choice === 'keep' ? c.day : c.choice === 'fill' ? c.from : c.choice === 'asis' || c.choice === 'accept' ? k.d : null); });
     }
     if (k.waitsFor !== 'file') {
       // a day with no decision sheet stopped at a rule of the data model: it waits for the model as much as for a file
@@ -2937,6 +3017,58 @@
    * and how long after; the files sent again; the events going on and the rule changes taking effect that day.
    */
   State.cell = function (d) {
+    return stressed(cellOf(d));
+  };
+
+  /**
+   * The stress picture, through State (ruling 18 of the page's first round): `?sources=N&off=K` in the address (index.html
+   * also reads sources into window.__sources). State.cell then answers as if N files came each day and, on a day that
+   * had something off, K distinct files were off (K defaults to the day's own count grown by N/20): files.expected and
+   * arrived are N, files.states counts N, off.files grows to K (held first, in the day's own proportion), more and
+   * heldBack.n grow in the same proportion, each capped by what exists (N files; the day's outputs). The day's lead stays
+   * its own. Read once; no address (Node, the tests) or N outside 21 to 5000: no stress.
+   */
+  let STRESS;
+  function stressOf() {
+    if (STRESS !== undefined) return STRESS;
+    STRESS = null;
+    let n = +root.__sources, k = NaN;
+    try {
+      const q = root.location && typeof root.location.search === 'string' ? new URLSearchParams(root.location.search) : null;
+      if (q) { if (!(n > 0) && q.has('sources')) n = +q.get('sources'); if (q.has('off')) k = +q.get('off'); }
+    } catch (e) { /* no address */ }
+    if (n >= 21 && n <= 5000) STRESS = { n: Math.floor(n), off: k >= 1 ? Math.floor(Math.min(k, n)) : null };
+    return STRESS;
+  }
+  function stressed(out) {
+    const s = stressOf();
+    if (!s || out.noData) return out;
+    const daily = out.files.expected || 20;
+    const own = out.off ? out.off.files.n : 0;
+    out.stress = { sources: s.n, off: s.off };
+    out.files.expected = s.n;
+    out.files.arrived = s.n;
+    if (!own && !(out.off && out.off.steps.n)) {
+      if (out.files.states) out.files.states.fine = s.n - (daily - out.files.states.fine);
+      return out;
+    }
+    const want = Math.max(own, Math.min(s.n, s.off !== null ? s.off : Math.round(own * s.n / daily)));
+    const grow = own ? want / own : 1;
+    const f = out.off.files, held = own ? Math.min(want, Math.round(f.held * grow)) : 0;
+    out.off.files = { held, unusual: want - held, n: want, ids: f.ids.slice() };
+    out.more = Math.max(0, want + out.off.steps.n - (out.lead ? 1 : 0));
+    if (out.heldBack && out.heldBack.n) out.heldBack.n = Math.min(out.heldBack.of, Math.round(out.heldBack.n * grow));
+    if (out.files.states) {
+      const st = out.files.states;
+      const add = want - own;
+      const into = st.held ? 'held' : st.decided ? 'decided' : 'unusual';
+      st[into] += add;
+      st.fine = Math.max(0, s.n - (st.unusual + st.held + st.decided + st.refused + st.notJudged));
+    }
+    return out;
+  }
+
+  function cellOf(d) {
     need();
     d = dayArg(d);
     const k = dayKnown(d);
@@ -3003,9 +3135,17 @@
     if (out.wentOut) {
       const on = date.of(at);
       Object.assign(out.wentOut, { day: on, later: on !== d, dayLabel: fmt.day(on), wd: fmt.wd(on) });
+      // How late the day's data reached readers, from the day's first hold (ruling 16): to its OWN data going out (a
+      // decision that published what arrived, at a new level or sent again); where its own never went out but a fill
+      // did, to the fill (lateOwn false). Null where the day went out on its own, or nothing of it has gone out.
+      const steps = c.done ? c.done.steps : [];
+      const own = steps.find((x) => x.out && x.option !== 'fill' && x.option !== 'dont');
+      const any = own || steps.find((x) => x.out);
+      out.wentOut.lateMinutes = any && typeof any.afterMinutes === 'number' ? any.afterMinutes : null;
+      out.wentOut.lateOwn = out.wentOut.lateMinutes === null ? null : !!own;
     }
     return out;
-  };
+  }
 
   // ------------------------------------------------------------------------------------- a day's lead, in facts ----
 
@@ -3209,6 +3349,11 @@
     const onDays = judgedDays.map(stateOn);
     const mineToday = has ? stateOn(d) : null;
     const learnt = has ? learnedOf(f.id, d) : null;
+    // A file whose recorded rows are 0: a check that judges rows had nothing to judge. Arithmetic on the record's count
+    // (STATE.md, "State.tests"): `empty` on every such check the record has as passed; the checks about the file as a
+    // whole (FILE_LEVEL) and the ones that spoke are left as they are.
+    const i = dayIx(d), rows = has && i !== undefined ? f.rows[i] : null;
+    const none = rows === 0;
     return Object.keys(DATA.checks).map((cid) => {
       const def = DATA.checks[cid];
       const mode = (f.checks || {})[cid] || 'off';
@@ -3216,11 +3361,15 @@
       const state = !has ? 'notArrived' : mode === 'off' ? 'off' : c ? c.state : 'passed';
       const spoke = onDays.filter((list) => list.some((x) => x.id === cid && (x.state === 'held' || x.state === 'unusual'))).length;
       const l = learnt ? learnt.find((x) => x.id === cid) : null;
+      const empty = none && state === 'passed' && !FILE_LEVEL[cid];
       return { id: cid, plain: def.plain, says: def.says, kind: def.learned ? 'learned' : 'written', mode, state,
         word: state === 'notArrived' ? CELL_WORD.notArrived : CHECK_WORD[state], said: c && c.evidence.length ? c.evidence[0].said : null,
-        spoke, of: judgedDays.length, numbers: l ? l.numbers : null };
+        spoke, of: judgedDays.length, numbers: l ? l.numbers : null, empty };
     });
   };
+  /** The checks about a file as a whole, not its rows: its columns, whether it is fresh, its amount, its scope. On a file
+   *  of no rows they are judged as the record gives them; every other check had no row to judge (`empty`). */
+  const FILE_LEVEL = { schema: true, fresh: true, amount: true, scope: true };
 
   // ------------------------------------------------------------------------------------------- rows over time ----
 
@@ -3345,7 +3494,7 @@
       held: heldFiles.map((id) => ({ id, name: nameOf(id), short: shortOf(id), flow: ix.file[id] ? ix.file[id].flow : null })),
       path: heldFiles.length ? Object.assign({ from: heldFiles.slice(), to: names.slice() }, pathBetween(heldFiles, names)) : null,
       choices: day.choices.map((c) => ({ choice: c.choice, label: c.label, said: c.said, rows: c.rows, noun: c.noun, day: c.day || c.from || null, recommended: c.recommended, why: c.why,
-        releases: c.choice === 'keep' || c.choice === 'wait' ? 0 : names.length, may: c.may })),
+        releases: c.choice === 'keep' || c.choice === 'wait' ? 0 : names.length, may: c.may, share: c.share ? clone(c.share) : null })),
       reads: readersNamed(names),
     });
   };

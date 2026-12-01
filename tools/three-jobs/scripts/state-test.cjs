@@ -802,7 +802,7 @@ defect('O2', 'month-end', 'State.learned and State.tests on 20 files and 60 days
     });
   });
   const auc = State.learned('findings', '2024-03-19').find((x) => x.id === 'classifier');
-  same([auc.state, auc.said, auc.numbers.auc.toFixed(2), auc.numbers.speaks], ['unusual', 'Rows unlike earlier days: AUC 0.71', '0.71', true], 'Findings, Tue Mar 19: the classifier’s AUC is the record’s');
+  same([auc.state, auc.said, auc.numbers.auc.toFixed(2), auc.numbers.speaks], ['unusual', 'Rows look unlike earlier days', '0.71', true], 'Findings, Tue Mar 19: the classifier’s AUC is the record’s, its words plain');
   const forest = State.learned('cmdb_apps', '2024-03-17').find((x) => x.id === 'forest');
   same([forest.state, forest.numbers.speaks, forest.numbers.higher], ['unusual', true, 0], 'CMDB, Sun Mar 17: the forest scores it past every day it learned from');
   const pair = State.learned('backup_jobs', '2024-03-11').find((x) => x.id === 'pairs').numbers.found.find((p) => p.kind === 'pair');
@@ -882,6 +882,37 @@ defect('O5', 'today-empty', 'State.coming on all 60 days, at the clock', () => {
   const ahead = State.coming('2024-03-22').changes.map((x) => [x.id, x.from, x.inDays]);
   same(ahead, [['waf-band-tenth', '2024-03-25', 3], ['sbom-declared', '2024-03-28', 6]], 'at the record’s end, both changes after Fri Mar 22');
   return `Thu Mar 28 at 05:40 on Wed Mar 27: ${t.files.length} files to come, the next named day ${t.named.label} (${t.named.name}); after Fri Mar 22, as known at the end: ${ahead.map((x) => `${x[0]} from ${x[1]}`).join(', ')}`;
+});
+
+journey('O7', 'today-empty', 'the page’s first round: empty checks, how late, plain words, the share of each choice', () => {
+  // (a) a file of no rows: every check that judges rows and passed had nothing to judge; the file-level ones and the ones that spoke are as recorded
+  const t = State.tests('access_reviews', '2024-03-27');
+  const empty = t.filter((x) => x.empty).map((x) => x.id);
+  same(empty, ['blanks', 'values', 'rules', 'due', 'reconcile', 'shares', 'shape', 'hours', 'pairs', 'forest', 'classifier'], 'Access reviews, Wed Mar 27 (0 rows): what had nothing to judge');
+  assert.ok(t.filter((x) => ['schema', 'fresh', 'amount', 'scope', 'needs'].indexOf(x.id) >= 0).every((x) => !x.empty), 'the file-level checks, and one switched off, are not empty');
+  assert.equal(State.tests('access_reviews', '2024-03-26').filter((x) => x.empty).length, 0, 'a file with rows has no empty check');
+  // (b) how late the day's own data reached readers, from the first hold
+  const late = (d) => { const w = State.cell(d).wentOut; return w ? [w.lateMinutes, w.lateOwn] : null; };
+  same(late('2024-03-11'), [2825, true], 'Mon Mar 11: filled after 3 h, its own file out after 47 h');
+  same(late('2024-03-23'), [1610, false], 'Sat Mar 23: only a fill went out');
+  same(late('2024-03-07'), [null, null], 'Thu Mar 7 went out on its own');
+  assert.equal(State.cell('2024-03-27').wentOut, null, 'the day that waits has not gone out');
+  // (c) no score and no "AUC" in any words State gives for the screen
+  const words = [State.cell('2024-03-19').lead.said, State.cell('2024-03-19').cause.human, State.day('2024-03-19').cause.human, State.day('2024-03-17').cause.human]
+    .concat(State.day('2024-03-19').unusual.map((f) => f.said), State.month('2024-03').days.map((x) => x.said || ''), State.month('2024-03').notes.map((x) => x.what || ''));
+  assert.ok(words.every((w) => !/AUC|\d\.\d\d\d|\(hosting/.test(w)), 'plain words: ' + words.filter((w) => /AUC|\(hosting/.test(w)).join(' | '));
+  assert.equal(State.cell('2024-03-17').cause.human, 'CMDB: the day as a whole looks unlike earlier days');
+  // (e) each choice's share where a share held the day; none where it was not a share
+  State.start('today-mislabel');
+  const ch = State.impact('2024-03-11').choices;
+  const sh = (label) => { const c = ch.find((x) => x.label === label); return c.share ? [c.share.d, Math.round(c.share.share * 1000) / 10, c.share.within] : null; };
+  same(sh('Keep Sun 10'), ['2024-03-10', 95.9, true]);
+  same(sh('Publish as is'), ['2024-03-11', 63.9, false]);
+  assert.equal(sh('Wait for the file'), null);
+  same(State.day('2024-03-11').choices.map((c) => !!c.share), ch.map((c) => !!c.share), 'State.day’s choices carry the same');
+  State.start('today-empty');
+  assert.ok(State.impact('2024-03-27').choices.every((c) => c.share === null), 'an empty file: no share');
+  return 'Access reviews on Wed Mar 27: ' + empty.length + ' checks with nothing to judge; Mon Mar 11 late by 2825 min; Keep Sun 10 at 95.9%, as is 63.9%';
 });
 
 // ----------------------------------------------------------------------------------------------------------- run ----

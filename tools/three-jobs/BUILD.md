@@ -98,8 +98,11 @@ may call before `CHARTS.md` exists: `Charts.strip(days, { height, gap, today })`
    one sentence is its headline.** A part's words are labels of at most three words, and numbers; anything longer is
    on demand: a title, a hover card, an accessible name, a press away. `walk.cjs` reports `sentences` (each visible run
    of text of seven words or more, with its first sixty characters); `smoke.cjs` holds the paused morning's first
-   screen at 1440×900 to at most three outside the headline's (marked expected to fail until the day cell, Why and What
-   waits are rebuilt picture-first).
+   screen at 1440×900 to at most three outside the headline's, and a past day's panel (Mon Mar 11, Thu Mar 7, Tue Mar
+   19, Tue Mar 12) to the same; and no visible text in the calendar's cells or the panel may end in an ellipsis at
+   1366×768 and 1180×820 (a part's element is reported by name, "xfail", until its own fix is merged; the page's own
+   fails). Every section of the panel has a compact form, its smallest honest one, drawn when its own element carries
+   `data-fit="compact"` (the day's time line: one line of 24 px).
 3. **Words:** plain (BRIEF §2), and few: at most 200 visible words in a 1440×900 first screen (250 where someone
    decides), **the calendar's day cells counted apart**: at most 45 words in the month's cells at 1440×900 (at most four
    in a cell that needed a look, none in a quiet one). `walk.cjs` counts both (`words`, `cellWords`). Detail opens on
@@ -155,7 +158,7 @@ the owner is still choosing, the next change is one file and going back is one w
 - One part of the overview may be tried on its own: `window.OverviewParts` (cell, why, waits, extra, foot,
   cellsHead, cellsFoot, card) from `tries/<id>/try.js` and `try.css`, opened with `index.html?try=<id>[,<id>]` and pictured with
   `node scripts/try-shots.cjs <id> <folder>` (app/tries/README.md). `?palette=<id>` sets `data-palette` for
-  `looks/night/palettes.css`; `?sources=N` draws every calendar cell as N files (the stress picture).
+  `looks/night/palettes.css`; `?sources=N&off=K` is the stress picture: every calendar cell as N files, K of them off on a day that had something off, State.cell answering the same (STATE.md); `try-shots.cjs --sources N --off K`.
 - The rules of §4 hold inside a look, with what the pass changed: colours and their jobs are DIRECTION.md §5's third
   pass; Martian Mono may be set at 11 px for short labels (`scripts/smoke.cjs` accepts 11 for that face alone).
 - To compare looks like for like: `node scripts/look-shots.cjs <id|none> <folder>` takes the same nineteen pictures

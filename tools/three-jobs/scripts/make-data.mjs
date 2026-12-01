@@ -552,8 +552,9 @@ function humanOf(origin, said, rows) {
   if ((m = /^(.+?) ([^ :]+): ([\d.]+%) \(usually ([^)]+)\)$/.exec(said))) return `${name}: ${m[1].toLowerCase()} ${m[2]} on ${m[3]} of rows, usually ${m[4]}`;
   if ((m = /^expectations failed: (\w+) \(([\d,]+) rows?\)$/.exec(said))) return `${name}: ${m[2]} ${m[2] === '1' ? 'row breaks' : 'rows break'} the rule ${m[1]}`;
   if ((m = /^not in the ontology: (\w+) (\S+) \(([\d,]+) rows?\)$/.exec(said))) return `${name}: ${m[1]} ${m[2]} isn’t in the data model`;
-  if ((m = /^Unlike any day: (.+)$/.exec(said))) return `${name}: unlike any day before (${m[1]})`;
-  if ((m = /^Rows unlike earlier days: (.+)$/.exec(said))) return `${name}: rows unlike earlier days (${m[1]})`;
+  // a learned test in plain words (the page's first round, ruling 4): no score, no "AUC", no parenthesis of columns
+  if (/^Unlike any day: /.test(said)) return `${name}: the day as a whole looks unlike earlier days`;
+  if (/^Rows unlike earlier days: /.test(said)) return `${name}: rows look unlike earlier days`;
   return `${name}: ${said.charAt(0).toLowerCase()}${said.slice(1)}`;
 }
 

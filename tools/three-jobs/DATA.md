@@ -402,7 +402,16 @@ failing checks.
 - **`human`** restates `said` and adds nothing: "Almost no apps: 0" on an empty file is "… arrived empty";
   "Column VALUE: 64% (usually 94–97%)" is "…: column VALUE on 64% of rows, usually 94–97%"; a step's failed rule,
   a value the data model doesn't have and a day unlike any before each have a pattern; anything else is the file's
-  name, a colon and the app's words.
+  name, a colon and the app's words. A learned test is said without its score or columns (the page's first round,
+  ruling 4): "Rows unlike earlier days: AUC 0.71" is "Findings: rows look unlike earlier days", "Unlike any day:
+  hosting cloud with lifecycle build" is "CMDB: the day as a whole looks unlike earlier days". `data.js` as built
+  before this still carries the older `human`; `State.load` says both kinds plainly either way, the finding's own
+  `said` included, keeping the record's sentence as `app` (STATE.md, "Plain words for a learned test").
+- **A choice's share** (STATE.md, State.day's `choices[].share`): where a share held a day, the value's share on the
+  day a choice gives readers is `files[f].values[column][value][i] / files[f].rows[i]` for that day, the band the held
+  finding's own (`numbers.cause.usual`, or a part's `usual / rows.expected`).
+- **How late a held day reached readers** (State.cell's `wentOut.lateMinutes`): the record's `afterMinutes` of the
+  first decision that published the day's own data (not a fill); where only a fill went out, the fill's.
 
 ## 5. Not in the record
 

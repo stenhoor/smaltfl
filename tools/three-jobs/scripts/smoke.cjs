@@ -19,8 +19,12 @@
 // a note, never a failure.
 // One case more, the picture-first rule (BUILD.md section 4): the paused morning's first screen at 1440x900, dark,
 // has at most three sentences (visible runs of text of seven words or more, as walk.cjs counts them) outside the
-// headline's. It is marked EXPECTED to fail while the day cell, Why and What waits are rebuilt picture-first: it
-// prints "xfail" (or "XPASS" once it passes, then remove the mark: EXPECTED_FAIL below) and fails nothing either way.
+// headline's. It was marked EXPECTED to fail while the day cell, Why and What waits were rebuilt picture-first; it
+// passes since the page's first round and is a failure again (a case marked in EXPECTED_FAIL prints "xfail" or "XPASS").
+// Two more on the overview (the page's first round): a past day's panel (Mon Mar 11, Thu Mar 7, Tue Mar 19, Tue Mar 12)
+// at 1440x900 dark holds at most three sentences outside the headline; and no visible text in the calendar's cells or
+// the panel ends in an ellipsis at 1366x768 and 1180x820. Each says whose element holds what is wrong: the page's own
+// fails; another part's alone (the day cell, Why, What waits, the choice) prints "xfail" with its name.
 //
 //   --only overview,pipeline   these cases only: view names, and "panel" and "sheet" for the two that follow the views
 //   --scenario today-empty     one scenario
@@ -49,7 +53,7 @@ const SIZES = [12, 13, 15, 17, 20, 24, 32], WEIGHTS = [400, 500, 600];
 const WORDS = 200;                       // BRIEF section 2: the words a 1440x900 first screen may show, outside the calendar's cells
 const CELL_WORDS = 45;                   // BUILD.md section 4: the words the month's calendar day cells may hold at 1440x900
 const SENTENCES = 3;                     // BUILD.md section 4: sentences on the paused morning's first screen, outside the headline's
-const EXPECTED_FAIL = new Set(['sentences']);   // cases marked as expected to fail (see the head of this file)
+const EXPECTED_FAIL = new Set([]);              // cases marked as expected to fail (see the head of this file); 'sentences' passes since the page's first round
 
 function serve(root, missing) {
   const server = http.createServer((req, res) => {
@@ -254,6 +258,84 @@ const wordsInView = () => {
       }
     }
     await ctx.close();
+  }
+
+  // The page's first round (BUILD.md section 4, rulings 12 and 19): two more cases on the overview, each told by whose
+  // element holds what is wrong. A case fails where the page's own element does; where only another part's does (the
+  // day cell, Why, What waits, the choice: their files are not the page's), it is "xfail", naming the part.
+  if (wanted('overview') && (!oneScenario || oneScenario === 'today-empty')) {
+    const partOf = () => {
+      window.__whose = (el) => {
+        const p = el.closest('[data-part="why"], [data-part="extra"], [data-part="waits"]'), n = p ? p.getAttribute('data-part') : null;
+        if (el.closest('.ov-rec-pic')) return 'choice (parts/waits.js)';
+        if (el.closest('[class*="ct-"]') || el.closest('.ov-cells-foot')) return 'cell (parts/cell.js)';
+        if (n === 'why' || n === 'extra') return n + ' (parts/why.js)';
+        if (n === 'waits') return 'waits (parts/waits.js)';
+        return null;
+      };
+    };
+    const verdict = (label, offenders) => {
+      const theirs = offenders.filter((o) => o.whose), mine = offenders.filter((o) => !o.whose);
+      const told = offenders.map((o) => '“' + o.text + '”' + (o.whose ? ' [' + o.whose + ']' : ' [the page]')).join(' · ');
+      if (!offenders.length) { tally.ok++; console.log('ok    ' + label); }
+      else if (!mine.length) { tally.xfail++; console.log('xfail ' + label + '  · ' + told + '  (another part holds it: expected to fail until its fix is merged)'); }
+      else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + told); }
+      return theirs;
+    };
+    // (1) A past day's panel at 1440x900, dark: at most three sentences outside the headline (walk.cjs's count)
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+      const page = await ctx.newPage();
+      await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+      await page.waitForTimeout(400);
+      await page.evaluate(partOf);
+      for (const d of ['2024-03-11', '2024-03-07', '2024-03-19', '2024-03-12']) {
+        await page.click(`[data-act=day][data-day="${d}"]`).catch(() => {});
+        await page.waitForTimeout(700);
+        const found = await page.evaluate(() => {
+          const count = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).length, W = innerWidth, H = innerHeight;
+          const panel = document.querySelector('.ov-panel'); if (!panel) return [];
+          const runs = new Map(); const tw = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+          while (tw.nextNode()) {
+            const t = tw.currentNode, el = t.parentElement;
+            if (!el || !t.textContent.trim() || el.closest('.ov-headline')) continue;
+            const st = getComputedStyle(el); if (st.visibility === 'hidden' || st.display === 'none' || +st.opacity === 0) continue;
+            const r = document.createRange(); r.selectNodeContents(t); const bb = r.getBoundingClientRect();
+            if (!bb.width || bb.bottom <= 0 || bb.top >= H || bb.right <= 0 || bb.left >= W) continue;
+            let block = el; while (block && block !== panel && /^inline/.test(getComputedStyle(block).display)) block = block.parentElement;
+            if (!runs.has(block)) runs.set(block, []);
+            runs.get(block).push(t.textContent);
+          }
+          return [...runs.entries()].map(([block, parts]) => ({ text: parts.join(' ').replace(/\s+/g, ' ').trim(), whose: window.__whose(block) }))
+            .filter((x) => count(x.text) >= 7).map((x) => ({ text: x.text.slice(0, 60), whose: x.whose }));
+        }).catch(() => []);
+        const label = `today-empty     1440-dark  a past day (${d}): at most ${SENTENCES} sentences outside the headline`;
+        verdict(label + ` · ${found.length}`, found.length > SENTENCES ? found : []);
+      }
+      await ctx.close();
+    }
+    // (2) No visible text in the calendar's cells or the panel ends in an ellipsis, at 1366x768 and 1180x820
+    for (const [w, hh] of [[1366, 768], [1180, 820]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+      const page = await ctx.newPage();
+      await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+      await page.waitForTimeout(500);
+      await page.evaluate(partOf);
+      const cut = await page.evaluate(() => {
+        const W = innerWidth, H = innerHeight, out = [];
+        document.querySelectorAll('.ov-grid:not(.ov-bgrid) .ov-day *, .ov-panel *').forEach((el) => {
+          if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
+          const st = getComputedStyle(el); if (st.visibility === 'hidden' || st.display === 'none' || +st.opacity === 0) return;
+          const r = el.getBoundingClientRect(); if (!r.width || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W) return;
+          const text = el.textContent.trim();
+          const clipped = st.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1;
+          if (clipped || /…$/.test(text)) out.push({ text: text.slice(0, 40) + (clipped ? ' (cut)' : ''), whose: window.__whose(el) });
+        });
+        return out;
+      }).catch(() => []);
+      verdict(`today-empty     ${w}x${hh}-dark nothing in the cells or the panel ends in an ellipsis · ${cut.length}`, cut);
+      await ctx.close();
+    }
   }
 
   await browser.close(); server.close();

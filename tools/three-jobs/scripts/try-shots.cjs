@@ -1,10 +1,11 @@
 // try-shots.cjs: the standard pictures of the overview with some parts tried (app/tries/README.md), so that the
 // versions of a part can be set side by side like for like.
 //
-//   node scripts/try-shots.cjs TRIES OUT_DIR [--scale 1|2] [--palette ID] [--sources N] [--only NAME,NAME] [--app DIR]
+//   node scripts/try-shots.cjs TRIES OUT_DIR [--scale 1|2] [--palette ID] [--sources N [--off K]] [--only NAME,NAME] [--app DIR]
 //
 // TRIES is a comma list of folders of app/tries/ (opened as index.html?try=a,b), or "none" for the page as it is.
-// --palette ID adds ?palette=ID, --sources N the stress picture (?sources=N, 21 to 5000). Each picture is dark and a
+// --palette ID adds ?palette=ID, --sources N the stress picture (?sources=N, 21 to 5000), --off K with it K distinct
+// files off on each day that had something off (&off=K; State.cell answers so, STATE.md). Each picture is dark and a
 // 1440x900 window unless its name says otherwise; the two zooms are at twice the density whatever --scale says.
 // --app DIR serves another copy of app/ (a scratch copy holding a try that is not in the repository).
 //
@@ -30,17 +31,18 @@
 const path = require('node:path'), fs = require('node:fs'), { execFileSync } = require('node:child_process');
 const here = path.join(__dirname, '..');
 const args = process.argv.slice(2), flag = (name) => { const i = args.indexOf(name); return i < 0 ? null : args.splice(i, 2)[1]; };
-const app = path.resolve(flag('--app') || path.join(here, 'app')), scale = flag('--scale') || '1', palette = flag('--palette'), sources = flag('--sources'), only = flag('--only');
+const app = path.resolve(flag('--app') || path.join(here, 'app')), scale = flag('--scale') || '1', palette = flag('--palette'), sources = flag('--sources'), off = flag('--off'), only = flag('--only');
 const [tries, out] = args;
-const usage = 'usage: node scripts/try-shots.cjs TRIES|none OUT_DIR [--scale 1|2] [--palette ID] [--sources N] [--only NAME,NAME] [--app DIR]';
+const usage = 'usage: node scripts/try-shots.cjs TRIES|none OUT_DIR [--scale 1|2] [--palette ID] [--sources N [--off K]] [--only NAME,NAME] [--app DIR]';
 if (!tries || !out) { console.error(usage); process.exit(2); }
 const ids = tries === 'none' ? [] : tries.split(',').map((t) => t.trim()).filter(Boolean);
 const bad = ids.filter((t) => !/^[A-Za-z0-9-]+$/.test(t) || !fs.existsSync(path.join(app, 'tries', t)));
 if (bad.length) { console.error('no such try under ' + path.join(app, 'tries') + ': ' + bad.join(', ')); process.exit(2); }
 if (palette && !/^[A-Za-z0-9-]+$/.test(palette)) { console.error('a palette id is letters, digits and hyphens'); process.exit(2); }
 if (sources && !(+sources >= 21 && +sources <= 5000)) { console.error('--sources takes a number from 21 to 5000'); process.exit(2); }
+if (off && (!sources || !(+off >= 1 && +off <= +sources))) { console.error('--off takes a number from 1 to the --sources given'); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
-const query = [ids.length ? 'try=' + ids.join(',') : '', palette ? 'palette=' + palette : '', sources ? 'sources=' + Math.floor(+sources) : ''].filter(Boolean).join('&');
+const query = [ids.length ? 'try=' + ids.join(',') : '', palette ? 'palette=' + palette : '', sources ? 'sources=' + Math.floor(+sources) : '', off ? 'off=' + Math.floor(+off) : ''].filter(Boolean).join('&');
 const page = 'index.html' + (query ? '?' + query : '');
 
 // The day a learned test spoke about the Findings file: Tue Mar 19 if State says so, else the first such day of March.
