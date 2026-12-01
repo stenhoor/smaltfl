@@ -941,6 +941,117 @@ journey('O8', 'month-end', 'the page’s second round: short headlines, check na
   return `${briefs.length} causes said short (longest ${Math.max(...briefs.map(([, b]) => words(b)))} words); holds named ${'Rows, Scope'}; “${ev.short}”`;
 });
 
+// ------------------------------------------------------------------------------- round 5: the record's groundwork ----
+
+journey('O9', 'month-end', 'a told-apart day said by values: Mar 19 compared with a day in capitals, Feb 20 in capitals itself', () => {
+  const a = State.apart('2024-03-19', 'findings');
+  assert.ok(a, 'Tue Mar 19: the test that tells days apart spoke of Findings');
+  same([a.sure.per100, a.sure.auc, a.sure.floor, a.sure.needs, a.sure.days, a.sure.said], [71, 0.711, 0.507, 0.7, 3, '71 in 100'], 'how sure, small');
+  same(a.like.map((l) => l.d), ['2024-02-18', '2024-02-19', '2024-02-20'], 'the like days the record names');
+  const feb20 = a.like[2];
+  same([feb20.short, feb20.unusual, feb20.word, feb20.odd, feb20.why], ['Feb 20', true, 'Unusual', true, 'in capitals'], 'Feb 20 was itself unusual: in capitals');
+  assert.ok(a.like.slice(0, 2).every((l) => !l.odd && !l.unusual), 'Feb 18 and 19 are no odd ones');
+  assert.ok(a.like.every((l) => !l.why || l.why.split(' ').length <= 3), 'a comparison day said in three words at most');
+  same([a.odd.d, a.odd.column, a.odd.why, a.odd.said], ['2024-02-20', 'status', 'equal when case is ignored', 'in capitals'], 'the odd day, found from the values');
+  same(a.odd.values, ['ACTIVE', 'FIXED', 'NEW', 'RE-OPENED']);
+  same([a.reading.kind, a.reading.head], ['comparison-day', 'Findings: compared with a day in capitals']);
+  assert.ok(a.reading.said.split(' ').length <= 6, 'the reading in six words at most after the file’s name');
+  same(a.columns.map((c) => [c.column, c.credit, c.counted]), [['status', 0.609, 'daily'], ['scanner', 0.386, 'compared'], ['source', 0.005, 'daily']], 'the columns it credits, with where their counts come from');
+  const status = a.columns[0].values;
+  const own = status.filter((v) => v.n > 0);
+  same(own.map((v) => v.value), ['active', 'fixed', 'new', 're-opened']);
+  own.forEach((v) => assert.ok(v.by <= 0.005 && !v.moved, `Status ${v.value} ${(v.share * 100).toFixed(1)}% is within half a point of its usual ${v.usual.map((x) => (x * 100).toFixed(1)).join('–')}`));
+  same(status.filter((v) => v.only).map((v) => [v.value, v.only, v.onlyOn]), ['ACTIVE', 'FIXED', 'NEW', 'RE-OPENED'].map((x) => [x, 'comparison', ['2024-02-20']]), 'the capitals stand first, seen on Feb 20 only');
+  same(status.find((v) => v.value === 'ACTIVE').on.map((o) => o.n), [0, 0, 5238], 'ACTIVE on each comparison day');
+  const scanner = a.columns[1];
+  same(scanner.values.map((v) => [v.value, v.n]), [['scn-cloud', 4303], ['scn-dc-east', 2104], ['scn-dc-west', 1597], ['(blank)', 126]], 'Scanner counted from the day’s file');
+  assert.ok(scanner.values.every((v) => v.usual === null && v.on.every((o) => o.n > 0) && Math.abs(v.share - v.on[2].share) < 0.005), 'Scanner: the same mix on Feb 20 as on Mar 19, no usual kept');
+  assert.ok(scanner.note && /text column/.test(scanner.note));
+  // Feb 20 itself: its own values are the ones only it has
+  const b = State.apart('2024-02-20', 'findings');
+  same([b.sure.per100, b.odd, b.reading.kind, b.reading.head], [100, null, 'values', 'Findings: Status written in capitals']);
+  same(b.like.map((l) => [l.d, l.inRecord, l.rows]), [['2024-01-19', false, 8088], ['2024-01-20', false, 8108], ['2024-01-21', false, 8097]], 'January like days, from the history the judge read');
+  assert.ok(b.columns[0].values.filter((v) => v.only === 'today').length === 4, 'ACTIVE, FIXED, NEW, RE-OPENED on Feb 20 only');
+  // no told-apart finding: null
+  assert.equal(State.apart('2024-03-18', 'findings'), null, 'a day the test did not speak');
+  assert.equal(State.apart('2024-03-19', 'encryption'), null, 'the forest spoke of Encryption, not this test');
+  assert.equal(State.apart('2024-03-19', 'apps'), null, 'a step');
+  return `${a.reading.head}; ${a.sure.said}; Feb 20 ${feb20.why}; Status within ${(Math.max(...own.map((v) => v.by)) * 100).toFixed(2)} points of its usual; Feb 20 itself: ${b.reading.said}`;
+});
+
+journey('O10', 'month-end', 'the other learned findings: each score against its cut, the values that moved where the record has them', () => {
+  const forest = (id, d) => State.learned(id, d).find((x) => x.id === 'forest').numbers;
+  same([forest('cmdb_apps', '2024-03-17').over, forest('encryption', '2024-03-19').over, forest('access_reviews', '2024-03-10').over, forest('key_rotation', '2024-03-18').over],
+    [0.001, 0.002, 0.041, 0.022], 'a hair over the cut is a hair: CMDB 0.001, Encryption 0.002');
+  const cmdb = forest('cmdb_apps', '2024-03-17').top[0];
+  same(cmdb.values.map((v) => [v.column, v.value, v.moved]), [['hosting', 'cloud', false], ['lifecycle', 'build', false]], 'CMDB: each value inside its usual');
+  assert.equal(cmdb.together, null, 'the record keeps no count of two values together');
+  const kr = forest('key_rotation', '2024-03-18').top;
+  same(kr.map((t) => t.values[0].moved), [true, true, false], 'Key rotation: pass and fail moved, not assessed did not');
+  assert.ok(Math.abs(kr[1].values[0].share - 0.141) < 0.001, 'fail 14.1%');
+  const ar = forest('access_reviews', '2024-03-10').top[0].values[0];
+  assert.ok(ar.moved && ar.by > 0.005, 'Access reviews Sun Mar 10: pass below its usual by more than half a point');
+  assert.ok(forest('encryption', '2024-03-19').top.every((t) => (t.values || []).every((v) => !v.moved)), 'Encryption Tue Mar 19: nothing moved half a point');
+  const sh = State.learned('backup_jobs', '2024-03-11').find((x) => x.id === 'shares').numbers.found;
+  same(sh.map((x) => [x.value, Math.round(x.by * 1000) / 10]), [['COMPLETED', 30.3], ['PARTIAL', 31.5]], 'a share’s distance outside the judge’s own range');
+  assert.equal(State.learned('findings', '2024-03-19').find((x) => x.id === 'classifier').numbers.over, 0.011, 'the classifier against 0.7');
+  return 'CMDB Mar 17 over by 0.001, Encryption Mar 19 by 0.002; Key rotation fail 14.1% moved; Backups Completed 30.3 points outside';
+});
+
+journey('O11', 'month-end', 'a day with no finding: every file’s room toward speaking, the closest call, the checks, what went out', () => {
+  const c = State.calm('2024-03-26');
+  assert.ok(c, 'Tue Mar 26 had no finding');
+  assert.equal(c.files.length, 20);
+  assert.ok(c.files.every((f) => f.used !== null && f.used < 1), 'every file inside its line: ' + c.files.filter((f) => f.used >= 1).map((f) => f.id).join(', '));
+  same([c.closest.file, c.closest.check, c.closest.used, c.closest.numbers.score, c.closest.numbers.cut, c.closest.label], ['pentest_schedule', 'forest', 0.606, 0.597, 0.68, 'Pen tests'], 'closest: Pen tests’ whole-day score, 0.61 of its room');
+  assert.ok(c.closest.label.split(' ').length <= 3);
+  const ex = c.files.find((f) => f.id === 'exceptions');
+  same([ex.rows, ex.check, ex.used], [260, 'amount', 0.228], 'Exceptions: 260 rows, 1.1% off the expected of the 5% a count needs');
+  const pen = c.files.find((f) => f.id === 'pentest_schedule').checks.find((x) => x.check === 'values');
+  assert.ok(Math.abs(pen.used - 0.434) < 0.01, 'Pen tests’ written band: Not assessed 2.2% of 5%');
+  same(c.checks, { written: { ran: 180, asUsual: 180, notJudged: 0, off: 20 }, learned: { ran: 95, asUsual: 95, notJudged: 22, off: 3 } }, 'the checks by kind, not judged apart');
+  same([c.out.n, c.out.of, c.out.product.n, c.out.product.of, c.out.product.label], [40, 40, 13, 13, 'Control Posture v1']);
+  same([c.wentOut.time, c.wentOut.usual.time, c.wentOut.against], ['05:25', '05:25', 0]);
+  same([c.score.value, c.score.said], [93.6, '0.0']);
+  same([c.coming.named.name, c.coming.named.inDays], ['Patch Tuesday', 14]);
+  same(State.calm('2024-03-14').closest.file, 'key_rotation', 'Thu Mar 14: Key rotation’s whole day, the week before its finding');
+  assert.equal(State.calm('2024-03-27'), null, 'a paused day is no calm day');
+  assert.equal(State.calm('2024-03-19'), null, 'nor an unusual one');
+  return `Tue Mar 26: closest ${c.closest.name} (${c.closest.checkShort}) at ${c.closest.used}; Exceptions’ rows ${ex.used}; checks ${c.checks.written.ran}+${c.checks.learned.ran} ran, ${c.checks.learned.notJudged} not judged; ${c.out.product.n} of ${c.out.product.of} out at ${c.wentOut.time}`;
+});
+
+journey('O12', 'month-end', 'one source for a check’s state, one wait for Mon Mar 11, one grouping of what waits, a young month', () => {
+  // a check's state: State.tests and State.file's checks say the same of every check of every daily file on every day
+  let cells = 0;
+  DATA.meta.days.forEach((d) => DATA.files.filter((f) => Array.isArray(f.rows)).forEach((f) => {
+    const own = State.file(f.id, d).checks;
+    (State.tests(f.id, d) || []).forEach((t) => {
+      const c = own.find((x) => x.id === t.id);
+      if (!c) return;
+      cells += 1;
+      assert.equal(t.state, c.state, `${f.id} ${d} ${t.id}: tests ${t.state}, file ${c.state}`);
+    });
+  }));
+  const st = (id, d, cid) => [State.tests(id, d).find((x) => x.id === cid).state, State.file(id, d).checks.find((x) => x.id === cid).state];
+  same(st('access_reviews', '2024-03-27', 'blanks'), ['notJudged', 'notJudged'], 'a check of an empty file is not passed');
+  same(st('findings', '2024-03-19', 'hours'), ['notJudged', 'notJudged'], 'the hours: no time of day');
+  same(st('backup_jobs', '2024-03-11', 'hours'), ['notJudged', 'notJudged']);
+  same(st('cloud_assets', '2024-03-26', 'forest'), ['notJudged', 'notJudged'], 'the forest on Cloud assets: no counted column');
+  same(st('findings', '2024-03-19', 'forest'), ['passed', 'passed']);
+  // how long Mon Mar 11's outputs waited: 3 h everywhere; 47 h is how late its own file reached readers
+  const c = State.cell('2024-03-11');
+  same([c.heldBack.waitedMinutes, c.heldBack.waited, c.heldBack.how, State.impact('2024-03-11').waited, State.day('2024-03-11').done.after], [185, '3 h', 'filled', '3 h', '3 h']);
+  same([c.wentOut.lateMinutes, c.decided.after], [2825, '47 h'], 'its own data, and the last decision: other facts');
+  // one grouping of what waits
+  const g = State.impact('2024-03-27').groups;
+  same(g.map((x) => [x.label, x.product, x.n, x.of]), [['Org', false, 0, 4], ['Bronze', false, 1, 15], ['Apps', false, 0, 3], ['Posture', false, 5, 5], ['Control Posture v1', true, 5, 13]]);
+  assert.equal(g.reduce((s, x) => s + x.n, 0), State.impact('2024-03-27').n, 'the groups add up to what waits');
+  same(g[1].outputs.map((o) => [o.id, o.flowName]), [['access_reviews_checked', 'Evidence feeds']], 'Bronze’s one is Evidence feeds’');
+  // a young month
+  same([State.file('findings', '2024-02-03').past.few, State.file('findings', '2024-02-08').past.few, State.file('findings', '2024-02-03').past.fewBelow], [true, false, 7]);
+  return `${cells} check cells say the same in both; Mon Mar 11 waited ${c.heldBack.waited} (own file late ${c.decided.after}); ${g.filter((x) => x.n).map((x) => x.label + ' ' + x.n).join(', ')}`;
+});
+
 // ----------------------------------------------------------------------------------------------------------- run ----
 
 let failed = 0;

@@ -1579,8 +1579,30 @@
    * the day's held and unusual findings about the file say, check by check. `state` is the file's cell that day.
    */
   const CHECK_WORD = { passed: 'Passed', held: 'Stopped the day', unusual: 'Unusual', notJudged: 'Not judged', off: 'Off' };
-  function checksOf(f, state, held, evidence) {
+  /**
+   * Why a check that said nothing on a day had nothing to judge, or null where it judged (the one rule State.file's
+   * `checks`, State.tests and State.learned all read, round 5 ruling 6): the file's recorded rows are 0 and the check
+   * judges rows (every check but the four about the file as a whole, FILE_LEVEL); or a learned test whose own numbers say
+   * why it could not judge (the hours on every file: no time of day; the forest on Cloud assets: no counted column, and on
+   * a day of no rows; the classifier on the control catalogue: too few rows a side). Such a check is `notJudged`, never
+   * `passed`: a tick would say it passed rows it never saw.
+   */
+  function nothingToJudge(f, cid, i) {
+    if (i === undefined || !Array.isArray(f.rows)) return null;
+    if (f.rows[i] === 0 && !FILE_LEVEL[cid]) return EMPTY_WHY;
+    if (cid === 'hours' && (DATA.checks.hours || {}).learned) return HOURS_WHY;
+    if (cid === 'forest' || cid === 'classifier') {
+      const n = learnedNumbers(f.id, cid, i);
+      return n && n.why ? cap(n.why) : null;
+    }
+    return null;
+  }
+  const EMPTY_WHY = 'The file had no rows: nothing to judge.';
+  /** Under this many days before, a file's rows over the days before are too few to draw as a shape (State.file's `past.few`). */
+  const FEW_DAYS = 7;
+  function checksOf(f, state, held, evidence, d) {
     const WORD = CHECK_WORD;
+    const i = d ? dayIx(d) : undefined;
     const checks = Object.keys(f.checks || {}).map((cid) => {
       const def = DATA.checks[cid] || {};
       const hits = evidence.filter((e) => e.check === cid);
@@ -1589,9 +1611,11 @@
       const warns = f.checks[cid] === 'warn';
       const big = hits.filter((e) => e.level === 'held' && e.moved)[0] || null;     // the finding the verdict leads with
       const stops = hits.some((e) => e.level === 'held' && (!warns || e.moved));
-      const st = stops ? 'held' : hits.length ? 'unusual' : state === 'notJudged' && def.learned ? 'notJudged' : 'passed';
+      // a check that said nothing and had nothing to judge reads as not judged (nothingToJudge): one rule for every caller
+      const nothing = !stops && !hits.length ? nothingToJudge(f, cid, i) : null;
+      const st = stops ? 'held' : hits.length ? 'unusual' : state === 'notJudged' && def.learned ? 'notJudged' : nothing ? 'notJudged' : 'passed';
       const check = { id: cid, plain: def.plain || cid, says: def.says || '', kind: def.learned ? 'learned' : 'written', mode: f.checks[cid], state: st, word: WORD[st], evidence: hits,
-        overruled: false, moved: null, why: null };
+        overruled: false, moved: null, why: null, empty: nothing === EMPTY_WHY, nothing };
       if (stops && warns) {
         check.overruled = true;
         check.moved = big.moved;
@@ -1640,7 +1664,9 @@
 
     // the day's rows against the days before
     const past = pastOf(f, i);
-    out.past = Object.assign({ days: past.days, rows: past.rows, n: past.rows.length }, pastMore(f, d, past));
+    // `few`: too few days before to draw as a shape (a young month: dots, round 5 ruling 1). The record keeps no day before
+    // Thu Feb 1, though the judge read six months, so the first week's pictures of "the days before" are drawn from 0 to 6
+    out.past = Object.assign({ days: past.days, rows: past.rows, n: past.rows.length, few: past.rows.length < FEW_DAYS, fewBelow: FEW_DAYS }, pastMore(f, d, past));
     out.where = whereOf(out.rows, past.rows, out.usual);
     out.normal = out.state === 'fine';
     out.said = `${fmt.n(out.rows)} rows${out.where ? ` · ${out.where}` : ''}`;
@@ -1663,7 +1689,7 @@
     out.issue = out.found.length ? { level: held.length ? 'held' : 'unusual', said: leads ? rec.cause.human : `${f.name}: ${lowerFirst(out.found[0].said)}`, app: out.found[0].said, evidence } : null;
     const judgedRows = held.concat(unusual).map((x) => x.numbers && x.numbers.rows).filter(Boolean)[0];
     if (judgedRows && judgedRows.usual) out.judged = { usual: [Math.round(judgedRows.usual[0]), Math.round(judgedRows.usual[1])], means: 'The range the day’s check judges by: a day like it' };
-    out.checks = checksOf(f, out.state, held, evidence);
+    out.checks = checksOf(f, out.state, held, evidence, d);
     out.learned = Array.isArray(f.rows) ? learnedOf(f.id, d) : null;
 
     // each coded column's values that day, and usually
@@ -3074,6 +3100,24 @@
   }
 
   /**
+   * How long what a day held back waited, one number for every screen (round 5 ruling 6): from the day's first hold to
+   * the first moment its outputs went out to readers, whatever went (a fill counts: readers had the day's tables again),
+   * or to the clock while they still wait. Mon Mar 11: 185 minutes, "3 h" (filled from Sun 10 at 08:30). How late the
+   * day's OWN data reached readers is another fact, State.cell's `wentOut.lateMinutes` (2,825, "47 h"), and how long
+   * after the hold the last decision came is `decided.after`: neither is how long the outputs waited.
+   */
+  const NO_WAIT = { waitedMinutes: null, waited: null, until: null, how: null };
+  function outputsWaited(k, done) {
+    if (k.holds) {
+      const m = k.since ? date.minutes(k.since, iso(S.nowMs)) : null;
+      return { waitedMinutes: m, waited: m === null ? null : fmt.spanShort(m), until: null, how: 'waiting' };
+    }
+    const first = done ? done.steps.find((x) => x.out) : null;
+    if (!first || typeof first.afterMinutes !== 'number') return Object.assign({}, NO_WAIT, { how: k.outcome === 'kept' ? 'kept' : null });
+    return { waitedMinutes: first.afterMinutes, waited: fmt.spanShort(first.afterMinutes), until: first.at, how: first.option === 'fill' ? 'filled' : first.option || 'published' };
+  }
+
+  /**
    * What a calendar day's cell may show: the day's outcome, word and mark; today, to come or no data; its files by state,
    * also flow by flow; its outputs; when it went out; its score; its cause in a few words; how it was decided, by whom
    * and how long after; the files sent again; the events going on and the rule changes taking effect that day.
@@ -3192,8 +3236,8 @@
     out.more = Math.max(0, (rec.held || []).length + (rec.unusual || []).length - (out.lead ? 1 : 0));
     out.off = offOf(rec);
     const w = rec.waited ? rec.waited.n : 0;
-    out.heldBack = { n: w, of: out.outputs.of, state: !w ? null : k.holds ? 'waiting' : k.outcome === 'kept' ? 'kept' : 'released',
-      out: !!w && !k.holds && k.outcome !== 'kept' && !!(c.done ? c.done.out : at) };
+    out.heldBack = Object.assign({ n: w, of: out.outputs.of, state: !w ? null : k.holds ? 'waiting' : k.outcome === 'kept' ? 'kept' : 'released',
+      out: !!w && !k.holds && k.outcome !== 'kept' && !!(c.done ? c.done.out : at) }, w ? outputsWaited(k, c.done) : NO_WAIT);
     if (out.wentOut) {
       const on = date.of(at);
       Object.assign(out.wentOut, { day: on, later: on !== d, dayLabel: fmt.day(on), wd: fmt.wd(on) });
@@ -3348,9 +3392,19 @@
       const s = spoke && spoke.forest;
       const score = here ? f.score[i] : s.score;
       const cut = here ? f.cut[i] : s.cut;
-      return { score, cut, speaks: score > cut, days: here ? f.days[i] : s.scores.length, higher: here ? f.higher[i] : s.scores.filter((x) => x >= score).length,
+      const file = ix.file[id];
+      // `over`: how far past (or short of) its cut the score is, so a hair over can be drawn as a hair (CMDB Sun Mar 17:
+      // 0.001). Each `top` item's `values`: the coded values its words name, each against the 28 days before (valueOver);
+      // null where the words name a value the record does not count, and `together` null always: the record keeps no
+      // count of two values together on a day (DATA.md §5)
+      return { score, cut, speaks: score > cut, over: Math.round((score - cut) * 1000) / 1000, days: here ? f.days[i] : s.scores.length, higher: here ? f.higher[i] : s.scores.filter((x) => x >= score).length,
         scores: s ? s.scores.slice() : null, from: s ? s.from : null, to: s ? s.to : null,
-        top: s ? s.top.map((t) => ({ name: t.name, columns: t.columns.slice(), titles: t.columns.map((c) => columnTitle(id, c)), said: t.said, credit: t.credit })) : null, why: null };
+        top: s ? s.top.map((t) => {
+          const named = file ? forestValues(file, t) : null;
+          return { name: t.name, columns: t.columns.slice(), titles: t.columns.map((c) => columnTitle(id, c)), said: t.said, credit: t.credit,
+            values: named ? named.map((x) => Object.assign({ column: x.column, title: columnTitle(id, x.column), value: x.value, label: valueLabel(id, x.column, x.value) }, valueOver(file, x.column, x.value, i))) : null,
+            together: null };
+        }) : null, why: null };
     }
     if (check === 'classifier') {
       const c = L.classifier;
@@ -3358,12 +3412,15 @@
       const here = c.auc[i] !== null && c.auc[i] !== undefined;
       if (!here) return whyOf(c.why) ? { why: whyOf(c.why) } : null;
       const s = spoke && spoke.classifier;
-      return { auc: c.auc[i], floor: c.floor[i], speaks: !!c.speaks[i], z: s ? s.z : null, n: c.n[i] !== undefined ? c.n[i] : 200, days: c.days[i],
+      return { auc: c.auc[i], floor: c.floor[i], speaks: !!c.speaks[i], over: Math.round((c.auc[i] - APART_AUC) * 1000) / 1000, z: s ? s.z : null, n: c.n[i] !== undefined ? c.n[i] : 200, days: c.days[i],
         like: s ? s.like.slice() : null, columns: s ? s.columns.map((x) => ({ column: x.column, title: columnTitle(id, x.column), share: x.share })) : null, why: null };
     }
     if (check === 'hours') return null;
     const found = spoke && spoke[check];
-    return found ? { found: titled(found) } : null;
+    if (!found) return null;
+    // a share's `by`: how far outside the judge's own range it stood, in share (0 inside), so a hair outside reads as a hair
+    return { found: titled(found).map((x) => (check === 'shares' && typeof x.share === 'number' && Array.isArray(x.usual)
+      ? Object.assign(x, { by: x.share < x.usual[0] ? x.usual[0] - x.share : x.share > x.usual[1] ? x.share - x.usual[1] : 0 }) : x)) };
   }
 
   /** The six learned tests of a file or a watched step on a day: each with its state, its sentence and its numbers. */
@@ -3375,7 +3432,7 @@
     if (!L && !f) return null;
     const has = arrivedOn(d, k);
     const fa = findingsAbout(id, has ? recOf(d) : null);
-    const checks = f ? checksOf(f, fileCell(f, d, k), fa.held, fa.evidence) : null;
+    const checks = f ? checksOf(f, fileCell(f, d, k), fa.held, fa.evidence, d) : null;
     return LEARNED_ORDER.map((cid) => {
       const def = DATA.checks[cid] || {};
       const mine = checks ? checks.find((c) => c.id === cid) : null;
@@ -3410,15 +3467,12 @@
     const has = arrivedOn(d, k);
     const today = todayD();
     const judgedDays = DATA.meta.days.filter((x) => x <= today && arrivedOn(x));
-    const stateOn = (x) => { const fa = findingsAbout(f.id, recOf(x)); return checksOf(f, fileCell(f, x), fa.held, fa.evidence); };
+    const stateOn = (x) => { const fa = findingsAbout(f.id, recOf(x)); return checksOf(f, fileCell(f, x), fa.held, fa.evidence, x); };
     const onDays = judgedDays.map(stateOn);
     const mineToday = has ? stateOn(d) : null;
     const learnt = has ? learnedOf(f.id, d) : null;
-    // A file whose recorded rows are 0: a check that judges rows had nothing to judge. Arithmetic on the record's count
-    // (STATE.md, "State.tests"): `empty` on every such check the record has as passed; the checks about the file as a
-    // whole (FILE_LEVEL) and the ones that spoke are left as they are.
-    const i = dayIx(d), rows = has && i !== undefined ? f.rows[i] : null;
-    const none = rows === 0;
+    // A check that had nothing to judge (a file whose recorded rows are 0, or a learned test that could not run) reads
+    // as State.file's checks read it: one rule, nothingToJudge (round 5 ruling 6). `empty` is the first case alone.
     return Object.keys(DATA.checks).map((cid) => {
       const def = DATA.checks[cid];
       const mode = (f.checks || {})[cid] || 'off';
@@ -3426,10 +3480,10 @@
       const state = !has ? 'notArrived' : mode === 'off' ? 'off' : c ? c.state : 'passed';
       const spoke = onDays.filter((list) => list.some((x) => x.id === cid && (x.state === 'held' || x.state === 'unusual'))).length;
       const l = learnt ? learnt.find((x) => x.id === cid) : null;
-      const empty = none && state === 'passed' && !FILE_LEVEL[cid];
+      const judged = state !== 'off' && state !== 'notArrived' && c;
       return { id: cid, short: CHECK_SHORT[cid] || cap(cid), plain: def.plain, says: def.says, kind: def.learned ? 'learned' : 'written', mode, state,
         word: state === 'notArrived' ? CELL_WORD.notArrived : CHECK_WORD[state], said: c && c.evidence.length ? c.evidence[0].said : null,
-        spoke, of: judgedDays.length, numbers: l ? l.numbers : null, empty };
+        spoke, of: judgedDays.length, numbers: l ? l.numbers : null, empty: judged ? !!c.empty : false, nothing: judged ? c.nothing : null };
     });
   };
   /** The checks about a file as a whole, not its rows: its columns, whether it is fresh, its amount, its scope. On a file
@@ -3510,6 +3564,28 @@
   }
 
   /**
+   * The one grouping of what a day holds back (round 5 ruling 6): every section of the pipeline in the record's order
+   * (DATA.outputs[].section: Org, Bronze, Apps, Posture, then the product), each with how many of its outputs wait. The
+   * section whose tables carry a contract is the published product, and is said by the product's own title ("Control
+   * Posture v1", DATA.flow.product.title); every other by its section's name. `flows` names the flows its outputs belong
+   * to (Bronze is Evidence feeds' checked files), so a screen that groups by flow says the same group. `outputs` are the
+   * waiting ones, as State.impact's `outputs[]` (id, name, short, readers…). Every section is listed, `n` 0 where nothing
+   * of it waits; the `n`s add up to what waits.
+   */
+  function groupsOf(waiting) {
+    const order = uniq(DATA.outputs.map((o) => o.section || null));
+    const title = DATA.flow.product ? DATA.flow.product.title || null : null;
+    return order.map((name) => {
+      const all = DATA.outputs.filter((o) => (o.section || null) === name);
+      const mine = waiting.filter((o) => (o.section || null) === name);
+      const product = all.length > 0 && all.every((o) => !!o.contract);
+      return { name, label: product && title ? title : name, product, n: mine.length, of: all.length, names: mine.map((o) => o.id),
+        flows: uniq(all.map((o) => o.flow)).map((id) => ({ id, name: flowName(id) })),
+        outputs: mine.map((o) => clone(o)) };
+    });
+  }
+
+  /**
    * What waits on a day and what that means, from the record: the waiting outputs by section and by layer, which are
    * the published product and which are steps inside the pipeline, the day readers see instead and since when, the
    * score, what went out, the way from the held file to what waits, what each choice would publish, and the readers the
@@ -3522,7 +3598,7 @@
     const rec = recOf(d);
     const of = outputsOn(d);
     const base = { d, label: k.label, outcome: k.outcome, word: k.word, state: null, waits: false, n: 0, of, out: null, kept: 0,
-      bySection: [], byLayer: [], product: null, pipeline: null, outputs: [], readers: null, since: null, waitedMinutes: null, waited: null,
+      bySection: [], byLayer: [], groups: groupsOf([]), product: null, pipeline: null, outputs: [], readers: null, since: null, waitedMinutes: null, waited: null,
       score: { out: false, value: null, last: null }, held: [], path: null, choices: [], reads: [] };
     if (!arrivedOn(d, k) || !rec || !rec.waited) {
       if (arrivedOn(d, k)) { base.out = of; const v = scoreOn(d, k); base.score = { out: v !== null, value: v, last: v !== null ? { d, label: k.label, value: v } : scoreBefore(d) }; }
@@ -3552,14 +3628,16 @@
     const day = State.day(d);
     const waitN = state === 'waiting' ? names.length : 0;
     const keptN = state === 'kept' ? names.length : 0;
+    const wait = outputsWaited(k, doneOf(k));
     return Object.assign(base, {
       state, waits: state === 'waiting', n: names.length, out: of - waitN - keptN, kept: keptN,
-      bySection: group('section', DATA.outputs), byLayer: group('layer', DATA.outputs),
+      bySection: group('section', DATA.outputs), byLayer: group('layer', DATA.outputs), groups: groupsOf(outputs),
       product: { n: outputs.filter((o) => o.role === 'product').length, of: DATA.outputs.filter((o) => o.contract).length, names: outputs.filter((o) => o.role === 'product').map((o) => o.id) },
       pipeline: { n: outputs.filter((o) => o.role === 'pipeline').length, of: DATA.outputs.filter((o) => !o.contract).length, names: outputs.filter((o) => o.role === 'pipeline').map((o) => o.id) },
       outputs,
       readers: r ? { day: r.day, label: r.label, now: r.now, nowLabel: r.nowLabel, movedOn: r.movedOn, said: r.said } : null,
-      since: k.since, waitedMinutes: k.since ? date.minutes(k.since, iso(S.nowMs)) : null, waited: k.since ? fmt.spanShort(date.minutes(k.since, iso(S.nowMs))) : null,
+      // how long they waited: the one number State.cell's heldBack gives (outputsWaited), to the clock while they wait
+      since: k.since, waitedMinutes: wait.waitedMinutes, waited: wait.waited,
       score: { out: v !== null, value: v, last: lastScore },
       held: heldFiles.map((id) => ({ id, name: nameOf(id), short: shortOf(id), flow: ix.file[id] ? ix.file[id].flow : null })),
       path: heldFiles.length ? Object.assign({ from: heldFiles.slice(), to: names.slice() }, pathBetween(heldFiles, names)) : null,
@@ -3621,6 +3699,342 @@
         .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0)),
       events: eventsKnown().filter((e) => e.from > d).map((e) => ({ id: e.id, name: e.name, from: e.from, until: e.until, kind: e.kind, label: e.label, inDays: date.diff(d, e.from) })),
       named: named ? { d: named.d, label: fmt.day(named.d), name: named.name, holiday: !!named.holiday, inDays: date.diff(d, named.d) } : null,
+    };
+  };
+
+  // ------------------------------------------------------------------------------- a coded value over the days ----
+
+  /**
+   * A coded value of a file on a day against the 28 days before, from the counts the record keeps every day
+   * (DATA.files[].values): the day's count and share (of the column's own count, so a share is of the rows that file
+   * had that day), `usual` the middle of the days before (the tenth to the ninetieth percentile: State.file's `last28`,
+   * the one usual of a value's share), `range` their lowest and highest, `by` how far outside `usual` the share stands
+   * and `beyond` how far outside `range` (in share, 0 inside), and `moved` true where `by` is half a point or more. The
+   * middle band alone is no signal: a fifth of the days before sit outside it by construction, and on a day every check
+   * passed a third of the values do (Tue Mar 26: 40 of 124), by a few tenths of a point; half a point past it is a move
+   * a person can see on a share axis. The range alone is no signal either: one odd day in the four weeks (Tue Feb 20's
+   * capitals) stretches it to 0%. `days` is how many days before it had (fewer near the record's start; under three,
+   * `usual`, `range`, `by`, `beyond` and `moved` are null). Null where the record does not count the column.
+   */
+  function valueOver(f, column, value, i) {
+    const col = f.values && f.values[column];
+    if (!col || i === undefined) return null;
+    const total = (j) => Object.keys(col).reduce((s, v) => s + (col[v][j] || 0), 0);
+    const series = col[value] || null;
+    const n = series ? series[i] || 0 : 0;
+    const of = total(i);
+    const shares = [];
+    for (let j = Math.max(0, i - 28); j < i; j++) { const t = total(j); if (t) shares.push(series ? (series[j] || 0) / t : 0); }
+    const sorted = shares.slice().sort((a, b) => a - b);
+    const share = of ? n / of : null;
+    const usual = sorted.length >= 3 ? [quantile(sorted, 0.1), quantile(sorted, 0.9)] : null;
+    const range = sorted.length >= 3 ? [sorted[0], sorted[sorted.length - 1]] : null;
+    const outside = (r) => (r && share !== null ? (share < r[0] ? r[0] - share : share > r[1] ? share - r[1] : 0) : null);
+    const by = outside(usual);
+    return { n, of, share, usual, range, days: sorted.length, by, beyond: outside(range), moved: by === null ? null : by >= HALF_POINT - 1e-9 };
+  }
+  const HALF_POINT = 0.005;
+
+  /** The values a forest's "what set the day apart" names, read back from its words where they name a column and one of
+   * its coded values ("status pass", "hosting cloud with lifecycle build"); null where the words name none the record counts. */
+  function forestValues(f, top) {
+    const parts = String(top.name || '').split(' with ');
+    if (parts.length !== (top.columns || []).length) return null;
+    const out = parts.map((p, k) => {
+      const column = top.columns[k];
+      const value = p.indexOf(column + ' ') === 0 ? p.slice(column.length + 1) : null;
+      return value !== null && f.values && f.values[column] && f.values[column][value] ? { column, value } : null;
+    });
+    return out.every(Boolean) ? out : null;
+  }
+
+  // ------------------------------------------------------------------------------- what a told-apart day is about ----
+
+  /** A comparison day's own story in three words at most, where it was itself unusual or held: what told it apart. */
+  const APART_WORDS = 3;
+
+  /**
+   * What the test that tells days apart (the classifier) found on a day, said by values, not importances (round 5
+   * ruling 3): how sure it is, the days it compared with (each with whether it was itself unusual or held), and for
+   * each column it credits each value's count and share on the day and on every comparison day, its usual over the days
+   * before, whether it is seen on one side only and whether it moved. Then which comparison day is the odd one, where
+   * one is, found from the values (values only it has, the same as today's when case is ignored, are "in capitals"),
+   * and one short reading for a headline. Null on a day the test did not speak, for a file it does not judge (a step,
+   * the control catalogue) and before the day's files arrive. STATE.md, "State.apart", has the shape.
+   */
+  State.apart = function (d, id) {
+    need();
+    d = dayArg(d);
+    const f = ix.file[id];
+    if (!f || !fileKnown(f) || !Array.isArray(f.rows)) return null;
+    const k = dayKnown(d);
+    const i = dayIx(d);
+    if (!arrivedOn(d, k) || i === undefined) return null;
+    const L = (DATA.learned || {})[id];
+    const s = L && L.spoke && L.spoke[i] ? L.spoke[i].classifier : null;
+    if (!s || !s.speaks || !Array.isArray(s.like) || !s.like.length) return null;
+    const counted = (s.counted && s.counted.values) || {};
+    const fa = findingsAbout(id, recOf(d));
+    const mine = checksOf(f, fileCell(f, d, k), fa.held, fa.evidence, d).find((c) => c.id === 'classifier');
+
+    // the counts of a column on a day: the record's every day (files[].values), else what was counted for this test
+    const countsOn = (column, x) => {
+      const j = dayIx(x);
+      if (j !== undefined && f.values && f.values[column]) {
+        const out = {};
+        Object.keys(f.values[column]).forEach((v) => { const n = f.values[column][v][j] || 0; if (n) out[v] = n; });
+        return out;
+      }
+      return counted[column] && counted[column][x] ? Object.assign({}, counted[column][x]) : null;
+    };
+    const sumOf = (c) => (c ? Object.keys(c).reduce((a, v) => a + c[v], 0) : 0);
+
+    // the comparison days, each with whether it was itself unusual or held
+    const like = s.like.map((x) => {
+      const j = dayIx(x);
+      const inRecord = j !== undefined;
+      const kx = inRecord ? dayKnown(x) : null;
+      const st = inRecord ? fileCell(f, x, kx) : null;
+      const rows = inRecord ? f.rows[j] : s.counted && s.counted.rows && s.counted.rows[x] !== undefined ? s.counted.rows[x] : null;
+      const faX = inRecord ? findingsAbout(id, recOf(x)) : null;
+      const check = faX && faX.evidence.length ? faX.evidence[0].check : null;
+      return { d: x, label: fmt.day(x), short: fmt.dayShort(x), inRecord, rows,
+        outcome: kx ? kx.outcome : null, word: kx ? kx.word : null,
+        state: st, unusual: st === 'unusual', held: st === 'held' || st === 'refused',
+        published: kx ? !!kx.out : null, odd: false, why: st === 'unusual' || st === 'held' ? (check ? CHECK_SHORT[check] || null : CELL_WORD[st]) : null };
+    });
+
+    // each credited column's values on the day and on each comparison day
+    const columns = s.columns.map((c) => {
+      const meta = (f.columns || []).find((x) => x.name === c.column) || {};
+      const today = countsOn(c.column, d);
+      const per = like.map((l) => countsOn(c.column, l.d));
+      const daily = !!(f.values && f.values[c.column]);
+      const base = { column: c.column, title: columnTitle(id, c.column), credit: c.share, role: meta.role || null,
+        counted: daily ? 'daily' : today ? 'compared' : null, values: [], note: null };
+      if (!today) {
+        base.note = `The record does not count ${columnTitle(id, c.column)}’s values on ${k.label}.`;
+        return base;
+      }
+      if (!daily) base.note = `${columnTitle(id, c.column)} is a ${meta.role === 'text' ? 'text column' : 'column the record does not count every day'}: its values are counted on ${k.label} and the days it was compared with only, so it has no usual.`;
+      const all = uniq(Object.keys(today).concat(...per.map((p) => (p ? Object.keys(p) : []))));
+      const tTotal = sumOf(today);
+      base.values = all.map((v) => {
+        const n = today[v] || 0;
+        const on = like.map((l, q) => { const p = per[q]; const t = sumOf(p); return { d: l.d, n: p ? p[v] || 0 : null, share: p && t ? (p[v] || 0) / t : null }; });
+        const seenThere = on.filter((o) => o.n > 0);
+        const over = daily ? valueOver(f, c.column, v, i) : null;
+        return { value: v, label: valueLabel(id, c.column, v), n, share: tTotal ? n / tTotal : null,
+          usual: over ? over.usual : null, range: over ? over.range : null, moved: over ? over.moved : null, by: over ? over.by : null, beyond: over ? over.beyond : null,
+          on, only: n > 0 && !seenThere.length && on.every((o) => o.n !== null) ? 'today' : n === 0 && seenThere.length ? 'comparison' : null,
+          onlyOn: n === 0 ? seenThere.map((o) => o.d) : [] };
+      }).sort((a, b) => (b.only ? 1 : 0) - (a.only ? 1 : 0) || (b.share || 0) - (a.share || 0) || ((b.on[0] && b.on[0].share) || 0) - ((a.on[0] && a.on[0].share) || 0));
+      return base;
+    });
+
+    // values seen on one side only, the same as values on the other side when case is ignored: "in capitals"
+    const caseSaid = (vs) => (vs.every((v) => v === v.toUpperCase() && v !== v.toLowerCase()) ? 'in capitals' : vs.every((v) => v === v.toLowerCase()) ? 'in small letters' : 'in another case');
+    const sameIgnoringCase = (only, other, onlyTotal, otherTotal) => only.length > 0 && only.every((v) => {
+      const twin = Object.keys(other).find((w) => w !== v && w.toLowerCase() === v.toLowerCase());
+      return twin && Math.abs(other[twin] / otherTotal - (onlyTotal[v] || 0) / sumOf(onlyTotal)) <= 0.02;
+    });
+
+    // which comparison day is the odd one: values only it has, among the columns the test credits, on a tenth of its rows or more
+    let odd = null;
+    const oddOnes = like.map((l, q) => {
+      const hits = columns.filter((c) => c.values.length).map((c) => {
+        const only = c.values.filter((v) => v.only === 'comparison' && v.onlyOn.length === 1 && v.onlyOn[0] === l.d);
+        const share = only.reduce((a, v) => a + (v.on[q].share || 0), 0);
+        return { c, only, share };
+      }).filter((x) => x.only.length && x.share >= 0.1);
+      return hits.length ? { l, q, hits } : null;
+    }).filter(Boolean);
+    if (oddOnes.length === 1) {
+      const o = oddOnes[0], hit = o.hits.sort((a, b) => b.share - a.share)[0];
+      const there = countsOn(hit.c.column, o.l.d), here = countsOn(hit.c.column, d);
+      const onlyVals = hit.only.map((v) => v.value);
+      const caseOnly = sameIgnoringCase(onlyVals, here, there, sumOf(here));
+      const said = caseOnly ? caseSaid(onlyVals) : 'with other values';
+      odd = { d: o.l.d, label: o.l.label, short: o.l.short, column: hit.c.column, title: hit.c.title, values: onlyVals, share: hit.share,
+        why: caseOnly ? 'equal when case is ignored' : 'values not seen today', said };
+      o.l.odd = true;
+      o.l.why = said.split(' ').slice(0, APART_WORDS).join(' ');
+    }
+
+    // the reading: a comparison day is the odd one; the day's own values moved; or nothing alone moved
+    const name = f.short || f.name;
+    let reading;
+    if (odd) reading = { kind: 'comparison-day', said: `compared with a day ${odd.said}` };
+    else {
+      const todayOnly = columns.map((c) => ({ c, vs: c.values.filter((v) => v.only === 'today') })).filter((x) => x.vs.length)[0];
+      const moved = columns.reduce((a, c) => a.concat(c.values.filter((v) => v.moved).map((v) => ({ c, v }))), []).sort((a, b) => (b.v.by || 0) - (a.v.by || 0))[0];
+      if (todayOnly) {
+        const vs = todayOnly.vs.map((v) => v.value);
+        const allLike = like.map((l) => countsOn(todayOnly.c.column, l.d)).filter(Boolean).reduce((a, p) => { Object.keys(p).forEach((w) => { a[w] = (a[w] || 0) + p[w]; }); return a; }, {});
+        const here = countsOn(todayOnly.c.column, d);
+        const caseOnly = sameIgnoringCase(vs, allLike, here, sumOf(allLike));
+        reading = { kind: 'values', said: caseOnly ? `${todayOnly.c.title} written ${caseSaid(vs)}` : `${todayOnly.c.title} has new values` };
+      } else if (moved) {
+        const pts = Math.round(((moved.v.share || 0) - (moved.v.share > moved.v.usual[1] ? moved.v.usual[1] : moved.v.usual[0])) * 1000) / 10;
+        reading = { kind: 'values', said: `${moved.c.title} ${moved.v.label} ${pts >= 0 ? 'up' : 'down'} ${Math.abs(pts)} points` };
+      } else reading = { kind: 'together', said: 'no value moved alone' };
+    }
+    reading.head = `${name}: ${reading.said}`;
+
+    const per100 = (x) => (typeof x === 'number' ? Math.round(x * 100) : null);
+    return {
+      d, label: k.label, file: { id, name: f.name, short: f.short || f.name },
+      state: mine ? mine.state : null, word: mine ? mine.word : null,
+      sure: { auc: s.auc, floor: s.floor, z: s.z, n: s.n, days: s.like.length, needs: APART_AUC, per100: per100(s.auc), floorPer100: per100(s.floor), said: `${per100(s.auc)} in 100` },
+      like, columns, odd, reading,
+      note: columns.some((c) => !c.values.length) ? columns.filter((c) => !c.values.length).map((c) => c.note).join(' ') : null,
+    };
+  };
+  /** What the classifier must reach to speak, besides four standard errors over chance and 0.05 over its floor (core/apart.ts apartSpeaks). */
+  const APART_AUC = 0.7;
+
+  // ------------------------------------------------------------------------------- a day with no finding ----
+
+  // The room a check has before it speaks, by check. A count in a gated flow is told only past a twentieth of the expected
+  // count (core/news.ts MATERIAL.relative), so a count's room is that twentieth. The classifier's starts at chance. The
+  // forest's starts at the middle of the file's own recorded scores over the days before (CMDB's sit about 0.54, Vault's
+  // about 0.43: no one middle fits every file) and ends at the day's cut.
+  const ROOM_RELATIVE = 0.05;
+  const ROOM_CHANCE = 0.5;
+  const ROOM_WORD = { amount: 'rows', values: 'band', forest: 'whole day', classifier: 'told apart' };
+
+  /** The band a written rule held a share to on a day: the rule as it stood that day (a recorded change's `was` before its day). */
+  function bandOn(f, r, d) {
+    if (!r.numbers || typeof r.numbers.low !== 'number') return null;
+    if (r.from && d < r.from) {
+      const rec = DATA.changes.find((c) => c.from === r.from && (c.bands || []).some((b) => b.file === f.id));
+      const b = rec && rec.bands.find((x) => x.file === f.id && x.column === r.column && x.value === (r.values || [])[0]);
+      return b ? { low: b.was[0], high: b.was[1], says: r.was || r.says } : null;
+    }
+    return { low: r.numbers.low, high: r.numbers.high, says: r.says };
+  }
+  /** How much of a band's room a share used: 0 at its middle (at the closed edge where one edge is 0% or 100%), 1 at the limit. */
+  function bandUsed(share, low, high) {
+    if (low <= 0 && high >= 1) return 0;
+    if (low <= 0) return share / high;
+    if (high >= 1) return (1 - share) / (1 - low);
+    const mid = (low + high) / 2, half = (high - low) / 2;
+    return half > 0 ? Math.abs(share - mid) / half : share === mid ? 0 : 1;
+  }
+
+  /**
+   * One file's room toward speaking on a day, over the checks that ran on it and have numbers in the record: its rows
+   * against the judge's expected count (a twentieth off is where a count speaks in a gated flow), each written band
+   * against its limit, the whole-day score from the middle of its own days before to its cut, the told-apart score from
+   * chance to 0.7. `used` is the most of them (0 at the middle, 1 where the check would speak), `check` the one that came
+   * closest. The per-value "last 28" bands are not a signal and are never used (STATE.md, "State.calm").
+   */
+  function roomOf(f, d, i) {
+    const out = [];
+    const rows = f.rows[i];
+    const judged = judgedAt(f, i);
+    if (judged && typeof rows === 'number') {
+      // the judge's unrounded expected count is not in the record on a day it passed: the middle of its rounded range
+      const expected = (judged[0] + judged[1]) / 2;
+      if (expected > 0) out.push({ check: 'amount', used: Math.abs(rows / expected - 1) / ROOM_RELATIVE,
+        numbers: { rows, expected, range: judged.slice(), off: rows / expected - 1, limit: ROOM_RELATIVE } });
+    }
+    (f.rules || []).filter((r) => r.kind === 'band').forEach((r) => {
+      const b = bandOn(f, r, d);
+      const value = (r.values || [])[0];
+      const series = f.values && f.values[r.column] && f.values[r.column][value];
+      if (!b || !series || !rows) return;
+      const share = (series[i] || 0) / rows;
+      out.push({ check: 'values', used: bandUsed(share, b.low, b.high),
+        numbers: { rule: r.id, column: r.column, value, label: valueLabel(f.id, r.column, value), share, low: b.low, high: b.high, says: b.says } });
+    });
+    const L = (DATA.learned || {})[f.id];
+    const mode = (f.checks || {});
+    if (L && L.forest && mode.forest && mode.forest !== 'off' && typeof L.forest.score[i] === 'number') {
+      const before = [];
+      for (let j = Math.max(0, i - 28); j < i; j++) if (typeof L.forest.score[j] === 'number') before.push(L.forest.score[j]);
+      if (before.length >= 7) {
+        const middle = quantile(before.slice().sort((a, b) => a - b), 0.5);
+        const score = L.forest.score[i], cut = L.forest.cut[i];
+        out.push({ check: 'forest', used: cut > middle ? Math.max(0, (score - middle) / (cut - middle)) : score > cut ? 1 : 0,
+          numbers: { score, cut, middle, days: before.length } });
+      }
+    }
+    if (L && L.classifier && mode.classifier && mode.classifier !== 'off' && typeof L.classifier.auc[i] === 'number') {
+      const auc = L.classifier.auc[i];
+      out.push({ check: 'classifier', used: Math.max(0, (auc - ROOM_CHANCE) / (APART_AUC - ROOM_CHANCE)), numbers: { auc, floor: L.classifier.floor[i], needs: APART_AUC } });
+    }
+    out.forEach((x) => { x.used = Math.round(x.used * 1000) / 1000; x.short = CHECK_SHORT[x.check] || x.check; x.word = ROOM_WORD[x.check]; });
+    return out.sort((a, b) => b.used - a.used);
+  }
+
+  /** The commonest time days that went out on their own went out at, from the days arrived by now. */
+  function usualOutTime() {
+    const times = {};
+    DATA.meta.days.forEach((x) => {
+      const k = dayKnown(x);
+      if (!arrivedOn(x, k) || !ON_ITS_OWN[k.outcome]) return;
+      const at = wentOut(x);
+      if (at) { const t = fmt.time(at); times[t] = (times[t] || 0) + 1; }
+    });
+    const best = Object.keys(times).sort((a, b) => times[b] - times[a])[0];
+    return best ? { time: best, days: times[best], of: Object.values(times).reduce((a, b) => a + b, 0) } : null;
+  }
+  const ON_ITS_OWN = { normal: true, unusual: true, unjudged: true };
+
+  /**
+   * A day with no finding, said with calm content (round 5 ruling 4): each daily file with its rows, the judge's range,
+   * when it was exported and how much of its room toward speaking the day used; the closest call of the day; the checks
+   * as counts by kind; what went out; when, against the usual time; the score and its change; and what is coming. Null
+   * on a day with a finding (held or unusual, any file or step), and on a day whose files have not arrived.
+   */
+  State.calm = function (d) {
+    need();
+    d = dayArg(d);
+    const k = dayKnown(d);
+    const i = dayIx(d);
+    const rec = recOf(d);
+    if (!arrivedOn(d, k) || !rec || (rec.held || []).length || (rec.unusual || []).length) return null;
+    const files = dailyFiles().filter(fileKnown).map((f) => {
+      const room = roomOf(f, d, i);
+      const best = room[0] || null;
+      return { id: f.id, name: f.name, short: shortOf(f.id), flow: f.flow, flowName: flowName(f.flow), rows: f.rows[i], usual: usualAt(f, i), usualOf: judgedAt(f, i) ? 'judged' : 'last28',
+        exported: f.exported || null, arrived: k.arrived ? fmt.time(k.arrived) : null,
+        used: best ? best.used : null, check: best ? best.check : null, checks: room,
+        why: best ? null : 'No check of this file has numbers in the record for the day: nothing to measure its room by.' };
+    });
+    const ranked = files.filter((x) => x.used !== null).sort((a, b) => b.used - a.used);
+    const top = ranked[0] || null;
+    const closest = top ? (() => {
+      const c = top.checks[0];
+      const words = `${top.short} ${c.word}`;
+      return { file: top.id, name: top.name, short: top.short, check: c.check, checkShort: c.short, used: c.used, numbers: clone(c.numbers),
+        label: words.split(' ').length <= 3 ? words : top.short };
+    })() : null;
+    // the checks as counts by kind, as State.tests says each (one rule for what had nothing to judge)
+    const counts = { written: { ran: 0, asUsual: 0, notJudged: 0, off: 0 }, learned: { ran: 0, asUsual: 0, notJudged: 0, off: 0 } };
+    files.forEach((x) => (State.tests(x.id, d) || []).forEach((t) => {
+      const c = counts[t.kind];
+      if (t.state === 'off') c.off += 1;
+      else if (t.state === 'notJudged') c.notJudged += 1;
+      else { c.ran += 1; if (t.state === 'passed') c.asUsual += 1; }
+    }));
+    const cell = cellOf(d);
+    const imp = State.impact(d);
+    const product = imp.groups.find((g) => g.product) || null;
+    const at = wentOut(d);
+    const usualOut = usualOutTime();
+    const minutesOf = (t) => { const p = String(t).split(':'); return +p[0] * 60 + +p[1]; };
+    const coming = State.coming(d);
+    return {
+      d, label: k.label, outcome: k.outcome, word: k.word,
+      files, closest,
+      checks: counts,
+      out: { n: cell.outputs.out, of: cell.outputs.of, product: product ? { n: product.of - product.n, of: product.of, label: product.label } : null },
+      wentOut: at ? { at, time: fmt.time(at), usual: usualOut, against: usualOut ? minutesOf(fmt.time(at)) - minutesOf(usualOut.time) : null } : null,
+      arrived: k.arrived ? { at: k.arrived, time: fmt.time(k.arrived) } : null,
+      score: clone(cell.score),
+      coming: { changes: coming.changes, events: coming.events, named: coming.named, going: clone(cell.events), today: clone(cell.changes) },
     };
   };
 
