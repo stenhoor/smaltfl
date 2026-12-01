@@ -163,8 +163,11 @@
   /** A theme's swatch: a tiny picture of it, drawn from its own tokens (palettes.css writes --sw-<id>-*): its ground, its
    * panel, the filled button, "where you are" and the rose. The name beside it says which; the tick says it is chosen. */
   function swatch(id) {
+    // a tiny overview in the theme: its ground, a week of day tiles (one selected in "where you are", today waiting on
+    // its rose tile), and the raised panel with its rose masthead and the filled button
     return h('span.sh-sw', { 'data-pal': id, 'aria-hidden': 'true' },
-      h('span.sh-sw-panel'), h('span.sh-sw-here'), h('span.sh-sw-do'), h('span.sh-sw-rose'));
+      h('span.sh-sw-cells', null, h('i'), h('i.sh-sw-sel'), h('i'), h('i'), h('i'), h('i.sh-sw-now')),
+      h('span.sh-sw-panel', null, h('i.sh-sw-band'), h('i.sh-sw-do')));
   }
   /** The theme rows of a menu: the four as one radio group, named, each with its swatch. */
   function paletteRows() {
@@ -587,9 +590,12 @@
     return row;
   }
 
-  // How a flow's day is drawn: quiet where its files and steps were as usual, raised and in the state's colour and
-  // shape where not (never colour alone: a pause is two bars, unusual a triangle, decided a filled square, kept back
-  // an open square, not judged an open ring). A day to come is a faint dot.
+  // How a flow's day is drawn: the month's head strip's own shapes (home.js stripMark, home.css .ov-sm), so a flow's
+  // month reads as a row of the calendar's: a thin bar where it went out as usual, a triangle where it was unusual, a
+  // square where it was decided, a square struck through where it was kept back, a ring where it was not judged, a
+  // hollow bar where it waited on another flow, a faint dot for a day to come; a pause is two bars, and the day that
+  // waits NOW stands on its own rose tile, the loudest mark in the rail. Today, where nothing waits, has the strip's
+  // own underline. Never colour alone.
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const sv = (name, attrs) => { const el = doc.createElementNS(SVG_NS, name); Object.keys(attrs).forEach((k) => el.setAttribute(k, attrs[k])); return el; };
   function dayKind(e) {
@@ -602,11 +608,14 @@
     if (st === 'waited') return 'muted';
     return 'quiet';
   }
-  const DAY_W = 6, WEEK_GAP = 3, H_STRIP = 12;
+  // In the viewBox's own units: the strip is drawn to the rail's width (the SVG scales, its marks with it).
+  const DAY_W = 7, WEEK_GAP = 3, H_STRIP = 16, MID = H_STRIP / 2, Z = 7;
+  const todayD = () => { try { const t = State.today(); return t && t.d; } catch (e) { return null; } };
 
   /** A flow's month: a mark a day, in weeks (a little more room before each Monday). */
   function monthOf(flow) {
     let x = 0;
+    const today = todayD();
     const cols = flow.strip.map((e, i) => {
       if (i > 0 && new Date(e.d + 'T12:00:00Z').getUTCDay() === 1) x += WEEK_GAP;
       const at = x; x += DAY_W;
@@ -616,32 +625,47 @@
     const lit = sv('g', { class: 'sh-month-lit' }), marks = sv('g', {});
     svg.appendChild(lit); svg.appendChild(marks);
     cols.forEach(function (c) {
-      const cx = c.x + DAY_W / 2, g = sv('g', { 'data-d': c.e.d, 'data-k': c.kind });
-      const rect = (x0, y0, ww, hh, cls) => g.appendChild(sv('rect', { x: x0, y: y0, width: ww, height: hh, rx: Math.min(1, ww / 2), class: cls }));
-      if (c.kind === 'quiet') rect(cx - 1, H_STRIP - 4, 2, 3, 'sh-m-quiet');
-      else if (c.kind === 'muted') rect(cx - 1, H_STRIP - 7, 2, 6, 'sh-m-muted');
-      else if (c.kind === 'warn') g.appendChild(sv('path', { d: `M${cx - 2.75},${H_STRIP - 1}L${cx},${H_STRIP - 7}L${cx + 2.75},${H_STRIP - 1}Z`, class: 'sh-m-warn' }));
-      else if (c.kind === 'bad') { rect(cx - 2.5, 1, 2, H_STRIP - 2, 'sh-m-bad'); rect(cx + 0.5, 1, 2, H_STRIP - 2, 'sh-m-bad'); }
-      else if (c.kind === 'ink') rect(cx - 2.25, H_STRIP - 6.5, 4.5, 4.5, 'sh-m-ink');
-      else if (c.kind === 'kept') rect(cx - 2, H_STRIP - 6, 4, 4, 'sh-m-kept');
-      else if (c.kind === 'unjudged') g.appendChild(sv('circle', { cx: cx, cy: H_STRIP - 3.5, r: 2, class: 'sh-m-kept' }));
-      else g.appendChild(sv('circle', { cx: cx, cy: H_STRIP - 1.5, r: 0.75, class: 'sh-m-none' }));
+      const cx = c.x + DAY_W / 2, t = MID - Z / 2, g = sv('g', { 'data-d': c.e.d, 'data-k': c.kind });
+      const rect = (x0, y0, ww, hh, cls, rx) => g.appendChild(sv('rect', { x: x0, y: y0, width: ww, height: hh, rx: rx == null ? Math.min(1, ww / 2) : rx, class: cls }));
+      const path = (d, cls) => g.appendChild(sv('path', { d: d, class: cls }));
+      const now = c.kind === 'bad' && c.e.d === today;
+      if (now) { g.setAttribute('data-now', ''); rect(c.x - 0.25, 0.5, DAY_W + 0.5, H_STRIP - 1, 'sh-m-now', 2); }
+      if (c.kind === 'quiet') rect(cx - 1.2, t, 2.4, Z, 'sh-m-quiet', 1.2);
+      else if (c.kind === 'muted') rect(cx - 1.1, t + 0.5, 2.2, Z - 1, 'sh-m-muted', 1.1);
+      else if (c.kind === 'warn') path(`M${cx - 3.1},${t + Z + 0.3}L${cx},${t - 0.5}L${cx + 3.1},${t + Z + 0.3}Z`, 'sh-m-warn');
+      else if (c.kind === 'bad') { const hh = now ? H_STRIP - 6 : Z + 1; rect(cx - 2.4, MID - hh / 2, 1.8, hh, 'sh-m-bad', 0.6); rect(cx + 0.6, MID - hh / 2, 1.8, hh, 'sh-m-bad', 0.6); }
+      else if (c.kind === 'ink') rect(cx - Z / 2 + 0.6, t + 0.6, Z - 1.2, Z - 1.2, 'sh-m-ink', 1);
+      else if (c.kind === 'kept') { rect(cx - Z / 2 + 0.6, t + 0.6, Z - 1.2, Z - 1.2, 'sh-m-kept', 1); path(`M${cx - Z / 2 + 1.3},${t + Z - 1.3}L${cx + Z / 2 - 1.3},${t + 1.3}`, 'sh-m-kept'); }
+      else if (c.kind === 'unjudged') g.appendChild(sv('circle', { cx: cx, cy: MID, r: Z / 2 - 0.7, class: 'sh-m-unjudged' }));
+      else g.appendChild(sv('circle', { cx: cx, cy: MID, r: 0.75, class: 'sh-m-none' }));
+      if (c.e.d === today && !now) rect(cx - 2, H_STRIP - 1.4, 4, 1.2, 'sh-m-today', 0.6);
       marks.appendChild(g);
     });
     rail.strips.push({ svg, lit, cols });
     return h('span.sh-strip', { 'aria-hidden': 'true' }, svg);
   }
 
-  /** Light one day of every flow's month: "where you are" (cerulean) for the day selected, a quiet lift for the day
-   * pointed at. Both are a band behind the day's column, so the mark itself keeps its own colour and shape. */
+  /** Light one day of every flow's month. The day selected: the calendar's own corner brackets in cerulean round its
+   * column (as round the selected cell), over a faint wash. The day pointed at: a quiet lift behind it. The mark keeps
+   * its own colour and shape. */
   function lightIn(kind, d) {
     (rail.strips || []).forEach(function (s) {
-      const was = s.lit.querySelector('[data-lit="' + kind + '"]');
+      const was = s.svg.querySelector('[data-lit="' + kind + '"]');
       if (was) was.remove();
+      const brWas = kind === 'sel' && s.svg.querySelector('[data-lit="sel-br"]');
+      if (brWas) brWas.remove();
       const c = d && s.cols.find((x) => x.e.d === d);
       if (!c) return;
-      const band = sv('rect', { x: c.x - 0.5, y: 0, width: DAY_W + 1, height: H_STRIP, rx: 1.5, 'data-lit': kind, class: 'sh-m-' + kind });
-      if (kind === 'sel') s.lit.appendChild(band); else s.lit.insertBefore(band, s.lit.firstChild);
+      if (kind !== 'sel') {
+        s.lit.insertBefore(sv('rect', { x: c.x - 0.5, y: 0, width: DAY_W + 1, height: H_STRIP, rx: 2, 'data-lit': kind, class: 'sh-m-' + kind }), s.lit.firstChild);
+        return;
+      }
+      const x0 = c.x - 0.6, x1 = c.x + DAY_W + 0.6, y0 = 0.75, y1 = H_STRIP - 0.75, a = 2.6;
+      const wash = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 1.5, 'data-lit': 'sel', class: 'sh-m-sel-wash' });
+      s.lit.appendChild(wash);
+      const br = sv('path', { 'data-lit': 'sel-br', class: 'sh-m-sel-br',
+        d: `M${x0},${y0 + a}V${y0}H${x0 + a}M${x1 - a},${y0}H${x1}V${y0 + a}M${x1},${y1 - a}V${y1}H${x1 - a}M${x0 + a},${y1}H${x0}V${y1 - a}` });
+      s.svg.appendChild(br);
     });
   }
   function lightDay(day) { lightIn('hover', typeof day === 'string' ? day : (day && day.d) || null); }
@@ -1043,8 +1067,10 @@
       get hint() { const w = dayToDecide(); return w ? w.human : ''; },
     });
     App.command({ id: 'theme', title: 'Switch light and dark', hint: 'Light or dark', keys: 'T', run: flipTheme });
-    PALETTES.forEach((p) => App.command({ id: 'palette.' + p.id, title: 'Theme: ' + p.label, hint: p.id === 'cobalt' ? 'Colour theme · the default' : 'Colour theme',
-      when: () => App.get('palette') !== p.id, run: () => choosePalette(p.id) }));
+    // all four, so "theme" lists every look; the one on now says so with a tick (a press keeps it)
+    PALETTES.forEach((p) => App.command({ id: 'palette.' + p.id, title: 'Theme: ' + p.label,
+      get hint() { return (App.get('palette') === p.id ? '✓ On now · ' : '') + (p.id === 'cobalt' ? 'Colour theme · the default' : 'Colour theme'); },
+      run: () => choosePalette(p.id) }));
     App.command({ id: 'contrast', get title() { return App.get('contrast') === 'high' ? 'Contrast: Standard' : 'Contrast: High'; }, hint: 'Text, lines and marks',
       run: () => chooseContrast(App.get('contrast') === 'high' ? 'standard' : 'high') });
     App.command({ id: 'shortcuts', title: 'Keyboard shortcuts', keys: '?', run: () => { if (noSheet()) App.openSheet('shortcuts'); } });

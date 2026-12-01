@@ -106,9 +106,9 @@
         "focus": "#ff8a5c", "btn": [0.56, 0.175, 266], "btnHi": [0.58, 0.18, 266], "onBtn": "#ffffff",
         "data": [0.8, 0.075, 262], "dataA": [0.55, 0.74],
         "roseTick": [0.72, 0.04, 262], "panelLight": [0.95, 0.03, 75],
-        "ground": "radial-gradient(780px 560px at 100% -10%, ok(.4 .11 264 / .48), transparent 68%), radial-gradient(1100px 760px at 100% 112%, ok(.24 .09 266 / .8), transparent 70%), radial-gradient(1000px 640px at 0% -10%, ok(.33 .035 55 / .55), transparent 70%), radial-gradient(900px 600px at 0% 110%, ok(.12 .02 50 / .7), transparent 70%)",
+        "ground": "radial-gradient(780px 560px at 100% -10%, ok(.38 .045 62 / .5), transparent 68%), radial-gradient(1100px 760px at 100% 112%, ok(.21 .03 48 / .8), transparent 70%), radial-gradient(1000px 640px at 0% -10%, ok(.33 .035 55 / .55), transparent 70%), radial-gradient(900px 600px at 0% 110%, ok(.12 .02 50 / .7), transparent 70%)",
         "rail": "linear-gradient(180deg, ok(.12 .016 52 / .5) 0%, ok(.1 .014 52 / .66) 60%, ok(.1 .014 52 / .6) 100%)",
-        "paneLight": "radial-gradient(1000px 560px at 96% -6%, ok(.44 .13 264 / .46), transparent 70%), radial-gradient(1000px 560px at 100% 120%, ok(.32 .11 266 / .5), transparent 70%), radial-gradient(760px 520px at -8% 112%, ok(.2 .03 52 / .3), transparent 70%)"
+        "paneLight": "radial-gradient(1000px 560px at 96% -6%, ok(.42 .05 62 / .4), transparent 70%), radial-gradient(1000px 560px at 100% 120%, ok(.26 .035 48 / .45), transparent 70%), radial-gradient(760px 520px at -8% 112%, ok(.2 .03 52 / .3), transparent 70%)"
       },
       "light": {
         "swatchLight": [0.93, 0.04, 80], "bad": "#a3195b", "warn": "#8a5a12", "ok": "#1d6b3a", "roseField": [0.93, 0.045, 355], "roseTick": "rgb(120 30 72 / .75)",
@@ -120,13 +120,13 @@
         "badWash": [0.915, 0.05, 355], "warnWash": [0.95, 0.04, 82], "okWash": [0.95, 0.03, 158],
         "hairc": [0.3, 0.04, 55], "hair": [0.1, 0.16], "tint": [0.035, 0.06, 0.095], "lit": [1, 0, 0], "shade": [0.3, 0.04, 50],
         "chart": [0.22, 0.025, 50],
-        "here": [0.46, 0.105, 250], "hereMark": [0.5, 0.12, 252], "band": 0.14, "bandColor": [0.68, 0.12, 250],
+        "here": [0.46, 0.105, 250], "hereMark": [0.5, 0.12, 252], "band": 0.1, "bandColor": [0.7, 0.1, 250],
         "focus": "#003399", "btn": "#003399", "btnHi": "#0a3fae", "onBtn": "#ffffff",
         "data": [0.4, 0.16, 264], "dataA": [0.72, 0.78],
         "panelLight": [1, 0, 0],
-        "ground": "radial-gradient(900px 620px at 0% -10%, ok(.99 .02 85 / .7), transparent 65%), radial-gradient(1100px 700px at 100% 115%, ok(.9 .03 264 / .5), transparent 62%)",
+        "ground": "radial-gradient(900px 620px at 0% -10%, ok(.99 .02 85 / .7), transparent 65%), radial-gradient(1100px 700px at 100% 115%, ok(.9 .03 60 / .5), transparent 62%)",
         "rail": "transparent",
-        "paneLight": "radial-gradient(1000px 420px at 82% -160px, ok(.9 .03 264 / .28), transparent 70%)"
+        "paneLight": "radial-gradient(1000px 420px at 82% -160px, ok(.93 .03 70 / .3), transparent 70%)"
       }
     },
     {
@@ -135,7 +135,7 @@
       "dark": {
         "swatchLight": [0.36, 0.012, 256], "bad": "#ff86b5", "warn": "#e8b866", "ok": "#67d391", "roseField": "#511f31",
         "bg": [0.19, 0.011, 256], "surface": [0.222, 0.012, 256], "card": [0.205, 0.011, 256], "well": [0.205, 0.011, 256], "sunk": [0.285, 0.013, 256],
-        "panel": [0.25, 0.013, 256], "float": [0.31, 0.014, 256], "tile": [0.295, 0.013, 256], "tileTop": [0.313, 0.014, 256],
+        "panel": [0.25, 0.013, 256], "float": [0.31, 0.014, 256], "tile": [0.295, 0.013, 256], "tileTop": [0.302, 0.014, 256],
         "line": [0.46, 0.014, 256], "edge": [0.67, 0.014, 256],
         "ink": [0.93, 0.006, 256], "ink2": [0.86, 0.01, 256], "muted": [0.765, 0.014, 256],
         "link": [0.8, 0.09, 266], "actionWash": [0.34, 0.06, 264], "onAction": [0.19, 0.02, 256],
@@ -144,7 +144,7 @@
         "chart": [0.92, 0.008, 256],
         "here": [0.79, 0.115, 240], "hereMark": [0.78, 0.115, 240], "band": 0.09,
         "focus": "#ff8a5c", "btn": [0.565, 0.165, 265], "btnHi": [0.585, 0.17, 265], "onBtn": "#ffffff",
-        "data": [0.79, 0.062, 262], "dataA": [0.52, 0.72],
+        "data": [0.785, 0.08, 262], "dataA": [0.53, 0.72],
         "roseTick": [0.74, 0.02, 256], "panelLight": [0.98, 0.005, 256],
         "ground": "radial-gradient(900px 600px at 0% -10%, ok(.3 .02 256 / .5), transparent 70%), radial-gradient(1000px 700px at 100% 110%, ok(.15 .01 256 / .6), transparent 70%)",
         "rail": "linear-gradient(180deg, ok(.15 .01 256 / .5) 0%, ok(.14 .01 256 / .62) 100%)",

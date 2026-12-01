@@ -25,7 +25,7 @@ function surfaces(scheme) {
   t.band = R('--lk-band-rose', t.panel, 0);                 // the rose masthead, at its top
   t.bandSel = R('--lk-band', t.card);                       // the selected week's band on the calendar's field
   t.bandTile = R('--lk-band', t.tile);                      // ... and over a raised tile's edge
-  t.dataTile = R('--lk-data', t.tile); t.dataCard = R('--lk-data', t.card); t.dataPanel = R('--lk-data', t.panel);
+  t.dataTile = R('--lk-data', t.tile); t.dataTileTop = R('--lk-data', t.tileTop); t.dataPane = R('--lk-data', t.pane); t.dataCard = R('--lk-data', t.card); t.dataPanel = R('--lk-data', t.panel);
   t.wpill = t.roseField;
   return t;
 }
@@ -60,6 +60,8 @@ function table(scheme) {
   row('green tick (3)', 'ok', ['panel', 'pane'], 3);
   row('rose glyph (3)', 'rose', ['roseField', 'band'], 3);
   row('data ink (3)', 'dataTile', ['tile'], 3);
+  row('data ink, tile top (3)', 'dataTileTop', ['tileTop'], 3);
+  row('data ink, pane (3)', 'dataPane', ['pane'], 3);
   rows.push('data ink on card / panel'.padEnd(30) + 'card ' + f(c.contrast(t.dataCard, t.card)) + '  panel ' + f(c.contrast(t.dataPanel, t.panel)) + '   (ticks on the field, squares on the panel)');
   rows.push('week band vs field'.padEnd(30) + 'dE2000 ' + f(c.de2000(t.bandSel, t.card)) + '   band ' + t.bandSel + ' on field ' + t.card + ' (a band you can see: over 2)');
   rows.push('rose cell vs raised tile'.padEnd(30) + 'dE2000 ' + f(c.de2000(t.roseField, t.tile)) + '   vs tile top ' + f(c.de2000(t.roseField, t.tileTop)) + '   vs field ' + f(c.de2000(t.roseField, t.card)));

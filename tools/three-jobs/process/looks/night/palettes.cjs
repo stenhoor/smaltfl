@@ -31,6 +31,38 @@ const fs = require('node:fs'), path = require('node:path');
 const here = __dirname, sheet = path.join(here, '../../../app/looks/night/palettes.css');
 const spec = JSON.parse(fs.readFileSync(path.join(here, 'palettes.json'), 'utf8'));
 
+// ─────────────────────────────────────────────────────────── Cobalt, the default, read from the look itself ────
+// The default theme's values are the look's own token blocks (look.src.css), not the record's copy: every role the
+// look sets is read from it, so the high setting made for Cobalt, its table and the switch's swatch follow the real
+// default whenever the look changes. What the look does not say as one colour (the grounds' gradients) stays the record's.
+(function cobaltFromLook() {
+  const col = require('./col.cjs');
+  const T = col.tokens(fs.readFileSync(path.join(here, 'look.src.css'), 'utf8'));
+  const theme = spec.themes.find((t) => t.default);
+  if (!theme) return;
+  const hx = (v, toks) => col.hex(col.parse(col.colours(v, toks)[0]));
+  const alphaOf = (v, toks) => +col.parse(col.colours(v, toks)[0]).alpha.toFixed(3);
+  const rgbHex = (v) => '#' + v.trim().split(/\s+/).map((n) => (+n).toString(16).padStart(2, '0')).join('');
+  for (const s of ['dark', 'light']) {
+    const t = T[s], p = theme[s];
+    const take = { bg: '--bg', surface: '--surface', sunk: '--sunk', well: '--well', line: '--line', edge: '--edge-control',
+      muted: '--muted', ink2: '--ink-2', ink: '--ink', link: '--action', actionWash: '--action-wash', onAction: '--on-action',
+      bad: '--bad', badWash: '--bad-wash', warn: '--warn', warnWash: '--warn-wash', ok: '--ok', okWash: '--ok-wash',
+      panel: '--raise-bg', float: '--float-bg', card: '--lk-card', here: '--lk-here', hereMark: '--lk-here-mark',
+      focus: '--lk-focus', btn: '--lk-do', btnHi: '--lk-do-hi', onBtn: '--lk-on-do', roseField: '--lk-rose',
+      chart: '--chart-ink', hairc: '--hair' };
+    for (const [k, name] of Object.entries(take)) if (t[name]) p[k] = hx(t[name], t);
+    const tile = col.colours(t['--lk-tile'], t);
+    p.tile = col.hex(col.parse(tile[tile.length - 1])); if (s === 'dark') p.tileTop = col.hex(col.parse(tile[0]));
+    p.data = rgbHex(t['--lk-data-rgb']); p.dataA = [alphaOf(t['--lk-data'], t), alphaOf(t['--lk-data-strong'], t)];
+    p.band = alphaOf(t['--lk-band'], t); p.shade = rgbHex(t['--lk-shade-rgb']);
+    p.hair = [alphaOf(t['--hair'], t), alphaOf(t['--hair-2'], t)];
+    p.tint = ['--tint-1', '--tint-2', '--tint-3'].map((n) => alphaOf(t[n], t));
+    p.lit = hx(t['--lk-lit'], t); p.roseTick = t['--lk-rose-tick'];
+    if (s === 'dark') p.panelLight = hx(t['--lk-panel-top'], t);
+  }
+})();
+
 // ─────────────────────────────────────────────────────────────────────────────────────────── colour maths ────
 // OKLab (Björn Ottosson, 2020), sRGB (IEC 61966-2-1).
 function oklabToLin(L, a, b) {
@@ -198,6 +230,16 @@ function highOf(theme) {
     };
     for (const k of ['here', 'hereMark']) if (!far(rgb(p[k]))) p[k] = turn(p[k], (c) => far(rgb(c)));
     if (![p.panel, p.bg].every((gk) => far(over(rgb(p.data), p.dataA[1], rgb(gk))))) p.data = turn(p.data, (c) => [p.panel, p.bg].every((gk) => far(over(rgb(c), p.dataA[1], rgb(gk)))));
+    // the status page's "went out" bar (quiet data ink) must stay 15 apart from its "decided" bar (ink): where the
+    // ladder brought them together, step the data ink's lightness away from the ink's, keeping 3:1 on every surface
+    if (s === 'light') {
+      const card = rgb(p.card), decided = over(rgb(p.chart), 0.78, card);
+      const apart = (x) => dE(over(rgb(x), p.dataA[0], card), decided) >= 15.5;
+      const holds = (x) => [p.card, p.panel, p.tile, p.surface].every((gk) => wcag(over(rgb(x), p.dataA[0], rgb(gk)), rgb(gk)) >= 3.05);
+      let [L, C, H] = lchOf(p.data);
+      for (let i = 0; i < 40 && !apart([L, C, H]) && holds([L + 0.005, C, H]); i++) L += 0.005;
+      p.data = [+L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
+    }
   }
   return out;
 }
@@ -255,7 +297,10 @@ function check(theme, high) {
     row('where you are, marks', rgb(p.hereMark), 3, ['card', 'panel', 'tile']);
     row('rose', rgb(p.bad), 4.5); row('amber', rgb(p.warn), D ? 4.5 : 3); row('green', rgb(p.ok), D ? 4.5 : 3);
     for (const [nm, al] of [['data ink, quiet', p.dataA[0]], ['data ink, strong', p.dataA[1]]]) {
-      const cells = grounds.map((k) => { const v = wcag(over(rgb(p.data), al, g[k]), g[k]); if (['card', 'tile', 'panel'].includes(k) && v < 3) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${nm} on ${k} ${f(v)}`); return f(v) + (v < 3 && ['card', 'tile', 'panel'].includes(k) ? ' **FAIL**' : ''); });
+      // every surface a data mark is drawn on: the calendar's card, a raised tile (its lit top in dark as well as its
+      // foot: a cell's thumbnail spans both), the panel and the pane (the sidebar's month of marks)
+      const DRAWN = ['pane', 'card', 'tile', 'tileTop', 'panel'];
+      const cells = grounds.map((k) => { const v = wcag(over(rgb(p.data), al, g[k]), g[k]); if (DRAWN.includes(k) && v < 3) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${nm} on ${k} ${f(v)}`); return f(v) + (v < 3 && DRAWN.includes(k) ? ' **FAIL**' : ''); });
       tbl.push(`| ${nm} (${al} of ${hexOf(rgb(p.data))}) | 3:1 | ${cells.join(' | ')} |`);
     }
     const btn = rgb(p.btn), band = over(rgb(p.bandColor || p.hereMark), p.band, g.card);
@@ -356,7 +401,7 @@ function main() {
   const flag = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
   const tableFile = flag('--table'), only = flag('--only'), checkOnly = args.includes('--check');
   console.log('APCA-W3 against its published examples:', APCA_TESTS.map(([t, b, w]) => `${t} on ${b} ${apca(parseHex(t), parseHex(b)).toFixed(3)} (published ${w})`).join('; '), apcaOk ? '-> used' : '-> NOT used');
-  let md = `# Contrast tables of the night look's themes\n\nWritten by process/looks/night/palettes.cjs from palettes.json. WCAG 2 ratios (4.5:1 text, 3:1 marks); APCA Lc (APCA-W3 0.0.98G-4g${apcaOk ? ', checked against its published examples' : ', NOT verified'}); OKLab distances x100; colour vision simulated with Machado, Oliveira and Fernandes (2009), severity 1.0, in linear sRGB (colorspacious 1.1.2's matrices; cb.cjs tests the simulation against colorspacious's output). Cobalt's standard values are the look's own (another file); they are entered in palettes.json as pal-cobalt-soft's, for its high setting and this table.\n`;
+  let md = `# Contrast tables of the night look's themes\n\nWritten by process/looks/night/palettes.cjs from palettes.json. WCAG 2 ratios (4.5:1 text, 3:1 marks); APCA Lc (APCA-W3 0.0.98G-4g${apcaOk ? ', checked against its published examples' : ', NOT verified'}); OKLab distances x100; colour vision simulated with Machado, Oliveira and Fernandes (2009), severity 1.0, in linear sRGB (colorspacious 1.1.2's matrices; cb.cjs tests the simulation against colorspacious's output). Cobalt's standard values are the look's own, read from look.src.css's token blocks (palettes.json keeps only its gradients).\n`;
   let std = '', hi = '', allP = [], allF = [];
   // the switch's swatches (js/shell.js): each theme's ground, panel, button, "where you are" and rose, as tokens that
   // stand whatever theme is on, in the scheme on screen (and the high setting's, where it is on)
@@ -367,9 +412,8 @@ function main() {
     for (const [th, isHigh] of [[theme, false], [hTheme, true]]) {
       const c = check(th, isHigh);
       md += `\n## ${theme.label}${isHigh ? ', high contrast' : ''}${theme.default ? ' (the default)' : ''}\n` + c.md + '\n';
-      const theirs = theme.default && !isHigh;     // the default's standard values are the look's own, held by another file: noted, not failed
-      console.log(`\n== ${theme.name}${isHigh ? ' high' : ''}${theirs ? ' (the look\'s own values: noted for its owner, not written here)' : ''}: rule ${c.problems.length ? c.problems.join('; ') : 'all checks pass'} | contrast ${c.fails.length ? [...new Set(c.fails)].join('; ') : 'all pairs pass'}`);
-      if (theirs) { md += `\nNoted for the look's owner: ${[...new Set(c.fails.concat(c.problems))].join('; ') || 'nothing'}.\n`; continue; }
+      // the default's standard values are the look's own (read from look.src.css above): checked and failed like any other
+      console.log(`\n== ${theme.name}${isHigh ? ' high' : ''}${theme.default && !isHigh ? ' (the look\'s own tokens)' : ''}: rule ${c.problems.length ? c.problems.join('; ') : 'all checks pass'} | contrast ${c.fails.length ? [...new Set(c.fails)].join('; ') : 'all pairs pass'}`);
       allP = allP.concat(c.problems.map((x) => theme.name + (isHigh ? ' high' : '') + ': ' + x)); allF = allF.concat(c.fails);
     }
     if (!theme.default) std += '\n' + standardCss(theme, T);
