@@ -522,17 +522,188 @@ const wordsInView = () => {
         else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        never at rest on: ' + restless.join(', ')); }
         await ctx.close();
       }
+      // The day with no finding (parts/calm.js, round 5 ruling 4): one lane of twenty marks with a threshold line, the
+      // closest call named in ink, a file's 28 days only in a hover card; at rest with scrollbars taking room, in the
+      // panel and in an 820 px room (the expanded day's width), its type within the system.
+      {
+        const sayCase = (label, ok, m) => { if (ok) { tally.ok++; console.log('ok    ' + label); } else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + (m ? '\n        ' + JSON.stringify(m) : '')); } };
+        const calmPage = async (w, hh, d, room) => {
+          const ctx = await real.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+          const page = await ctx.newPage();
+          await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+          await page.waitForTimeout(600);
+          if (room) await page.addStyleTag({ content: `.ov-stage{grid-template-columns:1fr ${room}px !important} .ov{max-width:none !important}` });
+          if (d < '2024-03') { await page.click('[data-act=month-prev]').catch(() => {}); await page.waitForTimeout(600); }
+          await page.click(`.ov-grid:not(.ov-bgrid) [data-act=day][data-day="${d}"]`, { timeout: 3000 }).catch(() => {});
+          await page.waitForTimeout(1100);
+          return { ctx, page };
+        };
+        const atRest = (page) => page.evaluate(() => new Promise((done) => {
+          const pn = document.querySelector('.ov-panel'), sc = pn && pn.querySelector('.ov-panel-in');
+          if (!pn) return done(null);
+          const size = () => (sc ? sc.scrollHeight + '/' + sc.clientHeight + '/' + sc.clientWidth : '');
+          let changes = 0; const first = size();
+          const mo = new MutationObserver((ms) => { changes += ms.length; });
+          mo.observe(pn, { subtree: true, attributes: true, childList: true });
+          setTimeout(() => { mo.disconnect(); done({ changes, first, last: size() }); }, 400);
+        }));
+        // 1 to 4, on Tue Mar 26 at the owner's window
+        {
+          const { ctx, page } = await calmPage(1410, 990, '2024-03-26');
+          const m = await page.evaluate(() => {
+            const cm = document.querySelector('[data-part="extra"] .cm');
+            if (!cm) return null;
+            const top = cm.querySelector('.cm-mk[data-top]');
+            const warn = getComputedStyle(document.documentElement).getPropertyValue('--warn').trim();
+            const probe = document.createElement('i'); probe.style.color = warn; document.body.appendChild(probe);
+            const warnRgb = getComputedStyle(probe).color; probe.remove();
+            const amber = [...cm.querySelectorAll('*')].filter((e) => { const cs = getComputedStyle(e); return [cs.fill, cs.stroke, cs.color].includes(warnRgb); }).map((e) => e.tagName.toLowerCase() + '.' + String(e.getAttribute('class') || '').split(' ')[0]);
+            const glyphs = [...cm.querySelectorAll('[class*="unusual"], [class*="warn"], use[href*="unusual"], use[href*="alert"], use[href*="triangle"]')].length;
+            return { marks: cm.querySelectorAll('.cm-mk').length, thresh: cm.querySelectorAll('.cm-thresh').length, sparks: document.querySelectorAll('.cm-spark').length,
+              closest: (cm.querySelector('.cm-closest') || {}).textContent || '', top: top ? top.getAttribute('data-file') : null, amber: amber.slice(0, 4), glyphs,
+              stops: cm.querySelectorAll('.cm-mk[tabindex="0"]').length };
+          }).catch(() => null);
+          await page.hover('.cm-mk[data-top]').catch(() => {});
+          await page.waitForTimeout(600);
+          const hovered = await page.evaluate(() => { const c = document.getElementById('k-hovercard'); return c && c.hasAttribute('data-open') ? c.querySelectorAll('.cm-spark').length : 0; }).catch(() => 0);
+          sayCase(`today-empty     1410x990-dark Tue Mar 26: 20 marks, one threshold line, no 28-day picture until a mark is hovered${m ? ' · ' + m.marks + ', ' + m.thresh + ', ' + m.sparks + ' then ' + hovered : ''}`,
+            !!m && m.marks === 20 && m.thresh === 1 && m.sparks === 0 && hovered === 1, m);
+          sayCase(`today-empty     1410x990-dark Tue Mar 26: the closest call named on screen${m ? ' · “' + m.closest + '”' : ''}`,
+            !!m && /Pen tests/.test(m.closest) && /Whole day/.test(m.closest) && /61%/.test(m.closest) && m.top === 'pentest_schedule', m);
+          sayCase(`today-empty     1410x990-dark Tue Mar 26: no amber and no triangle in the calm section${m ? ' · ' + m.amber.length + ' amber, ' + m.glyphs + ' glyphs' : ''}`,
+            !!m && !m.amber.length && !m.glyphs, m);
+          await page.mouse.move(5, 5);
+          await page.focus('.cm-mk[tabindex="0"]').catch(() => {});
+          const before = await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-file')).catch(() => null);
+          await page.keyboard.press('ArrowLeft');
+          const after = await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('cm-mk') ? document.activeElement.getAttribute('data-file') : null).catch(() => null);
+          sayCase(`today-empty     1410x990-dark Tue Mar 26: the marks are one Tab stop, the arrows walk them${m ? ' · ' + m.stops + ' stop, ' + before + ' → ' + after : ''}`,
+            !!m && m.stops === 1 && !!before && !!after && before !== after, { stops: m && m.stops, before, after });
+          await ctx.close();
+        }
+        // 5 to 7: at rest, in the panel and in an 820 px room; its type within the system
+        for (const [w, hh, d, room] of [[1410, 990, '2024-03-26', null], [1410, 990, '2024-02-19', null], [1366, 768, '2024-03-26', null], [1366, 768, '2024-02-19', null], [1920, 1080, '2024-03-26', 820]]) {
+          const { ctx, page } = await calmPage(w, hh, d, room);
+          const seen = await atRest(page).catch(() => null);
+          const form = await page.evaluate(() => { const cm = document.querySelector('.cm'); return cm ? { wide: cm.hasAttribute('data-wide'), rows: cm.querySelectorAll('.cm-row').length, form: cm.getAttribute('data-form') } : null; }).catch(() => null);
+          const where = `${w}x${hh}${room ? ' in an ' + room + ' px room' : ''}`;
+          sayCase(`today-empty     ${where}-dark ${d.slice(5)}: the calm section comes to rest, scrollbars taking room${seen ? ' · ' + seen.changes + ' changes' : ''}${form ? ' · ' + form.form + (form.wide ? ', wide, ' + form.rows + ' rows' : '') : ''}`,
+            !!seen && !seen.changes && seen.first === seen.last && !!form && (!room || (form.wide && form.rows === 20)), { seen, form });
+          if (room || (w === 1366 && d === '2024-03-26')) {
+            const wrong = await page.evaluate(look, { w, sizes: SIZES, weights: WEIGHTS }).catch((e) => ['the page could not be read: ' + String(e.message).split('\n')[0]]);
+            sayCase(`today-empty     ${where}-dark ${d.slice(5)}: the calm section's type within the system${wrong.length ? ' · ' + wrong.join('; ') : ''}`, !wrong.length, wrong.length ? wrong : null);
+          }
+          await ctx.close();
+        }
+      }
+    } finally { await real.close(); }
+  }
+
+  // Why's pictures (round 5, rulings 1 and 3): Spread is the file's own curve, a young month is dots, a told-apart day
+  // shows values and names its odd comparison day, no importances, and Why comes to rest in a browser whose scrollbars
+  // take room, at the owner's window and in a room as wide as the expanded day.
+  if (wanted('overview') && (!oneScenario || oneScenario === 'today-empty')) {
+    const real = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    const verdict = (label, bad, m) => {
+      if (!bad) { tally.ok++; console.log('ok    ' + label); }
+      else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + JSON.stringify(m)); }
+    };
+    const open = async (w, hh, wide) => {
+      const ctx = await real.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+      const page = await ctx.newPage();
+      await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+      if (wide) await page.addStyleTag({ content: `.ov-stage{grid-template-columns:1fr ${wide}px !important} .ov{max-width:none !important}` });
+      await page.waitForTimeout(700);
+      return { ctx, page };
+    };
+    const pick = async (page, d) => { await page.click(`.ov-grid:not(.ov-bgrid) [data-act=day][data-day="${d}"]`, { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(900); };
+    const still = (page) => page.evaluate(() => new Promise((done) => {
+      const why = document.querySelector('[data-part=why]');
+      if (!why) return done({ none: true });
+      let changes = 0; const h0 = why.getBoundingClientRect().height;
+      const mo = new MutationObserver((ms) => { changes += ms.length; });
+      mo.observe(why, { subtree: true, attributes: true, childList: true });
+      setTimeout(() => { mo.disconnect(); done({ changes, h0, h1: why.getBoundingClientRect().height }); }, 400);
+    }));
+    try {
+      // (1) Spread is the curve, on Wed Mar 27 (0 rows against 1,433-1,441)
+      {
+        const { ctx, page } = await open(1410, 990);
+        await page.click('[data-act=why-view-spread]').catch(() => {});
+        await page.waitForTimeout(900);
+        const m = await page.evaluate(() => {
+          const why = document.querySelector('[data-part=why]');
+          const fills = [...why.querySelectorAll('.ch-usual path[fill]')].map((p) => Math.round(p.getBoundingClientRect().height));
+          return { tallest: Math.max(0, ...fills), bars: why.querySelectorAll('.wa-bar').length, gap: (why.querySelector('.ch-gapnum') || {}).textContent || null,
+            ring: !!why.querySelector('.ch-dayring'), band: !!why.querySelector('.ch-uband') };
+        });
+        verdict('today-empty     1410x990-dark Spread draws the curve, no histogram (Wed Mar 27) · ' + m.tallest + ' px, ' + m.gap,
+          !(m.tallest >= 30 && m.bars === 0 && m.gap === '−1,438' && m.ring && m.band), m);
+        // (2) a young month: dots, nothing out of its box
+        const y = await page.evaluate(() => {
+          const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:460px;z-index:99999';
+          document.body.appendChild(box);
+          const el = Charts.usual(State.file('findings', '2024-02-03'), { size: 'hero' }); box.appendChild(el);
+          return new Promise((done) => requestAnimationFrame(() => {
+            const r = el.getBoundingClientRect();
+            const out = [...el.querySelectorAll('svg *')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.right > r.right + 2 || q.left < r.left - 2); }).length;
+            const res = { dots: el.querySelectorAll('.ch-fewdot').length, shape: el.querySelectorAll('.ch-hump-edge').length, out };
+            box.remove(); done(res);
+          }));
+        });
+        verdict('today-empty     1410x990-dark a young month is dots on the axis (Findings, Sat Feb 3) · ' + y.dots + ' dots', !(y.dots === 2 && y.shape === 0 && y.out === 0), y);
+        await ctx.close();
+      }
+      // (3) and (4) Tue Mar 19: values, three comparison ticks on a lane, Feb 20 named; no importances on any learned day
+      {
+        const { ctx, page } = await open(1410, 990);
+        await pick(page, '2024-03-19');
+        const m = await page.evaluate(() => {
+          const why = document.querySelector('[data-part=why]'), svg = why && why.querySelector('svg.wa-svg');
+          if (!svg) return null;
+          const lanes = {};
+          [...svg.querySelectorAll('.wa-tick')].forEach((t) => { const y = Math.round((+t.getAttribute('y1') + +t.getAttribute('y2')) / 2); (lanes[y] = lanes[y] || []).push(t.classList.contains('wa-tick-odd')); });
+          const three = Object.values(lanes).filter((l) => l.length === 3 && l.filter(Boolean).length === 1).length;
+          return { three, feb20: /Feb 20/.test(svg.textContent), head: (document.querySelector('.ov-headline') || {}).textContent || '' };
+        });
+        verdict('today-empty     1410x990-dark Tue Mar 19 shows values: a lane with three comparison ticks, Feb 20 named · ' + (m ? m.three + ' lanes' : '?'),
+          !(m && m.three >= 1 && m.feb20 && /compared with a day in capitals/.test(m.head)), m);
+        const shares = [];
+        for (const d of ['2024-03-19', '2024-03-17', '2024-03-10']) {
+          await pick(page, d);
+          if (await page.evaluate(() => /share of difference/i.test((document.querySelector('[data-part=why]') || {}).textContent || ''))) shares.push(d);
+        }
+        verdict('today-empty     1410x990-dark no "Share of difference" in Why (Mar 19, 17, 10)', shares.length > 0, shares);
+        await ctx.close();
+      }
+      // (5) Why comes to rest: Spread chosen at 1410x990, and in an 820 px room (side by side, no switch)
+      for (const [w, hh, wide] of [[1410, 990, 0], [1920, 1080, 820]]) {
+        const { ctx, page } = await open(w, hh, wide);
+        if (!wide) { await page.click('[data-act=why-view-spread]').catch(() => {}); await page.waitForTimeout(500); }
+        const restless = [];
+        let paired = null;
+        for (const d of ['2024-03-27', '2024-03-19', '2024-03-17']) {
+          await pick(page, d);
+          await page.waitForTimeout(200);
+          if (d === '2024-03-27' && wide) paired = await page.evaluate(() => ({ pair: !!document.querySelector('[data-part=why] .wa-pair'), sw: !!document.querySelector('[data-part=why] [data-act=why-view-spread]') }));
+          const s = await still(page);
+          if (s.none || s.changes || s.h0 !== s.h1) restless.push(d.slice(5) + ' ' + JSON.stringify(s));
+        }
+        const label = `today-empty     ${w}x${hh}-dark Why comes to rest, scrollbars taking room` + (wide ? `, an ${wide} px room (side by side, no switch)` : ', Spread chosen');
+        verdict(label, restless.length > 0 || (wide && !(paired && paired.pair && !paired.sw)), { restless, paired });
+        await ctx.close();
+      }
     } finally { await real.close(); }
   }
 
   // The expanded day (rulings 2 and 5 of the fifth look). In a browser whose scrollbars take room, dark, at the owner's
   // window and the four others of the pass, on the paused morning (Access reviews open), Tue Mar 19 (Findings), Mon Mar
   // 11 and Tue Mar 26 (a day with no finding): the day is opened the way a person drills in (Why's file name; on a day
-  // with no finding, a file's small picture), then judged as every case is (no page error, nothing past the right edge,
-  // type sizes and weights within the system), and: the docked panel absent; exactly one Decide on screen where the
-  // day waits and none where it does not; the address names the day; it comes to rest (nothing of the day changes in
-  // 0.4 s once drawn); Escape gives the month back with the same day picked and the focus on what opened it. Then two:
-  // Pipeline still docks a file's panel; a reload keeps the expanded day and Back leaves it for the month.
+  // with no finding, the closest file's mark on the lane), then judged as every case is (no page error, nothing past
+  // the right edge, type sizes and weights within the system), and: the docked panel absent; exactly one Decide on
+  // screen where the day waits and none where it does not; the address names the day; it comes to rest (nothing of the
+  // day changes in 0.4 s once drawn); Escape gives the month back with the same day picked and the focus on what opened
+  // it. Then two: Pipeline still docks a file's panel; a reload keeps the expanded day and Back leaves it for the month.
   if (wanted('overview') && (!oneScenario || oneScenario === 'today-empty')) {
     const real = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
     const say = (label, wrong) => {
@@ -557,12 +728,12 @@ const wordsInView = () => {
           await page.waitForTimeout(500);
           // the drill: Why's file name, else (a day with no finding) the first file's small picture
           const opener = await page.evaluate(() => {
-            const el = document.querySelector('.ov-panel [data-part="why"] [data-act="hold-cause"]') || document.querySelector('.ov-panel [data-act="why-file"]');
+            const el = document.querySelector('.ov-panel [data-part="why"] [data-act="hold-cause"]') || document.querySelector('.ov-panel .cm-mk[data-act="calm-file"][data-top]') || document.querySelector('.ov-panel [data-act="calm-file"]');
             if (!el) return null;
             el.scrollIntoView({ block: 'center' });
             return { act: el.getAttribute('data-act'), file: el.getAttribute('data-file') };
           });
-          if (!opener) wrong.push('no way in: neither Why\'s file name nor a file\'s small picture');
+          if (!opener) wrong.push('no way in: neither Why\'s file name nor a file\'s mark on the lane');
           else {
             const sel = '.ov-panel [data-act="' + opener.act + '"]' + (opener.file ? '[data-file="' + opener.file + '"]' : '');
             await page.focus(sel).catch(() => {});

@@ -921,7 +921,9 @@ journey('O8', 'month-end', 'the page’s second round: short headlines, check na
   const words = (t) => toks(t).filter((x) => !/^[\d.,%–-]+$/.test(x)).length, numbers = (t) => toks(t).filter((x) => /\d/.test(x)).length;
   const briefs = DATA.meta.days.map((d) => State.day(d)).filter((k) => k.cause).map((k) => [k.d, k.cause.brief]);
   assert.ok(briefs.length >= 15, 'the record has its causes');
-  briefs.forEach(([d, b]) => { assert.ok(b && words(b) <= 6 && numbers(b) <= 1, `${d}: “${b}” is short`); });
+  // (six words after the file's name, as round 5's ruling 3 counts them: "Findings: compared with a day in capitals")
+  const afterName = (b) => (b.indexOf(': ') > 0 ? b.slice(b.indexOf(': ') + 2) : b);
+  briefs.forEach(([d, b]) => { assert.ok(b && words(afterName(b)) <= 6 && numbers(b) <= 1, `${d}: “${b}” is short`); });
   const of = (d) => briefs.find((x) => x[0] === d)[1];
   assert.equal(of('2024-03-11'), 'Backups: Completed down 30 points', 'a share in points from the unrounded record');
   assert.equal(of('2024-03-07'), 'Platform impact: log-dc down 1.2 points');
@@ -1050,6 +1052,22 @@ journey('O12', 'month-end', 'one source for a check’s state, one wait for Mon 
   // a young month
   same([State.file('findings', '2024-02-03').past.few, State.file('findings', '2024-02-08').past.few, State.file('findings', '2024-02-03').past.fewBelow], [true, false, 7]);
   return `${cells} check cells say the same in both; Mon Mar 11 waited ${c.heldBack.waited} (own file late ${c.decided.after}); ${g.filter((x) => x.n).map((x) => x.label + ' ' + x.n).join(', ')}`;
+});
+
+journey('O13', 'month-end', 'a learned finding’s headline from the record’s reading: Mar 19 compared with a day in capitals, CMDB a hair over its line', () => {
+  const brief = (d) => State.day(d).cause.brief;
+  // the told-apart day: State.apart's own reading, the file's short name and six words at most
+  assert.equal(brief('2024-03-19'), 'Findings: compared with a day in capitals', 'Tue Mar 19 says what the record found: the odd one was a comparison day');
+  assert.equal(brief('2024-03-19'), State.apart('2024-03-19', 'findings').reading.head, 'the same words as State.apart');
+  // the whole-day test a hair over its cut (closer than the two places its score is told at): said so
+  assert.equal(brief('2024-03-17'), 'CMDB: a hair over its line', 'Sun Mar 17: 0.001 over its cut');
+  // well over its cut: as it was
+  assert.equal(brief('2024-03-10'), 'Access reviews: day unlike earlier days', 'Sun Mar 10: 0.041 over, not a hair');
+  // every other day's headline as it was (the ones a share or a rule leads)
+  same(['2024-02-20', '2024-03-11', '2024-03-18', '2024-03-27'].map(brief),
+    ['Findings: status Fixed almost gone', 'Backups: Completed down 30 points', 'TLS: Pass down 2.8 points', 'Access reviews arrived empty']);
+  State.start('today-empty');
+  return `${brief('2024-03-19')}; ${brief('2024-03-17')}`;
 });
 
 // ----------------------------------------------------------------------------------------------------------- run ----

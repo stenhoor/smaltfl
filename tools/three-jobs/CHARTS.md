@@ -97,6 +97,22 @@ a fat bump on that axis claims a spread of ±45 rows where it is ±3. A **day be
 file of Sat Mar 23, in the past of the days after it) is set apart the same way, as a small dot, so one bad day does
 not flatten the shape of a month.
 
+**The marks every picture of a day wears (round 5 ruling 1).** The hero and the card draw the day as a ring holding
+its state's glyph (pause bars while its day waits, the ticked box once decided, the triangle where unusual, a dot as
+usual; `opts.ring` names it, else the file's own state) on a stem from its value on the axis, so it has the shape's
+height; the mini keeps a line and a dot. The hero also draws the usual as **one soft band behind the lower half of the
+plot** (at most half its height, its ends hairlines; a usual of one value, TLS's 815 on Thu Mar 21, at least 3 px wide)
+and, where the day stands outside its usual, **the gap from the day before as a bracket on the axis with its number**
+("−1,438" on Wed Mar 27: the fall the rows over time measure, so the two agree), its number in the empty stretch
+between the day and the shape. The scale holds the usual where it is near the days (it ran out of the picture on Sat
+Feb 3), never so far that the shape becomes a sliver. **A young month** (`past.few`, fewer than seven days before) draws
+its days as dots on the axis, stacked where two would touch, never a shape. `opts.guess` is the width a caller knows the
+drawing will have, for its first paint.
+
+**One drawing, two callers.** Why's Spread (`parts/why.js` `drawSpread`) is `Charts.usual(file, { size: 'hero', height,
+tone, ring })`: the same picture as the file's docked panel (`panel.js`, the other views), the hover card's `card` and
+the quiet morning's hero, never a copy of it.
+
 **Words in place of a picture**, where a shape would say nothing: every day before the same as the day ("245 rows ·
 the same on all 28 days before", `file.where`); no day before ("498 rows · no earlier day to compare with"); a fixed
 file; no rows yet (`file.word`: "To come"). Each has a small mark of its own in one slot, so a list of them lines up.

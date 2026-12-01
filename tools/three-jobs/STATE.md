@@ -164,6 +164,12 @@ ruling 6). Each is now one answer in State, and three existing fields changed:
   The cell drew "47 h" (`wentOut.lateMinutes`: how late the day's OWN file reached readers) where the file's panel said
   "3 h": both are true, they are different facts, and only `heldBack.waited` is how long the outputs waited.
 - **State.impact's `groups`** is the one grouping of what waits (the record's sections, the product by its title).
+- **A learned finding's short cause (`cause.brief`, so `verdict.brief` and the headline's second half)** comes from the
+  record's reading: the told-apart test's is State.apart's `reading.head` ("Findings: compared with a day in capitals" on
+  Tue Mar 19, where it was "Findings: rows unlike earlier days"); the whole-day test's, where its score stands over its
+  cut by less than 0.005 (half the hundredth it is told at), "<file>: a hair over its line" (CMDB Sun Mar 17, where it
+  was "CMDB: day unlike earlier days"). Every other day's is as it was; six words are counted after the file's name, as
+  ruling 3 counts them (state-test O8, O13).
 
 Added, nothing else changed: `State.apart`, `State.calm`, the learned numbers' `over` (forest, classifier), the
 forest's `top[].values` and `together`, a share finding's `by`, State.file's `past.few` and `past.fewBelow`.

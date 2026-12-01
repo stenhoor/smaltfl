@@ -612,6 +612,8 @@
    * "TLS: 815 apps repeat a key") the record's own words. Never a figure the record does not hold.
    */
   const BRIEF_WORDS = 6;
+  /** A whole-day score over its cut by less than this (half of the hundredth it is told at) is a hair over. */
+  const HAIR = 0.005;
   const plainLabel = (t) => String(t || '').replace(/[,\s]+/g, ' ').trim().toLowerCase();
   const briefFits = (t) => { const toks = String(t).split(/\s+/).filter(Boolean); return toks.filter((x) => !/^[\d.,%–-]+$/.test(x)).length <= BRIEF_WORDS && toks.filter((x) => /\d/.test(x)).length <= 1; };
   function briefOf(rec, id) {
@@ -643,8 +645,20 @@
     }
     const rule = /^(.*?): [\d,]+ rows? breaks? the rule (“[^”]+”)$/.exec(human);
     if (rule) return `${rule[1]}: rule ${rule[2]} broken`;
-    if (/: the day as a whole looks unlike earlier days$/i.test(human)) return `${name}: day unlike earlier days`;
-    if (/: rows look unlike earlier days$/i.test(human)) return `${name}: rows unlike earlier days`;
+    // a learned test said by what the record reads of it (round 5 ruling 3): the told-apart test by State.apart's own
+    // reading ("Findings: compared with a day in capitals"), the whole-day test that stood a hair over its cut (closer
+    // than its score is told at, two places) as just that; else what it found, as before
+    if (/: the day as a whole looks unlike earlier days$/i.test(human)) {
+      const n = ix.file[id] ? learnedNumbers(id, 'forest', dayIx(rec.d)) : null;
+      if (n && typeof n.over === 'number' && n.over >= 0 && n.over < HAIR) return `${name}: a hair over its line`;
+      return `${name}: day unlike earlier days`;
+    }
+    if (/: rows look unlike earlier days$/i.test(human)) {
+      let a = null;
+      try { a = ix.file[id] ? State.apart(rec.d, id) : null; } catch (e) { a = null; }
+      if (a && a.reading && a.reading.head && briefFits(a.reading.said)) return a.reading.head;
+      return `${name}: rows unlike earlier days`;
+    }
     const undeclared = /^(.*?): \w+ (\S+) isn’t in the data model$/.exec(human);
     if (undeclared) return `${undeclared[1]}: ${undeclared[2]} not declared`;
     const counted = /^([^:]+: [^:\d]+): [^:]*\d[^:]*$/.exec(human);         // "Requirements: more mappings: 60 (+5%)": the words, the picture the figures

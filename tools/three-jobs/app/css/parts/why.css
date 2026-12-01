@@ -55,6 +55,27 @@
 /* the picture */
 .wa-stage { min-width: 0; }
 .wa-fig { width: 100%; min-width: 0; }
+/* a wide room (760 px or more of Why's own width): the rows over time and their spread side by side */
+.wa-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.wa-half { min-width: 0; }
+/* a comparison day of the told-apart test: a quiet tick; the odd one taller, in its own state's tone */
+.wa-tick { stroke: var(--ink-2); stroke-width: 1.5; stroke-linecap: round; opacity: .75; }
+.wa-tick-odd { stroke-width: 2.5; opacity: 1; }
+.wa-tick-odd.wa-t-warn { stroke: var(--warn); }
+.wa-tick-odd.wa-t-bad { stroke: var(--bad); }
+.wa-tick-odd.wa-t-ink { stroke: var(--ink); }
+/* the stretch of a whole-day test's axis that the lane under it magnifies (a hair over its cut) */
+.wa-zoom { stroke: var(--ink-2); stroke-width: 3; stroke-linecap: round; }
+/* the day has none of a value: an open ring at nothing */
+.wa-none-ring { fill: var(--raise-bg); stroke-width: 1.5; }
+.wa-none-ring.wa-t-ink { stroke: var(--ink-2); }
+.wa-none-ring.wa-t-warn { stroke: var(--warn); }
+.wa-none-ring.wa-t-bad { stroke: var(--bad); }
+/* a word for a value on one side only, or for the odd comparison day: in that day's tone */
+.wa-word { font-weight: 500; }
+.wa-word.wa-t-warn { fill: var(--warn); }
+.wa-word.wa-t-bad { fill: var(--bad); }
+.wa-word.wa-t-ink { fill: var(--ink-2); }
 .wa-svg { display: block; overflow: visible; }
 .wa-band { fill: var(--wa-band); }
 .wa-band-edge { fill: none; stroke: var(--wa-band-edge); stroke-width: 1; }
