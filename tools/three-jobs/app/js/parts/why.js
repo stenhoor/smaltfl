@@ -1675,8 +1675,17 @@
           })));
       }));
     };
-    let lastW = 0;
-    const fit = () => { const W = Math.round(grid.clientWidth); if (W && W !== lastW) { lastW = W; paintFiles(W); } };
+    // Painted again when the room's width changes. A scroller whose bar takes room can send the same two widths in
+    // turn, each paint undoing the last (the bar comes, the grid is painted narrower and shorter, the bar goes): after
+    // two such turns in a row the narrower is kept, since what fits beside the bar fits without it.
+    let lastW = 0, beforeW = 0, turns = 0, turnedAt = 0;
+    const fit = () => {
+      const W = Math.round(grid.clientWidth);
+      if (!W || W === lastW) return;
+      const now = root.performance ? root.performance.now() : Date.now();
+      if (W === beforeW && now - turnedAt < 600) { if (++turns >= 2 && W > lastW) return; } else turns = 0;
+      turnedAt = now; beforeW = lastW; lastW = W; paintFiles(W);
+    };
     if (root.ResizeObserver) new root.ResizeObserver(fit).observe(grid);
     root.requestAnimationFrame(fit);
     // the files' 28 days grow into the panel's spare height (each row of files the same, to 22 px more), as Why's

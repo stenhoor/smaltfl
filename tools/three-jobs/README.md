@@ -63,8 +63,9 @@ starts a new flow; `T` changes light and dark; `?` lists the keys. `app/gallery.
 
 Check it with `node scripts/state-test.cjs` (the eleven journeys and 26 regressions in the engine),
 `node scripts/core-smoke.cjs`, and `node scripts/smoke.cjs` (every scenario, view and size: no errors, nothing past
-the window's edge, type sizes and weights within the system, at most 45 words to read in the calendar's cells; 288
-cases, none expected to fail). `node scripts/served.cjs` walks it as the site serves it: copied under
+the window's edge, type sizes and weights within the system, at most 45 words to read in the calendar's cells, and, in a browser
+whose scrollbars take room as a Windows browser's do, the overview's panel coming to rest on every day; 292 cases, none
+expected to fail; `SMOKE_SCROLLBARS=real` runs them all with such scrollbars). `node scripts/served.cjs` walks it as the site serves it: copied under
 `/smaltfl/three-jobs/` and served over HTTP, every scenario, view, look and try, every file answering, nothing asked
 outside its own folder, nothing kept in the browser outside its own keys, and the line it says once on a public
 address. `node scripts/walk.cjs` drives the page and takes screenshots with measures (words,

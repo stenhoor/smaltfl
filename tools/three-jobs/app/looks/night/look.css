@@ -646,11 +646,17 @@
   :root[data-look="night"] .ov-stage:has(.ov-before:not([data-fold])) > .ov-panel { position: sticky; top: 0; max-height: calc(100dvh - 102px); }
   :root[data-look="night"] .ov-p-head { flex: none; padding: var(--s-2) var(--lk-pad) 0 calc(var(--lk-pad) - 6px); }
   :root[data-look="night"] .ov-p-state { right: var(--lk-pad); }
+  /* The panel is fitted to its window (views/home.js fitPanel); where a day is still too long its middle scrolls under
+     the foot's fade, which is the cue. Its scrollbar is not drawn: a bar that takes room (Windows, a mouse on a Mac)
+     narrows the panel when it comes, the pictures inside are laid out again by that width, and the panel was seen
+     flipping between two layouts every frame on a day with no finding (the owner's fifth look). The wheel, a drag and
+     the keys scroll it as before. */
   :root[data-look="night"] .ov-panel-in {
     flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
-    overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(var(--ink-rgb) / .18) transparent;
+    overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
     padding: var(--s-5) var(--lk-pad) 0; border-radius: 0 0 var(--r-3) var(--r-3);
   }
+  :root[data-look="night"] .ov-panel-in::-webkit-scrollbar { display: none; }
   :root[data-look="night"] .ov-face { --lk-gap: var(--s-4); flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--lk-gap); }
   :root[data-look="night"] .ov-face > * { min-height: 0; }
   :root[data-look="night"] .ov-face:not(:has(> .ov-act)) > :last-child { margin-bottom: var(--lk-pad); }

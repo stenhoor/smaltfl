@@ -81,7 +81,9 @@ times the pieces were taken over from what was on disk.
   page's pictures are taken from the final page. What is left is the owner's look. What is fragile (blanks where a
   compact form overshoots, month-end at 1024×768 by a pixel, the look's own smalt on the decision sheet) and what
   was left by choice are in process/overview-4.md, "What is left". Checks at the end of the pass:
-  `node scripts/smoke.cjs` (288 cases, none expected to fail), `node scripts/state-test.cjs` (45),
+  `node scripts/smoke.cjs` (292 cases, none expected to fail: four of them, since the owner's fifth look, in a browser
+  whose scrollbars take room, where the panel was seen flipping between two layouts on a day with no finding),
+  `node scripts/state-test.cjs` (45),
   `node scripts/served.cjs` (the prototype as the site serves it, since it is published),
   `node process/looks/night/palettes.cjs` (0 rule problems, 0 contrast failures, 16 of the look's own reported
   apart).
