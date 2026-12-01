@@ -45,37 +45,40 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-tg { display: block; flex: none; width: 82%; height: auto; color: var(--muted); }
 
 /* --------------------------------------------------------------------------------------------- the reach ---- */
-/* three boxes of one shape (one radius, one edge, one top), joined by arrows centred on them, what went out last. The
-   pipeline's boxes keep their own height, their tiles under their fraction, set against the middle of the product's
-   box (a taller product box, its tables named, never stretches them into a blank middle); the arrows join the middles */
+/* the pipeline's sections, a column of boxes of one shape (one radius, one edge), every section that has outputs; an
+   arrow from their middle to the product's box; what went out in all last. The tiles add up to the count (ruling 2) */
 .wd-reach { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.wd-reach > .wd-prod { align-self: stretch; }
+.wd-reach > .wd-prod { align-self: center; }
 .wd-arr { display: flex; align-items: center; flex: none; }
 .wd-arr-svg { display: block; fill: none; stroke: var(--muted); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
 
+.wd-pipe { display: flex; flex-direction: column; gap: 2px; flex: none; min-width: 0; }
 .wd-box, .wd-prod {
   box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; min-width: 0;
   padding: 7px 8px 8px; border-radius: var(--r-1);
 }
 .wd-box {
-  all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; flex: none; cursor: pointer;
-  padding: 7px 8px 8px; border-radius: var(--r-1); background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2);
+  all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; flex: none; cursor: pointer;
+  padding: 2px 6px 2px; border-radius: var(--r-1); background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2);
   transition: background-color var(--d-2) var(--ease);
 }
 .wd-box:hover { background: var(--wd-ground-hi); }
 .wd-box:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
 
-.wd-lab { display: grid; gap: 1px; line-height: 14px; white-space: nowrap; }
+/* a box's label: its name and its count on one line, the count at the right */
+.wd-lab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; line-height: 13px; white-space: nowrap; }
 .wd-name { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .wd-cnt { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); font-variant-numeric: tabular-nums; }
 .wd-cnt b { font-weight: 600; color: var(--ink-2); }
-.wd-now .wd-cnt b { color: var(--bad); }
+.wd-now .wd-box-held .wd-cnt b { color: var(--bad); }
+.wd-box-quiet .wd-cnt b { font-weight: 500; color: var(--muted); }
 
-/* a pipeline box's tiles: one an output */
-.wd-marks { display: grid; grid-template-columns: repeat(var(--wd-cols), 8px); gap: 3px; }
+/* a pipeline box's tiles: one an output, up to eight a row */
+.wd-marks { display: grid; grid-template-columns: repeat(var(--wd-cols), 7px); gap: 3px; }
+.wd-marks .wd-t { width: 7px; height: 9px; }
 
 /* the product: where the eye lands; its name ranks above the pipeline's labels and is never cut */
-.wd-prod { flex: 1 1 auto; background: var(--wd-prod); box-shadow: inset 0 0 0 1.5px var(--bad); }
+.wd-prod { flex: 1 1 auto; max-width: 340px; gap: 2px; padding: 4px 7px 3px; background: var(--wd-prod); box-shadow: inset 0 0 0 1.5px var(--bad); }
 .wd-phead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; column-gap: var(--s-2); row-gap: 2px; min-width: 0; }
 .wd-pname {
   all: unset; box-sizing: border-box; cursor: pointer; flex: 1 1 6.5em; min-width: 0; border-radius: 3px;
@@ -84,61 +87,79 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-pname > span { display: block; white-space: normal; overflow-wrap: normal; text-wrap: balance; }
 .wd-pname:hover > span { text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
 .wd-pname:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
-.wd-pfrac { flex: none; margin-left: auto; font-family: var(--mono); font-size: var(--t-13); line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wd-pfrac { flex: none; display: inline-flex; align-items: baseline; height: 18px; margin-left: auto; font-family: var(--mono); font-size: var(--t-13); line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wd-pfrac b { font-size: var(--t-24); line-height: 18px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; }
 .wd-now .wd-pfrac b { color: var(--bad); }
 .wd-sl { margin: 0 2px; color: var(--muted); }
 
-/* the product's tables as tiles: the held ones on one band, tagged with the day readers have; the fresh ones dim */
+/* the product's held tables as tiles on one band, tagged with the day readers have (a short window, a day decided) */
 .wd-tiles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 6px; margin-top: auto; min-width: 0; }
-.wd-band { display: grid; grid-template-columns: repeat(var(--wd-n), 9px); justify-content: start; gap: 3px; min-width: 0; flex: none; }
-.wd-fresh { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; padding-bottom: 4px; }
-.wd-band { row-gap: 3px; padding: 2px 4px 4px; border-radius: 5px; background: var(--wd-band); width: max-content; max-width: 100%; box-sizing: border-box; }
+/* the band: its tag (the day readers have) at its left, then the held tiles, on one line */
+.wd-band { display: flex; align-items: center; gap: 3px; min-width: 0; flex: none; padding: 2px 5px 2px 4px; border-radius: 5px; background: var(--wd-band); max-width: 100%; box-sizing: border-box; }
 .wd-band .wd-t, .wd-fresh .wd-t { width: 9px; height: 11px; }
+.wd-band .wd-tag { margin-right: 3px; }
 .wd-tag {
-  grid-column: 1 / -1; padding-left: 1px;
   font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--bad); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 
-/* the product's held tables named (a window 940 px tall or more, while the day waits): each with the rows readers
-   still have of it, one scale for all */
-.wd-named { display: none; flex-direction: column; gap: 3px; margin-top: auto; min-width: 0; padding: 3px 5px 5px; border-radius: 5px; background: var(--wd-band); }
-.wd-nhead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-width: 0; }
+/* the product's held tables named (a window 940 px tall or more, while the day waits or was kept back): a row a table,
+   its pause tile, its name, and the rows readers still have of it as a number at the right; the tag says whose rows */
+.wd-named { display: none; flex-direction: column; gap: 0; margin-top: auto; min-width: 0; padding: 1px 6px 2px 5px; border-radius: 5px; background: var(--wd-band); }
+.wd-nhead { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-family: var(--mono); font-size: var(--t-12); line-height: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wd-nhead .wd-tag { padding-left: 0; }
-.wd-nfresh { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; min-width: 0; }
-.wd-nfresh .wd-t { width: 6px; height: 8px; }
-.wd-nlist { display: grid; grid-template-columns: 8px minmax(0, max-content) minmax(24px, 1fr); column-gap: 5px; row-gap: 0; min-width: 0; }
+.wd-ndot, .wd-nunit { color: var(--muted); }
+.wd-nlist { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 6px; row-gap: 0; min-width: 0; }
 .wd-nrow {
   all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
   align-items: center; min-width: 0; padding: 0; border-radius: 3px;
 }
 .wd-nrow:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
-.wd-nname { min-width: 0; font-family: var(--sans); font-size: var(--t-12); line-height: 14px; color: var(--ink); overflow-wrap: normal; }
+.wd-nname { min-width: 0; font-family: var(--sans); font-size: var(--t-12); line-height: 13px; color: var(--ink); overflow-wrap: normal; }
 .wd-nrow:hover .wd-nname { text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
-.wd-ntrack { position: relative; height: 6px; min-width: 0; }
-.wd-ntrack::before { content: ""; position: absolute; left: 0; top: -2px; bottom: -2px; width: 1px; background: var(--muted); }
-.wd-nbar { position: absolute; left: 0; top: 0; bottom: 0; width: max(1px, calc(var(--wd-f) * 100%)); border-radius: 0 2px 2px 0; background: color-mix(in oklab, var(--bad) 70%, var(--wd-cut)); }
+.wd-nnum { justify-self: end; font-family: var(--mono); font-size: var(--t-12); line-height: 13px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* the posture dashboard reads it: a small screen after the name */
+.wd-dg { display: inline-block; flex: none; vertical-align: -1px; margin-left: 4px; color: var(--muted); }
 
 @media (min-height: 940px) {
   .wd-has-named .wd-named { display: flex; }
   .wd-has-named .wd-tiles { display: none; }
 }
 
+/* what went out of the product: its own line under the band, a tick and its count, then its tiles (one Tab stop) */
+.wd-went { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 5px; }
+.wd-wcount { display: inline-flex; align-items: center; gap: 3px; flex: none; font-family: var(--mono); font-size: var(--t-12); line-height: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wd-wcount b { font-weight: 500; }
+.wd-fresh { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+
+/* who notices: what the posture dashboard shows meanwhile, the last published score and its day */
+.wd-dash {
+  all: unset; box-sizing: border-box; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; align-self: flex-start; min-width: 0; max-width: 100%; padding-left: 4px;
+  border-radius: 3px; font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+button.wd-dash { cursor: pointer; }
+button.wd-dash:hover .wd-dword { color: var(--ink-2); text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
+.wd-dash:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-dash .wd-dg { margin-left: 0; vertical-align: 0; }
+.wd-dwho, .wd-dval { display: inline-flex; align-items: center; gap: 4px; }
+.wd-dash b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.wd-dday { font-family: var(--mono); color: var(--muted); }
+
 /* a day decided or kept back: the same picture in pale ink, nothing rose */
 .wd-past .wd-prod { background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2); }
-.wd-past .wd-band { background: var(--wd-ground-hi); }
+.wd-past .wd-band, .wd-past .wd-named { background: var(--wd-ground-hi); }
 .wd-past .wd-tag { color: var(--muted); }
 .wd-past .wd-pfrac b { color: var(--ink-2); }
-.wd-past .wd-box, .wd-past .wd-prod { padding: 6px 8px 7px; gap: 4px; }
+.wd-past .wd-prod { padding: 6px 8px 7px; gap: 5px; }
 
-/* what went out: the reach's last mark, a tick over its count at the end of the row */
+/* what went out in all: the reach's last mark, a tick over its count of the whole at the end of the row */
 .wd-safe {
   all: unset; box-sizing: border-box; cursor: pointer; flex: none; align-self: stretch;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 0 2px 6px 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; padding: 0 2px 6px 6px;
   border-left: 1px solid var(--hair-2); border-radius: 0 var(--r-1) var(--r-1) 0;
   font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums;
 }
 .wd-safe b { font-weight: 500; }
+.wd-sof { color: var(--muted); }
 .wd-safe:hover { color: var(--ink); }
 .wd-safe:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
 .wd-g { display: block; flex: none; }
@@ -156,20 +177,23 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-mini { display: flex; flex-wrap: wrap; gap: 3px; margin-left: var(--s-1); min-width: 0; }
 
 /* its roomy form (the page sets data-fit="roomy" on the section where the panel has room to spare): the reach of the
-   paused morning in its quiet form, in pale ink, the product's tables named with a bar of their rows on one scale; the
-   day's finding marked with the day's own glyph. Nothing rose: nothing waits */
+   paused morning in its quiet form, in pale ink, the product's tables named with their rows as numbers; the day's
+   finding marked with the day's own glyph. Nothing rose: nothing waits */
 .wd-roomy { display: none; min-width: 0; }
 [data-part="waits"][data-fit="roomy"] .wd-out > .wd-one { display: none; }
 [data-part="waits"][data-fit="roomy"] .wd-out > .wd-roomy { display: grid; }
-.wd-quiet .wd-prod { background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2); gap: 5px; }
+.wd-quiet .wd-prod { background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2); gap: 4px; }
 .wd-quiet .wd-pfrac { display: inline-flex; align-items: center; gap: 4px; }
 .wd-quiet .wd-pfrac b { font-size: var(--t-17); line-height: 18px; color: var(--ink-2); }
 .wd-quiet .wd-pfrac .wd-g { align-self: center; }
-.wd-qprod .wd-nlist { grid-template-columns: 11px minmax(0, max-content) minmax(24px, 1fr); row-gap: 1px; }
+.wd-quiet .wd-tag { color: var(--muted); }
+.wd-quiet .wd-nhead { padding-left: 1px; }
+.wd-qtables { display: grid; gap: 3px; min-width: 0; }
+.wd-qprod .wd-nlist { grid-template-columns: 11px minmax(0, 1fr) auto; row-gap: 0; }
 .wd-qrow .wd-nname { color: var(--ink-2); }
 .wd-qrow[data-marked] .wd-nname { color: var(--ink); font-weight: 500; }
+.wd-qrow[data-marked] .wd-nnum { color: var(--ink); }
 .wd-qrow > .wd-t { justify-self: center; }
-.wd-quiet .wd-nbar { background: var(--lk-data, var(--wd-out)); }
 .wd-rest { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
 .wd-rest:empty { display: none; }
 .wd-rest .wd-t { width: 9px; height: 11px; }
@@ -217,37 +241,52 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 
 @media (prefers-reduced-motion: reduce) { .wd-box, button.wd-t { transition: none; } }
 
-/* a short window: the boxes a little tighter */
-@media (max-height: 899px) {
-  .wd-box, .wd-prod { padding: 6px 7px 6px; gap: 4px; }
-  .wd-marks { gap: 2px; }
+/* a window under 940 px tall (the held tables as tiles): the pipeline's boxes two by two, their tiles small, so the
+   reach keeps the height of the product's box */
+@media (max-height: 939px) {
+  .wd-pipe { display: grid; grid-template-columns: auto auto; align-items: start; gap: 3px; }
+  .wd-box { padding: 3px 5px 4px; gap: 2px; }
+  .wd-marks { grid-template-columns: repeat(var(--wd-cols), 5px); gap: 2px; }
+  .wd-marks .wd-t { width: 5px; height: 7px; border-radius: 1px; }
+  .wd-prod { padding: 5px 7px 6px; gap: 4px; }
 }
+/* the same two by two in a day that went out's roomy form, where the product's named tables take the height */
+.wd-two .wd-pipe { display: grid; grid-template-columns: auto auto; align-items: start; gap: 3px; }
+.wd-two .wd-box { padding: 3px 5px 4px; gap: 2px; }
+.wd-two .wd-marks { grid-template-columns: repeat(var(--wd-cols), 5px); gap: 2px; }
+.wd-two .wd-marks .wd-t { width: 5px; height: 7px; border-radius: 1px; }
+.wd-two .wd-marks .wd-tmark { grid-column: span 2; width: 12px; height: 7px; }
+.wd-two .wd-marks .wd-tmark svg { width: 9px; height: 9px; }
 
+/* a narrow section (a phone): the pipeline's boxes in one column, whatever the window's height */
+@container wd (max-width: 380px) {
+  .wd-pipe, .wd-two .wd-pipe { grid-template-columns: auto; }
+}
 /* a narrow box (a phone): the pipeline's tiles smaller */
 @container wd (max-width: 360px) {
   .wd-marks { grid-template-columns: repeat(var(--wd-cols), 7px); gap: 2px; }
   .wd-marks .wd-t { width: 7px; height: 9px; }
-  .wd-box, .wd-prod { padding: 6px; }
+  .wd-box { padding: 4px 5px 5px; }
+  .wd-prod { padding: 6px; }
   .wd-pfrac b { font-size: var(--t-20); }
+  .wd-named { padding: 3px 4px 4px; }
 }
 
 /* ---------------------------------------------------------------------------------------- the compact form ---- */
-/* set on the section by the page (data-fit="compact"): three boxes in one row about 64 px high, the ring on the
-   product, its name whole, the share that waits on the tiles' row, every output a small tile, nothing named */
+/* set on the section by the page (data-fit="compact"): the pipeline's boxes as fractions (every section, a quiet one
+   too), the ring on the product, its name whole, the share that waits on the held tiles' row, nothing named */
 .wd-pfrac-c { display: none; }
-[data-fit="compact"] .wd-box, [data-fit="compact"] .wd-prod { padding: 5px 6px; gap: 4px; }
-[data-fit="compact"] .wd-marks { grid-template-columns: repeat(var(--wd-cols-c), 7px); gap: 2px; }
-[data-fit="compact"] .wd-marks .wd-t { width: 7px; height: 9px; }
+[data-fit="compact"] .wd-pipe { gap: 2px; }
+[data-fit="compact"] .wd-box { padding: 1px 6px; gap: 0; }
+[data-fit="compact"] .wd-lab { line-height: 14px; }
+[data-fit="compact"] .wd-marks { display: none; }
+[data-fit="compact"] .wd-prod { padding: 5px 6px; gap: 4px; }
 [data-fit="compact"] .wd-phead .wd-pfrac { display: none; }
 [data-fit="compact"] .wd-pfrac-c { display: block; flex: none; margin-left: 0; line-height: 14px; font-size: var(--t-12); }
 [data-fit="compact"] .wd-pfrac-c b { font-size: var(--t-17); line-height: 14px; }
-[data-fit="compact"] .wd-named { display: none !important; }
-[data-fit="compact"] .wd-tiles, [data-fit="compact"] .wd-has-named .wd-tiles { display: flex !important; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; }
-[data-fit="compact"] .wd-band { display: flex; align-items: center; gap: 2px; padding: 2px 3px; flex: none; width: auto; }
+[data-fit="compact"] .wd-named, [data-fit="compact"] .wd-went, [data-fit="compact"] .wd-dash { display: none !important; }
+[data-fit="compact"] .wd-tiles, [data-fit="compact"] .wd-has-named .wd-tiles { display: flex !important; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
+[data-fit="compact"] .wd-band { gap: 2px; padding: 2px 3px; }
 [data-fit="compact"] .wd-band .wd-tag { display: none; }
 [data-fit="compact"] .wd-band .wd-t { width: 7px; height: 9px; aspect-ratio: auto; flex: none; }
-[data-fit="compact"] .wd-fresh { display: flex; flex-wrap: nowrap; gap: 2px; min-width: 0; padding-bottom: 0; }
-[data-fit="compact"] .wd-fresh .wd-t { width: 6px; height: 8px; aspect-ratio: auto; flex: none; }
 [data-fit="compact"] .wd-safe { padding-bottom: 4px; }
-/* a narrow compact box: the fresh tables are told by the fraction alone */
-@container wd (max-width: 400px) { [data-fit="compact"] .wd-fresh { display: none; } }
