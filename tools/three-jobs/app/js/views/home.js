@@ -655,7 +655,8 @@
   // ======================================================================================== the panel: Day ====
 
   const STEP_ICONS = { held: 's-paused', sent: 'rotate-cw', published: 's-normal', ranAgain: 'refresh-cw', restated: 's-decided', noted: 'clock' };
-  const OPTION_ICONS = { fill: 's-filled', dont: 's-notpublished', accept: 's-decided', asis: 's-decided' };
+  // a decision's how, in the cell foot's glyphs (rulings 13): kept back the hatched box, filled the half box
+  const OPTION_ICONS = { fill: 's-filled', dont: 's-kept', accept: 's-decided', asis: 's-decided' };
 
   /** Someone's reason, in their words: two lines of it, and a press for the rest. */
   function reason(why) {
@@ -1337,18 +1338,19 @@
       if (!vals.length) { App.put(el, null); return; }
       let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
       // "usual" is a band you can see as a band (rulings 12 of the second round): the plot reaches beyond the band by a
-      // fifth of its height either side at least (here three tenths, and beyond any day outside it), so the band is never
-      // the plot's ground
+      // fifth of its height either side at least (here half of it either side, and beyond any day outside it), so the
+      // band is about half the plot's height and never the plot's ground
       const bandH = band ? band.high - band.low : 0;
-      const pad = band && bandH > 0 ? Math.max(bandH * 0.3, 0.05) : Math.max(0.3, (hi - lo) * 0.42);
+      const pad = band && bandH > 0 ? Math.max(bandH * 0.5, 0.05) : Math.max(0.3, (hi - lo) * 0.42);
       const ends = [lo, hi];
       lo -= pad; hi += pad;
       const L = 34, R = 40, T = 6, B = 20, H = height, n = days.length;
       const X = (i) => L + (n > 1 ? i / (n - 1) : 0.5) * (w - L - R), Y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
       geo = { X, n, days, L, R, w };
       const kids = [];
-      // the plot's floor and ceiling as hairlines, so that the band stands inside a plot and not as its whole ground
-      kids.push(sv('path', { class: 'ov-sc-frame', d: 'M' + L + ' ' + (T + 0.5) + 'H' + (w - R) + 'M' + L + ' ' + (H - B - 0.5) + 'H' + (w - R) }));
+      // the plot as a box (a faint ground and a hairline frame), so that the band stands inside it as a strip, and the
+      // room above and below the band reads as the plot's, not as empty page
+      kids.push(sv('rect', { class: 'ov-sc-plot', x: L + 0.5, y: T + 0.5, width: Math.max(0, w - L - R - 1), height: Math.max(0, H - T - B - 1), rx: 2 }));
       // one style everywhere: a soft fill with hairline edges; where the record's usual is one value, one line
       if (band && bandH > 0) kids.push(sv('rect', { class: 'ov-sc-band', x: L, y: Math.round(Y(band.high)), width: w - L - R, height: Math.max(3, Math.round(Y(band.low) - Y(band.high))) }),
         sv('path', { class: 'ov-sc-edge', d: 'M' + L + ' ' + (Math.round(Y(band.high)) + 0.5) + 'H' + (w - R) + 'M' + L + ' ' + (Math.round(Y(band.low)) - 0.5) + 'H' + (w - R) }),
@@ -1531,7 +1533,8 @@
    * part draws its compact form at once from the attribute (a MutationObserver, run before the next measure), so the
    * whole decision is taken in one frame, before anything is painted: no flicker. Then the pictures may grow into what
    * is left (OverviewParts.grow). If it still does not fit, the middle scrolls and ends on the look's fade and its cue.
-   * Only where the panel is a card of its own height (two columns): in one column the page itself scrolls. A part that
+   * Only where the panel is a card of its own height (two columns): in one column the page itself scrolls, and only Why
+   * takes its compact form, where a short window would otherwise put Decide past the first view (1024x768). A part that
    * draws again of itself (a check picked in Why) says so ('ov-part-drawn') and the panel is fitted again; what the fit
    * itself makes the parts draw is not listened to, so it never calls itself.
    */
@@ -1574,6 +1577,21 @@
       // panel of its own height (two columns) has its own fit
       clear();
       if (!stacked() && face.getAttribute('data-face') === 'month' && (oy === 'auto' || oy === 'scroll')) await fitMonth(pn, inner, face, tick);
+      // one column in a short window (a 1024x768 laptop): Decide stands in the first view with room under it (rulings 19
+      // of the second round); where it would not, Why takes its compact form (the same form the two columns fold to)
+      const decide = stacked() && face.getAttribute('data-face') === 'day' ? face.querySelector(':scope > .ov-act [data-act="decide"]') : null;
+      if (decide && secs[1]) {
+        await tick();                                                      // Why drawn again in its full form first
+        let sc = pn.parentElement;
+        while (sc && sc !== doc.body && !/(auto|scroll)/.test(root.getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+        const box = sc && sc !== doc.body ? sc.getBoundingClientRect() : { top: 0, bottom: root.innerHeight };
+        const scrolled = sc && sc !== doc.body ? sc.scrollTop : root.scrollY;
+        const below = () => decide.getBoundingClientRect().bottom + scrolled - box.top > box.bottom - box.top - 16;
+        if (below()) {
+          view.fitting = true;
+          try { secs[1].setAttribute('data-fit', 'compact'); await tick(); } finally { view.fitting = false; }
+        }
+      }
       return;
     }
     view.fitting = true;
@@ -1592,6 +1610,16 @@
         s.setAttribute('data-fit', 'compact');
         folded = true;
         await tick();
+      }
+      // the last section folded may have given back more than was over: the sections take their full forms again, the
+      // last folded first (What waits, then Why), as far as the panel still fits
+      if (folded && !over()) {
+        for (const s of [secs[2], secs[1]]) {
+          if (!s || s.getAttribute('data-fit') !== 'compact') continue;
+          s.removeAttribute('data-fit');
+          await tick();
+          if (over()) { s.setAttribute('data-fit', 'compact'); await tick(); break; }
+        }
       }
       // the last level (a short laptop): every section compact and the panel still over. On the panel itself: the
       // headline a size down, the gaps a step closer, Why's picture at its smallest honest plot, an ordinary day's
@@ -1777,7 +1805,7 @@
 
     const runs = [];
     days.forEach((day, i) => day.events.forEach((e) => { const last = runs[runs.length - 1]; if (last && last.e.id === e.id && last.i + last.span === i) last.span += 1; else runs.push({ e, i, span: 1 }); }));
-    const going = row('going', label('Going on'), plot(runs.map((r) => h('span.ov-tl-run', { style: col(r.i, r.span), 'data-end': r.i + r.span > n * 0.6 ? '' : null }, h('i.ov-mk-ev'), h('span', null, r.e.name)))));
+    const going = row('going', label('Going on'), plot(runs.map((r) => h('span.ov-tl-run', { style: col(r.i, r.span), 'data-end': r.i + r.span > n * 0.6 ? '' : null, title: r.e.name + (r.e.note ? ': ' + r.e.note : '') }, h('i.ov-mk-ev'), h('span', null, r.e.short || r.e.name)))));
 
     const flagged = [];
     days.forEach((day, i) => day.changes.filter((c) => c.role === 'from').forEach((c) => {

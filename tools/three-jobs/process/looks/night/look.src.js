@@ -66,7 +66,7 @@
   /** Where the masthead and the state would touch, in steps, keeping ONE row as long as it can (rulings 22 of the
    *  second round: one row at 1180 px, with room for the page's way back to the day that waits beside the pill):
    *  1 a tighter masthead; 2 the Month tab its calendar glyph alone (its word kept for the tab's accessible name);
-   *  3 the minutes beside a pill folded away (kept in the pill's title); only then 4, the state on its own line above.
+   *  3 the minutes beside a pill folded away (kept in the pill's title), and beside the way back a past day's state its glyph alone; only then 4, the state on its own line above.
    *  The right side is whatever the head holds beside its tabs (the state, and any mark the page puts next to it). */
   function tighten(head) {
     if (!head || !head.getClientRects().length) return;

@@ -929,7 +929,7 @@ journey('O8', 'month-end', 'the page’s second round: short headlines, check na
   State.start('today-mislabel');
   assert.equal(State.verdict().brief, 'Backups: Completed down 30 points', 'the verdict carries it');
   State.start('today-shift');
-  assert.equal(State.verdict().brief, 'Logging: Log pipeline, east up 20 points', 'a relative rise said in points, as the picture draws it');
+  assert.equal(State.verdict().brief, 'Logging: log-east up 20 points', 'a relative rise said in points, as the picture draws it');
   // (b) a check's short name, never its plain sentence, names a hold
   State.start('today-empty');
   same(State.tests('access_reviews', '2024-03-27').filter((t) => t.state === 'held').map((t) => t.short), ['Rows', 'Scope']);

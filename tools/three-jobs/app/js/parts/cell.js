@@ -767,15 +767,26 @@
       items.forEach((el) => { el.hidden = !want.has(el.getAttribute('data-sign')); });
       if (over()) wrap.setAttribute('data-tight', '');
       const gone = [];
-      for (const k of DROPS) { if (!over()) break; if (want.has(k)) { byKey[k].hidden = true; gone.push(k); } }
-      if (over()) wrap.setAttribute('data-wrap', '');                 // the glyphs that never give way take a second line
+      // the "how" glyphs give way first; then the specimen narrows again (so that the key stays two lines) before the flag goes
+      for (const k of DROPS) {
+        if (!over()) break;
+        if (k === 'flag') { wrap.setAttribute('data-tight', '2'); if (!over()) break; }
+        if (want.has(k)) { byKey[k].hidden = true; gone.push(k); }
+      }
+      if (over()) wrap.setAttribute('data-tight', '2');
+      if (over()) wrap.setAttribute('data-wrap', '');                 // the glyphs that never give way take a third line (a phone)
       // the grid draws no glyph its key does not name at this width
       const slot = wrap.closest('.ov-slot') || wrap.parentNode;
       if (slot) { if (gone.length) slot.setAttribute('data-ct-drop', gone.join(' ')); else slot.removeAttribute('data-ct-drop'); }
     };
     keyFits.add(fitKey);
-    if (root.ResizeObserver) { const ro = new root.ResizeObserver(() => root.requestAnimationFrame(fitKey)); root.requestAnimationFrame(() => { ro.observe(wrap); fitKey(); }); }
-    else root.requestAnimationFrame(fitKey);
+    // fitted again when the key's band changes, and when what is in it changes size (a font that arrives late widens
+    // the words: the band keeps its height, so watching it alone would leave a line pushed out of sight)
+    if (root.ResizeObserver) {
+      const ro = new root.ResizeObserver(() => root.requestAnimationFrame(fitKey));
+      root.requestAnimationFrame(() => { ro.observe(wrap); if (specimen) ro.observe(specimen); items.forEach((el) => ro.observe(el)); ro.observe(all); fitKey(); });
+    } else root.requestAnimationFrame(fitKey);
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => root.requestAnimationFrame(fitKey));
     return wrap;
   };
 

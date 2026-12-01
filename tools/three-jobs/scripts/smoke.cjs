@@ -29,8 +29,8 @@
 // panel's fit: at 1366x768 the paused morning's What waits ends above the pinned foot; at 1410x990 on Thu Mar 7 at most
 // 64 px stand blank above the foot and nothing is under it. Three of the second round (rulings 3, 6 and 19): a past
 // day's panel at 1440x900 (Mon Mar 11, Thu Mar 7, Tue Mar 19, Tue Mar 12) has no element between the masthead and the
-// headline, and the way back to the day that waits in the masthead; at 1024x768 the paused morning's Decide is inside
-// the first view and nothing of the panel is sticky; no title or accessible name on the paused morning says a file's
+// headline, and the way back to the day that waits in the masthead; at 1024x768 every paused morning's Decide is inside
+// the first view (8 px clear of the scrolling view's foot) and nothing of the panel is sticky; no title or accessible name on the paused morning says a file's
 // rows were "as usual" (Access reviews arrived with none).
 //
 //   --only overview,pipeline   these cases only: view names, and "panel" and "sheet" for the two that follow the views
@@ -405,20 +405,25 @@ const wordsInView = () => {
         }
         await ctx.close();
       }
-      // at 1024x768, one column: Decide in the first view, and nothing of the panel under a sticky element
-      {
+      // at 1024x768, one column: Decide in the first view, and nothing of the panel under a sticky element, on every
+      // paused morning (rulings 19)
+      for (const sc of ['today-empty', 'today-shift', 'today-mislabel', 'month-end']) {
         const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
         const page = await ctx.newPage();
-        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.goto(base + file + '#' + sc, { waitUntil: 'load' });
         await page.waitForTimeout(700);
         const m = await page.evaluate(() => {
           const b = document.querySelector('.ov-panel [data-act="decide"]');
           if (!b) return null;
           const r = b.getBoundingClientRect();
           const sticky = [...document.querySelectorAll('.ov-panel, .ov-panel *')].filter((e) => /sticky|fixed/.test(getComputedStyle(e).position) && e.getClientRects().length).map((e) => e.className);
-          return { decideBottom: Math.round(r.bottom), h: innerHeight, sticky };
+          // the first view is the scrolling view's (the shell's pane), Decide clear of its foot by 8 px
+          let sc = document.querySelector('.ov-panel').parentElement;
+          while (sc && sc !== document.body && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+          const foot = sc && sc !== document.body ? sc.getBoundingClientRect().bottom : innerHeight;
+          return { decideBottom: Math.round(r.bottom), h: Math.round(Math.min(innerHeight, foot) - 8), sticky };
         }).catch(() => null);
-        say(`today-empty     1024x768-dark Decide in the first view, no sticky foot${m ? ' · ' + m.decideBottom + ' / ' + m.h + (m.sticky.length ? ', sticky: ' + m.sticky.join(' ') : '') : ''}`, !m || m.decideBottom > m.h || m.sticky.length > 0, m);
+        say(`${sc.padEnd(15)} 1024x768-dark Decide in the first view, no sticky foot${m ? ' · ' + m.decideBottom + ' / ' + m.h + (m.sticky.length ? ', sticky: ' + m.sticky.join(' ') : '') : ''}`, !m || m.decideBottom > m.h || m.sticky.length > 0, m);
         await ctx.close();
       }
       // the paused morning: no title or accessible name says rows were as usual of a file that arrived with none

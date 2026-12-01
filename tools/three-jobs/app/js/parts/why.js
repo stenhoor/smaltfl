@@ -202,6 +202,12 @@
         if (Math.abs(next - extra) < 6 && free >= 0) return;
         extra = next; paint();
       }
+      // the steps ran out on a growing step: where the panel now scrolls, give back what it is over by, so that the last
+      // paint never leaves the panel over (the spare height's estimate can be off by a section that sits under the foot)
+      if (still || resting || !el.isConnected) return;
+      const inner = fixedPanel(el.closest('.ov-sec'));
+      const over = inner ? inner.scrollHeight - inner.clientHeight : 0;
+      if (over > 1 && extra > lo) { extra = Math.max(lo, extra - over); paint(); }
     };
     const go = () => {
       const nw = Math.round(el.clientWidth), nh = root.innerHeight;
@@ -315,9 +321,7 @@
 
   // ------------------------------------------------------------------------------------------------ the facts ----
   /** Short names, one or two words: the label a check has on the strip, in titles and over its picture. */
-  const SHORT = { schema: 'Columns', fresh: 'Fresh', amount: 'Rows', blanks: 'Blanks', values: 'Values', rules: 'Rules', scope: 'Scope',
-    needs: 'Needs', due: 'Due dates', reconcile: 'Per key', shares: 'Shares', shape: 'Shape', hours: 'Hours', pairs: 'Pairs',
-    forest: 'Whole day', classifier: 'Told apart' };
+  const shortOf = (id) => (root.State && root.State.checkShort ? root.State.checkShort(id) : null);
   const STATE_WORD = { held: 'held the day', unusual: 'unusual', passed: 'as usual', notRun: 'could not run', notJudged: 'not judged', fine: 'as usual', decided: 'decided' };
   const RANK = { held: 4, refused: 4, unusual: 3, passed: 1, notRun: 0, notJudged: 0 };
 
@@ -352,7 +356,7 @@
     if (n.cause && n.cause.check === id) return n.cause;
     return (n.also || []).find((a) => a.check === id) || null;
   }
-  const nameOf = (t) => SHORT[t.id] || upper(t.plain || t.id);
+  const nameOf = (t) => t.short || shortOf(t.id) || upper(t.plain || t.id);
   const kindWord = (t) => (t.kind === 'written' ? 'written rule' : 'learned test');
 
   // ===================================================================================================== AMOUNT ====
@@ -636,11 +640,12 @@
     // the extras take what is left
     const laneH0 = clamp(Math.floor(72 / show.length), 36, 64);
     const left = room - (laneH - laneH0) * show.length;
-    const tH = Math.min(150, Math.floor((left - 36) / show.length));
+    // (the 28 days' lanes apart by a gap, so one lane's foot number never meets the next one's top; the gaps are paid
+    // for out of the room, as the head and foot are)
+    const LANE_GAP = 10;
+    const tH = Math.min(150, Math.floor((left - 36 - LANE_GAP * (show.length - 1)) / show.length));
     const trendH = m.past && tH >= 34 ? tH : 0;
     const stepH = !m.past && m.stepRows && left - 16 >= 64 ? Math.min(140, left - 16) : 0;
-    // (the 28 days' lanes apart by a gap, so one lane's foot number never meets the next one's top)
-    const LANE_GAP = 10;
     const H = lanesEnd + movedH + (trendH ? 22 + trendH * show.length + LANE_GAP * (show.length - 1) + 14 : 0) + (stepH ? 16 + stepH : 0);
     const gapPts = (r) => { const g = gapOf(r); return g ? Math.abs(g) * 100 : 0; };
     const gapSaid = (r) => { const p = gapPts(r); return (gapOf(r) < 0 ? MINUS : '+') + p.toFixed(p >= 10 ? 0 : 1) + ' pt'; };
@@ -1598,7 +1603,7 @@
       // the worst of the files it ran on; the could-not-run ring where it ran on none
       const worst = ran.length ? ran.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'passed') : 'notRun';
       const ok = ran.filter((x) => x === 'passed').length;
-      const name = SHORT[o.id] || upper(o.plain);
+      const name = shortOf(o.id) || upper(o.plain);
       const said = `${name}, ${o.kind === 'written' ? 'written rule' : 'learned test'}: ` + (ran.length ? `as usual on ${ok} of the ${ran.length} files it ran on` : `could not run on any of the ${states.length} files`) +
         (ran.length && notRun ? `; could not run on ${notRun}` : '') + '.';
       return { id: o.id, kind: o.kind, state: worst, name, label: said + ' Show each file.', title: said };
@@ -1613,7 +1618,7 @@
       detail.replaceChildren();
       if (!pick) return;
       const o = orderC.find((x) => x.id === pick);
-      const name = SHORT[pick] || upper(o.plain);
+      const name = shortOf(pick) || upper(o.plain);
       detail.appendChild(h('span.' + X + '-files-h', null, name));
       detail.appendChild(h('span.' + X + '-files-m', { role: 'list', 'aria-label': name + ' on each file' }, per.map((p) => {
         const t = p.list.find((x) => x.id === pick);

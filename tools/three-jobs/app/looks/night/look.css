@@ -310,6 +310,9 @@
 /* ════════════════════════════════════════════════════════════════════════════════ the overview: the month ═══ */
 
 :root[data-look="night"] .ov { --lk-pad: var(--s-5); --lk-top: var(--s-4); --lk-head: 52px; --lk-row-min: 84px; --lk-row-max: 156px; --lk-quiet-share: .7; }
+/* a short window with today's note above the cards (month-end's "Nothing has arrived"): the weeks' floor a step lower,
+   so that both cards, the key and the panel's Decide still end inside the window (1366x768) */
+@media (max-height: 800px) { :root[data-look="night"] .ov:has(> .ov-today) { --lk-row-min: 74px; } }
 
 :root[data-look="night"] .ov-mname { font-size: var(--t-24); line-height: 32px; letter-spacing: -.028em; }
 /* where a day waits, the count that names it is a rose pill with its pause glyph, leading the line */
@@ -828,6 +831,12 @@
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-clock { display: none; }
+/* 3, beside the way back to the day that waits (.ov-p-back): a past day's state is its glyph in its pill, its word kept
+   for a screen reader and in its title (the page draws no width rule of its own under this look: one rule, measured) */
+:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) > span:not(.k-state-how) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) { padding: 0 6px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] .k-tab[data-tab="day"]:has(.lk-date) { padding-right: 4px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] .k-tab[data-tab="month"] { margin-left: 2px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] > .ov-p-state { gap: 6px; right: var(--s-4); }
@@ -896,3 +905,6 @@
 :root[data-look="night"][data-contrast="high"] .k-pop, :root[data-look="night"][data-contrast="high"] .sh-dialog { box-shadow: 0 0 0 1px var(--lk-hc-edge), var(--float); }
 /* a card at rest: its ring is the edge (where it is chosen, the look's own cerulean ring above wins) */
 :root[data-look="night"][data-contrast="high"] .k-card:not([aria-current="true"]):not([aria-pressed="true"]):not([aria-selected="true"]) { --k-ring: 0 0 0 1px var(--lk-hc-edge); }
+/* What waits' boxes and the quiet morning's plot keep a firm edge too */
+:root[data-look="night"][data-contrast="high"] .wd-box { box-shadow: inset 0 0 0 1px var(--lk-hc-edge); }
+:root[data-look="night"][data-contrast="high"] .ov-sc-plot { stroke: var(--lk-hc-edge); }

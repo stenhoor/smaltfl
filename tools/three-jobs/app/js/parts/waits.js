@@ -120,7 +120,9 @@
         mo.observe(sec, { attributes: true, attributeFilter: ['data-fit'] });
       }
     };
-    if (root.requestAnimationFrame) root.requestAnimationFrame(attach); else setTimeout(attach, 0);
+    // at once after the page puts the part in (a microtask), so that the panel's fit, a frame later, finds the copy in
+    // place and measures the form it asks for; a frame later where the part is not in the page yet
+    Promise.resolve().then(attach);
     return el;
   }
 
@@ -507,17 +509,8 @@
               + pct(share.usual[0]) + ' to ' + pct(share.usual[1]) + '; ' + pct(share.today) + ' on ' + shortDay(App, dayOf(asis)) + ' if published as is.'
             : 'what differs is the day they see: ' + shortDay(App, dayOf(rec)) + ', or ' + shortDay(App, dayOf(asis)) + (day && day.cause ? ' with what paused it' : '') + ' if published as is.'));
     // no tooltip and no sentence on the choice (ruling 20): its name is for a screen reader, its reason is behind See
-    // why. The line it is placed on may carry the kit's tip and a Tab stop of its own (home.js act()): the pointer and
-    // the focus are kept from reaching that tip, and the line's stop is taken away (the picture is not a control)
+    // why (home.js act() gives the line it is placed on no tip and no Tab stop of its own)
     const el = h('div.' + ID + '-choice.' + ID + '-pic-' + pic, { 'data-part': 'choice', 'data-pic': pic, 'data-day': date, role: 'img', 'aria-label': said }, row(rec), row(asis));
-    ['pointerover', 'pointermove', 'focusin'].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation()));
-    let tries = 0;
-    const untip = () => {
-      const line = el.isConnected ? el.parentElement : null;
-      if (!line) { if (++tries < 20 && root.requestAnimationFrame) root.requestAnimationFrame(untip); return; }
-      if (line.classList.contains('ov-rec-pic') && line.hasAttribute('tabindex')) line.removeAttribute('tabindex');
-    };
-    if (root.requestAnimationFrame) root.requestAnimationFrame(untip); else setTimeout(untip, 0);
     return el;
   };
 

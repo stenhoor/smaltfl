@@ -45,7 +45,7 @@ const CHOICE = '[data-part=choice], .ov-rec';                       // the choic
 
   // 5. What waits: the reach to the product, its held tables named with what readers keep.
   const named = await has(`${WAITS} .wd-nrow`);
-  await v.say(named ? 'Eleven outputs wait, five in the product. Each bar is what readers keep from Tuesday.'
+  await v.say(named ? 'Eleven outputs wait, five in the product. Each number is the rows readers keep from Tuesday.'
     : 'Eleven outputs wait, five in the product. Readers keep Tuesday’s rows meanwhile.', 5);
   await v.ring(WAITS);
   await v.hover(named ? `${WAITS} .wd-nrow` : `${WAITS} [data-act=wd-output]`, { after: 2800 });

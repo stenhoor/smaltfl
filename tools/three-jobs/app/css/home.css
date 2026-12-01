@@ -467,7 +467,7 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 .ov-sc > svg { display: block; overflow: visible; }
 .ov-sc-band { fill: rgb(var(--lk-data-rgb, var(--ink-rgb)) / .12); }
 .ov-sc-edge { fill: none; stroke: rgb(var(--lk-data-rgb, var(--ink-rgb)) / .4); stroke-width: 1; }
-.ov-sc-frame { fill: none; stroke: var(--hair); stroke-width: 1; }
+.ov-sc-plot { fill: rgb(var(--ink-rgb) / .025); stroke: var(--hair); stroke-width: 1; }
 .ov-sc-out { fill: var(--raise-bg); stroke: currentColor; stroke-width: 1.5; color: var(--ink-2); }
 .ov-sc-line { fill: none; stroke: var(--lk-data-strong, var(--ink-2)); stroke-width: 1.5; stroke-linejoin: round; }
 .ov-sc-pt { fill: var(--lk-data-strong, var(--ink-2)); }
@@ -631,6 +631,9 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
    Decide is in the first view of a 1024x768 window on every paused morning ──── */
 @container ov (min-width: 560px) and (max-width: 859.98px) {
   .ov-face { gap: var(--s-3); }
+  /* a short window (a 1024x768 laptop): a step closer again, so that Decide stands clear of the window's foot even on a
+     morning with a notice above the card (month-end's "Nothing has arrived") */
+  @media (max-height: 800px) { .ov-face { gap: var(--s-2); } }
 }
 
 /* ────────────────────────────────────── from 900 px: the calendar at the left, the panel bound to it at the right ──── */
@@ -663,12 +666,14 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 }
 
 /* The masthead stays one row where the panel is narrow (a 1180 window: rulings 22 of the second round): the Month tab
-   keeps its calendar mark, its name kept for a screen reader, so the day's state and the way back fit beside it. */
+   keeps its calendar mark, its name kept for a screen reader, so the day's state and the way back fit beside it.
+   ONE rule a look: where the night look stands, its look.js tighten() measures the masthead and folds the same things
+   in steps (data-lk-tight 2 and 3); this width rule is the page's own, for a page drawn without that look. */
 @container ov (min-width: 860px) and (max-width: 1039.98px) {
-  .ov-p-head .k-tab[data-tab="month"] > span,
-  .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) > span:not(.k-state-how) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root:not([data-look="night"]) .ov-p-head .k-tab[data-tab="month"] > span,
+  :root:not([data-look="night"]) .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) > span:not(.k-state-how) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* beside the way back, a past day's state is its glyph in its pill (its word for a screen reader and in its title) */
-  .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) { padding: 0 6px; }
+  :root:not([data-look="night"]) .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) { padding: 0 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -178,6 +178,15 @@
 .ct-key[data-tight] .ct-key-pic { grid-template-columns: auto 56px; }
 .ct-key[data-tight] .ct-key-wait { width: 52px; }
 .ct-key[data-tight] .ct-key-kinds { column-gap: 10px; }
+/* a second step, where the four entries that never give way and "All marks" would take a third line (a 1180 window) */
+/* (the specimen's numeral goes, its day kept in the key's accessible name; its labels keep their room) */
+.ct-key[data-tight="2"] { column-gap: 10px; }
+.ct-key[data-tight="2"] .ct-key-day { gap: 12px; }
+.ct-key[data-tight="2"] .ct-key-pic { grid-template-columns: 56px; column-gap: 0; }
+.ct-key[data-tight="2"] .ct-key-pic > .ct-key-n { display: none; }
+.ct-key[data-tight="2"] .ct-key-pic > .ct-pic, .ct-key[data-tight="2"] .ct-key-ls { grid-column: 1; }
+.ct-key[data-tight="2"] .ct-key-kinds { column-gap: 6px; }
+.ct-key[data-tight="2"] .ct-key-i { gap: 4px; }
 /* the entries, each a glyph and its word, in two short lines beside the specimen (the key's band keeps its height) */
 .ct-key-kinds {
   flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; align-content: flex-end;

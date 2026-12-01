@@ -636,7 +636,8 @@
       try { (State.file(id, rec.d).values || []).forEach((col) => col.values.forEach((x) => { if (!v && plainLabel(x.label) === plainLabel(rel[2]) && x.share !== null && x.usual) v = x; })); } catch (e) { v = null; }
       if (v && (v.share < v.usual[0] || v.share > v.usual[1])) {
         const below = v.share < v.usual[0], pts = Math.abs(v.share - (below ? v.usual[0] : v.usual[1])) * 100;
-        const said = `${rel[1]}: ${v.label} ${below ? 'down' : 'up'} ${pts >= 10 ? fmt.n(Math.round(pts)) : fmt.n1(pts)} points`;
+        // the value by the name its picture draws (a label of twelve letters or fewer, else the value itself: "log-east")
+        const said = `${rel[1]}: ${String(v.label || '').length <= 12 || !v.value ? v.label : v.value} ${below ? 'down' : 'up'} ${pts >= 10 ? fmt.n(Math.round(pts)) : fmt.n1(pts)} points`;
         if (pts >= 0.05 && briefFits(said)) return said;
       }
     }
@@ -3151,7 +3152,7 @@
       wentOut: null,
       score: { value: null, from: null, fromLabel: null, change: null, said: null, published: false },
       cause: null, decided: null, sentAgain: 0,
-      events: c.events.map((e) => ({ id: e.id, name: e.name, kind: e.kind, label: e.label })),
+      events: c.events.map((e) => ({ id: e.id, name: e.name, short: e.short || eventShort(e), kind: e.kind, label: e.label })),
       changes: c.changes.filter((x) => x.role === 'from').map((x) => ({ id: x.id, said: x.said, session: x.session })),
     };
     if (!has) return out;
@@ -3396,6 +3397,9 @@
     return learnedOf(id, dayArg(d));
   };
 
+  /** A check's short name by its id ("Rows", "Scope", "Told apart"): the one source State.tests' `short` and the parts read. Null for an unknown id. */
+  State.checkShort = function (id) { return CHECK_SHORT[id] || null; };
+
   /** Every check of a file on a day, in a fixed order (DATA.checks'), with how many of the days so far each has spoken on. */
   State.tests = function (id, d) {
     need();
@@ -3431,7 +3435,7 @@
   /** The checks about a file as a whole, not its rows: its columns, whether it is fresh, its amount, its scope. On a file
    *  of no rows they are judged as the record gives them; every other check had no row to judge (`empty`). */
   const FILE_LEVEL = { schema: true, fresh: true, amount: true, scope: true };
-  /** A check's short name, one or two words: what the strip of checks labels it (parts/why.js says the same) and what a
+  /** A check's short name, one or two words: what the strip of checks labels it (parts/why.js reads it through State.checkShort) and what a
    *  hold's title names ("Held by Access reviews: Rows, Scope"). */
   const CHECK_SHORT = { schema: 'Columns', fresh: 'Fresh', amount: 'Rows', blanks: 'Blanks', values: 'Values', rules: 'Rules', scope: 'Scope',
     needs: 'Needs', due: 'Due dates', reconcile: 'Per key', shares: 'Shares', shape: 'Shape', hours: 'Hours', pairs: 'Pairs',
