@@ -49,10 +49,12 @@ waits a small diagram of the reach with the published product ringed. Cover the 
 Where the items below put words in a cell or a sentence under a picture, that file is the later word. After the whole
 page was judged: a past day and the quiet morning are pictures too (no sentence but the headline), and the panel fits
 every window: its sections take a compact form in turn (the day's time line, then Why, then What waits) before the
-middle scrolls, and the foot never covers anything. After the second look (7 to 7.5 of 10, no blocker): What waits
-says the impact as the rows readers still have in each held table, as numbers, and who notices as the record names it
-(the dashboard and the score it shows meanwhile); every output the count names is drawn; the way back to the day
-that waits is a pill in the masthead; one column is the phone's order with no sticky foot.
+middle scrolls, and the foot never covers anything. After the second look (7 to 7.5 of 10, no blocker): every
+output the count names is drawn; who notices is what the record names (the dashboard and the score it shows
+meanwhile); the way back to the day that waits is a pill in the masthead; one column is the phone's order with no
+sticky foot. After the third and last look (7.5 to 8.5, no blocker, every judge would show it): What waits is the
+reach, not a table of figures (the held tables named, no row counts: a table's size is not what readers lose); a
+threshold is a line and "usual" a band; nothing in the calendar that its key does not name.
 
 1. **The month's head**, over the calendar: its name with ‹ › and *Calendar | Timeline* beside them; one line of
    counts in body type that also filters, the one that waits first and naming its day ("‖ Wed Mar 27 waits · 21 of 27
@@ -74,7 +76,7 @@ that waits is a pill in the masthead; one column is the phone's order with no st
    to the pipeline on that day (*See why →* while it waits, *Open the day →* on any other day); the day so far folded
    to its latest step, a press away from every step. The button is there only while the selected day waits. An
    ordinary day says its files flow by flow, what went out in one line, and the score with the month's line so far.
-5. **Day | Month** are the panel's own two tabs, the day's in the cell's words and the month's its name. *Month* holds the days that needed someone as a tight dated list
+5. **Day | Month** are the panel's own two tabs, the day's in the cell's words and the month's the word *Month* (its name was the month's until the third look found the masthead saying the month twice). *Month* holds the days that needed someone as a tight dated list
    (pressing one selects it and returns to *Day*) and the score, named for what it covers ("Control Posture · all
    four flows · 2,416 applications") with its line, last month's range and the day that may be quoted (in ink).
 6. **A quiet morning**: today is selected, the panel opens on *Month* with today's line first ("Today went out on its

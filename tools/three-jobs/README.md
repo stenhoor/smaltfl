@@ -33,8 +33,9 @@ in the browser. `?try=<id>[,<id>]` opens a version of one part of the overview t
 README; the ones chosen or dropped are in `process/tries/overview-4/`), and `?sources=N&off=K` is the stress picture:
 every calendar cell as N files, K of them off on a day that had something off. In a short window the panel's sections
 take a compact form in turn (the day's time line, then Why, then What waits), then the panel a tight form, before its
-middle scrolls. After the second look, What waits shows the rows readers still have in each held table as numbers and
-the dashboard's score meanwhile, and *All marks* at the end of the calendar's key opens every mark the page draws.
+middle scrolls. What waits names the published product's held tables, marks the ones the dashboard reads and says
+what the dashboard shows meanwhile; *All marks* at the end of the calendar's key opens every mark the page draws.
+The page was judged three times by five lenses in this pass (5 to 7 of 10, then 7 to 7.5, then 7.5 to 8.5).
 
 Decisions change what the pages show from then on, with Undo. *Demo* at the foot of the rail switches the scenario and
 moves time on to the next thing the record holds. `Ctrl K` searches or asks; `D` decides the day that waits; `N`

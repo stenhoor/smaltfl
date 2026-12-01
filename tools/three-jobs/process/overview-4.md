@@ -721,13 +721,130 @@ page and State; the look, the themes and the shell (`process/workflows/overview-
 pictured their work in at least three rounds, ran the smoke and State tests and committed; their five commits are on
 the branch (`579aaae` to `d024f6c`). Then one engineer with every file holds the page together: the masthead as one
 rule, the tip on the choice taken out of the page's own code, the key at two lines at most, the walkthrough scripts.
-That pass is not in what this file records; the designer adds its commit.
+That pass is told in the next section.
+
+## The integration pass, the third look and the last fixes
+
+**The integration pass** (`f414a6e`). After the second round's five, one engineer with every file held the page
+together: the masthead's width under one rule (the look's measured levels), one row at 1180×820, 1366×768 and
+1410×990; the calendar's key at two lines at every width, fitted again when a late font changes the width of its
+words (its first line could fall out of sight); *Decide* in the first view at 1024×768 on all four paused mornings;
+Why's picture gives back what it is over (Mon Mar 11 ran 65 px past the panel's foot at 1410×990), and the fit rule
+returns full forms where they still fit; the quiet morning's score a framed plot with the usual band at half its
+height; one source for the checks' short names (`State.checkShort`); the tip on the choice taken out of the page's own
+code; a firm edge for What waits under Contrast: High. All eleven walkthroughs were rehearsed twice on it.
+
+**The third look.** The same five lenses, on 72 pictures of the page at `f414a6e`, each first saying what became of
+the majors its lens raised in round two.
+
+| Lens | Round 1 | Round 2 | Round 3 | Would they show it to the owner |
+|---|---|---|---|---|
+| The hand test (by looking) | 6 | 7.5 | 8 | "Yes, today." |
+| The engineer at seven | 7 | 7.5 | 8.5 | "Yes. No blocker or major stands in the way." |
+| The evidence | 6 | 7 | 8 | "Yes. I would show it today: no blocker is left." |
+| The craft | 6 | 7 | 7.5 | "Yes, I would show it today. Nothing is a blocker." |
+| Holds everywhere | 5 | 7 | 7.5 | "Yes, after two fixes." |
+
+It found 47 problems: no blocker, 9 majors, 38 minors (Why 16 with 4 majors, the page 11 with 2, the cell 11 with 1,
+What waits 6 with 2, the look, the shell and the themes one each). Of round two's 21 majors, as the lens that raised
+each counted them: 16 ended, 5 partly, none not. How well each ask is answered, by lens (craft, evidence, by looking,
+at seven, holds): themes 8, 8, 8.5, 8, 8.5; the triangle 9.5, 9, 10, 10, 10; the day cells 8.5, 8, 7.5, 8.5, 7.5; Why
+8, 7.5, 8, 8.5, 8; what waits 7, 8, 7, 8.5, 8.5; the window 8, 8, 9, 8, 7; the steer 8, 8, 8, 8.5, 8.
+
+The nine majors:
+
+- Beside a big amber "71 in 100" only 21 marks were amber: the eye counted 21 (by looking).
+- Every day that went out wore a tick in its cell's foot that the key named "as usual", unusual days included (by
+  looking).
+- The sections' fraction changed meaning between days: held on a paused day, went out on a past one (by looking).
+- What waits had become text: six figures and a table of table sizes, the count of what went out the smallest and
+  most detached (craft).
+- "Usual" was still three drawings: a ribbon, a flat box filling its plot, a stepped area from the plot's floor
+  (craft).
+- On a learned test's 28 days the soft band was not a usual range at all (it ran from chance to what shuffled rows
+  reach, so most ordinary days stood outside it), yet it was drawn as one (evidence).
+- A compact strip of checks lost its heads and its "not judged" entry while keeping the dotted rings (evidence).
+- A grey bar on the top edge of a cell (an event going on) that no key named, and that read as a tile cut off
+  (holds).
+- A young month in a short window: the calendar's card ran under the window at 1366×768 (holds).
+
+**The third rulings** (`rulings-3.md` in the scratch space; twenty-three, the last of the pass).
+
+| # | Ruling |
+|---|---|
+| 1 | All 71 told-apart marks in the day's tone: the first fifty a dimmer step, the rest full, the others outlines; the coin's line says "chance". (Replaces the neutral first fifty of the first rulings.) |
+| 2 | A threshold is a line, "usual" is a band: the soft band is only a two-sided usual range the record holds, labelled, at most about half its plot. What a learned test is held against ("chance", "noise", "odd above") is a thin line, never a fill |
+| 3 | A far-off day's break stands on the value axis; its own segment is dashed |
+| 4 | Direction is an arrow (↑, ↓), never a triangle |
+| 5 | A bracket adds up on the screen: its ends are printed with the decimals that give the gap as printed |
+| 6 | Under the time axis of a file's rows: the file's own days of those 28 that needed a look, each titled with the check that spoke |
+| 7 | A compact strip keeps its heads and its "not judged" entry; names in the sans |
+| 8 | The tick in a cell's foot is "went out", in the key and in All marks |
+| 9 | The key names what the grid draws at that width, no more and no less |
+| 10 | Decided inside a ring at one times density is a plain tick |
+| 11 | A small miss still shows a gap on a cell's share lane |
+| 12 | No orphan "+N"; one rule a row for names in a short week |
+| 13 | What waits is the reach, not a table of figures: a quiet section is its label and tiles; one that holds says the pause glyph and its count; the product's fraction carries the glyph that says what it counts; the held tables are named, with the dashboard's glyph, and **no row counts** (a table's size is not what readers lose); the section's head carries the tiles' key with its totals |
+| 14 | A day that went out, with room: the same form |
+| 15 | The event's bar leaves the calendar's cells; the hover card, the Timeline and the panel's chip tell the event |
+| 16 | A young month in a short window folds the month before to its one line |
+| 17 | The Month tab says "Month" |
+| 18 | The Timeline has a key line of its own shapes |
+| 19 | The compact time line keeps 12 px between its marks; the persons' discs give way first |
+| 20 | The sidebar's flow follows its day (the decided glyph once decided) |
+| 21 | A link is underlined where a theme's action colour is a neutral (Walnut, Pewter) |
+| 22 | A cell's accessible name says what the screen says |
+| 23 | Left as they are: the held count on every held day; the solid small triangle in the month's 6 px strip; the quiet morning's thumbnails beside the calendar; the band under the cards at 2560 px (the row cap is the owner's); Feb 20 as the record has it |
+
+Ruling 13 is the third answer to the owner's fifth ask, and the record of how it was reached is worth keeping: unnamed
+tiles (round one: "which tables?"), then names with a bar of rows (round two: on one scale three of five were
+hairlines and read as "readers have nothing"), then names with the rows as numbers (round three: "table sizes, not
+what readers lose"). What stands now is what the record can truly say of impact: which of the product's tables are a
+day behind, which of them the dashboard reads, and what the dashboard shows meanwhile. The record names no other
+reader of a product table (Q-383, Q-384).
+
+**The last fixes.** Three engineers, each in a worktree of their own: the day cell and What waits (`732f2a8`), Why
+(`1e26ccb`), the page, the look and the shell (`7f65fa4`). Then the designer's own: in the tight level (a window as
+short as 1366×768) the strip's "not judged" entry keeps its place only on the names' row, and in a narrow panel the
+compact sections of What waits stand two by two, so that What waits stands whole above the foot on a young month's
+paused morning and at month end too (`b4c087f`); the presenting page's callouts and its "Judged" exhibit with all
+three rounds; this record. There was no fourth look: the designer went through the 72 pictures of the final
+page, the checks (`smoke.cjs` 288 cases, `state-test.cjs` 45, the generator's rules, the repository's own tests) and
+a rehearsal of all eleven walkthroughs before recording them.
 
 ## As built
 
-The page as it stands at `28b467a`, after the second fix round, part by part. **A last integration pass follows** (the
-masthead as one rule, the tip on the choice taken out of the page's own code, the key at two lines at most, the
-walkthrough scripts); it is not described here.
+The page part by part, as the second fix round left it (`28b467a`). The integration pass and the last fixes after the
+third look changed the points listed first: **where the text below differs from this list, the list is the page as
+it stands.**
+
+**Changed since `28b467a`** (the section above has each with its reason):
+
+- *What waits*: no fractions on a quiet section; "pause n" in rose on one that holds; the product's "pause 5 / 13";
+  the held tables named with the dashboard's glyph and **no row counts** on the screen (they are in each row's
+  title); the tag is "Tue 26"; the tables that went out are a line of dim tiles after a small tick; the count at the
+  reach's end is gone: the section's head row carries the tiles' key with its totals ("11" and "29"). A day that went
+  out, with room, is drawn the same way.
+- *The day cell*: the told-apart thumbnail draws all 71 marks in the day's tone (the first fifty dimmer); the foot's
+  tick is keyed "Went out"; the key names only what the grid draws at that width, on two lines at most, and is
+  fitted again when a font arrives late; decided inside a ring is a plain tick at one times density; a small miss
+  shows a gap on a share lane; a cell that drops its name drops its "+N"; the event's bar is gone from the cells and
+  the hover card names what was going on.
+- *Why*: the hundred marks as above, the coin's line labelled "chance"; no band on a learned test's 28 days ("chance"
+  and "noise" lines on the told-apart test's, "odd above" on the whole-day test's) and no filled ground under its
+  histogram; every usual band labelled and at most half its plot; a far-off day's break on the value axis; arrows
+  for direction; a bracket's ends printed with the decimals that make it add up (Thu Mar 7: 9.07% against
+  10.24–12.75%, −1.2 pt); under the time axis of a file's rows, the file's own days that needed a look (Access
+  reviews: Sun Mar 10); a compact strip keeps its heads and its "not judged" entry (in the tight level that entry
+  keeps its place only on the names' row).
+- *The page*: the Month tab says "Month"; a young month in a short window folds the month before to its line
+  (`fitBefore`); the Timeline has a key line; the compact time line keeps 12 px between its marks; a cell's
+  accessible name uses the cause's short form; the masthead's width has one rule; the quiet morning's score is a
+  framed plot with the band at half its height.
+- *The look, the themes and the shell*: links underlined in Walnut and Pewter (`--lk-link-line`, checked by the
+  generator); the sidebar's flow shows the decided glyph once its day is decided; under the tight level the fade
+  above the foot is 12 px.
+- *The scripts*: `smoke.cjs` has 288 cases; the walkthroughs were rehearsed on this page and recorded from it.
 
 **The day cell** (`app/js/parts/cell.js`, `app/css/parts/cell.css`). A day that needed a look shows a thumbnail of
 its lead finding, from `State.cell(d).lead`, the same facts Why and the hover card read: a value off its band (the row
@@ -879,12 +996,13 @@ band now told in the table and not checked. The sidebar's months draw decided as
    `data-room`), shedding named rows into tiles until it fits; never on a day that waits.
 10. What still does not fit scrolls, ending on the look's fade and cue.
 
-**The scripts.** `node scripts/smoke.cjs`: **283 cases, none marked as expected to fail**. New since `ae11d3c`:
+**The scripts.** `node scripts/smoke.cjs`: **283 cases at `28b467a` (288 at the end of the pass), none marked as
+expected to fail**. New since `ae11d3c`:
 1366×768 What waits above the foot, Thu Mar 7's blank at 1410×990, four past days with nothing between the masthead
 and the headline and the way back in it, *Decide* in the first view at 1024×768 with nothing sticky, and no title on
 the paused morning that says a file with no rows had "as many rows as usual". `walk.cjs`, `try-shots.cjs`,
-`site-shots.cjs` and `site.cjs` as the first round left them. The walkthroughs (`scripts/journeys/`) were rehearsed
-on the first round's page; the integration pass brings them to this one.
+`site-shots.cjs` and `site.cjs` as the first round left them (the presenting page's own commits changed them since).
+The walkthroughs (`scripts/journeys/`) were brought to the final page by the integration pass and the last fixes.
 
 **The commits.**
 
@@ -916,78 +1034,68 @@ on the first round's page; the integration pass brings them to this one.
 | `7233f9c` | Themes and the look after the second look: no blue left in Walnut and Pewter, a High contrast that shows |
 | `d024f6c` | The page after the second look: the way back to today as a mark, true titles, short headlines, shapes in the Timeline |
 | `28b467a` | The second fix round's briefs, and the judges' brief for the page as it stands |
+| `7aa2974` | Record the second look, the second rulings and the second fix round |
+| `f414a6e` | The last integration pass: one rule for the masthead, a key that always fits, Decide in view in one column |
+| `cc5ebf4` | The briefs of the last passes: the presenting page, the record, the third look and its fixes |
+| `1ec8204` | The presenting page follows the second look: callouts on what the page now draws, both rounds of judging |
+| `732f2a8` | The day cell and What waits after the third look: the reach instead of a table of figures |
+| `1e26ccb` | Why after the third look: 71 marks in the day's colour, thresholds as lines, has this file done it before |
+| `7f65fa4` | The page, the look and the shell after the third look: nothing unkeyed in the calendar, a young month that fits |
+| `b4c087f` | A short window keeps What waits whole on a young month's paused morning too |
 
 ## What is left
 
-What the engineers of the second round (and of the seven last things) did not do or asked of others, kept where it
-is still true at `28b467a`.
-
-**Taken up by the integration pass** (so true at this commit, and not to be done twice):
-
-- Two rules keep the masthead to one row at 1180 px (a width rule in `home.css`, the look's measured levels).
-- The page's own code still gives the recommendation's line a tip and a tab stop (`act()` in `home.js`); `waits.js`
-  works round it by stopping the events.
-- At 1180×820 the key wraps to a third line.
-- `why.js` keeps its own map of check names beside `State.tests()[].short`.
-- The walkthroughs were last rehearsed on the first round's page.
-- Found by that pass's own table at this commit: on Mon Mar 11 at 1410×990 Why's share lanes overran the panel by
-  about 65 px; What waits' boxes lose their edge under Contrast: High; the quiet morning's band is about 62% of its
-  plot. Not checked here.
+True at the end of the pass, after the last fixes. Nothing here stopped any of the five judges from saying they would
+show the page.
 
 **Not done, by ruling or by choice.**
 
-- Some "how" glyphs are not drawn in the cells where the key has no room for them (Filled, As is, New level at 1410
-  and 1440; Sent again too at 1366; the flag at 1180): ruling 14 asks for that. They stay in the hover card and in All
-  marks. After a kept-back decision, the cell's kept glyph is one of those at 1410.
-- At scale nothing pictures how many sources were off (no proportion bar), and the held count is not dimmed on past
-  days: ruling 23 keeps both as they are.
-- At 1024×768 the calendar is below the first view: ruling 19 puts *Decide* there first. On month-end and the shift
-  morning *Decide* only just clears the window's foot (about 767 of 768); only the paused morning is held by a case.
-- Who notices names the dashboard only. The record also names the Evidence feeds page (it reads
-  access_reviews_checked) and, on Mar 21, the Certificates catalogue flow; both read a Bronze output, not a product
-  table, and are not on the screen.
-- The count "✓ 29/40" still stands outside the product box behind a hairline.
-- Nothing in Why marks which like day the told-apart test spoke on (only each point's title). The whole-day
-  histogram's usual runs from the plot's left edge to the cut, since the record's usual there has no lower end. The
-  told-apart test's 28 days keep their per-day steps from 50 to the shuffled-rows floor.
-- Under simulated deuteranopia *Decide* is still the most chromatic thing in the panel; the band cannot be lighter
-  without the cerulean on it falling under 3:1.
-- Under Contrast: High about 3% of pixels change a lot (against 0.9% before); the change is structure (edges, flat
-  grounds), not wholesale recolouring.
-- The status page's quiet bar is shortened by a CSS transform in the look; if `charts.js` ever draws quiet bars short
-  itself, that rule goes.
+- Some "how" glyphs are not drawn in the cells where the key has no room to name them at that width; they stay in the
+  hover card and in All marks.
+- At scale nothing pictures how many sources were off, and the stress picture's "+N" is the same on every flagged day:
+  it proves the form, not a month.
+- At 1024×768 the calendar is below the first view: one column is the phone's order, *Decide* first.
+- Who notices names the dashboard only. The record also names the Evidence feeds page and, on Mar 21, the
+  Certificates catalogue flow; both read a Bronze output, not a product table, and are not on the screen.
+- The held count stands on every held day, and it is 11 on each this month.
+- The quiet morning's row of thumbnails repeats cells the calendar shows beside it.
+- At 2560×1440 the cards stop about 270 px above the sidebar's end, and on a young month at 1180×820 with the month
+  before folded about 37 px above it: the row cap of 156 px, which is the owner's to change.
+- On Mon Mar 11 at 1180×820 the compact time line drops the persons' discs, and with them the last decision's mark:
+  the line ends at the file sent again. The steps as told and the line's accessible name still say who decided.
+- Why's small 28-day trends of a share and the tiny sparks carry no "usual" label (their titles say the range). The
+  Spread view's band still runs along the axis.
+- A decided day's time line draws the person's initial in a disc that no key names (its title says who).
+- Under simulated deuteranopia *Decide* is still the most chromatic thing in the panel; the rose band cannot be
+  lighter without the cerulean on it falling under 3:1.
+- Minors of the third look not taken: a number's face mixed in a few places; "Checks failing 1,166" on the quiet
+  morning with no reference beside it; "+N" on a line of its own under a long name; the hover card's own words
+  ("chance 50") beside a picture that now says "chance" itself.
 
-**Not held.**
+**Fragile, or not held.**
 
-- Month-end at 1180×820 overflows 25 px under tight: What waits' foot sits inside the top of the 20 px fade.
-- A compact form is fixed in size, so the step can overshoot: 1366×768 Mon Mar 11 about 54 px blank above the foot,
-  Tue Mar 19 about 78; at 1180×820 and 1366×768 a past day can show 50 to 66 px while its time line is compact.
-- The roomy form's boxes are the two largest sections before the product, plus the finding's: the record names no
-  "feeds the product", so it is a rule of thumb, said in the code.
+- A compact form is fixed in size, so a step can overshoot: at 1366×768 and 1180×820 a day can show 50 to 80 px of
+  blank above the foot while its sections are compact (the paused morning at 1180×820 about 77), and the fit rule
+  never gives the day's time line back its full form.
+- Month-end at 1024×768: *Decide* clears the first view by about one pixel; a smoke case holds it, and anything that
+  adds height to that panel tips it.
 - The look's own smalt (Cobalt, and Brand blue on every theme): on the decision sheet 2.59 to 3.00:1, and cerulean as
-  saturated as rose (the 16 items reported apart); on the dark rose band 1.58:1 when the band was at L .45, now told
-  in the generator's table and not checked, not measured again here since the band was lifted. The look's and the
-  owner's call.
+  saturated as rose: the 16 items the generator reports apart and does not count. The look's and the owner's call.
+- Mar 17's histogram: the day sits on the cut, so the cut's line and the rank's leader overlap. True to the record.
+- Tue Feb 20 on the told-apart test's 28 days is the record's 100, with the test speaking and holding nothing; it is
+  drawn as the record says, beyond a break, and reads as a day the test called wholly different and nobody held.
+- On month-end, Wed Mar 27's headline says "Readers see Sun Mar 31" where the choice says "Keep Tue 26": the later
+  days have gone out since. Not looked into.
 
-**Standing limits.**
+**Dead code.** `app/looks/graphite`, `app/looks/kiln` and `app/looks/join-beak` still style the event's bar, which
+no longer exists.
 
-- In the choice, a usual band far thinner than a mark is drawn at least 4 px wide; the exact range is in the title.
-- By day, Verdigris's aqua, Walnut's parchment and Pewter's steel "where you are" are dark (L .30 to .32), not pale.
-- The stress picture's "+N" is the same on every flagged day (ruling 23: it proves the form, not a month).
-- On the quiet morning at 1410×990 and 1920×1080 the quiet first week stays at the cap where it applies (not
-  checked again at this commit).
+**Still to do.** The owner's look, and their answers to what is theirs to overrule (the presenting page lists six).
+In the app itself nothing has changed: every row of this pass in docs/OPEN_QUESTIONS.md is a proposal.
 
-**Not looked into.** Tue Feb 20 on the told-apart test's 28 days is the record's 100 with the test speaking and
-holding nothing; it is drawn as the record says, beyond a break. On month-end Wed Mar 27's headline says "Readers see
-Sun Mar 31" where the choice says "Keep Tue 26"; both may be true.
-
-**Still to do.** The walkthrough videos recorded again, and `site/shots/` (git ignores it) taken again after the
-merge: `node scripts/site-shots.cjs`, then `node scripts/site.cjs`. The owner's look.
-
-**The maintainers' questions** (docs/OPEN_QUESTIONS.md): Q-369 to Q-382, eight of them amended after the second look
-(Q-369 to Q-374, Q-376, Q-379), and new: Q-383 (what the product shows as the impact of a held day), Q-384 (whether
-the record names readers), Q-385 (one glyph a state and the month's key as a rule of the product), Q-386 (a cause's
-short form in the record). Q-375 still decides the most; Q-383 and Q-384 answer the owner's fifth ask.
+**The maintainers' questions** (docs/OPEN_QUESTIONS.md): Q-369 to Q-386. Q-375 still decides the most (a theme's own
+action colour against "smalt is the one action colour"); Q-383 and Q-384 answer the owner's fifth ask as far as the
+record goes; Q-373, Q-374 and Q-383 were amended a last time after the third look.
 
 ## Sources
 

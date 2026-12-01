@@ -73,7 +73,7 @@ const M = {
   apartDay: { sel: [W('.wa-odd')], all: true, pad: 6 },
   hundred: { sel: [W('.wa-sq') + ', ' + W('.wa-big')], all: true, pad: 5 },
   track: { sel: [W('rect.wa-scale[height="9"]')], all: true, pad: 4, side: 'bl' },           // share of difference: one fixed 0-100% track
-  far: { sel: [W('.wa-cut')], all: true, thin: true, pad: 9, side: 'r' },                          // a day far off, beyond a drawn break, with its number
+  far: { sel: [W('.wa-far')], all: true, thin: true, pad: 9, side: 'r' },                          // a day far off, beyond a drawn break, with its number
   ring: { sel: [W('.wa-odd')], all: true, pad: 4, side: 'r' },                          // the one ring: this day
   dir: { sel: [W('.wa-dir')], all: true, pad: 4, side: 'r' },                           // a pair seen less (or more) often than usual
   classifier: { sel: ['[data-act=why-check-classifier], [data-part=why] .wa-mk-n'], all: true, pad: 3 },   // the mark and its name
@@ -81,14 +81,15 @@ const M = {
   forest: { sel: ['[data-act=why-check-forest], [data-part=why] .wa-mk-n'], all: true, pad: 3 },
   // What waits and the choice (parts/waits.js)
   reach: { sel: [A('.wd-box')], all: true, pad: 3, side: 'tl' },                        // every section drawn: the tiles add to 40
-  nnum: { sel: [A('.wd-nnum')], all: true, pad: 2, side: 'r' },                         // the rows readers still have, as numbers
+  sum: { sel: [A('.wd-sum')], pad: 3, side: 'l' },                                      // the tiles' key with its totals: 11 wait, 29 went out
+  looks: { sel: [W('.wa-look')], all: true, pad: 5, side: 't' },                          // the file's own earlier days that needed a look, under the time axis
   nhead: { sel: [A('.wd-nhead')], pad: 1, side: 'r' },                                  // whose rows: "Tue 26 · rows"
   dg: { sel: [A('.wd-dg')], nth: 1, pad: 3, side: 'r' },                                 // the first table the dashboard reads: its screen glyph                             // the dashboard reads these tables
-  dash: { sel: [A('.wd-dash')], frac: [0, 0.1, 1, 1.02], pad: 0, side: 'b' },                                   // what the dashboard shows meanwhile
+  dash: { sel: [A('.wd-dash')], pad: 4, side: 'b' },                                   // what the dashboard shows meanwhile
   went: { sel: [A('.wd-went')], frac: [0, -0.02, 0.7, 0.88], pad: 0, side: 'l' },                                    // the tables that went out, on their own line
   safe: { sel: [A('.wd-safe')], pad: 3, side: 'r' },                                    // the count at the reach's end
   product: { sel: [A('.wd-phead')], pad: 3 },
-  named: { sel: [A('.wd-nlist')], pad: 3 },
+  named: { sel: [A('.wd-nrow')], all: true, pad: 0 },
   choice: { sel: ['[data-part=choice]'], pad: 4 },
   lane: { sel: ['[data-part=choice] .wd-lane'], all: true, pad: 4 },
   decide: { sel: ['[data-act=decide]'], pad: 3, side: 'l' },
@@ -134,9 +135,9 @@ const OV4 = [
       { name: 'ov4-cells', show: 760, crop: CELLS, marks: mk('hundred19', 'corner', 'late', 'hollow', 'tick') },
       { name: 'ov4-weeks34', show: 420, crop: WEEKS34, marks: [] },
       { name: 'ov4-key', show: 520, crop: KEY, marks: mk('keyAll') },
-      { name: 'ov4-why', show: 520, crop: WHY, marks: mk('band', 'fall', 'switch', 'holdNames') },
+      { name: 'ov4-why', show: 520, crop: WHY, marks: mk('band', 'fall', 'looks', 'switch', 'holdNames') },
       { name: 'ov4-why-plain', show: 420, crop: WHY, marks: [] },
-      { name: 'ov4-waits', show: 520, crop: WAITS, marks: mk('reach', 'nnum', 'dg', 'dash', 'went', 'choice') },
+      { name: 'ov4-waits', show: 520, crop: WAITS, marks: mk('reach', 'sum', 'named', 'dg', 'dash', 'choice') },
       { name: 'ov4-waits-plain', show: 420, crop: WAITS, marks: [] },
       { name: 'ov4-cal-standard', show: 420, crop: CAL, marks: [] },
     ] },
@@ -163,10 +164,9 @@ const OV4 = [
     ] },
   ] }),
   { scenario: 'today-rule', scheme: 'dark', w: 1410, h: 990, scale: 2, frames: [{ raw: 'quiet', outs: [{ name: 'ov4-quiet-plain', show: 420, crop: PANEL, marks: [] }] }] },
-  // the short window: the compact strip keeps the names of what spoke, and a short week's names move to the numeral's row
+  // the short window: the compact strip keeps its heads and the names of what spoke
   { scenario: 'today-empty', scheme: 'dark', w: 1366, h: 768, scale: 2, frames: [{ raw: 'compact', outs: [
     { name: 'ov4-why-compact', show: 420, crop: WHY, marks: mk('compactNames') },
-    { name: 'ov4-short', show: 420, crop: WEEKS34, marks: mk('topname') },
   ] }] },
   // one column: the phone's order, Decide in the first view, no sticky foot
   { scenario: 'today-empty', scheme: 'dark', w: 1024, h: 768, scale: 1, frames: [{ raw: 'w1024', outs: [{ name: 'ov4-w1024', show: 420, marks: mk('decide') }] }] },

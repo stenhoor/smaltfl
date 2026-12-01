@@ -5,7 +5,7 @@
    "form": "pictures",
    "tag": "Fourth pass \u00b7 the overview",
    "title": "Told in pictures",
-   "lead": "Judged twice, fixed twice. Numbers mark where to look.",
+   "lead": "Judged three times, fixed three times. Numbers mark where to look.",
    "scenario": "today-empty",
    "open": "Open the prototype",
    "exhibits": [
@@ -20,7 +20,7 @@
        "cell11": "A day's cell",
        "fall": "Fall to 0",
        "checks": "Holds, named",
-       "named": "Rows readers keep",
+       "named": "Held tables, named",
        "choice": "The choice",
        "key": "The month's key"
       }
@@ -90,14 +90,6 @@
        }
       },
       {
-       "shot": "ov4-short",
-       "label": "Short week",
-       "alt": "The third and fourth weeks in a short window: where a week row has no room under the pictures, each file's short name moves up to the numeral's row.",
-       "key": {
-        "topname": "Name moves up"
-       }
-      },
-      {
        "shot": "ov4-stress",
        "label": "2,000 sources",
        "alt": "The same weeks with two thousand sources, four hundred off on a day that had something off: the same cells, the count of files off beside the name."
@@ -114,6 +106,7 @@
       "key": {
        "band": "Usual band",
        "fall": "Fall from yesterday",
+       "looks": "Odd before: Mar 10",
        "switch": "Over time | Spread",
        "holdNames": "Holds, named"
       }
@@ -170,7 +163,7 @@
        "key": {
         "rank": "Ties the highest",
         "track": "Same track: short",
-        "dir": "\u25bc Less often",
+        "dir": "\u2193 Less often",
         "forest": "Whole-day test"
        }
       }
@@ -184,11 +177,11 @@
       "shot": "ov4-waits",
       "alt": "What waits: every section drawn (Org 0/4, Bronze 1/15, Apps 0/3, Posture 5/5) to the product's 5 of 13, the tiles adding to 40; each held table with the rows readers still have from Tue 26 as a number; a screen glyph on the three tables the dashboard reads and its line, Dashboard 93.6 on Tue 26; the eight tables that went out on their own line; then the choice.",
       "key": {
-       "reach": "Every section: 40",
-       "nnum": "Rows readers keep",
+       "reach": "Every section drawn",
+       "sum": "11 wait \u00b7 29 out",
+       "named": "Held tables, named",
        "dg": "Dashboard reads it",
        "dash": "Dashboard meanwhile",
-       "went": "Went out: 8",
        "choice": "The choice"
       }
      },
@@ -391,7 +384,7 @@
     },
     {
      "id": "judged",
-     "title": "Judged twice",
+     "title": "Judged three times",
      "judged": {
       "lenses": [
        "glance",
@@ -413,9 +406,16 @@
        7,
        7,
        7
+      ],
+      "round3": [
+       8,
+       8.5,
+       8,
+       7.5,
+       7.5
       ]
      },
-     "line": "Round one: 71 found, 9 blockers, 29 majors, 33 minors. Round two: 58, no blocker, 21 majors; each ruled on, fixed or answered."
+     "line": "Round one found 71, nine of them blockers. Round two: 58, none. Round three: 47, none: all five would show it today."
     }
    ],
    "tried": [
@@ -641,7 +641,7 @@
    ],
    "overrule": [
     "A theme changes the button too; Accent: Brand blue puts smalt back.",
-    "Held tables show the rows readers keep as numbers, not bars.",
+    "Held tables are named, with who reads them; no row counts.",
     "The way back to the waiting day is a pill, not a bar.",
     "A headline's second half is cut to six words.",
     "Walnut and Pewter draw data in grey: states are the only colour.",

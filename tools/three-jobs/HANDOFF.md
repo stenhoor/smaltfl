@@ -35,7 +35,7 @@ presenting page (`site/content.json`'s `passes`, the latest first, with the page
 |---|---|
 | Overview | Second pass built: one day in focus, in one panel bound to its cell. [process/overview-2.md](process/overview-2.md) has their words, the study, the plan, what was built and where it departs, and the fork left for them to overrule (the panel at the left). `process/workflows/overview-study.js` and `overview-2.js` are the round's two scripts |
 | Overview, its look (and with it every screen's) | Third pass built: the line gone (brackets, a band, a beak, the day again in the panel's head), two cards of one height, colour with jobs, a blue dark, the brand's label face and mark. [process/overview-3.md](process/overview-3.md) has their words, the study, the eleven entries tried, both panels and what was built. `process/workflows/look-study.js`, `looks.js`, `looks-judge.js` and `look-synthesis.js` are the round's scripts. The look is a layer (`app/looks/night/`, BUILD.md §6), to fold in once they confirm it |
-| Overview, fourth pass | Six asks (themes, the beak, the day cells, Why, what waits, the empty band), then the owner's steer: pictures first. The beak gone, the cards filling the window, four themes, each with its own accents, and the Accent and Contrast settings, the day cell a thumbnail of its finding with how late and how much it held back, Why one annotated picture, What waits a diagram of the reach with the held tables named. Then the whole page judged by five lenses (5 to 7 of 10, 71 problems, 9 blockers), twenty-five rulings, a fix round, and one rule that fits the panel to every window (sections compact in turn); seven last things (a tight level for a short laptop, the quiet morning fitted, a past day's room used); the second look by the same lenses (7 to 7.5, 58 problems, no blocker, 21 majors), twenty-three rulings (What waits says the impact as the rows readers still have, as numbers, and who notices as the record names it; one glyph a state; the month's key with All marks) and a second fix round. A last integration pass follows. [process/overview-4.md](process/overview-4.md) has it all, "As built" and "What is left" included. `process/workflows/overview-4-*.js` are the round's scripts |
+| Overview, fourth pass | Six asks (themes, the beak, the day cells, Why, what waits, the empty band), then the owner's steer: pictures first. The beak gone, the cards filling the window, four themes, each with its own accents, and the Accent and Contrast settings, the day cell a thumbnail of its finding with how late and how much it held back, Why one annotated picture, What waits a diagram of the reach with the held tables named. Then the whole page judged by five lenses (5 to 7 of 10, 71 problems, 9 blockers), twenty-five rulings, a fix round, and one rule that fits the panel to every window (sections compact in turn); seven last things (a tight level for a short laptop, the quiet morning fitted, a past day's room used); the second look by the same lenses (7 to 7.5, 58 problems, no blocker, 21 majors), twenty-three rulings (one glyph a state; the month's key with All marks; who notices as the record names it) and a second fix round; an integration pass; the third and last look (7.5 to 8.5, 47 problems, no blocker, every judge would show it) and its twenty-three rulings (What waits is the reach with the held tables named and no row counts; all 71 told-apart marks in the day's colour; a threshold is a line and "usual" a band; nothing unkeyed in the calendar; a young month that fits a short window), built by three engineers. [process/overview-4.md](process/overview-4.md) has it all, "As built" and "What is left" included. `process/workflows/overview-4-*.js` are the round's scripts |
 | Pipeline, Outputs, Data model, Access, Audit log, Status page, New flow, Search or ask | As first built; each waits for the owner's walk |
 
 ## How it was built
@@ -64,7 +64,7 @@ times the pieces were taken over from what was on disk.
 - The walkthroughs are recorded in the dark scheme since the third pass: it is how the owner looks at the page.
 - The fourth pass's proposals (four themes and a contrast setting, pictures first as a rule, the day cell as a
   thumbnail, the learned tests drawn, impact as the product's share that waits, the part hooks): Q-369 to Q-377 in
-  docs/OPEN_QUESTIONS.md, amended after the whole page was judged and again after the second look, Q-378 to Q-382
+  docs/OPEN_QUESTIONS.md, amended after the whole page was judged, after the second look and (three of them) after the third, Q-378 to Q-382
   from the fix round and Q-383 to Q-386 from the second look, the maintainers' to answer. The largest: a theme now has
   its own action colour (Accent: Brand blue puts smalt back), where ADR 0028 makes smalt the one action colour
   (Q-375); and what the product shows as the impact of a held day, and whether the record names readers (Q-383,
@@ -76,13 +76,13 @@ times the pieces were taken over from what was on disk.
 - **The owner's reading of the new look** (how blue; the beak; the rose band: process/overview-3.md, "What is
   left"), then of the overview's content, then the next page they name. `site/content.json`'s last list is what
   I would ask them first; its first question is the overview's fork.
-- **The overview's fourth pass**: the last integration pass (the masthead as one rule, the choice's tip out of the
-  page's own code, the key at two lines, the walkthrough scripts), then the walkthrough videos and the presenting
-  page's pictures taken again, then the owner's look. What is not held (month-end at 1180×820 under the fade, blanks
-  where a compact form overshoots, the look's own smalt on the decision sheet) and the standing limits are in
-  process/overview-4.md, "What is left". Checks at `28b467a`: `node scripts/smoke.cjs` (283 cases, none expected to
-  fail), `node scripts/state-test.cjs` (45), `node process/looks/night/palettes.cjs` (0 rule problems, 0 contrast
-  failures, 16 of the look's own reported apart).
+- **The overview's fourth pass**: built, judged three times and recorded; the walkthrough videos and the presenting
+  page's pictures are taken from the final page. What is left is the owner's look. What is fragile (blanks where a
+  compact form overshoots, month-end at 1024×768 by a pixel, the look's own smalt on the decision sheet) and what
+  was left by choice are in process/overview-4.md, "What is left". Checks at the end of the pass:
+  `node scripts/smoke.cjs` (288 cases, none expected to fail), `node scripts/state-test.cjs` (45),
+  `node process/looks/night/palettes.cjs` (0 rule problems, 0 contrast failures, 16 of the look's own reported
+  apart).
 - **On the overview**: at month-end the line over the calendar says how today went and offers no way to April (the
   record holds February and March); the D key's path through a decision has no case in `scripts/smoke.cjs`.
 - **Known rough edges**, none on a walkthrough's path: a decision on a file sent again still reads "47 h after it was

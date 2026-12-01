@@ -214,22 +214,25 @@ function wheel(numbers) {
   return `<svg class="wheel" viewBox="0 0 ${W} ${H}" role="img" aria-label="The OKLCH hue wheel. The states keep fixed hues: ${states.map((s) => s.name.toLowerCase() + ' at ' + Math.round(s.h)).join(', ')} degrees, each with ${keep} degrees either side kept clear. A theme's own accents live in the rest. ${esc(said)}."><title>What a theme may change, and what it may not</title>${parts.join('')}</svg>`;
 }
 
-// The judges' scores, two rounds on one line a lens: round one a hollow dot, round two a filled one where it is given.
+// The judges' scores, a line a lens: the first round a hollow dot, the last a filled one, a round between them a small
+// quiet dot (rounds are given as round1, round2, round3: draw those that are there).
 function judgedChart(j) {
   const NAMES = { glance: 'By looking', seven: 'At seven', signal: 'Evidence', craft: 'Craft', holds: 'Holds' };
+  const rounds = ['round1', 'round2', 'round3'].map((k) => j[k]).filter(Boolean);
   const W = 640, row = 34, top = 30, H = top + j.lenses.length * row + 8, x0 = 130, x1 = 610;
   const X = (v) => x0 + (x1 - x0) * v / 10, f = (v) => Math.round(v * 10) / 10;
   const p = [];
   for (let v = 0; v <= 10; v++) p.push(`<line x1="${f(X(v))}" y1="${top - 6}" x2="${f(X(v))}" y2="${H - 8}" class="jd-grid${v % 5 ? '' : ' jd-grid5'}"/>` + (v % 5 ? '' : `<text x="${f(X(v))}" y="${top - 12}" text-anchor="middle" class="jd-ax">${v}</text>`));
   j.lenses.forEach((id, i) => {
-    const y = top + i * row + row / 2, a = j.round1 && j.round1[i], b = j.round2 && j.round2[i];
+    const y = top + i * row + row / 2, vs = rounds.map((r) => r[i]), a = vs[0], b = vs.length > 1 ? vs[vs.length - 1] : null;
     p.push(`<text x="${x0 - 14}" y="${y + 5}" text-anchor="end" class="jd-l">${esc(NAMES[id] || id)}</text><line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" class="jd-track"/>`);
     if (a != null && b != null) p.push(`<line x1="${f(X(a))}" y1="${y}" x2="${f(X(b))}" y2="${y}" class="jd-move"/>`);
     if (a != null) p.push(`<circle cx="${f(X(a))}" cy="${y}" r="7" class="jd-r1"/><text x="${f(X(a))}" y="${y - 12}" text-anchor="middle" class="jd-v">${a}</text>`);
+    vs.slice(1, -1).forEach((m) => { if (m != null) p.push(`<circle cx="${f(X(m))}" cy="${y}" r="4" class="jd-rm"/>`); });
     if (b != null) p.push(`<circle cx="${f(X(b))}" cy="${y}" r="8" class="jd-r2"/><text x="${f(X(b))}" y="${y - 12}" text-anchor="middle" class="jd-v jd-v2">${b}</text>`);
   });
-  const said = j.lenses.map((id, i) => `${NAMES[id] || id}: ${j.round1[i]}` + (j.round2 ? ` then ${j.round2[i]}` : '')).join(', ');
-  return `<svg class="judged" viewBox="0 0 ${W} ${H}" role="img" aria-label="The five judges' scores out of ten: ${esc(said)}."><title>Judged out of ten</title>${p.join('')}</svg>`;
+  const said = j.lenses.map((id, i) => `${NAMES[id] || id}: ` + rounds.map((r) => r[i]).join(', then ')).join('; ');
+  return `<svg class="judged" viewBox="0 0 ${W} ${H}" role="img" aria-label="The five judges' scores out of ten, round by round: ${esc(said)}."><title>Judged out of ten</title>${p.join('')}</svg>`;
 }
 
 function exhibitOf(x, i) {
@@ -242,7 +245,7 @@ function exhibitOf(x, i) {
   const more = (x.more || []).length ? `<div class="ex-more">${x.more.map((m) => `<figure${m.narrow ? ' class="narrow"' : ''}><figcaption>${esc(m.label)}</figcaption>${img(m.shot, m.alt)}${keyOf(m.shot, m.key)}</figure>`).join('')}</div>` : '';
   // two pictures side by side, each with its own small label (a theme both ways, a setting both ways, a size each)
   const duos = (x.duos || []).length ? `<div class="ex-duos">${x.duos.map((d) => `<figure class="duo"><figcaption>${esc(d.label)}</figcaption><div class="duo-2">${[d.a, d.b].map((s) => `<div class="duo-1">${img(s.shot, s.alt || d.label + ': ' + s.label)}<span class="duo-l${s.now ? ' now' : ''}">${esc(s.label)}</span></div>`).join('')}</div></figure>`).join('')}</div>` : '';
-  const judged = x.judged ? `<figure class="ex-judged">${judgedChart(x.judged)}<figcaption class="jd-key"><span class="jd-k"><i class="jd-r1"></i>Round 1</span>${x.judged.round2 ? '<span class="jd-k"><i class="jd-r2"></i>Round 2</span>' : ''}</figcaption>${x.line ? `<p class="jd-line">${esc(x.line)}</p>` : ''}</figure>` : '';
+  const judged = x.judged ? `<figure class="ex-judged">${judgedChart(x.judged)}<figcaption class="jd-key"><span class="jd-k"><i class="jd-r1"></i>Round 1</span>${x.judged.round3 && x.judged.round2 ? '<span class="jd-k"><i class="jd-rm"></i>Round 2</span>' : ''}${x.judged.round3 ? '<span class="jd-k"><i class="jd-r2"></i>Round 3</span>' : x.judged.round2 ? '<span class="jd-k"><i class="jd-r2"></i>Round 2</span>' : ''}</figcaption>${x.line ? `<p class="jd-line">${esc(x.line)}</p>` : ''}</figure>` : '';
   const grid = x.grid ? `<div class="ex-grid">${x.grid.map((g) => `<figure>${img(g.shot, g.label + (g.shot.endsWith('light') ? ', light' : ', dark'))}${g.bare ? '' : `<figcaption>${esc(g.label)}${g.tag ? ` <span class="chip">${esc(g.tag)}</span>` : ''}</figcaption>`}</figure>`).join('')}</div>` : '';
   const pairs = x.pairs ? `<div class="ex-pairs"><div class="ex-ph"><span></span><span class="was">${esc(x.pairBefore)}</span><span class="now">${esc(x.pairAfter)}</span></div>${x.pairs.map((p) => `<div class="ex-pair"><b>${esc(p.label)}</b>${img(p.before, p.label + ': ' + x.pairBefore.toLowerCase() + ', before')}${img(p.after, p.label + ': ' + x.pairAfter.toLowerCase() + ', now')}</div>`).join('')}</div>` : '';
   return `<article class="ex" id="ex-${x.id}">
