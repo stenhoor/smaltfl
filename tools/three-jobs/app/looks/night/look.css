@@ -378,6 +378,25 @@
 :root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]):hover,
 :root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]).is-on { --ov-tile: transparent; }
 :root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]) { --ov-tile: var(--lk-tile); --ov-lift: var(--lk-tile-lift); }
+/* The day picked is unmistakable (rulings 5 of the fifth look: "when you click on a day that has no issues it's like not
+   focused"). Besides the brackets, every kind of day picked wears the where-you-are colour: a soft surface of it and an
+   outline of it on the tile. An ordinary day stays flat (no lift, no state mark: picked, not raised); a raised day keeps
+   its tile under the wash; the day that waits keeps its rose field and edge, the outline outside them. And while
+   another day is picked, the day that waits gives up its glow and lift (its rose field and edge stay, so its state is
+   still said), so that two days never both look picked. */
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]),
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]):hover,
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]).is-on { --ov-edge: inset 0 0 0 1.5px rgb(var(--lk-here-rgb) / .8); }
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]),
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]):hover,
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]).is-on { --ov-tile: rgb(var(--lk-here-rgb) / .14); }
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]),
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]):hover,
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]).is-on { --ov-tile: linear-gradient(rgb(var(--lk-here-rgb) / .12), rgb(var(--lk-here-rgb) / .12)), var(--lk-tile); }
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-tone="bad"],
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover { --ov-edge: var(--lk-rose-edge), 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="night"] .ov-grid:has(> .ov-day[aria-pressed="true"]:not([data-tone="bad"])) > .ov-day[data-tone="bad"]:not(:hover):not(.is-on) { --ov-tile: var(--lk-rose); --ov-lift: 0 0 0 0 transparent; }
+:root[data-look="night"] .ov-wk-day[aria-pressed="true"]:not([data-tone="bad"]) { --ov-tile: rgb(var(--lk-here-rgb) / .14); --ov-edge: inset 0 0 0 1.5px rgb(var(--lk-here-rgb) / .8); }
 :root[data-look="night"] .ov-day[aria-pressed="true"] .ov-day-n { color: var(--ink); font-weight: 600; }
 /* the keyboard's place: a solid ring hugging the tile, inside the brackets (never like them) */
 /* the keyboard's place: a solid ring outside the tile with ground between (graphite's), so on the rose cell it

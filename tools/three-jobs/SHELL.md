@@ -50,7 +50,9 @@ it); `Shell.shortcuts()` opens the keys; `Shell.views` is the eight views the fr
 
 ## 3. The panel, sheets and toasts
 
-- **The panel** (`App.openPanel(subject)`; `App.panel(kind, { render(el, subject) })`): 400 px wide. Fill it with
+- **The panel** (`App.openPanel(subject)`; `App.panel(kind, { render(el, subject) })`): 400 px wide. The view on screen
+  may claim a subject (its def's `claims(subject)` returning true: core.js asks it first) and show it in its own
+  place; the overview claims a file and a day (it expands the day), every other view leaves the panel to dock. Fill it with
   `Kit.panel(…)`, which draws no surface of its own. `'side'`: full height at the pane's right, a hairline between.
   `'float'`: 12 px from the pane's edges, on the floating surface. Below 960 px: a sheet from the bottom, at most 86%
   of the height, on a veil; a tap on the veil or the handle closes it. `Esc` closes it (core.js); pressed in one of
@@ -96,6 +98,7 @@ it); `Shell.shortcuts()` opens the keys; `Shell.views` is the eight views the fr
 | The phone | `top-flow-menu`, `top-ask`, `top-who-menu`, `tab-<view>` (overview, pipeline, outputs), `tab-ask`, `tab-more`, `more-<view>` (model, access, audit, status, new), `more-demo-scenario` (a select), `more-demo-next`; the theme there is the kit's `data-seg="light|dark|auto"` |
 | Menus | `new-flow`, `act-as-<person id>`, `theme-light`, `theme-dark`, `theme-auto`, `shortcuts`, `scenario-<scenario id>` |
 | The hosts | `panel-close`, `sheet-close` (the handles of the bottom sheets), `state-home` (from a view not built yet), `skip` (the keyboard's first stop: past the rail to the view); the kit writes `retry` on *Try again* and `close` on a sheet's or a panel's X |
+| The overview's expanded day (views/home.js, the fifth look) | Into it: `day-expand` (the day panel's masthead), `hold-cause` (Why's file name), `why-file` (a file's small picture on a day with no finding), `see-why` and `story-open-day` (they now expand the day, where they went to the pipeline), Enter or a second press on the picked `day`. In it: `day-collapse` (the masthead's *Month*, also Esc and Back), `month-collapse` (the month's name, whole or as a rail), `day-prev`, `day-next` (also the arrow keys left and right), `day-pipeline` (*Open in Pipeline*), `ev-cause` (back to the day's cause where another file is open), `file-about` (the file's facts and details, a fold), `check` (a check's row in the evidence, with `data-check`), `week-day` (the week strip of the narrower forms), `decide` (the one Decide). Parts: `.ov-xday`, `.ov-xhead`, `.ov-xcol[data-col=story\|evidence\|act]`, `[data-part=evidence][data-file]` with its parts `[data-sec=checks\|rows\|history\|details]`; `.ov[data-open=whole\|rail\|week\|phone]`. **No `#sh-panel` on the overview for a file or a day**: the walkthroughs that waited for `#sh-panel` there wait for `[data-part=evidence]` |
 
 ## 7. `scripts/smoke.cjs`
 

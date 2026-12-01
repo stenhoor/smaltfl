@@ -34,6 +34,15 @@
 //   copy-path      the copy button beside a file's path
 //   brief          Brief, where a day was held (the share sheet)
 //   show-tab       a link to another tab of the same subject, with data-tab
+//
+// window.Panels.fileEvidence(subject, { day }): the same file's evidence as one column of parts, for a view that shows a
+// file in its own place (the overview's expanded day): no head, no tabs, no foot. Its parts (data-sec on each):
+// checks (the list that opens to each check's evidence, the state of each from State.tests, so that a check with
+// nothing to judge says so as Why's strip does), rows (the Data tab), history (its days and the days it was off) and
+// about (the file's facts and its details, folded). Left out, because the day says them once: the file's own picture
+// against its usual (Why draws it), what waits, the choices and their foot (the day's choice and its one Decide), what
+// was decided (the day's time line), the file's values (Why). It keeps its own open checks, by subject, apart from the
+// panel's. A link inside it walks as the panel's do, through App.openPanel, which the view may claim.
 (function (root) {
   'use strict';
 
@@ -125,6 +134,9 @@
     if (kept.root && kept.root.isConnected) Kit.swap(kept.root, change); else change();
   }
   function showTab(id) {
+    // inside the evidence of a view (fileEvidence), "another tab" is a part of the same column: brought into view
+    const part = embedded.root && embedded.root.isConnected ? embedded.root.querySelector('[data-sec="' + (id === 'data' ? 'rows' : id) + '"]') : null;
+    if (part) { part.scrollIntoView({ block: 'start', behavior: root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
     const tab = kept.root && kept.root.tabs ? kept.root.tabs.querySelector('[data-tab="' + id + '"]') : null;
     if (tab) tab.click();
   }
@@ -702,12 +714,13 @@
   }
 
   function fileChecks(c) {
-    const file = c.file, checks = (file.checks || []).slice().sort((p, q) => (CHECK_ORDER[p.state] || 0) - (CHECK_ORDER[q.state] || 0));
-    if (!kept.open) {                                         // as the day leaves them: what stopped it stands open
-      kept.open = {};
-      checks.forEach((k) => { if (k.state === 'held') kept.open[k.id] = true; });
+    const store = c.store || kept;
+    const file = c.file, checks = (c.checks || file.checks || []).slice().sort((p, q) => (CHECK_ORDER[p.state] || 0) - (CHECK_ORDER[q.state] || 0));
+    if (!store.open) {                                        // as the day leaves them: what stopped it stands open
+      store.open = {};
+      checks.forEach((k) => { if (k.state === 'held') store.open[k.id] = true; });
     }
-    c.open = kept.open;
+    c.open = store.open;
     const count = (state) => checks.filter((k) => k.state === state);
     const tally = ['held', 'unusual', 'notJudged', 'passed'].map(function (state) {
       const list = count(state);
@@ -775,7 +788,8 @@
     parts.push(sec('Day by day', h('div.pn-months', null, months.map((m) => h('div.pn-month', null,
       h('span.pn-month-name', null, m.name),
       Charts.strip(m.strip, { labels: true, height: 20, today: m.strip.some((s) => s.d === file.date) ? file.date : false }))))));
-    if (file.past && file.past.rows && file.past.rows.length) {
+    // (the rows a day are Why's picture where the file is shown beside it: c.noRows)
+    if (!c.noRows && file.past && file.past.rows && file.past.rows.length) {
       const series = file.past.days.map((d, i) => ({ d: d, rows: file.past.rows[i] })).concat([{ d: file.date, rows: file.rows }]);
       parts.push(sec('Rows a day', rowsLine(series, file.usual, file.usualSaid ? 'usual ' + file.usualSaid : null)));
     }
@@ -1160,6 +1174,52 @@
       foot: foot,
     });
   }
+
+  // ======================================================================================= a file, in place ====
+
+  // What the evidence in place remembers, apart from the panel's: the subject on show and the checks that stand open.
+  const embedded = { key: null, open: null, root: null };
+  App.on('scenario', function () { embedded.key = null; embedded.open = null; });
+
+  /** The checks with each one's state as State.tests says it (the one source of a check's state on the page: a check
+   *  that had nothing to judge is "not judged", never "passed"); evidence, rules and words are State.file's. */
+  function checksAsTested(file) {
+    let tests = null;
+    try { tests = State.tests(file.id, file.date); } catch (e) { tests = null; }
+    if (!tests || !tests.length) return file.checks || [];
+    return (file.checks || []).map(function (k) {
+      const t = tests.find((x) => x.id === k.id);
+      if (!t) return k;
+      if (t.empty) return Object.assign({}, k, { state: 'notJudged', word: 'Not judged', why: k.why || 'Nothing to judge: the file had no rows.' });
+      return t.state && t.state !== k.state && CHECK_ORDER[t.state] !== undefined ? Object.assign({}, k, { state: t.state }) : k;
+    });
+  }
+
+  /**
+   * A file's evidence as one column of parts, for a view to place: Panels.fileEvidence({ kind: 'file', id, date }).
+   * Returns an element (div.pn-ev-col) or null for a file there is none of. Each part is a section with data-sec.
+   */
+  function fileEvidence(subject, o) {
+    o = o || {};
+    const file = subject && State.file(subject.id, subject.date);
+    if (!file) return null;
+    const day = State.day(file.date);
+    const key = keyOf({ kind: 'file', id: file.id, date: file.date });
+    if (embedded.key !== key) { embedded.key = key; embedded.open = null; }
+    const c = { file: file, day: day, subject: subject, embedded: true, store: embedded, checks: checksAsTested(file), noRows: true };
+    c.waits = !!day && !!day.needs && decidesHere(file, day);
+    const part = (id, title, kids) => h('section.pn-ev-part', { 'data-sec': id }, title ? Kit.head(title, { size: 'sm' }) : null, kids);
+    const facts = safely('facts', () => fileFacts(c));
+    const details = safely('details', () => fileDetails(c));
+    const el = h('div.pn-ev-col', null,
+      file.checks && file.checks.length ? part('checks', null, safely('checks', () => fileChecks(c))) : null,
+      file.sample || file.sampleNote ? part('rows', 'Rows', safely('data', () => fileData(c))) : null,
+      file.strip ? part('history', 'History', safely('history', () => fileHistory(c))) : null,
+      part('details', null, Kit.fold('About the file', [facts, details], { act: 'file-about' })));
+    embedded.root = el;
+    return el;
+  }
+  root.Panels = Object.assign(root.Panels || {}, { fileEvidence: fileEvidence });
 
   // =============================================================================================== registration ====
 

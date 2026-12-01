@@ -349,7 +349,9 @@
   // ------------------------------------------------------------------------------------------------ navigation ----
   //
   // Where the page is: { view, params, panel, sheet }. Each step is an entry of a stack kept here, and of the browser's
-  // history too (pushState with no address: the address only ever carries '#scenario'), so the back button walks it.
+  // history too, so the back button walks it. The address carries '#scenario', and after it whatever the view on
+  // screen says of its own params (its `address(params)`, '#today-empty/day/2024-03-27'), so that a reload comes back
+  // to that place: the home view reads it again with `fromAddress(rest)` when a scenario lands.
 
   var HOME = 'overview';
   var LEAVE_MS = 150;                    // how long a closed panel or sheet keeps its content, so it can leave the page
@@ -490,11 +492,26 @@
     if (!same(was.sheet, next.sheet)) App.emit('sheet', next.sheet);
   }
 
+  /** The address of an entry: '#scenario', and the view's own words for its params where it has any. */
+  function addressOf(entry) {
+    var State = root.State, name = '';
+    try { name = State && State.scenario ? State.scenario().id : App.scenario(); } catch (e) { name = App.scenario(); }
+    if (!name) return null;
+    var def = entry && views[entry.view], own = '';
+    if (def && typeof def.address === 'function') { try { own = def.address(entry.params || {}) || ''; } catch (e) { own = ''; } }
+    if (!own && !App.address()) return null;               // nothing of the view's to say, and nothing to take away
+    return '#' + name + (own ? '/' + own : '');
+  }
+
   function remember(replace) {           // put the entry on screen into the browser's history
     if (!nav.history) return;
     try {
-      var state = { app: 'three-jobs', run: nav.run, i: nav.at, entry: plain(nav.stack[nav.at]) };
-      if (replace) root.history.replaceState(state, ''); else root.history.pushState(state, '');
+      var entry = nav.stack[nav.at];
+      var state = { app: 'three-jobs', run: nav.run, i: nav.at, entry: plain(entry) };
+      // the address only where it changes: an address the page did not write (a scenario chosen by hand) is kept as is
+      var url = addressOf(entry), loc = root.location;
+      if (url && loc && typeof loc.hash === 'string' && loc.hash === url) url = null;
+      if (replace) root.history.replaceState(state, '', url || undefined); else root.history.pushState(state, '', url || undefined);
     } catch (e) { nav.history = false; }   // a sandboxed frame: the stack here still works, and App.back() with it
   }
 
@@ -532,12 +549,24 @@
     return true;
   };
 
+  /** The step before the one on screen ({ view, params, panel, sheet }), or null where there is none. */
+  App.before = function () { return nav.at > 0 ? plain(entryOf(nav.stack[nav.at - 1])) : null; };
+
   /**
    * Open a subject in the side panel: App.openPanel({ kind: 'file', id: 'access_reviews', date: '2024-03-27' }).
    * The first subject is a step of the back button; another one while the panel is open takes its place, so that Back
    * closes the panel. opts.push makes it a step of its own (a walk from one subject into the next).
+   * The view on screen may claim a subject (its `claims(subject, opts)` returns true): it shows the subject itself, in
+   * its own place, and no panel opens. The overview claims a file and a day (it expands the day); every other view
+   * leaves its def without `claims`, and the panel opens as it always has.
    */
   App.openPanel = function (subject, opts) {
+    var shown = nav.view && nav.view.def;
+    if (subject && shown && typeof shown.claims === 'function' && nav.shown.view === shown.name) {
+      var taken = false;
+      try { taken = !!shown.claims(subject, opts || {}); } catch (e) { report('claims of ' + shown.name, e); }
+      if (taken) return;
+    }
     var cur = App.route();
     var push = (opts && opts.push) || !cur.panel;
     move({ view: cur.view, params: cur.params, panel: subject, sheet: null }, !push);
@@ -641,12 +670,16 @@
 
   // ------------------------------------------------------------------------------------------------- scenario ----
 
-  /** The scenario the address names ('#today-empty' is 'today-empty'); nothing where it names none. */
-  App.scenario = function () {
+  /** The address after '#', decoded. */
+  function hashOf() {
     var loc = root.location;
     var hash = loc && typeof loc.hash === 'string' ? loc.hash : '';
-    return decodeURIComponent(hash.replace(/^#/, '')).trim();
-  };
+    try { return decodeURIComponent(hash.replace(/^#/, '')).trim(); } catch (e) { return hash.replace(/^#/, '').trim(); }
+  }
+  /** The scenario the address names ('#today-empty' and '#today-empty/day/2024-03-27' are 'today-empty'); nothing where it names none. */
+  App.scenario = function () { return hashOf().split('/')[0].trim(); };
+  /** What the address says after the scenario, for the view ('day/2024-03-27'); '' where it says nothing more. */
+  App.address = function () { var h = hashOf(), i = h.indexOf('/'); return i < 0 ? '' : h.slice(i + 1); };
 
   /** Start another scenario: the address takes its name, the data starts again, the page goes to its first view. */
   App.setScenario = function (name) {
@@ -672,10 +705,15 @@
     toasts.slice().forEach(function (t) { App.dismissToast(t.id); });
     nav.stack = [{ view: HOME, params: {}, panel: null, sheet: null }];
     nav.at = 0;
+    // a place the address names (a reload of '#today-empty/day/2024-03-27'): the home view's own params, one step after
+    // its plain entry, so that the back button leaves that place for the page as it opens
+    var rest = App.address(), def = views[HOME], there = null;
+    if (rest && def && typeof def.fromAddress === 'function') { try { there = def.fromAddress(rest); } catch (e) { there = null; } }
     remember(true);
+    if (there) { nav.stack.push({ view: HOME, params: there, panel: null, sheet: null }); nav.at = 1; remember(false); }
     var was = nav.shown;
     nav.shown = { view: null, params: {}, panel: was.panel, sheet: was.sheet };   // so the first view is mounted afresh
-    apply(nav.stack[0]);
+    apply(nav.stack[nav.at]);
     App.emit('scenario', { name: name || '' });
   }
 
@@ -751,9 +789,13 @@
         if (!st || st.app !== 'three-jobs' || st.run !== nav.run) {      // a step of another run, or none of ours
           var named = App.scenario(), running = State && State.scenario ? State.scenario().id : named;
           if (named && named !== running) return;                         // the address changed: hashchange starts it
+          // the same scenario: a place in it typed or pasted into the address goes there, one step after the landing
+          var rest = App.address(), home = views[HOME], there = null;
+          if (rest && home && typeof home.fromAddress === 'function') { try { there = home.fromAddress(rest); } catch (er) { there = null; } }
           nav.at = 0;
+          if (there) { nav.stack.length = 1; nav.stack.push({ view: HOME, params: there, panel: null, sheet: null }); nav.at = 1; }
           remember(true);
-          apply(nav.stack[0]);
+          apply(nav.stack[nav.at]);
           return;
         }
         if (!nav.stack[st.i]) nav.stack[st.i] = entryOf(st.entry);
@@ -763,7 +805,16 @@
       root.addEventListener('hashchange', function () {
         var name = App.scenario();
         var running = State && State.scenario ? State.scenario().id : null;
-        if (name && name === running) return;
+        if (name && name === running) {
+          // the same scenario, another place in it typed or pasted into the address ('#today-empty/day/2024-03-19'):
+          // the home view goes there, a step of its own (the page's own steps write the address without this event)
+          var rest = App.address(), def = views[HOME], cur = nav.stack[nav.at];
+          if (!rest || !def || typeof def.fromAddress !== 'function' || (cur && addressOf(cur) === root.location.hash)) return;
+          var there = null;
+          try { there = def.fromAddress(rest); } catch (e) { there = null; }
+          if (there) move({ view: HOME, params: there, panel: null, sheet: null }, false);
+          return;
+        }
         restart(name);
       });
       root.addEventListener('keydown', onKey);

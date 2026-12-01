@@ -169,3 +169,12 @@
   .pn-check-chev { transition: none; }
   .pn-check-more { animation: none; }
 }
+
+/* A file's evidence in place (Panels.fileEvidence: the overview's expanded day): its parts one under another, no head,
+   tabs or foot of the panel's; the kit's hairline between two parts, as in a tab. */
+.pn-ev-col { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-5); min-width: 0; }
+.pn-ev-part { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-3); min-width: 0; scroll-margin-top: var(--s-3); }
+.pn-ev-part + .pn-ev-part { padding-top: var(--s-4); box-shadow: inset 0 1px 0 var(--hair); }
+.pn-ev-part .k-sec + .k-sec { margin-top: var(--s-4); }
+.pn-ev-part .pn-hscroll::before { background: linear-gradient(to right, var(--k-ground, var(--surface)), transparent); }
+.pn-ev-part .pn-hscroll::after { background: linear-gradient(to left, var(--k-ground, var(--surface)) 15%, transparent); }

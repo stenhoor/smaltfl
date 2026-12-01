@@ -44,7 +44,7 @@ Geist and Geist Mono (400, 500, 600) from Google Fonts. Then the stylesheets: `t
 
 | View | Params (all optional) |
 |---|---|
-| `overview` | `{ ym, day, mode: 'calendar' or 'timeline', side: 'day' or 'month' }`. `day` selects a day: the panel beside the calendar is about it; `side` is the panel's tab |
+| `overview` | `{ ym, day, mode: 'calendar' or 'timeline', side: 'day' or 'month', open, tab }`. `day` selects a day: the panel beside the calendar is about it; `side` is the panel's tab. `open` expands that day over the room beside the month (the fifth look, rulings 2): `'day'` with its cause's evidence open, `'file:<id>'` with that file's; `tab` (`checks`, `rows`, `history`) brings that part of the file into view. The expanded day is a step of the history and in the address: `#<scenario>/day/<YYYY-MM-DD>[/<file id>]` |
 | `pipeline` | `{ date, level, focus, mode: 'hold' or 'all' }`. `focus` is a node's id |
 | `outputs` | `{ date, output, segment, unit, control }`: each one step further into the data |
 | `status` | `{ ym }` |
@@ -54,7 +54,16 @@ Geist and Geist Mono (400, 500, 600) from Google Fonts. Then the stylesheets: `t
 | `new` | `{ mode: 'catalogue' or 'files' }` |
 
 **The panel**, `App.openPanel(subject)`: `{ kind: 'file' | 'step' | 'output' | 'flow' | 'day', id, date?, tab? }`, `tab`
-one of `summary`, `data`, `checks`, `history`, `details`.
+one of `summary`, `data`, `checks`, `history`, `details`. **A view may claim a subject**: `App.openPanel` first asks the
+view on screen (`claims(subject, opts)` on its def, core.js) and opens no panel where it answers true. The overview
+claims `file` and `day`: it expands the day with that file open (a file asked for on a day not arrived opens on the day
+on show), so on the overview a file's panel never docks; every other view (Pipeline, Outputs, Audit, Status, the
+palette from another view) has no `claims` and docks the panel as before. A view may also say its params in the
+address (`address(params)`, a string after `#scenario/`) and read them back on a reload (`fromAddress(rest)`, the
+home view's, when a scenario lands); `App.before()` is the step before the one on screen.
+`window.Panels.fileEvidence(subject)` (panel.js) is a file's evidence as one column of parts for a view to place: its
+checks (each one's state from `State.tests`: a check with nothing to judge is "not judged"), its rows, its history and
+what it is (folded); no head, tabs or foot, its own open checks.
 
 **Sheets**, `App.openSheet(name, params)`, each a promise of its result:
 

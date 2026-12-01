@@ -44,6 +44,14 @@
 // overview's panel comes to rest on every day of the month at 1410x990 and on a quiet, an unusual and the waiting day
 // at 1366x768, 1920x1080 and 3440x1270. SMOKE_SCROLLBARS=real runs every other case with such scrollbars too.
 //
+// Twenty-two of the expanded day (the fifth look, rulings 2 and 5), in a browser whose scrollbars take room, dark: on
+// the paused morning, Tue Mar 19, Mon Mar 11 and Tue Mar 26 at 3440x1270, 1920x1080, 1410x990, 1366x768 and 390x844,
+// the day opened as a person drills in, then judged (as above), with the docked panel absent, exactly one Decide on
+// screen where the day waits, the address naming the day, the day at rest, and Escape giving the month back on the
+// same day with the focus on what opened it; Pipeline still docking a file's panel; the address surviving a reload,
+// and Back leaving the expanded day. The case "panel on a file, from overview" now judges the expanded day (the
+// overview claims a file, core.js), and is kept under its name.
+//
 // It serves the app over http on a free port, as walk.cjs does (the server is the same).
 'use strict';
 const { chromium } = require('playwright');
@@ -512,6 +520,127 @@ const wordsInView = () => {
         const label = `today-empty     ${w}x${hh}-dark the panel comes to rest, scrollbars taking room · ${days.length} days`;
         if (!restless.length) { tally.ok++; console.log('ok    ' + label); }
         else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        never at rest on: ' + restless.join(', ')); }
+        await ctx.close();
+      }
+    } finally { await real.close(); }
+  }
+
+  // The expanded day (rulings 2 and 5 of the fifth look). In a browser whose scrollbars take room, dark, at the owner's
+  // window and the four others of the pass, on the paused morning (Access reviews open), Tue Mar 19 (Findings), Mon Mar
+  // 11 and Tue Mar 26 (a day with no finding): the day is opened the way a person drills in (Why's file name; on a day
+  // with no finding, a file's small picture), then judged as every case is (no page error, nothing past the right edge,
+  // type sizes and weights within the system), and: the docked panel absent; exactly one Decide on screen where the
+  // day waits and none where it does not; the address names the day; it comes to rest (nothing of the day changes in
+  // 0.4 s once drawn); Escape gives the month back with the same day picked and the focus on what opened it. Then two:
+  // Pipeline still docks a file's panel; a reload keeps the expanded day and Back leaves it for the month.
+  if (wanted('overview') && (!oneScenario || oneScenario === 'today-empty')) {
+    const real = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    const say = (label, wrong) => {
+      if (!wrong.length) { tally.ok++; console.log('ok    ' + label); }
+      else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + wrong.join('\n        ')); }
+    };
+    try {
+      for (const [w, hh] of [[3440, 1270], [1920, 1080], [1410, 990], [1366, 768], [390, 844]]) {
+        const phone = w < 600;
+        const ctx = await real.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC', isMobile: phone, hasTouch: phone });
+        const page = await ctx.newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(String(e.message).split('\n')[0]));
+        page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text().split('\n')[0].slice(0, 200)); });
+        const settle = () => page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((x) => x.effect && x.effect.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 1500))])).catch(() => {});
+        for (const d of ['2024-03-27', '2024-03-19', '2024-03-11', '2024-03-26']) {
+          const wrong = [];
+          await page.goto('about:blank');
+          await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+          await page.waitForTimeout(600);
+          await page.evaluate((dd) => App.go('overview', { day: dd }), d);
+          await page.waitForTimeout(500);
+          // the drill: Why's file name, else (a day with no finding) the first file's small picture
+          const opener = await page.evaluate(() => {
+            const el = document.querySelector('.ov-panel [data-part="why"] [data-act="hold-cause"]') || document.querySelector('.ov-panel [data-act="why-file"]');
+            if (!el) return null;
+            el.scrollIntoView({ block: 'center' });
+            return { act: el.getAttribute('data-act'), file: el.getAttribute('data-file') };
+          });
+          if (!opener) wrong.push('no way in: neither Why\'s file name nor a file\'s small picture');
+          else {
+            const sel = '.ov-panel [data-act="' + opener.act + '"]' + (opener.file ? '[data-file="' + opener.file + '"]' : '');
+            await page.focus(sel).catch(() => {});
+            await page.keyboard.press('Enter');
+          }
+          await page.waitForTimeout(400);
+          await settle();
+          await page.waitForTimeout(700);
+          wrong.push(...(await page.evaluate(look, { w, sizes: SIZES, weights: WEIGHTS }).catch((e) => ['the page could not be read: ' + String(e.message).split('\n')[0]])));
+          const seen = await page.evaluate((dd) => {
+            const ov = document.querySelector('.ov'), day = document.querySelector('.ov-xday');
+            const H = innerHeight, W = innerWidth;
+            const decides = [...document.querySelectorAll('[data-act="decide"]')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < H && r.left < W && r.right > 0 && getComputedStyle(b).visibility !== 'hidden'; }).length;
+            return { open: ov && ov.getAttribute('data-open'), day: !!day, docked: !!document.querySelector('#sh-panel[data-open]'), decides, waits: State.waiting().some((x) => x.d === dd), hash: location.hash, focusIn: !!(day && day.contains(document.activeElement)) };
+          }, d);
+          if (!seen.open || !seen.day) wrong.push('the day did not expand');
+          if (seen.docked) wrong.push('a docked panel stands on the overview');
+          if (seen.decides !== (seen.waits ? 1 : 0)) wrong.push(seen.decides + ' Decide on screen where ' + (seen.waits ? 'one' : 'none') + ' belongs');
+          if (seen.hash.indexOf('/day/' + d) < 0) wrong.push('the address does not name the day: ' + seen.hash);
+          if (!seen.focusIn) wrong.push('the focus did not go into the expanded day');
+          // at rest: once drawn, nothing of the day changes in the next 0.4 s
+          const rest = await page.evaluate(() => new Promise((done) => {
+            const el = document.querySelector('.ov-xday');
+            if (!el) return done(null);
+            const size = () => [...el.querySelectorAll('.ov-xcol')].map((c) => c.scrollHeight + '/' + c.clientHeight + '/' + c.clientWidth).join(' ') + ' ' + document.getElementById('sh-view').scrollHeight;
+            let changes = 0; const first = size();
+            const mo = new MutationObserver((ms) => { changes += ms.length; });
+            mo.observe(el, { subtree: true, attributes: true, childList: true });
+            setTimeout(() => { mo.disconnect(); done({ changes, first, last: size() }); }, 400);
+          }));
+          if (!rest || rest.changes || rest.first !== rest.last) wrong.push('never at rest' + (rest ? ' (' + rest.changes + ' changes, ' + rest.first + ' then ' + rest.last + ')' : ''));
+          // Escape: the month again, the same day picked, the focus on what opened it
+          await page.keyboard.press('Escape');
+          // the focus comes back once the month's parts are drawn: waited for, up to two seconds, never a fixed time
+          await page.waitForFunction((o) => { const a = document.activeElement; return !document.querySelector('.ov[data-open]') && (!o || (a && a.getAttribute('data-act') === o.act && (!o.file || a.getAttribute('data-file') === o.file))); }, opener, { timeout: 2000 }).catch(() => {});
+          const back = await page.evaluate((o) => {
+            const a = document.activeElement;
+            return { open: !!document.querySelector('.ov[data-open]'), panel: !!document.querySelector('.ov-panel'), day: App.route().params.day, hash: location.hash,
+              focus: !!(a && o && a.getAttribute('data-act') === o.act && (!o.file || a.getAttribute('data-file') === o.file)), on: a ? (a.getAttribute('data-act') || a.tagName) : null };
+          }, opener);
+          if (back.open || !back.panel) wrong.push('Escape did not give the month back');
+          if (back.day !== d) wrong.push('the day picked is ' + back.day + ' after Escape');
+          if (/\/day\//.test(back.hash)) wrong.push('the address still names the expanded day after Escape: ' + back.hash);
+          if (opener && !back.focus) wrong.push('the focus is on ' + back.on + ' after Escape, not on what opened the day');
+          [...new Set(errors)].slice(0, 3).forEach((e) => wrong.unshift('page error: ' + e));
+          errors.length = 0;
+          say(`today-empty     ${w}x${hh}-dark the expanded day on ${d.slice(5)}, scrollbars taking room`, wrong);
+        }
+        await ctx.close();
+      }
+      // Pipeline keeps the docked panel; the expanded day in the address survives a reload, and Back leaves it
+      {
+        const ctx = await real.newContext({ viewport: { width: 1920, height: 1080 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        const wrong = [];
+        await page.evaluate(() => App.go('pipeline', { date: '2024-03-27' }));
+        await page.waitForTimeout(400);
+        await page.evaluate(() => App.openPanel({ kind: 'file', id: 'access_reviews', date: '2024-03-27' }));
+        await page.waitForTimeout(500);
+        const docked = await page.evaluate(() => !!document.querySelector('#sh-panel[data-open][data-kind="file"] .pn-file'));
+        if (!docked) wrong.push('Pipeline did not dock the file\'s panel');
+        say('today-empty     1920x1080-dark Pipeline still docks a file\'s panel', wrong);
+        const again = [];
+        await page.goto(base + file + '#today-empty/day/2024-03-19/findings', { waitUntil: 'load' });
+        await page.waitForTimeout(900);
+        const r1 = await page.evaluate(() => ({ open: !!document.querySelector('.ov[data-open]'), file: (document.querySelector('[data-part="evidence"]') || {}).getAttribute ? document.querySelector('[data-part="evidence"]').getAttribute('data-file') : null, day: App.route().params.day }));
+        if (!r1.open || r1.day !== '2024-03-19' || r1.file !== 'findings') again.push('the address typed did not open the expanded day and its file: ' + JSON.stringify(r1));
+        await page.reload({ waitUntil: 'load' });
+        await page.waitForTimeout(900);
+        const r3 = await page.evaluate(() => ({ open: !!document.querySelector('.ov[data-open]'), file: (document.querySelector('[data-part="evidence"]') || {}).getAttribute ? document.querySelector('[data-part="evidence"]').getAttribute('data-file') : null, day: App.route().params.day }));
+        if (!r3.open || r3.day !== '2024-03-19' || r3.file !== 'findings') again.push('a reload did not keep the expanded day and its file: ' + JSON.stringify(r3));
+        await page.goBack();
+        await page.waitForTimeout(500);
+        const r2 = await page.evaluate(() => ({ open: !!document.querySelector('.ov[data-open]'), view: App.route().view }));
+        if (r2.open || r2.view !== 'overview') again.push('Back did not leave the expanded day for the month: ' + JSON.stringify(r2));
+        say('today-empty     1920x1080-dark the expanded day survives a reload, and Back leaves it', again);
         await ctx.close();
       }
     } finally { await real.close(); }
