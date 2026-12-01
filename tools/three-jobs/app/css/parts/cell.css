@@ -173,6 +173,9 @@
 .ct-hc-num.ct-t-ink { color: var(--ink); }
 .ct-hc-usual { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
 .ct-pic-big { flex: none; height: 64px; margin-top: var(--s-1); }
+/* the told-apart test in the hover card: why.js's own small form (the hundred marks in three states) in the same frame */
+.ct-pic-mini { display: flex; align-items: center; justify-content: flex-start; }
+.ct-pic-mini > svg { display: block; max-height: 100%; }
 .ct-hc-late { display: flex; flex-direction: column; gap: 4px; margin-top: var(--s-1); }
 .ct-hc-late .ct-foot { margin-top: 0; }
 

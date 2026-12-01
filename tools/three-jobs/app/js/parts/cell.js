@@ -695,7 +695,15 @@
     const head = h('div.' + X + '-hc-head', { title: t.said || '' }, Kit.icon(icon, { size: 14 }), h('b.' + X + '-hc-name', null, t.name),
       ((n) => (n ? h('span.' + X + '-more.num', { title: n + ' more file' + (n === 1 ? '' : 's') + ' off that day' }, '+' + App.fmt.n(n)) : null))(othersOf(cell, null, t, day)));
     const figs = h('div.' + X + '-hc-figs', null, num[0] ? h('span.' + X + '-hc-num.num.' + X + '-t-' + tone, null, num[0]) : null, num[1] ? h('span.' + X + '-hc-usual.num', null, num[1]) : null);
-    const big = thumbEl(h, t, tone, App, { big: true });
+    // the told-apart test is drawn as the panel draws it (ruling 22, one grammar): the hundred marks in their three
+    // states, by why.js's own small form; every other kind is the cell's thumbnail, larger
+    let big = null;
+    if (t.kind === 'apart' && P.mini) {
+      let m = null;
+      try { m = P.mini({ day, date: day.d, cell, width: 200, height: 64 }); } catch (e) { m = null; }
+      if (m) big = h('span.' + X + '-pic.' + X + '-pic-big.' + X + '-pic-mini', { 'data-kind': t.kind, 'data-tone': tone }, m);
+    }
+    if (!big) big = thumbEl(h, t, tone, App, { big: true });
     const f = footFacts(State, day, cell);
     let foot = null;
     if (f.late) {

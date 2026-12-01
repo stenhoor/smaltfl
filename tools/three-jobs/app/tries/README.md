@@ -13,6 +13,11 @@ can be made at once and pictured side by side. With nothing tried, the page is e
   scrolls sideways. `none` pictures the page as it is. `--palette <id>` adds `?palette=<id>`; `--sources N` the stress
   picture; `--only paused,cell-zoom` a few; `--app <dir>` a scratch copy of `app/` (a try kept out of the repository).
 - **Both files must exist,** even if one is empty: a missing one is a 404 the checks count as an error.
+- **Tries folded into the look** can no longer be offered and are kept, as made, in `process/tries/overview-4/`: the
+  fills (`fill`, `fill-coming`), the joins between the calendar and the panel (`join-none`, `join-echo`, `join-edge`)
+  and every theme tried as a try (`pal-*`; the themes are now `process/looks/night/palettes.json`, written by
+  `palettes.cjs` into `app/looks/night/palettes.css`). They open only from a scratch copy of `app/` with the folder put
+  back under `tries/` (`try-shots.cjs --app DIR`). The tries left here open on the page as it is.
 
 ## Registering a part
 

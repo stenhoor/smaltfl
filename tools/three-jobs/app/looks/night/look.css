@@ -620,6 +620,10 @@
      foot and never between two sections, and nothing stands under the foot */
   :root[data-look="night"] .ov-panel,
   :root[data-look="night"] .ov-stage:has(.ov-before) > .ov-panel { align-self: stretch; contain: size; display: flex; flex-direction: column; overflow: visible; }
+  /* a young month (the month before under the calendar) is taller than a low window and the page scrolls: the panel
+     keeps to the window, held where it starts while the calendar scrolls, so its foot and Decide stay in view (rulings
+     11); the view's top bar is above it (80 px) and the cards' bottom room under it (22 px) */
+  :root[data-look="night"] .ov-stage:has(.ov-before) > .ov-panel { position: sticky; top: 0; max-height: calc(100dvh - 102px); }
   :root[data-look="night"] .ov-p-head { flex: none; padding: var(--s-2) var(--lk-pad) 0 calc(var(--lk-pad) - 6px); }
   :root[data-look="night"] .ov-p-state { right: var(--lk-pad); }
   :root[data-look="night"] .ov-panel-in {
@@ -650,6 +654,18 @@
   }
   /* the cue that there is more below: a small chevron on the foot's top edge, in the fade, gone at the scroll's end
      (the same scroll-driven timeline; it never moves of itself) */
+  /* a face with no pinned foot (the Month face of a quiet morning) ends on the same fade where its middle scrolls */
+  :root[data-look="night"] .ov-face:not(:has(> .ov-act))::after {
+    content: ""; order: 99; position: sticky; bottom: 0; flex: none; height: 40px; margin-top: -40px; pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, rgb(var(--lk-shade-rgb) / 0), var(--raise-bg) 60%, var(--raise-bg));
+    animation: lk-fade linear both; animation-timeline: --lk-body;
+  }
+  /* and its cue, the same chevron, at the panel's foot while there is more below */
+  :root[data-look="night"] .ov-face:not(:has(> .ov-act))::before {
+    content: ""; order: 100; position: sticky; bottom: 10px; align-self: center; flex: none; width: 8px; height: 8px; margin: -18px 0 10px;
+    pointer-events: none; opacity: 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg);
+    animation: lk-fade linear both; animation-timeline: --lk-body;
+  }
   :root[data-look="night"] .ov-face > .ov-act::after {
     content: ""; position: absolute; left: calc(50% - 5px); top: -11px; width: 8px; height: 8px; pointer-events: none; opacity: 0;
     border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg);
@@ -780,7 +796,5 @@
 /* the rose cell's quiet ticks: a step lighter so they hold 3:1 on the rose field; the tick that waits keeps its glow */
 :root[data-look="night"] .ov-day[data-tone="bad"] .ch { --ch-quiet: var(--lk-rose-tick); }
 
-/* the toast on the overview: in the gutter under the two cards, never across the calendar's foot */
-@media (min-width: 1024px) {
-  :root[data-look="night"] .sh-app:has(.ov):not(:has(.sh-panel[data-open])) ~ .sh-toasts { bottom: 10px; }
-}
+/* the toast: the shell places it (js/shell.js placeToasts: in the top bar's free room from 960 px, over the top bar
+   below), so it covers neither the calendar's key nor the panel's foot; the look adds no rule of its own */

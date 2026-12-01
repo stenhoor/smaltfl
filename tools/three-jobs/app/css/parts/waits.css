@@ -45,8 +45,11 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-tg { display: block; flex: none; width: 82%; height: auto; color: var(--muted); }
 
 /* --------------------------------------------------------------------------------------------- the reach ---- */
-/* three boxes of one shape (one radius, one edge, one top), joined by arrows centred on them, what went out last */
-.wd-reach { display: flex; align-items: stretch; gap: 4px; min-width: 0; }
+/* three boxes of one shape (one radius, one edge, one top), joined by arrows centred on them, what went out last. The
+   pipeline's boxes keep their own height, their tiles under their fraction, set against the middle of the product's
+   box (a taller product box, its tables named, never stretches them into a blank middle); the arrows join the middles */
+.wd-reach { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.wd-reach > .wd-prod { align-self: stretch; }
 .wd-arr { display: flex; align-items: center; flex: none; }
 .wd-arr-svg { display: block; fill: none; stroke: var(--muted); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -69,7 +72,7 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-now .wd-cnt b { color: var(--bad); }
 
 /* a pipeline box's tiles: one an output */
-.wd-marks { display: grid; grid-template-columns: repeat(var(--wd-cols), 8px); gap: 3px; margin-top: auto; }
+.wd-marks { display: grid; grid-template-columns: repeat(var(--wd-cols), 8px); gap: 3px; }
 
 /* the product: where the eye lands; its name ranks above the pipeline's labels and is never cut */
 .wd-prod { flex: 1 1 auto; background: var(--wd-prod); box-shadow: inset 0 0 0 1.5px var(--bad); }
@@ -171,13 +174,14 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-crec .wd-cnum b { color: var(--ink); font-weight: 600; }
 .wd-cf { display: block; color: var(--muted); }
 
-/* a share's lane, 0 to 100%: the usual band (never thinner than a mark can be seen), each choice's share a mark on it.
+/* a share's lane, 0 to 100%: the usual band where the record puts it (a band thinner than the record's by no more than a
+   hairline's honesty: at least 4 px, so a one-point band is still seen), each choice's share a mark on it.
    Keep a dot in the action's tint; as is, outside its band, a ring holding the pause, in rose */
 .wd-lane { position: relative; height: 14px; min-width: 0; margin: 0 6px; }
 .wd-lane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--hair-2); }
 .wd-lband {
   position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--wd-usual); box-shadow: inset 0 0 0 1px var(--wd-usual-edge);
-  left: calc((var(--wd-a) + var(--wd-b)) * 50%); width: max(12px, calc((var(--wd-b) - var(--wd-a)) * 100%)); transform: translateX(-50%);
+  left: calc((var(--wd-a) + var(--wd-b)) * 50%); width: max(4px, calc((var(--wd-b) - var(--wd-a)) * 100%)); transform: translateX(-50%);
 }
 .wd-lmark { position: absolute; top: 50%; left: calc(var(--wd-x) * 100%); transform: translate(-50%, -50%); box-sizing: border-box; border-radius: 50%; }
 .wd-lkeep { width: 6px; height: 6px; background: var(--wd-keep); box-shadow: 0 0 0 1px var(--wd-cut); }

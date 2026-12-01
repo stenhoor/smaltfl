@@ -19,9 +19,10 @@
 //
 // A shot's measures: visible words in the window (hidden, covered and folded text left out); cellWords, the visible
 // words inside the month's calendar day cells (the overview's .ov-grid .ov-day, the month before's small grid left
-// out); sentences, the visible runs of text of seven words or more (a run is the text of one block: an element whose
-// computed display is not inline, its inline descendants' text joined), with how many stand outside the overview's
-// headline (outsideHeadline) and the first sixty characters of each (list, each marked headline where it is one);
+// out), every token; cellNames, of those the words to read (names and labels: a token with two letters or more, never a
+// day's numeral, a bare count or a unit after a number), what BUILD.md section 4 holds to 45; sentences, the visible
+// runs of text of seven words or more (a run is the text of one block: an element whose computed display is not
+// inline, its inline descendants' text joined), with how many stand outside the overview's headline (outsideHeadline) and the first sixty characters of each (list, each marked headline where it is one);
 // whether anything reaches past the window's right edge, the filled action buttons in view, the text sizes in use,
 // the page's errors.
 // The exit code is 1 if the page threw or a file was missing, unless --lenient.
@@ -66,7 +67,9 @@ function serve(root, errs) {
 const measure = (w) => {
   const count = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).length; const W = innerWidth, H = innerHeight;
   const onTop = (el, x, y) => { const t = document.elementFromPoint(Math.min(W - 1, Math.max(0, x)), Math.min(H - 1, Math.max(0, y))); return !!t && (t === el || el.contains(t) || t.contains(el)); };
-  let words = 0, cellWords = 0; const runs = new Map(); const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  // names: the words to read (a run of two letters or more: a file's name, a label), never a day's numeral or a bare count
+  const names = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).filter((x) => /[A-Za-z]{2}/.test(x)).length;
+  let words = 0, cellWords = 0, cellNames = 0; const runs = new Map(); const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (tw.nextNode()) {
     const t = tw.currentNode, el = t.parentElement;
     if (!el || !t.textContent.trim() || el.closest('script,style,noscript,template')) continue;
@@ -76,7 +79,7 @@ const measure = (w) => {
     if (!bb.width || bb.bottom <= 0 || bb.top >= H || bb.right <= 0 || bb.left >= W) continue;
     if (st.pointerEvents !== 'none' && !onTop(el, bb.left + Math.min(bb.width / 2, 8), bb.top + bb.height / 2)) continue;
     words += count(t.textContent);
-    if (el.closest('.ov-grid:not(.ov-bgrid) .ov-day')) cellWords += count(t.textContent);
+    if (el.closest('.ov-grid:not(.ov-bgrid) .ov-day')) { cellWords += count(t.textContent); cellNames += names(t.textContent); }
     // the run this text belongs to: its nearest ancestor that is not inline
     let block = el; while (block && block !== document.body && /^inline/.test(getComputedStyle(block).display)) block = block.parentElement;
     if (!runs.has(block)) runs.set(block, []);
@@ -96,7 +99,7 @@ const measure = (w) => {
     for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) { const cs = getComputedStyle(a); if (/(auto|scroll|hidden|clip)/.test(cs.overflowX)) return false; }
     return true;
   }).slice(0, 3).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : ''));
-  return { words, cellWords, sentences: { n: sentences.length, outsideHeadline: sentences.filter((x) => !x.headline).length, list: sentences }, sideways: scrollW > w + 1 || past.length > 0, past, filled, textSizes: [...sizes].sort((x, y) => x - y), weights: [...weights].sort((x, y) => x - y), pageHeight: document.documentElement.scrollHeight };
+  return { words, cellWords, cellNames, sentences: { n: sentences.length, outsideHeadline: sentences.filter((x) => !x.headline).length, list: sentences }, sideways: scrollW > w + 1 || past.length > 0, past, filled, textSizes: [...sizes].sort((x, y) => x - y), weights: [...weights].sort((x, y) => x - y), pageHeight: document.documentElement.scrollHeight };
 };
 
 (async () => {

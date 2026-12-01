@@ -15,8 +15,9 @@
 // A view nobody built yet (its host carries data-missing) is skipped, and counted.
 // On the 1440x900 light window each view's line ends with the words in view, and says so where they are more than
 // BRIEF section 2 allows (200; 250 where someone decides). The words inside the month's calendar day cells are
-// counted apart (BUILD.md section 4: at most 45 in the month at 1440x900) and the rest is held to the 200 (250). It is
-// a note, never a failure.
+// counted apart and the rest is held to the 200 (250). That is a note, never a failure. But the words TO READ in the
+// cells (names and labels; a day's numeral, a bare count and a unit after a number left out: BUILD.md section 4) are a
+// case of their own on every scenario's overview at 1440x900, light and dark: at most 45.
 // One case more, the picture-first rule (BUILD.md section 4): the paused morning's first screen at 1440x900, dark,
 // has at most three sentences (visible runs of text of seven words or more, as walk.cjs counts them) outside the
 // headline's. It was marked EXPECTED to fail while the day cell, Why and What waits were rebuilt picture-first; it
@@ -51,7 +52,8 @@ const MORE_WINDOWS = [
 ];
 const SIZES = [12, 13, 15, 17, 20, 24, 32], WEIGHTS = [400, 500, 600];
 const WORDS = 200;                       // BRIEF section 2: the words a 1440x900 first screen may show, outside the calendar's cells
-const CELL_WORDS = 45;                   // BUILD.md section 4: the words the month's calendar day cells may hold at 1440x900
+const CELL_WORDS = 45;                   // BUILD.md section 4: the words TO READ (names and labels) the month's calendar day cells
+                                         // may hold at 1440x900; day numerals, bare counts and units are not words to read
 const SENTENCES = 3;                     // BUILD.md section 4: sentences on the paused morning's first screen, outside the headline's
 const EXPECTED_FAIL = new Set([]);              // cases marked as expected to fail (see the head of this file); 'sentences' passes since the page's first round
 
@@ -130,7 +132,8 @@ const look = ({ w, sizes, weights }) => {
 const wordsInView = () => {
   const count = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).length, W = innerWidth, H = innerHeight;
   const onTop = (el, x, y) => { const t = document.elementFromPoint(Math.min(W - 1, Math.max(0, x)), Math.min(H - 1, Math.max(0, y))); return !!t && (t === el || el.contains(t) || t.contains(el)); };
-  let words = 0, cells = 0; const runs = new Map(); const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const names = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).filter((x) => /[A-Za-z]{2}/.test(x)).length;
+  let words = 0, cells = 0, cellNames = 0; const runs = new Map(); const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (tw.nextNode()) {
     const t = tw.currentNode, el = t.parentElement;
     if (!el || !t.textContent.trim() || el.closest('script,style,noscript,template')) continue;
@@ -140,14 +143,14 @@ const wordsInView = () => {
     if (!bb.width || bb.bottom <= 0 || bb.top >= H || bb.right <= 0 || bb.left >= W) continue;
     if (st.pointerEvents !== 'none' && !onTop(el, bb.left + Math.min(bb.width / 2, 8), bb.top + bb.height / 2)) continue;
     words += count(t.textContent);
-    if (el.closest('.ov-grid:not(.ov-bgrid) .ov-day')) cells += count(t.textContent);
+    if (el.closest('.ov-grid:not(.ov-bgrid) .ov-day')) { cells += count(t.textContent); cellNames += names(t.textContent); }
     let block = el; while (block && block !== document.body && /^inline/.test(getComputedStyle(block).display)) block = block.parentElement;
     if (!runs.has(block)) runs.set(block, []);
     runs.get(block).push(t.textContent);
   }
   const sentences = [...runs.entries()].filter(([block]) => !(block && block.closest && block.closest('.ov-headline')))
     .map(([, parts]) => parts.join(' ').replace(/\s+/g, ' ').trim()).filter((x) => count(x) >= 7).map((x) => x.slice(0, 60));
-  return { words, cells, sentences };
+  return { words, cells, cellNames, sentences };
 };
 
 (async () => {
@@ -193,7 +196,7 @@ const wordsInView = () => {
       const seen = countWords && !notBuilt ? await page.evaluate(wordsInView).catch(() => null) : null;
       const rest = seen ? seen.words - seen.cells : null;
       const said = seen === null ? '' : `  · ${rest} words` + (rest > WORDS ? `, over ${WORDS} (250 where someone decides)` : '')
-        + (seen.cells ? ` · ${seen.cells} in the calendar's cells` + (seen.cells > CELL_WORDS ? `, over ${CELL_WORDS}` : '') : '');
+        + (seen.cells ? ` · ${seen.cells} in the calendar's cells, ${seen.cellNames} of them to read` + (seen.cellNames > CELL_WORDS ? `, over ${CELL_WORDS}` : '') : '');
       if (shots) await page.screenshot({ path: path.join(path.resolve(shots), `${scenario}.${win.id}.${what.replace(/[^a-z0-9]+/gi, '-')}.png`) }).catch(() => {});
       if (wrong.length) { tally.failed++; failures.push(label); console.log('FAIL  ' + label + (notBuilt ? '  (not built yet; the frame around it)' : '') + said + '\n        ' + wrong.join('\n        ')); }
       else if (notBuilt) { tally.skipped++; console.log('skip  ' + label + '  (not built yet)'); }
@@ -231,6 +234,18 @@ const wordsInView = () => {
         const told = n === null ? 'could not be read' : `${n} (at most ${SENTENCES})` + (seen.sentences.length ? ': ' + seen.sentences.map((x) => '“' + x + '”').join(' · ') : '');
         if (EXPECTED_FAIL.has('sentences')) { tally.xfail++; console.log((ok ? 'XPASS ' : 'xfail ') + label + '  · ' + told + (ok ? '  (passes now: take it off EXPECTED_FAIL)' : '  (expected to fail until the parts are rebuilt)')); }
         else if (ok) { tally.ok++; console.log('ok    ' + label + '  · ' + told); }
+        else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + told); }
+      }
+
+      // The words to read in the month's calendar cells (BUILD.md section 4): names and labels, at most 45 at 1440x900,
+      // on every scenario's overview (day numerals and bare counts are pictures' labels, not words to read).
+      if (win.w === 1440 && win.h === 900 && wanted('overview') && await built('overview')) {
+        await go('overview');
+        const seen = await page.evaluate(wordsInView).catch(() => null);
+        const label = `${scenario.padEnd(15)} ${win.id.padEnd(10)} words to read in the calendar's cells`;
+        const n = seen ? seen.cellNames : null, ok = n !== null && n <= CELL_WORDS;
+        const told = n === null ? 'could not be read' : `${n} (at most ${CELL_WORDS}; ${seen.cells} tokens with the numerals)`;
+        if (ok) { tally.ok++; console.log('ok    ' + label + '  · ' + told); }
         else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + told); }
       }
 

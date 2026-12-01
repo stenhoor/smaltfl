@@ -73,8 +73,11 @@
  *                   with data-day: selects it and shows Day
  *   score           the score's name, on Month: Outputs on the day it is from
  *   score-status    the Status page, under the score
- *   (the day so far) data-fit="compact" on .ov-sofar, set by whoever measures the panel, folds the time line to one
- *                   line of 24 px (the marks, the times in titles, the press kept); it draws again when that changes
+ *   (the day so far) data-fit="compact" on .ov-sofar, set by fitPanel (the one rule that fits the panel, rulings 11:
+ *                   the time line, then Why, then What waits), folds the time line to one line of 24 px (the marks, the
+ *                   times in titles, the press kept); it draws again when that changes. Where a day fits whole and
+ *                   room is left after Why's pictures, fitPanel opens its steps (data-auto on the list; folded by
+ *                   hand, they stay folded)
  * Classes the walkthroughs ring: ov-headline (the panel's headline), ov-lead (what it reaches; on a held day gone by,
  * the chip of the day readers had), ov-fact (the last decision's mark on the day's time line: who, when and why in its
  * title), ov-say (the block from the headline to what it reaches), ov-going (what was going on), ov-score and ov-chart
@@ -974,7 +977,10 @@
       sum = h('button.ov-sofar-sum.ov-tk-btn', { type: 'button', 'data-act': 'story-steps', 'aria-expanded': String(open), 'aria-controls': id,
         'aria-label': label + ': ' + line.said + '. ' + (open ? 'Fold the steps' : 'The steps as told'),
         onclick: function () {
-          view.sofarOpen = !view.sofarOpen;
+          // what is on screen decides (the fit may have opened the steps into free room); folding them by hand is kept
+          view.sofarOpen = sum.getAttribute('aria-expanded') !== 'true';
+          view.sofarFolded = !view.sofarOpen;
+          timeline.removeAttribute('data-auto');
           sum.setAttribute('aria-expanded', String(view.sofarOpen));
           sum.setAttribute('aria-label', label + ': ' + line.said + '. ' + (view.sofarOpen ? 'Fold the steps' : 'The steps as told'));
           timeline.hidden = !view.sofarOpen;
@@ -1311,7 +1317,7 @@
   function monthFace() {
     const v = view.v, month = view.month, w = waitingDays();
     const first = w.length ? pinLine(null)
-      : v && v.lead ? h('p.ov-mline', null, h('b', null, sentence(v.lead)), v.detail ? [' ', h('span', null, sentence(v.detail))] : null) : null;
+      : v && v.lead ? h('p.ov-mline.ov-headline', null, h('b', null, sentence(v.lead)), v.detail ? [' ', h('span', null, sentence(v.detail))] : null) : null;
     const k = State.kpis(month.month)[1];
     const list = notes(month);
     // while a day waits, the panel's foot still offers Decide on its Month face
@@ -1373,6 +1379,8 @@
       notch, head, h('div.ov-panel-in', null, panelInside()));
     view.at.panel = el;
     view.at.notch = notch;
+    // a part that drew again of itself changed its height: the panel is fitted again (never while it is being fitted)
+    el.addEventListener('ov-part-drawn', () => { if (!view.fitting) fitSoon(); });
     return el;
   }
 
@@ -1389,7 +1397,7 @@
       App.put(view.at.head, panelHead(face));
       if (kept) { const t = view.at.side.querySelector('[data-tab="' + kept + '"]'); if (t) t.focus(); }
       const inner = el.querySelector('.ov-panel-in');
-      Kit.swap(inner, (x) => { App.put(x, panelInside()); });
+      Kit.swap(inner, (x) => { App.put(x, panelInside()); fitSoon(); });
       if (view.scrollPanel) { view.scrollPanel = false; el.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); }
     }
     fillFoot();
@@ -1415,7 +1423,79 @@
    * one thing. In the timeline the day is a column: the same, from its foot. In one column there is none: the week
    * strip binds. Measured in the page; placed again on every change; it fades in where it moved (opacity alone).
    */
+  /**
+   * The panel fits every window (rulings 11). After every draw and on every resize (placeLine asks, once a frame), the
+   * Day face starts from no section compact, with every picture at rest at its base size (OverviewParts.rest), and
+   * measures whether the panel's middle overflows above the pinned foot; while it does, the sections take their compact
+   * forms in this order: the day's time line (.ov-sofar), Why ([data-part=why]), What waits ([data-part=waits]). Each
+   * part draws its compact form at once from the attribute (a MutationObserver, run before the next measure), so the
+   * whole decision is taken in one frame, before anything is painted: no flicker. Then the pictures may grow into what
+   * is left (OverviewParts.grow). If it still does not fit, the middle scrolls and ends on the look's fade and its cue.
+   * Only where the panel is a card of its own height (two columns): in one column the page itself scrolls. A part that
+   * draws again of itself (a check picked in Why) says so ('ov-part-drawn') and the panel is fitted again; what the fit
+   * itself makes the parts draw is not listened to, so it never calls itself.
+   */
+  const FIT = ['.ov-sofar', ':is([data-part="why"], [data-part="extra"])', '[data-part="waits"]'];
+  function fitSoon() {
+    if (view.fitAsked || !root.requestAnimationFrame) return;
+    view.fitAsked = true;
+    root.requestAnimationFrame(() => { view.fitAsked = false; fitPanel(); });
+  }
+  async function fitPanel() {
+    const pn = view.at.panel;
+    if (!pn || !pn.isConnected || view.fitting) return;
+    const inner = pn.querySelector(':scope > .ov-panel-in');
+    const face = inner && inner.querySelector(':scope > .ov-face');
+    if (!face) return;
+    const secs = FIT.map((sel) => face.querySelector(':scope > ' + sel));
+    const parts = root.OverviewParts || {};
+    const oy = root.getComputedStyle(inner).overflowY;
+    const fixed = !stacked() && face.getAttribute('data-face') === 'day' && (oy === 'auto' || oy === 'scroll');
+    const tick = () => Promise.resolve();                                   // the parts' MutationObservers run first
+    // the day's steps, where the fit itself opened them into free room (ruling 13), are folded again to measure
+    const sum = face.querySelector(':scope > .ov-sofar [data-act="story-steps"]');
+    const steps = sum && doc.getElementById(sum.getAttribute('aria-controls'));
+    const fold = (open) => {
+      steps.hidden = !open; sum.setAttribute('aria-expanded', String(open));
+      sum.setAttribute('aria-label', (sum.getAttribute('aria-label') || '').replace(/(Fold the steps|The steps as told)$/, open ? 'Fold the steps' : 'The steps as told'));
+      if (open) steps.setAttribute('data-auto', ''); else steps.removeAttribute('data-auto');
+    };
+    if (steps && steps.hasAttribute('data-auto')) fold(false);
+    if (!fixed) {
+      // one column (or the Month face): nothing to fit, every section in its full form, the pictures as they draw
+      secs.forEach((s) => { if (s && s.hasAttribute('data-fit')) s.removeAttribute('data-fit'); });
+      return;
+    }
+    view.fitting = true;
+    let folded = false;
+    const over = () => inner.scrollHeight - inner.clientHeight > 1;
+    try {
+      if (typeof parts.rest === 'function') parts.rest(face);
+      secs.forEach((s) => { if (s && s.hasAttribute('data-fit')) s.removeAttribute('data-fit'); });
+      await tick();
+      if (fixed) {
+        for (const s of secs) {
+          if (!over()) break;
+          if (!s) continue;
+          s.setAttribute('data-fit', 'compact');
+          folded = true;
+          await tick();
+        }
+      }
+    } finally {
+      view.fitting = false;
+      if (typeof parts.grow === 'function') parts.grow(face);
+    }
+    // the room left on a day that fits whole goes, after Why's pictures, to the day's steps at their own size: opened
+    // where they fit (never where a section is compact, never where the person folded them)
+    if (fixed && !folded && steps && steps.hidden && !view.sofarOpen && !view.sofarFolded) {
+      fold(true);
+      if (over()) fold(false);
+    }
+  }
+
   function placeLine(animate) {
+    fitSoon();
     tidyCounts();
     const pn = view.at.panel, notch = view.at.notch, svg = view.at.wire, stage = view.at.stage;
     if (!pn || !notch || !svg || !stage) return;

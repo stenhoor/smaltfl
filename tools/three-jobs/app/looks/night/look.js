@@ -274,7 +274,8 @@
     if (each !== had) tl.style.setProperty('--lk-tl-grow', each + 'px');
   }
 
-  /** A quiet morning's Month face: the score line takes the panel's free height (from its own 120 px to 220 px), so no
+  /** A quiet morning's Month face: the score line takes the panel's free height (from its own 120 px to 300 px; down to 84
+   *  px where the face would otherwise run under the panel's foot, a low window), so no
    *  bare band stands under the panel's last line. The chart is the page's own; only its height option changes. */
   function scoreRoom(ctx) {
     const panel = ctx.panel;
@@ -290,7 +291,7 @@
     const last = kids[kids.length - 1], gap = parseFloat(getComputedStyle(last).marginBottom) || 0;
     const ir = inner.getBoundingClientRect();
     const free = Math.floor(ir.bottom - gap - last.getBoundingClientRect().bottom) - (inner.scrollHeight - inner.clientHeight);
-    const want = Math.max(120, Math.min(220, now + free - 4));
+    const want = Math.max(free < 0 ? 84 : 120, Math.min(300, now + free - 4));
     if (Math.abs(want - now) >= 4) chart.update(undefined, { height: want });
   }
 

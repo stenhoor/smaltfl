@@ -160,7 +160,8 @@ function block(s, p) {
     '--chart-ink': a(p.chart, D ? 0.84 : 0.78), '--chart-mid': a(p.chart, D ? 0.42 : 0.34), '--chart-soft': a(p.chart, D ? 0.14 : 0.12),
     '--chart-grid': a(p.hairc, D ? 0.08 : 0.07), '--chart-axis': a(p.hairc, Math.min(1, (D ? 0.2 : 0.16) * (p.firm || 1))), '--chart-label': css(p.muted),
     '--lk-here': css(p.here), '--lk-here-mark': css(p.hereMark), '--lk-here-rgb': t3(p.hereMark),
-    '--lk-focus': css(p.focus),
+    // the keyboard's focus ring is the theme's own ink with a line of its ground inside (as the look's: never a hue)
+    '--lk-focus': css(p.ink), '--lk-focus-line': D ? 'rgb(var(--lk-shade-rgb) / .9)' : '#ffffff',
     '--lk-do': css(p.btn), '--lk-do-hi': css(p.btnHi), '--lk-on-do': css(p.onBtn),
     '--lk-do-shadow': D ? `inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 ${a(sh, 0.3)}, 0 1px 2px ${a(sh, 0.55)}, 0 4px 10px -6px ${a(p.btn, 0.45)}`
       : `inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px ${a(sh, 0.3)}, 0 8px 18px -8px ${a(p.btn, 0.6)}`,
@@ -173,13 +174,13 @@ function block(s, p) {
       : `0 0 0 1px ${a(sh, 0.1)}, 0 2px 4px ${a(sh, 0.08)}, 0 12px 24px -10px ${a(sh, 0.3)}`,
     '--lk-band': a(p.bandColor || p.hereMark, p.band),
     '--lk-rose': css(p.roseField),
-    '--lk-rose-glow': D ? `radial-gradient(120% 95% at 50% 0%, ${a(p.bad, 0.2)}, ${a(p.bad, 0.04)} 62%, ${a(p.bad, 0)} 90%)`
+    '--lk-rose-glow': D ? `radial-gradient(120% 95% at 50% 0%, ${a(p.bad, 0.16)}, ${a(p.bad, 0.03)} 62%, ${a(p.bad, 0)} 90%)`
       : 'radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 70%)',
     '--lk-rose-edge': `inset 0 0 0 1.5px ${css(p.bad)}`,
-    '--lk-rose-lift': D ? `0 0 0 1px ${a(p.bad, 0.06)}, 0 10px 26px -10px ${a(p.bad, 0.34)}` : `0 6px 16px -8px ${a(p.bad, 0.35)}`,
+    '--lk-rose-lift': D ? `0 0 0 1px ${a(p.bad, 0.08)}, 0 10px 26px -10px ${a(p.bad, 0.4)}` : `0 6px 16px -8px ${a(p.bad, 0.35)}`,
     '--lk-rose-tick': css(p.roseTick),
     '--lk-tick-glow': D ? `drop-shadow(0 0 3px ${a(p.bad, 0.85)})` : `drop-shadow(0 0 2px ${a(p.bad, 0.45)})`,
-    '--lk-band-rose': D ? 'linear-gradient(180deg, oklch(.47 .15 10 / .6), oklch(.44 .14 10 / .5))' : 'linear-gradient(180deg, oklch(.9 .06 0 / .95), oklch(.93 .045 0 / .85))',
+    '--lk-band-rose': D ? `linear-gradient(180deg, oklch(${bandL(p).toFixed(3)} .125 2), oklch(${(bandL(p) - 0.03).toFixed(3)} .115 2))` : 'linear-gradient(180deg, oklch(.9 .06 0 / .95), oklch(.93 .045 0 / .85))',
     '--lk-pill': css(p.bad), '--lk-on-pill': D ? '#2b0716' : '#ffffff',
     '--lk-card': css(p.card),
     '--lk-panel-top': D ? `linear-gradient(180deg, ${a(p.panelLight, 0.07)}, ${a(p.panelLight, 0)} 280px)` : 'linear-gradient(180deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0))',
@@ -202,10 +203,10 @@ function block(s, p) {
 /** A theme's accents (ruling 9): its ONE action colour (the button and links), its ONE "where you are" and its ONE data
  * ink, with the focus ring and the mark's two colours. Everything else is its ground. */
 const ACCENT = new Set(['--action', '--action-wash', '--on-action', '--on-action-tint', '--action-rgb',
-  '--lk-here', '--lk-here-mark', '--lk-here-rgb', '--lk-band', '--lk-focus',
+  '--lk-here', '--lk-here-mark', '--lk-here-rgb', '--lk-band',
   '--lk-do', '--lk-do-hi', '--lk-on-do', '--lk-do-shadow', '--lk-data', '--lk-data-strong', '--lk-data-rgb', '--lk-wave', '--lk-chip']);
 /** The accent keys of the record (what Brand blue takes from the look's own values). */
-const ACCENT_KEYS = ['link', 'actionWash', 'onAction', 'here', 'hereMark', 'band', 'bandColor', 'focus', 'btn', 'btnHi', 'onBtn', 'data', 'dataA'];
+const ACCENT_KEYS = ['link', 'actionWash', 'onAction', 'here', 'hereMark', 'band', 'bandColor', 'btn', 'btnHi', 'onBtn', 'data', 'dataA'];
 /** A theme with Brand blue: its ground, the look's own accents (Cobalt's, standard or high). */
 function branded(theme, cobalt) {
   const out = { ...theme, name: theme.name, label: theme.label + ' with Brand blue', brand: true, dark: { ...theme.dark }, light: { ...theme.light } };
@@ -234,8 +235,10 @@ function buttonOn(x, label, panel, band) {
   }
   return [+best.L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
 }
+/** The masthead's rose band's lightness by night: Cobalt's step (.45 over a panel of .25) above the theme's own panel. */
+const bandL = (p) => 0.45 + (lchOf(p.panel)[0] - 0.25);
 /** The masthead's rose band (--lk-band-rose) laid over the panel: its top, the strongest. */
-const roseBand = (s, panel) => (s === 'dark' ? over(rgb([0.47, 0.15, 10]), 0.6, panel) : over(rgb([0.9, 0.06, 0]), 0.95, panel));
+const roseBand = (s, panel, p) => (s === 'dark' ? rgb([p ? bandL(p) : 0.45, 0.125, 2]) : over(rgb([0.9, 0.06, 0]), 0.95, panel));
 function highOf(theme) {
   const out = { ...theme, dark: { ...theme.dark }, light: { ...theme.light } };
   for (const s of ['dark', 'light']) {
@@ -256,7 +259,7 @@ function highOf(theme) {
     }
     // the data ink is made firmer; a neutral one (Pewter's) stays a neutral
     if (lad.dataC) p.data = (([L, C, H]) => [lad.dataL || L, +(C < R.neutral ? C : Math.min(C * lad.dataC, lad.dataCmax || 1)).toFixed(4), H])(lchOf(p.data));
-    if (s === 'dark') { p.btn = buttonOn(p.btn, p.onBtn, rgb(p.panel), roseBand(s, rgb(p.panel))); p.btnHi = withL(p.btn, lchOf(p.btn)[0] + (lum(rgb(p.onBtn)) < 0.2 ? -0.02 : 0.01)); }
+    if (s === 'dark') { p.btn = buttonOn(p.btn, p.onBtn, rgb(p.panel), roseBand(s, rgb(p.panel), p)); p.btnHi = withL(p.btn, lchOf(p.btn)[0] + (lum(rgb(p.onBtn)) < 0.2 ? -0.02 : 0.01)); }
     // the ladder moves lightness, which can bring "where you are" and the data ink nearer the green of "as usual":
     // turn each the fewest degrees toward blue that keeps it 15.5 OKLab units away in every vision
     const ok = rgb(p.ok);
@@ -305,7 +308,7 @@ function check(theme, high) {
     // R.neutral (.04) is a neutral (Pewter's steel, Walnut's cream and parchment): it has no hue to keep apart, and is
     // exempt. The focus ring is the look's own in dark ('look': kiln, or whatever the look sets) and the theme's own
     // action in light (as the kit has it: the ring is the action's colour), so it is held apart only from the others.
-    const focus = p.focus === 'look' ? LOOK_STATES[s].focus : p.focus;
+    const focus = p.ink;
     const [fC, fH] = lchOf(focus).slice(1), focusIsDo = hexOf(rgb(focus)) === hexOf(rgb(p.btn));
     for (const k of ['link', 'here', 'hereMark', 'btn', 'btnHi', 'data', 'actionWash', 'chart', 'hairc', 'lit', 'shade', 'roseTick', 'panelLight']) {
       if (typeof p[k] === 'string' && p[k][0] !== '#') continue;
@@ -351,7 +354,7 @@ function check(theme, high) {
       const cells = grounds.map((k) => { const v = wcag(over(rgb(p.data), al, g[k]), g[k]); if (DRAWN.includes(k) && v < 3) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${nm} on ${k} ${f(v)}`); return f(v) + (v < 3 && DRAWN.includes(k) ? ' **FAIL**' : ''); });
       tbl.push(`| ${nm} (${al} of ${hexOf(rgb(p.data))}) | 3:1 | ${cells.join(' | ')} |`);
     }
-    const btn = rgb(p.btn), band = over(rgb(p.bandColor || p.hereMark), p.band, g.card), rband = roseBand(s, g.panel);
+    const btn = rgb(p.btn), band = over(rgb(p.bandColor || p.hereMark), p.band, g.card), rband = roseBand(s, g.panel, p);
     one(`the button's label (${css(p.onBtn)} on ${hexOf(btn)})`, wcag(rgb(p.onBtn), btn), 4.5, 'button');
     one(`the button (${hexOf(btn)}) on the panel`, wcag(btn, g.panel), 3, 'panel');
     { // the button against the masthead's rose band: the look's own smalt (Cobalt, Brand blue) is reported, not counted
@@ -372,7 +375,7 @@ function check(theme, high) {
     one('rose on the rose field', wcag(rgb(p.bad), rgb(p.roseField)), 4.5, 'field');
     one(`the rose wash (${hexOf(rgb(p.badWash))}) against the window`, wcag(rgb(p.badWash), g.window), 0, 'ratio');
     one('the rose wash against the window (OKLab x100)', dE(rgb(p.badWash), g.window), 0, 'dE');
-    if (D) one('focus ring #ff8a5c, worst ground', Math.min(...[...Object.values(g), rgb(p.roseField)].map((x) => wcag(parseHex('#ff8a5c'), x))), 3, 'worst');
+    one('focus ring (the ink), worst ground', Math.min(...[...Object.values(g), rgb(p.roseField)].map((x) => wcag(rgb(p.ink), x))), 3, 'worst');
     // the status page's three bars
     const outBar = over(rgb(p.data), p.dataA[0], g.card), decided = D ? over(rgb(p.ink), 0.62, g.card) : over(rgb(p.chart), 0.78, g.card);
     one('status bars: went out vs decided (OKLab x100, 15)', dE(outBar, decided), 0, 'dE');
@@ -449,7 +452,7 @@ function highCss(theme, T, H, brandH) {
 }
 
 /** A theme's tokens, light and dark. A value of 'look' (the dark focus ring) writes no token: the look's own shows. */
-const dropLook = (o, p) => { if (p.focus === 'look') delete o['--lk-focus']; return o; };
+const dropLook = (o) => o;
 const tokensOf = (theme) => ({ light: dropLook(block('light', theme.light), theme.light), dark: dropLook(block('dark', theme.dark), theme.dark) });
 /** Split a block into its ground and its accents (ACCENT): the accents are written apart, so that Brand blue
  * (data-accent="brand") leaves them out and the look's own smalt and cerulean show over the theme's ground. */

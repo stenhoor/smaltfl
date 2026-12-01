@@ -36,9 +36,10 @@
  * and beside each a picture of what DIFFERS between the two, on one scale:
  *   - their rows, where they differ by more than a twentieth: a bar each ("1,438 apps" against "0 apps"; State.day(d)
  *     .choices[].rows, as the decision sheet figures them; zero is a hairline, never left out);
- *   - else, where a share held the day (State.cell(d).lead.picture 'share'), that value's share on one lane of 0 to
- *     100% with its usual band (State.file(file, d).values, the judge's range): Keep at the share of the day it keeps
- *     (State.file(file, keepDay).values), As is at today's, ringed with the pause in rose where it stands outside;
+ *   - else, where a share held the day, that value's share on one lane of 0 to 100% with its usual band, from State's
+ *     own field alone (State.day(d).choices[i].share: the share on the day each choice would give readers, and the
+ *     record's band): Keep at the share of the day it keeps, As is at today's, ringed with the pause in rose where it
+ *     stands outside; the band where the record puts it, at least 4 px wide;
  *   - else the two days on one line of days, the kept day and today: two marks.
  * Returns null (the page's own line stands) where no as-is choice differs.
  *
@@ -259,7 +260,7 @@
     const nounOf = (c) => c.noun || 'rows';
 
     // what differs where the rows do not: the held value's share, each choice's against its usual band
-    const share = close ? shareOf(State, day, date, dayOf(rec)) : null;
+    const share = close ? shareOf(rec, asis) : null;
     const pic = !close ? 'rows' : share ? 'share' : 'days';
     const pct = (x) => (fmt.pct ? fmt.pct(x) : Math.round(x * 100) + '%');
     const at = (x) => Math.max(0, Math.min(1, x));
@@ -310,28 +311,18 @@
   };
 
   /**
-   * The share a choice would leave readers with, where a share held the day: the lead finding's value, its share on
-   * the day kept (State.file(file, keepDay).values) and today, and the judge's usual range for it. Null where State
-   * cannot give all three.
+   * The share a choice would leave readers with, where a share held the day: State's own field, one source,
+   * State.day(d).choices[i].share ({ share, usual: [low, high], within, label, valueLabel, title, column, value }): the
+   * recommended choice's (the day it keeps) and as is (today's), on one lane with today's usual band (the record's band
+   * for the day judged). Null where State gives either as null.
    */
-  function shareOf(State, day, date, keepDay) {
-    try {
-      const cell = State.cell ? State.cell(date) : null;
-      const lead = cell && cell.lead;
-      if (!lead || lead.picture !== 'share' || !lead.numbers || !day || !day.cause || !day.cause.file) return null;
-      const n = lead.numbers;
-      const find = (f) => {
-        const col = f && (f.values || []).find((v) => v.column === n.column);
-        return col ? (col.values || []).find((v) => v.value === n.value) : null;
-      };
-      const today = find(State.file(day.cause.file, date));
-      const kept = keepDay && keepDay !== date ? find(State.file(day.cause.file, keepDay)) : null;
-      if (!today || !kept || kept.share == null) return null;
-      const usual = today.usual || n.usual;
-      const now = n.share != null ? n.share : today.share;
-      if (!usual || now == null) return null;
-      const name = n.label && n.label.length <= 12 ? n.label : n.value;
-      return { kept: kept.share, today: now, usual, name, label: n.label || n.value, title: n.title || n.column };
-    } catch (e) { return null; }
+  function shareOf(rec, asis) {
+    const k = rec && rec.share, t = asis && asis.share;
+    if (!k || !t || k.share == null || t.share == null) return null;
+    const usual = t.usual || k.usual;
+    if (!usual) return null;
+    const lab = t.valueLabel || t.value;
+    const name = lab && String(lab).length <= 12 ? lab : t.value;
+    return { kept: k.share, today: t.share, usual, name, label: lab, title: t.title || t.column };
   }
 })(window);

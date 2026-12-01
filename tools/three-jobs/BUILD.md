@@ -102,11 +102,23 @@ may call before `CHARTS.md` exists: `Charts.strip(days, { height, gap, today })`
    19, Tue Mar 12) to the same; and no visible text in the calendar's cells or the panel may end in an ellipsis at
    1366×768 and 1180×820 (a part's element is reported by name, "xfail", until its own fix is merged; the page's own
    fails). Every section of the panel has a compact form, its smallest honest one, drawn when its own element carries
-   `data-fit="compact"` (the day's time line: one line of 24 px).
+   `data-fit="compact"` (the day's time line: one line of 24 px). **One rule sets it** (`fitPanel` in
+   `views/home.js`, rulings 11): after every draw and on every resize, from no section compact and every picture at
+   rest at its least (`OverviewParts.rest`), it measures whether the panel's middle overflows above the pinned foot and
+   makes compact, in this order, the time line (`.ov-sofar`), then Why (`[data-part=why]`, or an ordinary day's files,
+   `[data-part=extra]`), then What waits (`[data-part=waits]`), until it fits; then the pictures grow into what is left
+   (`OverviewParts.grow`), and the room still left on a day that fits whole opens the day's steps (ruling 13). Each
+   part draws its compact form from the attribute at once, so the decision is taken in one frame, before a paint. If
+   it still does not fit, the middle scrolls and ends on the look's fade and its cue. A part that draws again of itself
+   says so with the bubbling event `ov-part-drawn`; what the fit makes the parts draw is not listened to. Two columns
+   only: in one column the page scrolls.
 3. **Words:** plain (BRIEF §2), and few: at most 200 visible words in a 1440×900 first screen (250 where someone
-   decides), **the calendar's day cells counted apart**: at most 45 words in the month's cells at 1440×900 (at most four
-   in a cell that needed a look, none in a quiet one). `walk.cjs` counts both (`words`, `cellWords`). Detail opens on
-   hover, focus or a tap.
+   decides), **the calendar's day cells counted apart**: at most 45 words TO READ in the month's cells at 1440×900
+   (names and labels: a file's name, "Today", a sign's word; a day's numeral, a bare count such as "+1" or "⧗11" and the
+   unit after a number such as the "h" of "47 h" are not words to read, they label the pictures), at most four in a cell
+   that needed a look, none in a quiet one. `walk.cjs` counts the window's words (`words`), every token in the cells
+   (`cellWords`) and the words to read among them (`cellNames`); `smoke.cjs` holds `cellNames` to 45 on every
+   scenario's overview at 1440×900 (a failure, not a note). Detail opens on hover, focus or a tap.
 4. **Style:** tokens only. No colour, font size, weight, radius or shadow of your own; no `!important`. Your classes
    carry your prefix. Phone rules are the base; wider layouts come with `min-width` queries (720 px, 960 px, 1280 px).
    Nothing scrolls sideways at 390, 820, 1180 or 1440.

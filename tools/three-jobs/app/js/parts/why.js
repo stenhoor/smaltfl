@@ -166,17 +166,20 @@
     let w = 0, wh = 0, extra = 0, tries = 0;
     const lo = -40, cap = hi === undefined ? 240 : hi;
     const paint = () => el.replaceChildren(draw(w, extra));
+    // grows (or gives back) by the panel's spare height, measuring again after each paint, all at once (layout is read
+    // synchronously, so nothing is painted in between): a few steps at most for one size
     const settle = () => {
-      // the compact form (ruling 11): the smallest honest picture, drawn at its own size and never grown
-      if (still || !el.isConnected || tries > 4) return;
-      const sec = el.closest('.ov-sec');
-      if (!fixedPanel(sec)) { if (extra !== 0) { extra = 0; paint(); } return; }
-      const free = spare(sec);
-      const next = Math.max(lo, Math.min(cap, extra + free));
-      if (Math.abs(next - extra) < 6 && free >= 0) return;
-      tries++;
-      extra = next; paint();
-      root.requestAnimationFrame(settle);
+      // the compact form (ruling 11): the smallest honest picture, drawn at its own size and never grown; and while the
+      // page fits the panel (P.rest) every picture stays at its least, so that the fit is decided at rest
+      for (; tries <= 4; tries++) {
+        if (still || resting || !el.isConnected) return;
+        const sec = el.closest('.ov-sec');
+        if (!fixedPanel(sec)) { if (extra !== 0) { extra = 0; paint(); } return; }
+        const free = spare(sec);
+        const next = Math.max(lo, Math.min(cap, extra + free));
+        if (Math.abs(next - extra) < 6 && free >= 0) return;
+        extra = next; paint();
+      }
     };
     const go = () => {
       const nw = Math.round(el.clientWidth), nh = root.innerHeight;
@@ -188,10 +191,35 @@
     if (root.ResizeObserver) new root.ResizeObserver(go).observe(el);
     root.addEventListener('resize', go);
     root.requestAnimationFrame(go);
+    // drawn at once where it already stands in the page (a compact form drawn again while the page fits the panel)
+    if (el.isConnected) go();
     // the panel's face is swapped in with a short fade and the parts after this one drawn after it: measure again
     [180, 400, 800].forEach((ms) => root.setTimeout(() => { tries = 0; settle(); }, ms));
+    sizers.add({ el, born: Date.now(), rest: () => { if (!still && extra !== lo && w) { extra = lo; paint(); } }, grow: () => { tries = 0; settle(); } });
     return el;
   }
+  // The pictures that grow, so that the page's fit rule can put them at rest (base size, no growing) while it decides
+  // which sections take their compact form, then let them grow into what is left (views/home.js fitPanel).
+  const sizers = new Set();
+  let resting = false;
+  /** Each picture in the page inside `scope`; one gone from the page for a while is forgotten (one just built, not yet
+   *  put in, is kept). */
+  const each = (scope, fn) => sizers.forEach((s) => {
+    if (!s.el.isConnected) { if (Date.now() - s.born > 5000) sizers.delete(s); return; }
+    if (!scope || scope.contains(s.el)) fn(s);
+  });
+  /** Every picture inside `scope` at its least size (what it may give back, 40 px under its base), synchronously; none
+   *  grows until P.grow. So a section folds only where the panel would not fit even with every picture at its least. */
+  P.rest = function (scope) {
+    resting = true;
+    each(scope, (s) => s.rest());
+  };
+  /** The pictures may grow again into the panel's spare height: at once, in the page's order, each into what the ones
+   *  before it left. */
+  P.grow = function (scope) {
+    resting = false;
+    each(scope, (s) => s.grow());
+  };
 
   // ------------------------------------------------------------------------------------------------ marks ----
   /** A day's mark in a series: a dot as usual, a triangle unusual, a pause held, a square decided, a ring not judged. */
@@ -409,8 +437,12 @@
   }
 
   function drawSpread(m, w, extra, tone, Fmt) {
-    const H = Math.max(104, 124 + extra), L = 6, R = 6, B = 20, T = 20;
     const vals = m.list.map((dd) => dd.rows);
+    // a day far off draws its gap to the day before as a bracket in a row of its own above the band and the bars, so its
+    // number never meets the tallest bar's count (ruling 19)
+    const gapRow = !!yesterdayOf(m);
+    const H = Math.max(104, 124 + extra), L = 6, R = 6, B = 20;
+    let T = 20;
     let lo = Math.min.apply(null, vals.concat(m.judged || [])), hi = Math.max.apply(null, vals.concat(m.judged || []));
     const span = Math.max(hi - lo, 4);
     const near = m.rows >= lo - span * .8 && m.rows <= hi + span * .8;
@@ -419,6 +451,7 @@
     const bw = Math.max(1, ticks(lo, hi, 7).step);
     const b0 = Math.floor(lo / bw) * bw, b1 = Math.ceil((hi + 1e-9) / bw) * bw + (hi % bw === 0 ? bw : 0);
     const left = !near && m.rows < lo, lane = near ? 0 : 74;
+    if (!near && gapRow) T = 46;
     const a = L + (left ? lane : 0), z = w - R - (!near && !left ? lane : 0);
     const x = (v) => a + (v - b0) / (b1 - b0) * (z - a);
     const base = H - B;
@@ -457,8 +490,7 @@
       if (y1) {
         const bx = x(y1.rows + (bw === 1 ? .5 : 0));
         // above any bar between the day and the band
-        const between = Object.keys(bins).filter((k) => { const xx = x(+k); return left ? xx < bx : xx >= bx; }).map((k) => hgt(bins[k].length));
-        const gy = clamp(base - 30 - (between.length ? Math.max.apply(null, between) : 0), T + 12, base - 30);
+        const gy = 22;
         if (Math.abs(bx - tx) > 30) {
           svg.appendChild(bracket(tx, gy, bx, gy, tone));
           svg.appendChild(titled(txt((tx + bx) / 2, gy - 10, signed(m.rows - y1.rows, Fmt.n), X + '-val ' + X + '-t-' + tone, { 'text-anchor': 'middle' }), `${signed(m.rows - y1.rows, Fmt.n)} from ${Fmt.n(y1.rows)} on ${y1.label || Fmt.day(y1.d)}`));
@@ -554,7 +586,7 @@
     const left = room - (laneH - laneH0) * show.length;
     const tH = Math.min(150, Math.floor((left - 36) / show.length));
     const trendH = m.past && tH >= 34 ? tH : 0;
-    const stepH = !m.past && m.stepRows && left - 16 >= 64 ? Math.min(280, left - 16) : 0;
+    const stepH = !m.past && m.stepRows && left - 16 >= 64 ? Math.min(140, left - 16) : 0;
     const H = lanesEnd + movedH + (trendH ? 22 + trendH * show.length + 14 : 0) + (stepH ? 16 + stepH : 0);
     const gapPts = (r) => { const g = gapOf(r); return g ? Math.abs(g) * 100 : 0; };
     const gapSaid = (r) => { const p = gapPts(r); return (gapOf(r) < 0 ? MINUS : '+') + p.toFixed(p >= 10 ? 0 : 1) + ' pt'; };
@@ -1289,6 +1321,12 @@
       }
       stripBox.replaceChildren(stripOf(ctx, marks(), pick, (id) => { pick = id; redraw(); const b = stripBox.querySelector(`[data-check="${id}"]`); if (b) b.focus(); }, tone, compact));
       wrap.classList.toggle(X + '-compact', compact);
+      // already in the page: its names laid now, and the page told that a section changed its height (it fits again)
+      if (wrap.isConnected) {
+        const st = stripBox.firstElementChild;
+        if (st && !compact) layNames(st);
+        wrap.dispatchEvent(new root.CustomEvent('ov-part-drawn', { bubbles: true }));
+      }
     }
 
     // the compact form: drawn while the section carries data-fit="compact", drawn again when the attribute changes
@@ -1370,7 +1408,9 @@
     files.forEach((x) => { if (order.indexOf(x.tk.flow || '') < 0) order.push(x.tk.flow || ''); });
     const groups = order.map((id) => ({ id, name: flowName(id), files: files.filter((x) => (x.tk.flow || '') === id) })).filter((g) => g.files.length);
     const grid = h('div.' + X + '-sps');
-    const SPARK_H = 22;
+    // compact (ruling 11, the section's data-fit, as Why's): each file's 28 days drawn lower and the strip on one line
+    let compact = false, more = 0;
+    const sparkH = () => (compact ? 14 : 22 + more);
     const paintFiles = function (W) {
       const gap = 8, cols = Math.max(3, Math.floor((W + gap) / (84 + gap))), cw = Math.floor((W - gap * (cols - 1)) / cols);
       grid.style.setProperty('--cw', cw + 'px');
@@ -1380,7 +1420,7 @@
         return h('div.' + X + '-spg', { role: 'group', 'aria-label': g.name, style: `--span:${span}` },
           h('span.' + X + '-spg-h', { 'aria-hidden': 'true' }, g.name),
           h('div.' + X + '-spg-m', null, g.files.map(function (x) {
-            const sp = Fmt ? fileSpark(x.f, cw, SPARK_H, Fmt) : null;
+            const sp = Fmt ? fileSpark(x.f, cw, sparkH(), Fmt) : null;
             const nm = x.f.short || x.f.name;
             return h('button.' + X + '-sp', { type: 'button', 'data-act': 'why-file', 'data-file': x.tk.id, 'aria-label': (sp ? sp.said : nm) + ' Open the file', title: sp ? sp.said : nm,
               onclick: () => App.openPanel({ kind: 'file', id: x.tk.id, date: day.d }) },
@@ -1392,6 +1432,16 @@
     const fit = () => { const W = Math.round(grid.clientWidth); if (W && W !== lastW) { lastW = W; paintFiles(W); } };
     if (root.ResizeObserver) new root.ResizeObserver(fit).observe(grid);
     root.requestAnimationFrame(fit);
+    // the files' 28 days grow into the panel's spare height (each row of files the same, to 22 px more), as Why's
+    // pictures do; at rest while the page fits the panel (P.rest), never in the compact form
+    const rowsOf = () => { const tops = new Set(); grid.querySelectorAll('.' + X + '-sp').forEach((b) => tops.add(Math.round(b.getBoundingClientRect().top))); return tops.size || 1; };
+    const growFiles = () => {
+      if (resting || compact || !grid.isConnected || !lastW) return;
+      const free = spare(grid.closest('.ov-sec'));
+      const next = Math.max(0, Math.min(22, more + Math.floor(free / rowsOf())));
+      if (next !== more) { more = next; paintFiles(lastW); }
+    };
+    sizers.add({ el: grid, born: Date.now(), rest: () => { if (more) { more = 0; if (lastW) paintFiles(lastW); } }, grow: growFiles });
     // the checks
     const orderC = [];
     per.forEach((p) => p.list.forEach((t) => { if (!orderC.some((o) => o.id === t.id)) orderC.push({ id: t.id, kind: t.kind, plain: t.plain, says: t.says }); }));
@@ -1412,7 +1462,8 @@
     const detail = h('div.' + X + '-files');
     function draw() {
       if (!marks.length) return;
-      box.replaceChildren(stripOf(ctx, marks, pick, (id) => { pick = pick === id ? null : id; draw(); const b = box.querySelector(`[data-check="${id}"]`); if (b) b.focus(); }, 'ink'));
+      box.replaceChildren(stripOf(ctx, marks, pick, (id) => { pick = pick === id ? null : id; draw(); const b = box.querySelector(`[data-check="${id}"]`); if (b) b.focus(); }, 'ink', compact));
+      if (box.isConnected && !compact && box.firstElementChild) layNames(box.firstElementChild);
       detail.replaceChildren();
       if (!pick) return;
       const o = orderC.find((x) => x.id === pick);
@@ -1426,6 +1477,18 @@
       })));
     }
     draw();
+    let watched = false, waitFrames = 0;
+    const watch = function () {
+      if (watched) return;
+      const sec = grid.isConnected ? grid.closest('[data-part]') : null;
+      if (!sec) { if (waitFrames++ < 60) root.requestAnimationFrame(watch); return; }
+      watched = true;
+      const now = () => sec.getAttribute('data-fit') === 'compact';
+      const again = () => { if (now() === compact) return; compact = now(); if (lastW) paintFiles(lastW); draw(); };
+      if (root.MutationObserver) new root.MutationObserver(again).observe(sec, { attributes: true, attributeFilter: ['data-fit'] });
+      again();
+    };
+    root.requestAnimationFrame(watch);
     const n = files.length;
     return [h('h3.ov-sec-h.' + X + '-checks-h', null, h('span', null, 'Files'), h('span.' + X + '-count', { title: `The day's ${n} files, each its last 28 days of rows` }, n + ' files')), grid,
       marks.length ? h('h3.ov-sec-h.' + X + '-checks-h', null, h('span', null, 'Checks')) : null, marks.length ? box : null, marks.length ? detail : null];
