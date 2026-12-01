@@ -46,7 +46,10 @@ Fourth pass, 2026-12-01, six asks and then the owner's steer ([process/overview-
 **pictures first.** The beak is gone (the cell's brackets are echoed round the panel's day numeral); both cards fill
 the window's height; a day cell is a thumbnail of the day's finding, Why one picture that rings the odd point, What
 waits a small diagram of the reach with the published product ringed. Cover the words and the decision still shows.
-Where the items below put words in a cell or a sentence under a picture, that file is the later word.
+Where the items below put words in a cell or a sentence under a picture, that file is the later word. After the whole
+page was judged: a past day and the quiet morning are pictures too (no sentence but the headline), and the panel fits
+every window: its sections take a compact form in turn (the day's time line, then Why, then What waits) before the
+middle scrolls, and the foot never covers anything.
 
 1. **The month's head**, over the calendar: its name with ‹ › and *Calendar | Timeline* beside them; one line of
    counts in body type that also filters, the one that waits first and naming its day ("‖ Wed Mar 27 waits · 21 of 27
@@ -155,7 +158,9 @@ selected tab" no longer holds: selection and the active tab are cerulean, the fo
 
 Fourth pass, 2026-12-01 ([process/overview-4.md](process/overview-4.md)): a file is no longer a tick in a cell. A
 day is drawn by its finding (a thumbnail), and words are labels of at most three words and numbers (BUILD.md §4,
-rule 2). The colours keep their jobs in every theme: a theme turns the ground, never rose, amber or green.
+rule 2). The colours keep their jobs in every theme: a theme turns the ground and its own accents (one action, one
+"where you are", one data ink), never rose, amber or green. "Usual" is one soft band and "this day" one ring holding
+the state's glyph, on every picture.
 
 | Thing | Drawn as |
 |---|---|
@@ -187,10 +192,13 @@ Martian Mono, uppercase at 11 px, for short labels; the Twin mark in the rail. I
 (`app/looks/night/`, built from `process/looks/night/`) over what this section describes, which is the first look
 and still opens with `index.html?look=none`.
 
-Fourth pass, 2026-12-01 ([process/overview-4.md](process/overview-4.md), "Themes"): four themes and a contrast
-setting. **Cobalt**, the default, is night with about half the colour taken out of the ground; **Verdigris**,
-**Walnut** and **Pewter** turn the ground and keep the ladder of lightness (`?palette=verdigris|walnut|pewter`);
-**Contrast: High** works over each (`?contrast=high`). Their values are in `process/looks/night/palettes.json`.
+Fourth pass, 2026-12-01 ([process/overview-4.md](process/overview-4.md), "As built"): four themes and two settings.
+**Cobalt**, the default, is night with about half the colour taken out of the ground; **Verdigris**, **Walnut** and
+**Pewter** (`?palette=verdigris|walnut|pewter`) each turn the ground and have **their own accents**: one action colour,
+one "where you are" and one data ink (after the whole page was judged, ruling 9: "a theme changes the blue").
+**Accent: Brand blue** (`?accent=brand`) puts smalt and cerulean back over any theme's ground; **Contrast: High**
+(`?contrast=high`) works over each. Rose, amber and green never move. Values in `process/looks/night/palettes.json`;
+smalt as the one action colour (ADR 0028) is the maintainers' to hold (Q-375).
 
 Lift a-quiet's base (`D/a-quiet/src/base.css`) and keep to BRIEF §2. Radii 6, 10 and 14. Hairlines are ink at 8
 to 10% alpha. Two shadows only: raised (a tile, a card on the pane) and floating (a panel, a popover, the command

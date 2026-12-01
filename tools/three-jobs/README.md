@@ -26,10 +26,13 @@ line between a day and its panel. `index.html?look=none#today-empty` opens the f
 how a look is built.
 
 The fourth pass ([process/overview-4.md](process/overview-4.md)) put pictures first on the overview and added
-themes. `index.html?palette=verdigris` (or `walnut`, `pewter`; Cobalt is the default) opens a theme,
-`?contrast=high` the high-contrast setting over any theme; both are also in the user menu and `Ctrl K`, and kept in
-the browser. `?try=<id>[,<id>]` opens a version of one part of the overview that was tried (`app/tries/`, its
-README), and `?sources=N` draws every calendar cell as N files.
+themes. `index.html?palette=verdigris` (or `walnut`, `pewter`; Cobalt is the default) opens a theme, each with its own
+action colour, selection and data ink; `?accent=brand` puts the brand's smalt and cerulean back over a theme's ground;
+`?contrast=high` the high-contrast setting over any theme; all three are also in the user menu and `Ctrl K`, and kept
+in the browser. `?try=<id>[,<id>]` opens a version of one part of the overview that was tried (`app/tries/`, its
+README; the ones chosen or dropped are in `process/tries/overview-4/`), and `?sources=N&off=K` is the stress picture:
+every calendar cell as N files, K of them off on a day that had something off. In a short window the panel's sections
+take a compact form in turn (the day's time line, then Why, then What waits) before its middle scrolls.
 
 Decisions change what the pages show from then on, with Undo. *Demo* at the foot of the rail switches the scenario and
 moves time on to the next thing the record holds. `Ctrl K` searches or asks; `D` decides the day that waits; `N`
@@ -51,8 +54,10 @@ starts a new flow; `T` changes light and dark; `?` lists the keys. `app/gallery.
 
 Check it with `node scripts/state-test.cjs` (the eleven journeys and 26 regressions in the engine),
 `node scripts/core-smoke.cjs`, and `node scripts/smoke.cjs` (every scenario, view and size: no errors, nothing past
-the window's edge, type sizes and weights within the system). `node scripts/walk.cjs` drives the page and takes
-screenshots with measures.
+the window's edge, type sizes and weights within the system, at most 45 words to read in the calendar's cells; 275
+cases, none expected to fail). `node scripts/walk.cjs` drives the page and takes screenshots with measures (words,
+`cellWords`, `cellNames`, sentences); `node scripts/try-shots.cjs none OUT` takes the overview's standard pictures
+(`--palette`, `--sources N --off K`, `--only`); `node process/looks/night/palettes.cjs` checks the themes.
 
 ## Walkthrough videos
 
