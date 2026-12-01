@@ -1199,9 +1199,11 @@
     const n = f.numbers;
     if (n) {
       // `moved`: what the finding moved, where that was a large share of the day's rows (a learned check then holds the day)
-      const one = (c) => Object.assign({ check: c.check, said: c.said, detail: c.detail || null }, c.overwhelming ? { moved: { n: c.overwhelming.moved, of: c.overwhelming.of, share: c.overwhelming.moved / c.overwhelming.of, at: c.overwhelming.at } } : {});
+      // `kind` and `columns`: what the finding is and the columns it names (whether the forest stood aside for it: forestAside)
+      const one = (c) => Object.assign({ check: c.check, said: c.said, detail: c.detail || null, kind: c.kind || null, columns: (c.columns || []).slice() },
+        c.overwhelming ? { moved: { n: c.overwhelming.moved, of: c.overwhelming.of, share: c.overwhelming.moved / c.overwhelming.of, at: c.overwhelming.at } } : {});
       if (n.cause && n.cause.check) out.push(one(n.cause));
-      if (n.part) out.push({ check: 'shares', said: f.said, detail: null });
+      if (n.part) out.push({ check: 'shares', said: f.said, detail: null, kind: 'share', columns: [n.part.column] });
       (n.also || []).forEach((a) => { if (a.check) out.push(one(a)); });
     } else {
       const check = isApartSaid(f.app || f.said) ? 'classifier'
@@ -1600,10 +1602,13 @@
    * why it could not judge (the hours on every file: no time of day; the forest on Cloud assets: no counted column, and on
    * a day of no rows; the classifier on the control catalogue: too few rows a side). Such a check is `notJudged`, never
    * `passed`: a tick would say it passed rows it never saw.
+   * The same rule for a watched step or a published table (round 5 ruling 26): `f` is then `{ id, rows }`, its rows
+   * the table's own (DATA.outputs[].rows) where it is one, so its hours have no time of day either and a table of no
+   * rows has nothing to judge.
    */
   function nothingToJudge(f, cid, i) {
-    if (i === undefined || !Array.isArray(f.rows)) return null;
-    if (f.rows[i] === 0 && !FILE_LEVEL[cid]) return EMPTY_WHY;
+    if (i === undefined || (ix.file[f.id] && !Array.isArray(f.rows))) return null;
+    if (Array.isArray(f.rows) && f.rows[i] === 0 && !FILE_LEVEL[cid]) return EMPTY_WHY;
     if (cid === 'hours' && (DATA.checks.hours || {}).learned) return HOURS_WHY;
     if (cid === 'forest' || cid === 'classifier') {
       const n = learnedNumbers(f.id, cid, i);
@@ -1612,11 +1617,57 @@
     return null;
   }
   const EMPTY_WHY = 'The file had no rows: nothing to judge.';
+  const UNJUDGED_WHY = 'The file was not judged that day: no days like it to learn from yet.';
+
+  /**
+   * The told-apart test's finding where the record's day entry lost it (round 5 ruling 26): the entry keeps a file's
+   * lead finding and at most four others (make-data.mjs `numbersOf`), so on Tue Feb 20 Findings' five told findings
+   * crowd out the classifier's own, while its numbers (DATA.learned's `classifier.speaks`) say it spoke, and the
+   * classifier is told wherever it speaks (core/news.ts: AUC 0.7, four standard errors over chance). Given back from its
+   * numbers, in the app's words, on a day the record has the file off; `fromNumbers` says so. Never on a day the record
+   * has nothing of the file: a finding is not made up where the record says the file was as usual.
+   */
+  function apartCut(f, i, held, evidence) {
+    const L = (DATA.learned || {})[f.id];
+    const c = L && L.classifier;
+    const mode = (f.checks || {}).classifier;
+    if (i === undefined || !c || !c.speaks || c.speaks[i] !== 1 || !mode || mode === 'off') return [];
+    if (!evidence.length && !held.length) return [];
+    if (evidence.some((e) => e.check === 'classifier')) return [];
+    const s = L.spoke && L.spoke[i] && L.spoke[i].classifier;
+    // under a gate a learned alert (six standard errors over chance and an AUC of 0.8) holds only where its check holds
+    const alert = !!s && s.z >= 6 && c.auc[i] >= 0.8;
+    return [{ level: held.length && mode === 'hold' && alert ? 'held' : 'unusual', check: 'classifier', said: `Rows unlike earlier days: AUC ${c.auc[i].toFixed(2)}`, detail: null,
+      kind: 'apart', columns: s ? s.columns.slice(0, 2).map((x) => x.column) : [], fromNumbers: true }];
+  }
+
+  /**
+   * Where the whole-day test scored past its line and said nothing, why (round 5 ruling 26): the forest speaks only
+   * where nothing louder that day names a column it would name, and no count or hours finding was told (core/news.ts,
+   * after `unlikeNews`): what it adds is the day no single number flags. `{ by, columns }`: the checks whose findings
+   * named its columns (by DATA.learned's `spoke[].forest.top`), and those columns. Null where it is under its line, where
+   * it spoke, or where the record does not say what it stood aside for.
+   */
+  function forestAside(f, i, evidence) {
+    const L = (DATA.learned || {})[f.id];
+    const F = L && L.forest;
+    const mode = (f.checks || {}).forest;
+    if (i === undefined || !F || !mode || mode === 'off' || typeof F.score[i] !== 'number' || !(F.score[i] > F.cut[i])) return null;
+    if (evidence.some((e) => e.check === 'forest')) return null;
+    const top = L.spoke && L.spoke[i] && L.spoke[i].forest ? uniq(L.spoke[i].forest.top.reduce((a, t) => a.concat(t.columns), [])) : [];
+    // the findings told before the forest is asked (the classifier and a shape are asked after it)
+    const louder = evidence.filter((e) => e.check !== 'classifier' && e.check !== 'shape');
+    const named = louder.filter((e) => e.kind === 'volume' || e.kind === 'hours' || (e.columns || []).some((c) => top.indexOf(c) >= 0));
+    if (!named.length) return null;
+    return { by: uniq(named.map((e) => e.check)), columns: uniq(named.reduce((a, e) => a.concat((e.columns || []).filter((c) => top.indexOf(c) >= 0)), [])) };
+  }
   /** Under this many days before, a file's rows over the days before are too few to draw as a shape (State.file's `past.few`). */
   const FEW_DAYS = 7;
   function checksOf(f, state, held, evidence, d) {
     const WORD = CHECK_WORD;
     const i = d ? dayIx(d) : undefined;
+    evidence = evidence.concat(apartCut(f, i, held, evidence));
+    const aside = forestAside(f, i, evidence);
     const checks = Object.keys(f.checks || {}).map((cid) => {
       const def = DATA.checks[cid] || {};
       const hits = evidence.filter((e) => e.check === cid);
@@ -1626,8 +1677,10 @@
       const big = hits.filter((e) => e.level === 'held' && e.moved)[0] || null;     // the finding the verdict leads with
       const stops = hits.some((e) => e.level === 'held' && (!warns || e.moved));
       // a check that said nothing and had nothing to judge reads as not judged (nothingToJudge): one rule for every caller
-      const nothing = !stops && !hits.length ? nothingToJudge(f, cid, i) : null;
-      const st = stops ? 'held' : hits.length ? 'unusual' : state === 'notJudged' && def.learned ? 'notJudged' : nothing ? 'notJudged' : 'passed';
+      // (a learned test on a day the file was not judged yet, its cell `n`, says that as its reason: never notJudged with none)
+      const unjudged = !stops && !hits.length && state === 'notJudged' && def.learned;
+      const nothing = !stops && !hits.length ? nothingToJudge(f, cid, i) || (unjudged ? UNJUDGED_WHY : null) : null;
+      const st = stops ? 'held' : hits.length ? 'unusual' : unjudged ? 'notJudged' : nothing ? 'notJudged' : 'passed';
       const check = { id: cid, plain: def.plain || cid, says: def.says || '', kind: def.learned ? 'learned' : 'written', mode: f.checks[cid], state: st, word: WORD[st], evidence: hits,
         overruled: false, moved: null, why: null, empty: nothing === EMPTY_WHY, nothing };
       if (stops && warns) {
@@ -1635,6 +1688,7 @@
         check.moved = big.moved;
         check.why = `It only warns, but it holds a day when what it finds moves ${fmt.pct(big.moved.at)} of the rows or more: here ${fmt.n(big.moved.n)} of ${fmt.n(big.moved.of)}, ${fmt.pct(big.moved.share)}.`;
       }
+      if (cid === 'forest' && aside && st === 'passed') check.aside = aside;
       return check;
     });
     // a held file always shows what stopped it: where the record's numbers do not say which finding did, every check
@@ -3447,16 +3501,23 @@
     const has = arrivedOn(d, k);
     const fa = findingsAbout(id, has ? recOf(d) : null);
     const checks = f ? checksOf(f, fileCell(f, d, k), fa.held, fa.evidence, d) : null;
+    const subject = f || { id, rows: ix.output[id] && Array.isArray(ix.output[id].rows) ? ix.output[id].rows : null };
     return LEARNED_ORDER.map((cid) => {
       const def = DATA.checks[cid] || {};
       const mine = checks ? checks.find((c) => c.id === cid) : null;
       const hits = fa.evidence.filter((e) => e.check === cid);
       const mode = f ? (f.checks || {})[cid] || 'off' : null;
-      const state = !has ? 'notArrived' : mode === 'off' ? 'off' : mine ? mine.state : hits.length ? (hits.some((e) => e.level === 'held') ? 'held' : 'unusual') : 'passed';
+      // a watched step's or a table's test that said nothing and had nothing to judge reads as a file's does: one rule,
+      // nothingToJudge, over the table's own rows (round 5 ruling 26)
+      const nothing = !has || mode === 'off' ? null : mine ? mine.nothing : hits.length ? null : nothingToJudge(subject, cid, i);
+      const state = !has ? 'notArrived' : mode === 'off' ? 'off' : mine ? mine.state : hits.length ? (hits.some((e) => e.level === 'held') ? 'held' : 'unusual') : nothing ? 'notJudged' : 'passed';
       const numbers = has && mode !== 'off' ? learnedNumbers(id, cid, i) : null;
       const said = hits.length ? hits[0].said : null;
-      return { id: cid, plain: def.plain || cid, says: def.says || '', kind: 'learned', mode, state, word: state === 'notArrived' ? CELL_WORD.notArrived : CHECK_WORD[state] || '',
-        said, detail: hits.length ? hits[0].detail : null, numbers: numbers && !numbers.why ? numbers : null, why: numbers && numbers.why ? numbers.why : cid === 'hours' && has ? HOURS_WHY : null };
+      const out = { id: cid, plain: def.plain || cid, says: def.says || '', kind: 'learned', mode, state, word: state === 'notArrived' ? CELL_WORD.notArrived : CHECK_WORD[state] || '',
+        said, detail: hits.length ? hits[0].detail : null, numbers: numbers && !numbers.why ? numbers : null, why: numbers && numbers.why ? numbers.why : cid === 'hours' && has ? HOURS_WHY : null,
+        nothing: state === 'notJudged' ? nothing || (numbers && numbers.why ? cap(numbers.why) : null) : null };
+      if (mine && mine.aside) out.aside = clone(mine.aside);
+      return out;
     });
   }
   const HOURS_WHY = 'The files have no time of day: the hours test has nothing to judge.';
@@ -3495,9 +3556,11 @@
       const spoke = onDays.filter((list) => list.some((x) => x.id === cid && (x.state === 'held' || x.state === 'unusual'))).length;
       const l = learnt ? learnt.find((x) => x.id === cid) : null;
       const judged = state !== 'off' && state !== 'notArrived' && c;
-      return { id: cid, short: CHECK_SHORT[cid] || cap(cid), plain: def.plain, says: def.says, kind: def.learned ? 'learned' : 'written', mode, state,
+      const out = { id: cid, short: CHECK_SHORT[cid] || cap(cid), plain: def.plain, says: def.says, kind: def.learned ? 'learned' : 'written', mode, state,
         word: state === 'notArrived' ? CELL_WORD.notArrived : CHECK_WORD[state], said: c && c.evidence.length ? c.evidence[0].said : null,
         spoke, of: judgedDays.length, numbers: l ? l.numbers : null, empty: judged ? !!c.empty : false, nothing: judged ? c.nothing : null };
+      if (judged && c.aside) out.aside = clone(c.aside);
+      return out;
     });
   };
   /** The checks about a file as a whole, not its rows: its columns, whether it is fresh, its amount, its scope. On a file
@@ -3914,6 +3977,9 @@
   // forest's starts at the middle of the file's own recorded scores over the days before (CMDB's sit about 0.54, Vault's
   // about 0.43: no one middle fits every file) and ends at the day's cut.
   const ROOM_RELATIVE = 0.05;
+  /** A count's floor in rows (core/news.ts MATERIAL.rows, scaled by materialFor in the general form): 50 rows at 100,000
+   *  expected, as the square root of the expected rows, kept between 2.5 and 500. */
+  const rowsFloor = (expected) => Math.min(500, Math.max(2.5, 50 * Math.sqrt(Math.max(0, expected) / 100000)));
   const ROOM_CHANCE = 0.5;
   const ROOM_WORD = { amount: 'rows', values: 'band', forest: 'whole day', classifier: 'told apart' };
 
@@ -3950,8 +4016,11 @@
     if (judged && typeof rows === 'number') {
       // the judge's unrounded expected count is not in the record on a day it passed: the middle of its rounded range
       const expected = (judged[0] + judged[1]) / 2;
-      if (expected > 0) out.push({ check: 'amount', used: Math.abs(rows / expected - 1) / ROOM_RELATIVE,
-        numbers: { rows, expected, range: judged.slice(), off: rows / expected - 1, limit: ROOM_RELATIVE } });
+      // a count speaks past a twentieth of what is expected AND past its rows' floor, whichever is the further: in a small
+      // file the floor is the line (the control catalogue's 15 against 14 is a row, under its floor of 2.5)
+      const line = Math.max(ROOM_RELATIVE * expected, rowsFloor(expected));
+      if (expected > 0) out.push({ check: 'amount', used: Math.abs(rows - expected) / line,
+        numbers: { rows, expected, range: judged.slice(), off: rows / expected - 1, limit: line / expected, floor: rowsFloor(expected) } });
     }
     (f.rules || []).filter((r) => r.kind === 'band').forEach((r) => {
       const b = bandOn(f, r, d);
@@ -3995,7 +4064,11 @@
     if (!f || !fileKnown(f) || !Array.isArray(f.rows)) return null;
     d = dayArg(d);
     if (!arrivedOn(d, dayKnown(d))) return null;
-    return roomOf(f, d, dayIx(d)).map((x) => Object.assign({}, x, { numbers: clone(x.numbers) }));
+    const i = dayIx(d);
+    const fa = findingsAbout(f.id, recOf(d));
+    const ev = fa.evidence.concat(apartCut(f, i, fa.held, fa.evidence));
+    const aside = forestAside(f, i, ev);
+    return roomOf(f, d, i).map((x) => Object.assign({}, x, { numbers: clone(x.numbers) }, x.check === 'forest' && aside ? { aside: clone(aside) } : {}));
   };
 
   /** The commonest time days that went out on their own went out at, from the days arrived by now. */

@@ -1090,6 +1090,74 @@ journey('O14', 'month-end', 'a file’s room toward speaking on any day: the cal
   return `Pen tests Mar 26 ${pen[0].short} ${pen[0].used}; Access reviews Mar 27 rows ${rows.used}; Findings Mar 19 told apart ${told.used}`;
 });
 
+journey('O15', 'month-end', 'a learned test with nothing to judge is not judged for a table and a step as for a file', () => {
+  // one rule (nothingToJudge): a test that said nothing and whose record says why it could not judge (its `why`, no
+  // numbers) is notJudged, never passed, with its sentence in `nothing`; for every watched dataset on every day
+  const today = State.scenario().today;
+  const ids = Object.keys(DATA.learned);
+  let n = 0, steps = 0;
+  DATA.meta.days.filter((d) => d <= today).forEach((d) => ids.forEach((id) => {
+    (State.learned(id, d) || []).forEach((t) => {
+      if (t.state === 'notArrived' || t.state === 'off') return;
+      const nothing = !!t.why && !t.numbers;
+      if (t.state === 'held' || t.state === 'unusual') return;
+      n += 1;
+      if (!DATA.learned[id].file) steps += 1;
+      if (nothing) assert.equal(t.state, 'notJudged', `${id} ${d} ${t.id}: ${t.state}, why ${t.why}`);
+      // not judged for another reason too (a day the file had nothing like it to learn from), but never without one
+      if (t.state === 'notJudged') assert.ok(t.nothing, `${id} ${d} ${t.id}: not judged says why`);
+    });
+  }));
+  // Platform impact on Thu Mar 7 (the day a table leads): its hours had nothing to judge
+  const pi = State.learned('platform_impact', '2024-03-07').find((t) => t.id === 'hours');
+  same([pi.state, pi.word, !!pi.nothing, pi.numbers], ['notJudged', 'Not judged', true, null], 'Platform impact’s hours on Thu Mar 7');
+  // a file's tests say what State.learned says of the same test
+  const f = State.tests('findings', '2024-03-19').find((t) => t.id === 'hours');
+  assert.equal(f.state, State.learned('findings', '2024-03-19').find((t) => t.id === 'hours').state);
+  return `${n} quiet learned tests (${steps} of tables and steps): not judged exactly where nothing was judged; Platform impact Mar 7 hours ${pi.state}`;
+});
+
+journey('O16', 'month-end', 'a test’s state and its room say one thing on every day for every daily file', () => {
+  // A check whose state is passed stands under its line (room used < 1), and one that spoke stands at or past it, with
+  // two facts named apart: the whole-day test past its line that stood aside for louder findings naming its columns
+  // (`aside`: it said nothing, by the rule core/news.ts keeps), and the values check, whose room is its written bands'
+  // while it also speaks of a value never seen (a band under its line on a day a new value was told).
+  const today = State.scenario().today;
+  const off = [], asides = [], newValues = [];
+  DATA.meta.days.filter((d) => d <= today).forEach((d) => DATA.files.filter((f) => Array.isArray(f.rows)).forEach((f) => {
+    const room = State.room(f.id, d);
+    if (!room) return;
+    const tests = State.tests(f.id, d);
+    const checks = State.file(f.id, d).checks;
+    const most = {};
+    room.forEach((r) => { if (!most[r.check] || r.used > most[r.check].used) most[r.check] = r; });
+    Object.keys(most).forEach((cid) => {
+      const t = tests.find((x) => x.id === cid);
+      if (!t || t.state === 'notJudged' || t.state === 'off') return;
+      const used = most[cid].used, spoke = t.state === 'held' || t.state === 'unusual';
+      if (!spoke && used >= 1) {
+        if (cid === 'forest' && t.aside && most[cid].aside && t.aside.by.every((b) => tests.find((x) => x.id === b && (x.state === 'held' || x.state === 'unusual')))) asides.push(`${f.id} ${d}`);
+        else off.push(`${d} ${f.id} ${cid}: ${t.state} at ${used}`);
+      }
+      if (spoke && used < 1) {
+        const ev = checks.find((x) => x.id === cid).evidence;
+        if (cid === 'values' && ev.some((e) => e.kind !== 'band')) newValues.push(`${f.id} ${d}`);
+        else off.push(`${d} ${f.id} ${cid}: ${t.state} at ${used}`);
+      }
+    });
+  }));
+  same(off, [], 'no test says passed past its line, or spoke under it');
+  same(asides, ['findings 2024-02-20', 'logging_coverage 2024-03-05', 'logging_coverage 2024-03-06'], 'the whole-day test stood aside on three days');
+  same(newValues, ['findings 2024-02-20'], 'Findings on Tue Feb 20: new values, its band as usual');
+  // Tue Feb 20: the told-apart test spoke (its numbers say so; the record's entry keeps four other findings only)
+  const apart = State.tests('findings', '2024-02-20').find((t) => t.id === 'classifier');
+  same([apart.state, apart.said], ['unusual', 'Rows unlike earlier days: AUC 1.00']);
+  same(State.tests('findings', '2024-02-20').find((t) => t.id === 'forest').aside, { by: ['shares', 'values'], columns: ['status', 'severity'] });
+  // the control catalogue on Thu Mar 28: 15 rows against 14 is one row, under its count's floor (2.5 rows)
+  assert.ok(State.room('control_catalog', '2024-03-28').find((x) => x.check === 'amount').used < 1);
+  return `the whole-day test stood aside on ${asides.join(', ')}; new values beside a calm band: ${newValues.join(', ')}`;
+});
+
 // ----------------------------------------------------------------------------------------------------------- run ----
 
 let failed = 0;
