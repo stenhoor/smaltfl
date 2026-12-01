@@ -79,8 +79,11 @@
  * (div.ov-foot[data-part=foot] under both cards; none by default) and cellsHead (div.ov-cells-head[data-part=cells-head]
  * at the foot of the month's head, over the weekday names; none by default), cellsFoot (div.ov-cells-foot
  * [data-part=cells-foot], directly after .ov-cal inside the calendar's card, ctx { month, mode, small }; absent in the
- * timeline and where no part gives one) and card (the inside of a day's hover card, ctx { day, date, cell:
- * State.cell(d) }; by default the day's one word with its glyph and the short name of what was off). ?sources=N draws
+ * timeline and where no part gives one), card (the inside of a day's hover card, ctx { day, date, cell:
+ * State.cell(d) }; by default the day's one word with its glyph and the short name of what was off) and choice (the
+ * foot's Recommended line, div.ov-rec.ov-rec-pic, while a day waits and can be decided, on the Day and the Month face:
+ * ctx { day, date, choices: day.choices, recommended: day.recommended }; its node stands ON the line in place of the
+ * words, so the recommendation is said once; null leaves the kit's "Recommended: …" line). ?sources=N draws
  * every cell's strip as N files (the stress picture).
  * Pictures first (BUILD.md section 4): the month's counts are one strip of marks in calendar order, its groups counted
  * beside it as buttons (.ov-count[data-count=auto|unusual|decided], the rose pill data-count=waits before the strip),
@@ -180,7 +183,7 @@
   }
 
   // ------------------------------------------------------------------------------------- parts that are tried ----
-  // window.OverviewParts = { cell, why, waits, extra, foot, cellsHead }: a try (app/tries/<id>/, opened with
+  // window.OverviewParts = { cell, why, waits, extra, foot, cellsHead, cellsFoot, card, choice }: a try (app/tries/<id>/, opened with
   // ?try=<id>; app/tries/README.md) may register a function for any of them. It is read at every draw, so a file loaded
   // before the first draw may fill it. A part is called with a context and returns the node that stands INSIDE its
   // wrapper in place of the page's own; null, anything that is not a node, or a throw (logged) leaves the page's own.
@@ -789,7 +792,7 @@
   }
 
   /**
-   * The way to act, last: the recommendation as a sentence, then Decide, with one link to the pipeline on that day.
+   * The way to act, last: the recommendation (a part's picture of the choice where one is registered, else a sentence), then Decide, with one link to the pipeline on that day.
    * See why and Open the day went to the same place, so a day says one of them: See why while it waits (the pipeline
    * opens on what holds it), Open the day otherwise.
    */
@@ -798,7 +801,13 @@
     const toDay = now && day.cause ? Kit.link('See why', { arrow: true, act: 'see-why', onClick: () => go('pipeline', { date: d }) })
       : Kit.link('Open the day', { arrow: true, act: 'story-open-day', onClick: () => go('pipeline', { date: d }) });
     if (now) {
-      const rec = day.decidable && day.recommended ? h('p.ov-rec', { tabindex: day.recommended.why ? '0' : null }, Kit.will('Recommended:', day.recommended.label)) : null;
+      // the recommendation, said once: a part's picture of the choice placed ON the line (OverviewParts.choice), else
+      // the kit's line in words
+      const pic = day.decidable && day.recommended && partOf('choice')
+        ? tryPart('choice', { day, date: d, choices: day.choices || [], recommended: day.recommended }) : null;
+      const rec = !day.decidable || !day.recommended ? null
+        : pic ? h('div.ov-rec.ov-rec-pic', { tabindex: day.recommended.why ? '0' : null }, pic)
+        : h('p.ov-rec', { tabindex: day.recommended.why ? '0' : null }, Kit.will('Recommended:', day.recommended.label));
       if (rec && day.recommended.why) Kit.tip(rec, day.recommended.why);
       const button = day.decidable ? Kit.button('Decide', { kind: 'primary', keys: 'D', act: 'decide', onClick: () => openSheet('decide', { date: d }).then((r) => { if (r && view.root && view.root.isConnected) show({ day: d, side: 'day' }); }) })
         : h('p.ov-note-line', null, Kit.icon('info', { size: 14 }), day.choicesNote || '');

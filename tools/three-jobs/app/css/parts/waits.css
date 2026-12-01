@@ -1,156 +1,182 @@
-/* tries/waits-diagram/try.css: what waits as a diagram, the choice as two bars (try.js). Tokens only. */
+/* parts/waits.css: what waits as a picture, the choice as a picture (parts/waits.js). Tokens only. */
 
 :root {
-  /* a box's ground and the product's: a shade off the panel; the product's a breath of rose */
+  /* a box's ground: a shade off the panel; the product's a breath of rose, its band a little more */
   --wd-ground: color-mix(in oklab, var(--ink) 4%, transparent);
   --wd-ground-hi: color-mix(in oklab, var(--ink) 8%, transparent);
-  --wd-prod: color-mix(in oklab, var(--bad) 9%, transparent);
-  /* an output that went out: a dim square, still a mark (3:1 on the box's ground) */
-  --wd-out: color-mix(in oklab, var(--ink) 34%, transparent);
-  --wd-out-low: color-mix(in oklab, var(--ink) 26%, transparent);
+  --wd-prod: color-mix(in oklab, var(--bad) 8%, transparent);
+  --wd-band: color-mix(in oklab, var(--bad) 16%, transparent);
+  /* an output that went out: an outlined square, quiet, still a mark (3:1 on the box's ground) */
+  --wd-out: color-mix(in oklab, var(--ink) 46%, transparent);
+  --wd-out-low: color-mix(in oklab, var(--ink) 34%, transparent);
+  /* a table tile's rows: faint lines, the same in every tile */
+  --wd-rows: color-mix(in oklab, var(--ink) 16%, transparent);
+  --wd-rows-bad: color-mix(in oklab, var(--bad) 42%, transparent);
+  /* the recommended choice's bar: a tint of the action colour, so Decide stays the one heavy mass of it */
+  --wd-keep: color-mix(in oklab, var(--action) 64%, var(--raise-bg));
+  --wd-tile-h: 28px;
 }
+@media (min-height: 960px) { :root { --wd-tile-h: 34px; } }
+@media (min-height: 1040px) { :root { --wd-tile-h: 40px; } }
 
-.wd { display: grid; gap: var(--s-3); min-width: 0; container: wd / inline-size; }
+.wd { display: grid; min-width: 0; container: wd / inline-size; }
+.ov-sec[data-part="waits"] { position: relative; }
 
-/* ----------------------------------------------------------------------------------------- the reach ---- */
-.wd-reach {
-  display: grid; grid-auto-flow: column; grid-template-rows: auto auto;
-  grid-auto-columns: auto; column-gap: 2px; row-gap: 4px; align-items: center; min-width: 0;
+/* --------------------------------------------------------------------------------------------- the reach ---- */
+/* three boxes of one shape (one radius, one edge, one top), joined by arrows centred on them */
+.wd-reach { display: flex; align-items: stretch; gap: 4px; min-width: 0; }
+.wd-arr { display: flex; align-items: center; flex: none; }
+.wd-arr-svg { display: block; fill: none; stroke: var(--muted); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+
+.wd-prod {
+  box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  padding: 7px 8px 8px; border-radius: var(--r-1);
 }
-.wd-cell { display: grid; grid-row: span 2; grid-template-rows: subgrid; justify-items: start; align-items: center; min-width: 0; }
-.wd-cell-p { justify-items: stretch; }
-
-.wd-lab {
-  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
-  line-height: 14px; color: var(--muted); white-space: nowrap; align-self: end;
-  display: flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 100%;
-}
-.wd-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.wd-cell-p .wd-lab { color: var(--ink-2); }
-.wd-cnt { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; letter-spacing: 0; text-transform: none; }
-.wd-cnt b { font-weight: 500; color: var(--ink-2); }
-.wd-now .wd-cnt b { color: var(--bad); }
-
-.wd-origin { display: inline-flex; color: var(--ink-2); }
-.wd-arr { display: inline-flex; justify-self: center; }
-.wd-arr-svg { display: block; fill: none; stroke: var(--muted); stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
-
-/* a box: its marks, one an output */
 .wd-box {
-  all: unset; box-sizing: border-box; cursor: pointer;
-  display: inline-flex; align-items: center; gap: var(--s-3);
-  padding: 6px; border-radius: var(--r-1); background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2);
-  transition: background var(--d-2) var(--ease);
+  all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; flex: none; cursor: pointer;
+  padding: 7px 8px 8px; border-radius: var(--r-1); background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2);
+  transition: background-color var(--d-2) var(--ease);
 }
 .wd-box:hover { background: var(--wd-ground-hi); }
 .wd-box:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
-.wd-marks { display: grid; grid-template-columns: repeat(var(--wd-cols), 10px); gap: 3px; }
-.wd-m { width: 10px; height: 10px; display: grid; place-items: center; }
-.wd-mo::before { content: ""; width: 6px; height: 6px; border-radius: 1.5px; background: var(--wd-out); }
-.wd-mg { display: block; color: var(--bad); }
 
-/* the product: where the eye lands */
-.wd-prod {
-  flex-direction: column-reverse; align-items: flex-start; gap: 6px; width: 100%; padding: 8px;
-  background: var(--wd-prod); box-shadow: inset 0 0 0 1.5px var(--bad);
+.wd-lab { display: grid; gap: 1px; line-height: 14px; white-space: nowrap; }
+.wd-name { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.wd-cnt { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); font-variant-numeric: tabular-nums; }
+.wd-cnt b { font-weight: 600; color: var(--ink-2); }
+.wd-now .wd-cnt b { color: var(--bad); }
+
+/* the marks, one an output: waiting a rose chip cut by the pause shape; went out an outlined square */
+.wd-marks { display: grid; grid-template-columns: repeat(var(--wd-cols), 9px); gap: 3px; margin-top: auto; }
+.wd-m { position: relative; width: 9px; height: 9px; box-sizing: border-box; border-radius: 2px; }
+.wd-mo { box-shadow: inset 0 0 0 1px var(--wd-out); }
+.wd-now .wd-mw { background: var(--bad); }
+.wd-now .wd-mw::before, .wd-now .wd-mw::after { content: ""; position: absolute; top: 2px; bottom: 2px; width: 1.5px; border-radius: 1px; background: var(--lk-card, var(--raise-bg)); }
+.wd-now .wd-mw::before { left: 2.5px; }
+.wd-now .wd-mw::after { right: 2.5px; }
+.wd-mg { display: block; width: 9px; height: 9px; color: var(--muted); }
+.wd-past .wd-mo { box-shadow: inset 0 0 0 1px var(--wd-out-low); }
+
+/* the product: where the eye lands; its name ranks above the pipeline's labels */
+.wd-prod { flex: 1 1 auto; background: var(--wd-prod); box-shadow: inset 0 0 0 1.5px var(--bad); }
+.wd-phead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); min-width: 0; }
+.wd-pname {
+  all: unset; box-sizing: border-box; cursor: pointer; min-width: 0; border-radius: 3px;
+  font-size: var(--t-13); font-weight: 600; line-height: 16px; color: var(--ink);
 }
-.wd-prod .wd-marks { grid-template-columns: repeat(var(--wd-cols), 12px); gap: 3px; }
-.wd-prod .wd-m { width: 12px; height: 12px; }
-.wd-prod .wd-mo::before { width: 8px; height: 8px; border-radius: 2px; }
-.wd-pfrac { font-family: var(--mono); font-size: var(--t-15); line-height: 1; color: var(--muted); white-space: nowrap; }
-.wd-pfrac b { font-size: var(--t-24); font-weight: 500; color: var(--ink); letter-spacing: -.02em; }
+.wd-pname > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wd-pname:hover > span { text-decoration: underline; text-decoration-color: rgb(var(--ink-rgb) / .4); text-underline-offset: 2px; }
+.wd-pname:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-pfrac { flex: none; font-family: var(--mono); font-size: var(--t-13); line-height: 16px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wd-pfrac b { font-size: var(--t-24); line-height: 16px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; }
 .wd-now .wd-pfrac b { color: var(--bad); }
 .wd-sl { margin: 0 2px; color: var(--muted); }
 
-/* a day decided: the same picture in pale ink */
-.wd-past .wd-mg { color: var(--muted); }
-.wd-past .wd-prod { background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2); }
-.wd-past .wd-pfrac b { color: var(--ink-2); font-size: var(--t-24); }
-.wd-past .wd-prod .wd-mo::before,
-.wd-past .wd-mo::before { background: var(--wd-out-low); }
+/* the product's tables: the held ones on one band, tagged with the day readers have; the fresh ones dim and whole */
+.wd-tiles { display: grid; grid-template-columns: minmax(0, var(--wd-h)) minmax(0, var(--wd-f)); align-items: end; gap: 6px; margin-top: auto; min-width: 0; }
+.wd-tiles:not(:has(.wd-band)) { grid-template-columns: minmax(0, 1fr); }
+.wd-band, .wd-fresh { display: grid; grid-template-columns: repeat(var(--wd-n), minmax(0, 1fr)); gap: 3px; min-width: 0; }
+.wd-band { row-gap: 2px; padding: 2px 3px 3px; border-radius: 5px; background: var(--wd-band); }
+.wd-tag {
+  grid-column: 1 / -1; padding-left: 1px;
+  font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--bad); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.wd-tile {
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: grid; grid-template-rows: 9px 1fr;
+  height: var(--wd-tile-h); min-width: 0; border-radius: 3px; overflow: hidden;
+  background: color-mix(in oklab, var(--ink) 3%, transparent); box-shadow: inset 0 0 0 1px var(--wd-out-low);
+  transition: box-shadow var(--d-2) var(--ease);
+}
+.wd-tile:hover { box-shadow: inset 0 0 0 1px var(--ink-2); }
+.wd-tile:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-cap { display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--wd-rows); }
+.wd-body { margin: 3px 3px 2px; background: repeating-linear-gradient(to bottom, var(--wd-rows) 0 1px, transparent 1px 4px); }
+.wd-tg { display: block; color: var(--muted); }
+/* a held table, now: a rose edge, the pause in its cap, its rows rose */
+.wd-t-held { background: var(--lk-card, var(--raise-bg)); box-shadow: inset 0 0 0 1.5px var(--bad); }
+.wd-t-held { grid-template-rows: 10px 1fr; }
+.wd-t-held .wd-cap { background: var(--bad); border-bottom: 0; }
+.wd-t-held .wd-body { background: repeating-linear-gradient(to bottom, var(--wd-rows-bad) 0 1px, transparent 1px 4px); }
+.wd-t-held .wd-tg { color: var(--lk-card, var(--raise-bg)); }
+/* a fresh one: dim and whole */
+.wd-t-fresh { box-shadow: inset 0 0 0 1px var(--wd-out); }
+.wd-t-fresh .wd-cap { border-bottom-color: transparent; }
 
-/* ---------------------------------------------------------------- all the outputs, one bar of segments ---- */
-.wd-strip { display: flex; align-items: flex-end; gap: var(--s-2); min-width: 0; }
-.wd-bar {
-  flex: 1 1 auto; min-width: 0; height: 12px;
-  display: grid; grid-template-columns: repeat(var(--wd-of), minmax(0, 1fr)); gap: 2px; align-items: end;
+/* a day decided or kept back: the same picture in pale ink, nothing rose */
+.wd-past .wd-prod { background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2); }
+.wd-past .wd-band { background: var(--wd-ground-hi); }
+.wd-past .wd-tag { color: var(--muted); }
+.wd-past .wd-pfrac b { color: var(--ink-2); }
+.wd-t-done, .wd-t-kept { box-shadow: inset 0 0 0 1px var(--wd-out); }
+.wd-past .wd-tile { background: transparent; }
+
+/* a day decided: smaller tiles, so the day so far keeps its line above the foot */
+.wd-past { --wd-tile-h: 18px; }
+.wd-past .wd-box, .wd-past .wd-prod { padding: 6px 8px 7px; gap: 4px; }
+.wd-past .wd-band { row-gap: 1px; padding-top: 1px; }
+.wd-past .wd-marks { grid-template-columns: repeat(var(--wd-cols), 7px); gap: 2px; }
+.wd-past .wd-m, .wd-past .wd-mg { width: 7px; height: 7px; }
+
+/* what is safe: one tick and its count, on the section's label row at its right */
+.wd-safe {
+  all: unset; box-sizing: border-box; cursor: pointer; position: absolute; top: 0; right: 0; height: 26px;
+  display: inline-flex; align-items: center; gap: 4px; padding: 0 2px; border-radius: var(--r-1);
+  font-family: var(--mono); font-size: var(--t-12); color: var(--ink-2); font-variant-numeric: tabular-nums;
 }
-.wd-s { display: block; border-radius: 1px; }
-.wd-sg { margin-left: 3px; }
-.wd-sw { height: 12px; background: var(--bad); }
-.wd-so { height: 4px; background: var(--wd-out); }
-.wd-end {
-  display: inline-flex; align-items: center; gap: 4px; flex: none;
-  font-family: var(--mono); font-size: var(--t-12); line-height: 12px; color: var(--ink-2);
-}
-.wd-end b { font-weight: 500; }
-.wd-endw b { color: var(--bad); }
-button.wd-end { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: var(--t-12); line-height: 12px; color: var(--ink-2); border-radius: var(--r-1); }
-button.wd-end:hover { color: var(--ink); }
-button.wd-end:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wd-safe b { font-weight: 500; }
+.wd-safe:hover { color: var(--ink); }
+.wd-safe:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
 .wd-g { display: block; flex: none; }
-.wd-bad { color: var(--bad); }
 .wd-ok { color: var(--ok); }
 
-/* ------------------------------------------------------------- a day decided: its steps on a line ---- */
-.wd-tl {
-  position: relative; display: flex; justify-content: space-between; align-items: start;
-  padding-top: 16px; min-width: 0;
-}
-.wd-tl-line { position: absolute; left: 7px; right: 7px; top: 23px; height: 1px; background: var(--hair-2); }
-.wd-tl-kept {
-  position: absolute; top: 0; left: 0; right: 50%; text-align: center;
-  font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted);
-}
-.wd-tl-p { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 14px; }
-.wd-tl-p:first-of-type { justify-items: start; }
-.wd-tl-p:last-child { justify-items: end; }
-.wd-tl-g { display: block; color: var(--muted); background: var(--lk-card); border-radius: 3px; }
-.wd-tl-o .wd-tl-g { color: var(--ink-2); }
-.wd-tl-t { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); white-space: nowrap; }
-
-/* ------------------------------------------------------------------------- a day that went out ---- */
+/* ------------------------------------------------------------------------------------- a day that went out ---- */
 .wd-one {
-  all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: var(--s-2);
-  border-radius: var(--r-1);
+  all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s-2);
+  max-width: 100%; min-width: 0; border-radius: var(--r-1);
 }
 .wd-one:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
-.wd-frac { font-family: var(--mono); font-size: var(--t-13); line-height: 18px; color: var(--muted); }
+.wd-frac { font-family: var(--mono); font-size: var(--t-13); line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wd-frac b { font-weight: 500; color: var(--ink-2); }
 .wd-one:hover .wd-frac b { color: var(--ink); }
+.wd-mini { display: grid; grid-template-columns: repeat(var(--wd-n), 9px); gap: 3px; margin-left: var(--s-1); }
+/* a table that went out: whole, its cap filled and its rows drawn (one that did not: an empty outline, dimmed) */
+.wd-mt { display: block; height: 16px; box-sizing: border-box; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--wd-out);
+  background: linear-gradient(to bottom, var(--wd-out) 0 4px, transparent 4px),
+    repeating-linear-gradient(to bottom, transparent 0 6px, var(--wd-rows) 6px 7px, transparent 7px 9px);
+  background-color: var(--wd-ground); }
+.wd-mt-no { background: none; opacity: .5; }
 
-/* --------------------------------------------------------------------- the choice, as two bars ---- */
-.ov-act.wd-act { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-4); }
-.ov-act.wd-act > .ov-acts { flex-basis: 100%; }
-.wd-choice { display: grid; gap: 3px; min-width: 0; flex: 1 1 180px; max-width: 240px; margin-left: auto; }
-.wd-crow { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-2); }
-.wd-clab { display: inline-flex; align-items: center; gap: 2px; font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; }
-.wd-crec .wd-clab { color: var(--ink-2); font-weight: 500; }
-.wd-cg { display: block; color: var(--action); }
-.wd-ctrack { position: relative; height: 8px; }
-.wd-ctrack::before { content: ""; position: absolute; left: 0; top: -2px; bottom: -2px; width: 1px; background: var(--muted); }
-.wd-cbar { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--wd-f) * 100%); border-radius: 0 2px 2px 0; background: var(--wd-out); }
-.wd-crec .wd-cbar { background: var(--action); }
-.wd-cnum { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); text-align: right; min-width: 4ch; }
-.wd-crec .wd-cnum { color: var(--ink); font-weight: 500; }
+/* ------------------------------------------------------------------------- the choice, on its line ---- */
+.wd-choice { display: grid; grid-template-columns: auto auto minmax(48px, 1fr) auto; column-gap: var(--s-3); row-gap: 4px; align-items: center; min-width: 0; }
+.wd-close { grid-template-columns: auto auto; justify-content: start; }
+.wd-crow { display: contents; }
+.wd-clab { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-13); line-height: 18px; color: var(--muted); white-space: nowrap; }
+.wd-crec .wd-clab { color: var(--ink); font-weight: 600; }
+.wd-cg { display: block; flex: none; color: var(--action); }
+.wd-cg0 { display: block; width: 14px; flex: none; }
+.wd-cday { display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: var(--t-12); line-height: 18px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wd-crec .wd-cday { color: var(--ink); }
 .wd-cw { display: block; color: var(--warn); }
-.wd-cday { display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); }
+.wd-ctrack { position: relative; height: 8px; min-width: 0; }
+.wd-ctrack::before { content: ""; position: absolute; left: 0; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.wd-cbar { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--wd-f) * 100%); border-radius: 0 2px 2px 0; background: var(--wd-out-low); }
+.wd-crec .wd-cbar { background: var(--wd-keep); }
+.wd-cnum { display: inline-flex; align-items: center; gap: 4px; justify-self: end; font-family: var(--mono); font-size: var(--t-12); line-height: 18px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wd-cnum b { font-weight: 500; color: var(--ink-2); }
+.wd-crec .wd-cnum b { color: var(--ink); font-weight: 600; }
+.wd-cf { display: block; color: var(--muted); }
 
-@media (prefers-reduced-motion: reduce) { .wd-box { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .wd-box, .wd-tile { transition: none; } }
 
-/* a phone's room: the product's name may take two lines, its fraction stands over its marks */
-.wd-cell-p .wd-name { white-space: normal; }
-@container wd (min-width: 380px) {
-  .wd-prod { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 8px 10px; }
-  .wd-cell-p .wd-name { white-space: nowrap; }
-}
-
-/* a taller window: the product's marks and count a size up */
-@media (min-height: 1000px) {
-  .wd-now .wd-prod .wd-marks { grid-template-columns: repeat(var(--wd-cols), 16px); gap: 4px; }
-  .wd-now .wd-prod .wd-m { width: 16px; height: 16px; }
-  .wd-now .wd-prod .wd-mo::before { width: 10px; height: 10px; }
-  .wd-now .wd-prod .wd-mg { width: 14px; height: 14px; }
-  .wd-now .wd-pfrac b { font-size: var(--t-32); }
-  .wd-now .wd-bar, .wd-now .wd-sw { height: 16px; }
+/* a narrow box (a phone): the pipeline's marks smaller, the product's name truncates on one line */
+@container wd (max-width: 360px) {
+  .wd-marks { grid-template-columns: repeat(var(--wd-cols), 7px); gap: 2px; }
+  .wd-m, .wd-mg { width: 7px; height: 7px; }
+  .wd-now .wd-mw::before, .wd-now .wd-mw::after { top: 1.5px; bottom: 1.5px; width: 1px; }
+  .wd-now .wd-mw::before { left: 2px; }
+  .wd-now .wd-mw::after { right: 2px; }
+  .wd-box, .wd-prod { padding: 6px; }
+  .wd-tiles { gap: 4px; }
+  .wd-band, .wd-fresh { gap: 2px; }
+  .wd-pfrac b { font-size: var(--t-20); }
 }

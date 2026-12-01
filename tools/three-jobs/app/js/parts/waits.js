@@ -1,26 +1,32 @@
 /*
- * tries/waits-diagram/try.js: What waits as a picture, and the choice as a picture (the `waits` part,
- * app/tries/README.md). No sentences on the screen: each one is the picture's accessible name and title.
+ * parts/waits.js: What waits as a picture, and the choice as a picture (the `waits` and `choice` parts of
+ * window.OverviewParts; views/home.js calls them). No sentences on the screen: each one is the picture's accessible
+ * name and title. Styles: css/parts/waits.css (prefix .wd-).
  *
- * (1) The reach, left to right: the held file, then each section of the flow the hold reaches (State.impact(d)
- *     .bySection, in the record's order), a box of small marks, ONE MARK AN OUTPUT of that section (all of them, from
- *     State.outputs(d)): a waiting one the pause shape in rose, one that went out a small dim square. The published
- *     product (the section whose outputs carry a contract) is larger, ringed, its count drawn as a fraction, and alone
- *     carries the record's name for it (the dashboard's, State.impact(d).reads). Under it, all the outputs of the day
- *     as one bar of segments, one a output: those that wait tall and rose, those that went out low; numbered at its
- *     two ends.
- * (2) The choice: beside the panel's "Recommended: …" line (home.js act(), .ov-act > .ov-rec), two short bars on one
- *     scale, the rows readers would have under the recommended choice and under publishing as is
- *     (State.day(d).choices[].rows, as the decision sheet figures them). Where the two would be within a twentieth
- *     of each other, the bars say nothing: the days readers would see under each are drawn instead (the recommended
- *     choice's day against the day itself), which is what the record says differs.
- * A day decided: the same reach in pale ink (the outputs that waited a ticked box), and the decision's steps as marks
- * on a line with their hours (State.day(d).done.steps, timeline), the day readers kept over the line's first stretch.
- * A day that went out: one mark and "40 / 40".
+ * waits(ctx), a day that waits now: the reach read left to right, three boxes of one shape. The sections of the flow
+ * the hold reaches (State.impact(d).bySection, in the record's order), each a box with its label and count inside and
+ * ONE MARK AN OUTPUT of that section (all of them, from State.outputs(d)): a waiting one a rose chip cut by the pause
+ * shape, one that went out a dim outlined square. The published product (the section whose outputs carry a contract)
+ * is the box ringed in rose, its name in sentence case with the share that waits ("5 / 13", the 5 large in rose), and
+ * inside it the product's own tables as small table tiles, each a button to that table in Outputs: the held ones first,
+ * a rose edge and the pause in the cap, on one rose band tagged with the day readers still have ("Tue 26"); the fresh
+ * ones dim and whole. What is safe is one tick and its count at the section's top right ("✓ 29", Outputs on that day).
+ * The tiles grow with the window's height (a third of what the panel gains), never with data.
+ * A day decided (or kept back): the same reach in pale ink, nothing rose, the held tiles' caps ticked (or hatched), the
+ * band tagged with the day readers kept meanwhile. The decision's steps are not drawn here: the day so far's time line
+ * (.ov-sofar, home.js) draws them with their hours.
+ * A day that went out: one mark, a tick, "13 / 13" and the product's tiles small and whole.
  *
- * Hooks: data-act="hold-outputs" (the product box, the went-out end of the bar, the one mark of a day that went out:
- * Outputs on that day), data-act="hold-pipeline" (the other boxes: the Pipeline on that day), data-part="reach",
- * data-part="choice" (the bars injected beside Recommended).
+ * choice(ctx), the panel foot's Recommended line (home.js act(), placed ON the line, so the recommendation is said
+ * once): the recommended choice with the page's ↳ mark and its day, then publishing as is and the day it would show,
+ * and where their rows differ by more than a twentieth, a bar each on one scale with the held file's rows
+ * ("1,438 apps" against "0 apps"; State.day(d).choices[].rows, as the decision sheet figures them). Where the rows
+ * would be all but the same the bars say nothing and are not drawn: the two days stand alone, as-is marked with the
+ * page's glyph for what paused the day. Returns null (the page's own line stands) where no as-is choice differs.
+ *
+ * Hooks: data-act="hold-outputs" (the product's name, the safe count, the one mark of a day that went out: Outputs on
+ * that day), data-act="hold-pipeline" (the Bronze and Posture boxes: the Pipeline on that day), data-act="wd-output"
+ * with data-output (a table tile: that table in Outputs), data-part="reach", data-part="choice".
  */
 (function (root) {
   'use strict';
@@ -38,181 +44,162 @@
     return s;
   };
   const shortDay = (App, d) => { try { return App.fmt.wd(d); } catch (e) { return d; } };
+  const nounSaid = (fmt, n, noun) => fmt.n(n) + ' ' + (noun ? (typeof noun === 'string' ? noun : n === 1 ? noun.one : noun.many) : 'rows');
 
-  /** A straight quiet arrow, the head no larger than a mark. */
+  /** A straight arrow, a stroke the weight of the boxes' edges, its head no larger than a mark. */
   const arrow = (h) => h('span.' + ID + '-arr', { 'aria-hidden': 'true' },
-    svg(16, 8, '<path d="M1 4H14" /><path d="M11.5 1.5L15 4L11.5 6.5" />', ID + '-arr-svg'));
+    svg(14, 10, '<path d="M1 5H12" /><path d="M9 2L12.5 5L9 8" />', ID + '-arr-svg'));
+
+  /** The product's own tables: those with a contract, else every output. */
+  const productOf = (o) => { const p = (o.list || []).filter((x) => x.contract); return p.length ? p : null; };
 
   P.waits = function (ctx) {
     const { h, State, Kit, App, date, day } = ctx;
     const fmt = App.fmt;
     const imp = State.impact ? State.impact(date) : null;
-    const o = State.outputs(date);
-    const rowsSaid = (n, noun) => (n == null ? '' : fmt.n(n) + ' ' + (noun ? (n === 1 ? noun.one : noun.many) : 'rows'));
+    const o = ctx.outputs || State.outputs(date);
+    const product = productOf(o);
+
+    /** A table tile: a cap and its rows, uniform (a tile is a table, not a measure). */
+    function tile(x, kind, readersDay) {
+      const rows = kind === 'held' && x.readers && x.readers.rows != null ? x.readers.rows : x.rows;
+      const state = kind === 'held' ? (readersDay ? 'still ' + readersDay + ' (waits)' : 'waits') : kind === 'done' ? 'held, then went out' : kind === 'kept' ? 'kept back' : 'went out';
+      const said = x.name + ': ' + (rows != null ? nounSaid(fmt, rows, x.noun) + ', ' : '') + state;
+      const cap = kind === 'held' ? Kit.icon('s-paused', { size: 8, cls: ID + '-tg' }) : kind === 'done' ? Kit.icon('s-decided', { size: 9, cls: ID + '-tg' }) : kind === 'kept' ? Kit.icon('s-kept', { size: 9, cls: ID + '-tg' }) : null;
+      return h('button.' + ID + '-tile.' + ID + '-t-' + kind, { type: 'button', 'data-act': 'wd-output', 'data-output': x.id, title: said, 'aria-label': said + '. Open it in Outputs',
+        onclick: (e) => { e.stopPropagation(); go(App, 'outputs', { date, output: x.id }); } },
+      h('span.' + ID + '-cap', { 'aria-hidden': 'true' }, cap), h('span.' + ID + '-body', { 'aria-hidden': 'true' }));
+    }
 
     // ---------------------------------------------------------------------------------- a day that went out ----
     if (!imp || !imp.state || !imp.n) {
-      const all = o.published === o.of;
-      const said = fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' published on ' + day.label + '.';
+      const list = product || o.list || [];
+      const out = list.filter((x) => x.state === 'published').length;
+      const all = out === list.length;
+      const said = fmt.n(out) + ' of ' + fmt.n(list.length) + (product ? ' product tables' : ' outputs') + ' published on ' + day.label + '; ' + fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' in all.';
       return h('div.' + ID + '.' + ID + '-out', null,
         h('button.' + ID + '-one', { type: 'button', 'data-act': 'hold-outputs', title: said, 'aria-label': said + ' Open the outputs', onclick: () => go(App, 'outputs', { date }) },
           Kit.icon(all ? 's-normal' : 's-notpublished', { size: 14, cls: ID + '-g' + (all ? ' ' + ID + '-ok' : '') }),
-          h('span.' + ID + '-frac', null, h('b', null, fmt.n(o.published)), h('span.' + ID + '-sl', null, ' / '), fmt.n(o.of))));
+          h('span.' + ID + '-frac', null, h('b', null, fmt.n(out)), h('span.' + ID + '-sl', null, '/'), fmt.n(list.length)),
+          h('span.' + ID + '-mini', { 'aria-hidden': 'true', style: '--wd-n:' + list.length }, list.map((x) => h('i.' + ID + '-mt' + (x.state === 'published' ? '' : '.' + ID + '-mt-no'))))));
     }
 
     const now = imp.state === 'waiting';
     const kept = imp.state === 'kept';
     const waitingIds = new Set(imp.outputs.map((x) => x.id));
-    const info = {};
-    imp.outputs.forEach((x) => { info[x.id] = x; });
-    (imp.bySection || []).forEach((s) => (s.outputs || []).forEach((x) => { info[x.id] = Object.assign({}, info[x.id], x); }));
-    const prodSection = (() => {
-      const s = (imp.bySection || []).find((x) => x.contracts > 0);
-      return s ? s.name : null;
-    })();
+    const prodSection = (() => { const s = (imp.bySection || []).find((x) => x.contracts > 0); return s ? s.name : null; })();
+    const prodTitle = (root.DATA && root.DATA.flow && root.DATA.flow.product && root.DATA.flow.product.title) || null;
     const dash = (imp.reads || []).find((r) => r.kind === 'dashboard');
-    const prodName = dash ? dash.name : prodSection;
-    const markGlyph = now ? 's-paused' : kept ? 's-kept' : 's-decided';
+    const prodName = prodTitle || (dash ? dash.name : prodSection);
+    const markGlyph = now ? null : kept ? 's-kept' : 's-decided';
+    const verb = now ? 'wait' : kept ? 'were kept back' : 'waited';
+    // the day readers have while it waits, or had while it was held: from the outputs' own readers, else the day's
+    const readersOf = () => {
+      const w = (o.list || []).find((x) => waitingIds.has(x.id) && x.readers && x.readers.day);
+      const d = w ? w.readers.day : imp.readers && imp.readers.day;
+      return d ? { d, short: shortDay(App, d), label: w ? w.readers.label : imp.readers.label } : null;
+    };
+    const readers = readersOf();
 
-    /** One output's mark: its title and name say what it is and the rows readers have of it. */
-    function mark(out, big) {
+    /** One output's mark in a pipeline box: its title and name say what it is. */
+    function mark(out) {
       const w = waitingIds.has(out.id);
-      const x = info[out.id] || {};
-      const rows = w ? (x.rows != null ? x.rows : out.readers && out.readers.rows) : out.rows;
-      const noun = x.noun || out.noun;
-      const said = out.name + (w ? (now ? ' · waits' : kept ? ' · kept back' : ' · waited') : ' · went out')
-        + (rows != null ? ' · ' + rowsSaid(rows, noun) + (w && now && imp.readers ? ' of ' + imp.readers.label : '') : '');
-      return h('span.' + ID + '-m' + (w ? '.' + ID + '-mw' : '.' + ID + '-mo') + (big ? '.' + ID + '-mb' : ''), { title: said, role: 'img', 'aria-label': said },
-        w ? Kit.icon(markGlyph, { size: big ? 12 : 10, cls: ID + '-mg' }) : null);
+      const said = out.name + (w ? (now ? ' · waits' : kept ? ' · kept back' : ' · waited') : ' · went out');
+      return h('span.' + ID + '-m' + (w ? '.' + ID + '-mw' : '.' + ID + '-mo'), { title: said, role: 'img', 'aria-label': said },
+        w && markGlyph ? Kit.icon(markGlyph, { size: 10, cls: ID + '-mg' }) : null);
     }
 
     // ------------------------------------------------------------------------------------------ the reach ----
     const heldNames = imp.held.map((x) => x.name);
-    const origin = imp.held.length ? h('span.' + ID + '-origin', { title: heldNames.join(', '), role: 'img', 'aria-label': 'Held by ' + heldNames.join(', ') },
-      Kit.icon('s-file', { size: 14, cls: ID + '-og' })) : null;
-
     const sections = (imp.bySection || []).map((s) => {
-      const all = o.list.filter((x) => x.section === s.name);
+      const all = (o.list || []).filter((x) => x.section === s.name);
       const raw = all.length ? all : (s.outputs || []).map((x) => Object.assign({ name: x.name }, x));
       const list = raw.filter((x) => waitingIds.has(x.id)).concat(raw.filter((x) => !waitingIds.has(x.id)));
       return { name: s.name, n: s.n, of: s.of, list, product: s.name === prodSection };
     });
 
     const cells = [];
-    sections.forEach((s, i) => {
-      if (cells.length) cells.push(h('span.' + ID + '-cell.' + ID + '-cell-a', null, h('span.' + ID + '-lab', null, ''), arrow(h)));
-      const verb = now ? 'wait' : kept ? 'were kept back' : 'waited';
+    sections.forEach((s) => {
+      if (cells.length) cells.push(arrow(h));
       const names = s.list.filter((x) => waitingIds.has(x.id)).map((x) => x.name);
-      const said = fmt.n(s.n) + ' of ' + fmt.n(s.of) + ' ' + (s.product ? 'outputs of the published product' + (prodName && prodName !== s.name ? ', ' + prodName + ',' : '') : s.name + ' outputs') + ' ' + verb + ': ' + names.join(', ') + '.';
-      const box = h('button.' + ID + '-box' + (s.product ? '.' + ID + '-prod' : ''), {
-        type: 'button', 'data-act': s.product ? 'hold-outputs' : 'hold-pipeline', 'data-sec': s.name,
-        title: said, 'aria-label': said + (s.product ? ' Open the outputs on ' : ' Open the pipeline on ') + day.label,
-        onclick: () => go(App, s.product ? 'outputs' : 'pipeline', { date }),
-      },
-      h('span.' + ID + '-marks', { style: '--wd-cols:' + colsOf(s.list.length, s.product) }, s.list.map((x) => mark(x, s.product))),
-      s.product ? h('span.' + ID + '-pfrac', null, h('b', null, fmt.n(s.n)), h('span.' + ID + '-sl', null, '/'), fmt.n(s.of)) : null);
-      cells.push(h('span.' + ID + '-cell' + (s.product ? '.' + ID + '-cell-p' : ''), null,
-        h('span.' + ID + '-lab', null, h('span.' + ID + '-name', null, s.product && prodName ? prodName : s.name),
-          s.product ? null : h('span.' + ID + '-cnt', null, h('b', null, fmt.n(s.n)), '/', fmt.n(s.of))),
-        box));
+      if (!s.product) {
+        const said = fmt.n(s.n) + ' of ' + fmt.n(s.of) + ' ' + s.name + ' outputs ' + verb + ': ' + names.join(', ') + '.';
+        cells.push(h('button.' + ID + '-box', {
+          type: 'button', 'data-act': 'hold-pipeline', 'data-sec': s.name, title: said, 'aria-label': said + ' Open the pipeline on ' + day.label,
+          onclick: () => go(App, 'pipeline', { date }) },
+        h('span.' + ID + '-lab', null, h('span.' + ID + '-name', null, s.name), h('span.' + ID + '-cnt', null, h('b', null, fmt.n(s.n)), '/' + fmt.n(s.of))),
+        h('span.' + ID + '-marks', { style: '--wd-cols:' + colsOf(s.list.length) }, s.list.map(mark))));
+        return;
+      }
+      // the product: its own tables, the held ones first on one band tagged with the day readers have
+      const tables = product || s.list;
+      const held = tables.filter((x) => waitingIds.has(x.id));
+      const fresh = tables.filter((x) => !waitingIds.has(x.id));
+      const kind = now ? 'held' : kept ? 'kept' : 'done';
+      const said = fmt.n(s.n) + ' of ' + fmt.n(s.of) + ' tables of the published product' + (prodName ? ', ' + prodName + ',' : '') + ' ' + verb
+        + (readers ? (now ? '; readers still see ' + readers.label + ' in them' : kept ? '; readers stay on ' + readers.label : '; readers kept ' + readers.label + ' meanwhile') : '') + ': ' + names.join(', ') + '.';
+      const band = held.length ? h('span.' + ID + '-band', { style: '--wd-n:' + held.length },
+        readers ? h('span.' + ID + '-tag', { title: now ? 'Readers still see ' + readers.label : 'Readers had ' + readers.label + ' meanwhile' }, readers.short) : null,
+        held.map((x) => tile(x, kind, now && readers ? readers.label : null))) : null;
+      cells.push(h('div.' + ID + '-prod', { role: 'group', 'aria-label': said },
+        h('div.' + ID + '-phead', null,
+          h('button.' + ID + '-pname', { type: 'button', 'data-act': 'hold-outputs', 'data-sec': s.name, title: said, 'aria-label': said + ' Open the outputs on ' + day.label,
+            onclick: () => go(App, 'outputs', { date }) }, h('span', null, prodName || s.name)),
+          h('span.' + ID + '-pfrac', { 'aria-hidden': 'true' }, h('b', null, fmt.n(held.length || s.n)), h('span.' + ID + '-sl', null, '/'), fmt.n(tables.length))),
+        h('div.' + ID + '-tiles', { style: '--wd-h:' + held.length + 'fr;--wd-f:' + fresh.length + 'fr' }, band,
+          fresh.length ? h('span.' + ID + '-fresh', { style: '--wd-n:' + fresh.length }, fresh.map((x) => tile(x, 'fresh'))) : null)));
     });
 
-    const reachSaid = (heldNames.length ? heldNames.join(', ') + ' holds ' : '') + fmt.n(imp.n) + ' of ' + fmt.n(imp.of) + ' outputs: '
-      + sections.map((s) => fmt.n(s.n) + ' of ' + fmt.n(s.of) + ' in ' + (s.product ? 'the published product' : s.name)).join(', ') + '.';
-    const reach = h('div.' + ID + '-reach', { 'data-part': 'reach', role: 'group', 'aria-label': reachSaid, title: reachSaid, style: 'grid-template-columns:' + cells.map((c) => (c.classList.contains(ID + '-cell-p') ? 'minmax(0, 1fr)' : 'auto')).join(' ') }, cells);
+    const reachSaid = (heldNames.length ? heldNames.join(', ') + (now ? ' holds ' : ' held ') : '') + fmt.n(imp.n) + ' of ' + fmt.n(imp.of) + ' outputs: '
+      + sections.map((s) => fmt.n(s.n) + ' of ' + fmt.n(s.of) + ' in ' + (s.product ? 'the published product' : s.name)).join(', ') + '; ' + fmt.n(imp.out) + ' went out.';
+    const reach = h('div.' + ID + '-reach', { 'data-part': 'reach', role: 'group', 'aria-label': reachSaid }, cells);
 
-    // ------------------------------------------------------------------- all the outputs, one bar of segments ----
-    function strip() {
-      const seg = [];
-      // the waiting segments in the boxes' order, a section's set apart from the next by a wider gap
-      sections.forEach((s, k) => { for (let i = 0; i < s.n; i++) seg.push(h('i.' + ID + '-s.' + ID + '-sw' + (i === 0 && k > 0 ? '.' + ID + '-sg' : ''))); });
-      for (let i = 0; i < imp.of - imp.n; i++) seg.push(h('i.' + ID + '-s.' + ID + '-so'));
-      const said = fmt.n(imp.n) + ' of ' + fmt.n(imp.of) + ' outputs wait; ' + fmt.n(imp.out) + ' went out' + (imp.readers ? '. Readers see ' + imp.readers.label + ' in the ' + fmt.n(imp.n) + ' that wait.' : '.');
-      return h('div.' + ID + '-strip', { role: 'img', 'aria-label': said, title: said, style: '--wd-of:' + imp.of + ';--wd-w:' + imp.n },
-        h('span.' + ID + '-end.' + ID + '-endw', null, Kit.icon('s-paused', { size: 12, cls: ID + '-g ' + ID + '-bad' }), h('b', null, fmt.n(imp.n))),
-        h('span.' + ID + '-bar', { 'aria-hidden': 'true' }, seg.map((x, i) => (i === sections.reduce((a, q) => a + q.n, 0) ? (x.classList.add(ID + '-sg'), x) : x))),
-        h('button.' + ID + '-end.' + ID + '-endo', { type: 'button', 'data-act': 'hold-outputs', 'data-row': 'out', 'aria-label': fmt.n(imp.out) + ' went out. Open the outputs on ' + day.label, title: fmt.n(imp.out) + ' went out', onclick: () => go(App, 'outputs', { date }) },
-          h('b', null, fmt.n(imp.out)), Kit.icon('s-normal', { size: 12, cls: ID + '-g ' + ID + '-ok' })));
-    }
+    // what is safe: one tick and its count, at the section's top right (while the day waits)
+    const safe = now && imp.out ? h('button.' + ID + '-safe', { type: 'button', 'data-act': 'hold-outputs', 'data-row': 'out', title: fmt.n(imp.out) + ' of ' + fmt.plural(imp.of, 'output') + ' went out',
+      'aria-label': fmt.n(imp.out) + ' of ' + fmt.plural(imp.of, 'output') + ' went out. Open the outputs on ' + day.label, onclick: () => go(App, 'outputs', { date }) },
+    Kit.icon('s-normal', { size: 12, cls: ID + '-g ' + ID + '-ok' }), h('b', null, fmt.n(imp.out))) : null;
 
-    // ------------------------------------------------------------- a day decided: its steps on a line ----
-    function steps() {
-      const done = day.done;
-      if (!done) return null;
-      const list = (done.steps && done.steps.length ? done.steps : [done]);
-      const glyphOf = (s) => (s.option === 'fill' ? 's-filled' : s.option === 'dont' ? 's-kept' : s.option === 'accept' ? 's-decided' : s.out ? 's-normal' : 's-decided');
-      const held = (day.timeline || []).find((t) => t.kind === 'held');
-      const keptDay = day.readers && day.readers.day ? shortDay(App, day.readers.day) : null;
-      const points = [{ g: 's-paused', t: held ? held.time : '', said: held ? held.text : 'Held', cls: 'h' }]
-        .concat(list.map((s) => ({ g: glyphOf(s), t: s.after || '', said: s.text + (s.when ? ', ' + s.when : '') + (s.after ? ', ' + s.after + ' after it was held' : '') + (s.why ? '. ' + s.why : ''), cls: s.out ? 'o' : 'k' })));
-      const said = (day.readers && day.readers.then ? day.readers.then + ' ' : '') + points.map((p) => p.said).join('. ') + '.';
-      return h('div.' + ID + '-tl', { role: 'img', 'aria-label': said, title: said, style: '--wd-p:' + points.length },
-        keptDay ? h('span.' + ID + '-tl-kept', null, keptDay) : null,
-        h('span.' + ID + '-tl-line', { 'aria-hidden': 'true' }),
-        points.map((p) => h('span.' + ID + '-tl-p.' + ID + '-tl-' + p.cls, null, Kit.icon(p.g, { size: 14, cls: ID + '-tl-g' }), h('span.' + ID + '-tl-t', null, p.t))));
-    }
-
-    const node = h('div.' + ID + '.' + ID + (now ? '-now' : '-past'), null, reach, now ? strip() : steps());
-    if (now) placeChoice(ctx, node);
-    return node;
+    return h('div.' + ID + '.' + ID + (now ? '-now' : '-past'), null, safe, reach);
   };
 
-  /** How many columns a box's marks take: as square as the room allows, never taller than three rows. */
-  function colsOf(n) {
-    if (n <= 6) return n;
-    return Math.ceil(n / 3);
-  }
+  /** How many columns a box's marks take: one row up to five, else as square as three rows allow. */
+  function colsOf(n) { return n <= 5 ? n : Math.ceil(n / 3); }
 
-  // ------------------------------------------------------------------------------- the choice, as two bars ----
-  /** Beside the panel's "Recommended: …" (home.js act()), once the panel is in the page. */
-  function placeChoice(ctx, node) {
-    const put = () => {
-      const panel = node.isConnected ? node.closest('.ov-face') || document : null;
-      if (!panel) return false;
-      const act = panel.querySelector('.ov-act');
-      const rec = act && act.querySelector('.ov-rec');
-      if (!rec) return false;
-      const old = act.querySelector('.' + ID + '-choice');
-      if (old && old.getAttribute('data-day') === ctx.date) return true;
-      if (old) old.remove();
-      const pic = choiceOf(ctx);
-      if (!pic) return true;
-      rec.insertAdjacentElement('afterend', pic);
-      act.classList.add(ID + '-act');
-      return true;
-    };
-    Promise.resolve().then(() => { if (!put()) root.requestAnimationFrame(() => { if (!put()) root.setTimeout(put, 60); }); });
-  }
-
-  function choiceOf(ctx) {
-    const { h, State, App, Kit, date, day } = ctx;
+  // ------------------------------------------------------------------------------- the choice, on its line ----
+  P.choice = function (ctx) {
+    const { h, App, Kit, date, day } = ctx;
     const fmt = App.fmt;
-    const choices = day.choices || [];
+    const choices = ctx.choices || (day && day.choices) || [];
     const rec = choices.find((c) => c.recommended);
     const asis = choices.find((c) => c.choice === 'asis');
     if (!rec || !asis || rec === asis || rec.rows == null || asis.rows == null) return null;
     const top = Math.max(rec.rows, asis.rows);
     const close = top > 0 && Math.abs(rec.rows - asis.rows) / top < 0.05;
-    const nounOf = (c) => (c.noun ? c.noun : 'rows');
-    const lab = (c) => (c === rec ? Kit.icon('corner-down-right', { size: 12, cls: ID + '-cg' }) : null);
-    const short = (c) => (c.choice === 'asis' ? 'As is' : c.choice === 'keep' ? 'Keep' : c.choice === 'fill' ? 'Fill' : c.label);
-    let rows, said;
-    if (!close) {
-      said = 'Rows readers would see: ' + rec.label + ' (recommended), ' + fmt.n(rec.rows) + ' ' + nounOf(rec) + '; ' + asis.label + ', ' + fmt.n(asis.rows) + ' ' + nounOf(asis) + '.';
-      rows = [rec, asis].map((c) => h('span.' + ID + '-crow' + (c === rec ? '.' + ID + '-crec' : ''), null,
-        h('span.' + ID + '-clab', null, lab(c), short(c)),
-        h('span.' + ID + '-ctrack', null, h('span.' + ID + '-cbar', { style: '--wd-f:' + (top ? c.rows / top : 0) })),
-        h('span.' + ID + '-cnum', null, fmt.n(c.rows))));
-    } else {
-      // the rows would be all but the same: what differs is the day readers would see
-      const dayOf = (c) => (c.choice === 'asis' ? date : c.day || c.from);
-      said = 'Readers would see ' + fmt.n(rec.rows) + ' or ' + fmt.n(asis.rows) + ' ' + nounOf(rec) + ' either way; what differs is the day they see. '
-        + rec.label + ' (recommended): ' + shortDay(App, dayOf(rec)) + '. ' + asis.label + ': ' + shortDay(App, dayOf(asis)) + (day.cause ? ', with what paused it' : '') + '.';
-      rows = [rec, asis].map((c) => h('span.' + ID + '-crow' + (c === rec ? '.' + ID + '-crec' : ''), null,
-        h('span.' + ID + '-clab', null, lab(c), short(c)),
-        h('span.' + ID + '-cday', null, shortDay(App, dayOf(c)),
-          c === asis && day.cause ? Kit.icon('s-unusual', { size: 12, cls: ID + '-cw' }) : null)));
-    }
-    return h('div.' + ID + '-choice', { 'data-part': 'choice', 'data-day': date, role: 'img', 'aria-label': said, title: said }, rows);
-  }
+    const VERB = { keep: 'Keep', fill: 'Fill', asis: 'As is', accept: 'Accept', corrected: 'Sent again' };
+    const verbOf = (c) => VERB[c.choice] || c.label;
+    const dayOf = (c) => (c.choice === 'asis' || c.choice === 'accept' || c.choice === 'corrected' ? date : c.day || c.from || date);
+    const nounOf = (c) => c.noun || 'rows';
+    const file = Kit.icon('s-file', { size: 12, cls: ID + '-cf' });
+
+    const row = (c) => {
+      const isRec = c === rec;
+      const kids = [
+        h('span.' + ID + '-clab', null, isRec ? Kit.icon('corner-down-right', { size: 14, cls: ID + '-cg' }) : h('i.' + ID + '-cg0'), verbOf(c)),
+        h('span.' + ID + '-cday', null, shortDay(App, dayOf(c)), close && c === asis && day && day.cause ? Kit.icon('s-unusual', { size: 12, cls: ID + '-cw' }) : null),
+      ];
+      if (!close) {
+        kids.push(h('span.' + ID + '-ctrack', { 'aria-hidden': 'true' }, h('span.' + ID + '-cbar', { style: '--wd-f:' + (top ? c.rows / top : 0) })));
+        kids.push(h('span.' + ID + '-cnum', null, isRec ? file : file.cloneNode(true), h('b', null, fmt.n(c.rows)), ' ' + nounOf(c)));
+      }
+      return h('span.' + ID + '-crow' + (isRec ? '.' + ID + '-crec' : ''), null, kids);
+    };
+    const what = (day && day.cause && day.cause.name) || 'the held file';
+    const said = 'Recommended: ' + rec.label + '. '
+      + (close
+        ? 'Readers would see ' + fmt.n(rec.rows) + ' or ' + fmt.n(asis.rows) + ' ' + nounOf(rec) + ' either way; what differs is the day they see: '
+          + shortDay(App, dayOf(rec)) + ', or ' + shortDay(App, dayOf(asis)) + (day && day.cause ? ' with what paused it' : '') + ' if published as is.'
+        : 'Rows of ' + what + ' readers would get: ' + fmt.n(rec.rows) + ' ' + nounOf(rec) + ' (' + shortDay(App, dayOf(rec)) + '); published as is, '
+          + fmt.n(asis.rows) + ' ' + nounOf(asis) + ' (' + shortDay(App, dayOf(asis)) + ').');
+    return h('div.' + ID + '-choice' + (close ? '.' + ID + '-close' : ''), { 'data-part': 'choice', 'data-day': date, role: 'img', 'aria-label': said, title: said }, row(rec), row(asis));
+  };
 })(window);
