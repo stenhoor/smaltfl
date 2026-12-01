@@ -19,6 +19,12 @@ folder (`npx serve tools/three-jobs/app`). The address's `#name` chooses the sce
 | `#month-end` | Mon Apr 1, 08:00 | March is complete; one day still waits |
 | `#new-catalogue`, `#new-files`, `#new-mismatch` | Tue Mar 26, 09:00 | A calm day, for building a new flow |
 
+Its look is the third pass's ([process/overview-3.md](process/overview-3.md)): a blue dark, colour with jobs, and no
+line between a day and its panel. `index.html?look=none#today-empty` opens the first look for comparison, and
+`?look=<id>` any look or join that was tried on the way (`graphite`, `daylight`, `glass`, `instrument`, `editorial`,
+`kiln`, `compose`, `join-beak`, `join-lens`, `join-chip`, `join-crest`, `join-tether`); [BUILD.md](BUILD.md) §6 says
+how a look is built.
+
 Decisions change what the pages show from then on, with Undo. *Demo* at the foot of the rail switches the scenario and
 moves time on to the next thing the record holds. `Ctrl K` searches or asks; `D` decides the day that waits; `N`
 starts a new flow; `T` changes light and dark; `?` lists the keys. `app/gallery.html`, `app/charts.html` and
@@ -35,7 +41,7 @@ starts a new flow; `T` changes light and dark; `?` lists the keys. `app/gallery.
 | [BUILD.md](BUILD.md), [KIT.md](KIT.md), [CHARTS.md](CHARTS.md), [SHELL.md](SHELL.md) | Whose file is whose, the shared controls, the shared drawings, the frame |
 | `scripts/journeys/` | One walkthrough a journey (`a1` to `c4`), on the video kit below |
 | `site/`, `scripts/captions.cjs`, `scripts/site-shots.cjs`, `scripts/site.cjs` | The page that presents the prototype and its videos, and what builds it (captions from the scripts, pictures from the prototype, then the page with the videos in `out/site/`) |
-| `process/` | The design record: the four directions with their screenshots, the judges' verdicts, the briefs the pieces were built from |
+| `process/` | The design record: the four directions with their screenshots, the judges' verdicts, the briefs the pieces were built from; a file a pass on a page (`overview-2.md` its layout, `overview-3.md` its look); `looks/night/` the sources of the look in force |
 
 Check it with `node scripts/state-test.cjs` (the eleven journeys and 26 regressions in the engine),
 `node scripts/core-smoke.cjs`, and `node scripts/smoke.cjs` (every scenario, view and size: no errors, nothing past

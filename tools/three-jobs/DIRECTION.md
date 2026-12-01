@@ -35,6 +35,13 @@ Screenshots of each are in `D/<id>/shots/`. The judges' full text is `process/ju
 Second pass, 2026-11-30, after the owner walked the first ([process/overview-2.md](process/overview-2.md) says why):
 **one day in focus, in one panel bound to its cell in the calendar.** Nothing is said twice on the screen.
 
+Third pass, 2026-12-01, on how it looks ([process/overview-3.md](process/overview-3.md)): **the line is gone.** The
+selected day is held in cerulean corner brackets, its week sits on a soft band, the panel's edge grows a beak level
+with it, and the panel's head is a masthead that shows the day again. The calendar and the panel are two cards with
+one top and one foot; the recommendation and *Decide* live in a foot of the panel that never moves; while a day
+waits the masthead sits on a rose band and the month's first words are a rose pill. Where the items below still
+speak of a line, a notch or the action colour on the selection, that file is the later word.
+
 1. **The month's head**, over the calendar: its name with ‹ › and *Calendar | Timeline* beside them; one line of
    counts in body type that also filters, the one that waits first and naming its day ("‖ Wed Mar 27 waits · 21 of 27
    went out on their own · 5 decided · 5 unusual"; a press on it selects that day); under it what the page covers
@@ -132,6 +139,14 @@ The judges' one shared complaint about all four: thirty-one rounded tiles are st
 
 ## 5. One mark for one thing
 
+Third pass, 2026-12-01 ([process/overview-3.md](process/overview-3.md)): **every colour has one job.** Smalt is "do
+this": the one filled button, links. Deep cerulean, the product's own colour, is "where you are": the selected day,
+the current place in the rail, the active tab, the chip, the chosen option in a sheet. Rose is "waits now" and
+nothing else, one hue, the most saturated thing on a paused morning. Amber and green are state marks, a bare glyph
+and a tick. Kiln is the keyboard's focus ring in dark (smalt in light). Data that counts things is the smalt grinds,
+one hue by lightness. A decided mark is ink. So of the bullets below, "the action blue is for … the focus ring, the
+selected tab" no longer holds: selection and the active tab are cerulean, the focus ring kiln.
+
 | Thing | Drawn as |
 |---|---|
 | A file | a tick in a strip; a row or a card with the file icon and its plain name where it is a subject |
@@ -154,6 +169,13 @@ The judges' one shared complaint about all four: thirty-one rounded tiles are st
 - **A mark has its word** wherever it stands alone.
 
 ## 6. The look
+
+Third pass, 2026-12-01: the look in force is **night** ([process/overview-3.md](process/overview-3.md), "As built"):
+a blue dark drawn from the smalt scale with one cobalt light behind the rail and the frame, white cards on a
+smalt-tinted ground in light; radii 8, 12 and 18; raised surfaces lit on their top edge, shadows on what floats;
+Martian Mono, uppercase at 11 px, for short labels; the Twin mark in the rail. It is a layer
+(`app/looks/night/`, built from `process/looks/night/`) over what this section describes, which is the first look
+and still opens with `index.html?look=none`.
 
 Lift a-quiet's base (`D/a-quiet/src/base.css`) and keep to BRIEF §2. Radii 6, 10 and 14. Hairlines are ink at 8
 to 10% alpha. Two shadows only: raised (a tile, a card on the pane) and floating (a panel, a popover, the command

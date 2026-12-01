@@ -29,7 +29,7 @@ function overlay(cfg) {
   if (window.top !== window || window.__vx) return;
   const dark = cfg.scheme === 'dark';
   const A = dark ? '143,168,255' : '0,51,153';                    // smalt as the page has it: #003399, #8fa8ff on dark
-  const DIM = dark ? 'rgba(0,0,0,.36)' : 'rgba(12,16,24,.15)';
+  const DIM = dark ? 'rgba(0,0,0,.24)' : 'rgba(12,16,24,.15)';
   const PILL = dark ? 'rgba(38,44,57,.97)' : 'rgba(15,19,26,.95)', EDGE = dark ? '.18' : '.10';   // on a dark page the pills are a step lighter than it
   const EASE = 'cubic-bezier(.22,1,.36,1)';
   const host = document.createElement('vx-overlay');
@@ -356,7 +356,7 @@ const keyCaps = (key) => key.split('+').filter(Boolean).map((k) => (/^Arrow/.tes
  * timezone ('UTC').
  */
 async function session(root, opts = {}) {
-  const { name = 'walkthrough', scenario = '', w = 1440, h = 900, scheme = 'light' } = opts;
+  const { name = 'walkthrough', scenario = '', w = 1440, h = 900, scheme = process.env.VX_SCHEME || 'light' } = opts;   // VX_SCHEME=dark records in the dark scheme
   const fps = +(process.env.VX_FPS || opts.fps || 60) > 30 ? 60 : 30, step = 1 / fps, crf = +(process.env.VX_CRF || opts.crf || 18);   // the browser draws 60 a second: every frame, or every other
   const SNAP = process.env.VX_SNAP, NOVID = process.env.VX_NOVIDEO === '1';
   root = path.resolve(root);
@@ -374,7 +374,9 @@ async function session(root, opts = {}) {
   await ctx.addInitScript(overlay, { scheme });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(base + 'index.html' + (scenario ? '#' + scenario : ''), { waitUntil: 'load' });
+  // VX_LOOK=<id> opens the page with a look under trial (app/looks/<id>/); it is kept for the tab, so reloads keep it.
+  const look = process.env.VX_LOOK ? '?look=' + encodeURIComponent(process.env.VX_LOOK) : '';
+  await p.goto(base + 'index.html' + look + (scenario ? '#' + scenario : ''), { waitUntil: 'load' });
 
   // One call into the overlay; a page that is reloading is waited for.
   const vx = async (fn, ...args) => {

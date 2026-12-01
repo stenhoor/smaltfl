@@ -1,6 +1,240 @@
 {
  "passes": [
   {
+   "id": "overview-3",
+   "tag": "Third pass · the overview's look",
+   "title": "A blue dark, colour with jobs, and no line",
+   "lead": "You asked for a pass on the look before going into the content: the line with its three prongs is wonky, the two columns end at different heights, and the page is generic where it should be exciting, a polished modern app. Below: the page before and now, what you said against what changed, everything that was tried on the way, and what the study and two panels of judges found.",
+   "beforeSaid": "Before: grey on grey, one blue for everything, a line with three turns",
+   "before": "overview-2",
+   "beforeAlt": "The overview after the second pass, dark: a grey calendar and a grey panel joined by a thin periwinkle line that runs along the calendar's foot, up the gutter and into the panel's corner, ending in a chevron.",
+   "afterSaid": "Now: the brand's own blue, rose for what waits, brackets, a band and a beak",
+   "after": "home",
+   "afterAlt": "The overview now, dark: a deep blue ground with a cobalt light behind the rail, the calendar and the panel as two cards of one height, the paused day rose and held in cerulean corner brackets, its week on a soft band, a small beak on the panel's edge level with it, the panel's head showing the day large on a rose band, and a filled blue Decide in the panel's foot.",
+   "plan": "Colour gets jobs (smalt acts, cerulean says where you are, rose means it waits, and nothing else is coloured), the ground takes the brand's own blue, and the line gives way to three quiet things that say “this day, this panel”: brackets on the day, a band under its week, a beak on the panel.",
+   "said": [
+    {
+     "said": "The box that connects the day and the calendar, like with the line over to the other section, feels really wonky with like the three little prongs.",
+     "now": "The line is gone. The selected day is held in cerulean corner brackets, its week sits on a soft band, and the panel grows a small beak level with that week, as a popover points at what it belongs to. The panel's head shows the day again, large. Nothing crosses the calendar, and all of it moves together when you pick another day."
+    },
+    {
+     "said": "The length of the sidebar is not the same length as the calendar.",
+     "now": "The calendar and the panel are two cards with one top and one foot in every state. The recommendation and Decide live in a foot of the panel that never moves, so the button is in the same place every morning."
+    },
+    {
+     "said": "It's very generic and not like something that is like exciting to look at. So from like a color point of view and like design, like generate excitement.",
+     "now": "On the old page 0.7% of the screen had any colour, and one blue did every job. Now the ground is a blue dark drawn from smalt, the pigment the product is named after, with one cobalt light behind the rail. Smalt is “do this”, cerulean is “where you are”, rose is “this waits” and is the strongest thing on a paused morning. Decide is a real filled button: in dark it had been the palest thing on the page."
+    },
+    {
+     "said": "Make it look and feel like a really polished, well thought out modern app design.",
+     "now": "The brand's own kit is used for the first time: its mark in the rail, its label face (Martian Mono) for the small headings and dates, its chip for the current item. The headline is a real hero, raised days are lit from above, quiet days lie flat, and the look reaches every screen, not the landing page alone."
+    }
+   ],
+   "statesTitle": "Up close, and the other states",
+   "states": [
+    {
+     "shot": "look-join",
+     "said": "Up close: brackets on the day, a band under its week, a beak on the panel's edge.",
+     "alt": "A close-up of the join: the rose cell of Wed 27 held in four cerulean corner brackets, a soft band across its week, and a small pointed beak on the panel's left edge level with it."
+    },
+    {
+     "shot": "look-past",
+     "said": "A past day selected: the brackets, the band and the beak move to its week; today keeps its rose.",
+     "alt": "Mon Mar 11 selected: cerulean brackets around the 11th, a band across its week, the beak on the panel's edge level with it, the panel headed 11 Mon Mar."
+    },
+    {
+     "shot": "look-quiet",
+     "said": "A quiet morning: no rose anywhere, and colour stays rare.",
+     "alt": "Fri Mar 22 with nothing waiting: the panel on the month, with the days that needed a decision and the score."
+    },
+    {
+     "shot": "look-phone",
+     "said": "On a phone the panel comes first, under the selected day's week.",
+     "phone": true,
+     "alt": "The phone layout in the new look."
+    }
+   ],
+   "tried": [
+    {
+     "title": "Five ways to join the day to its panel",
+     "tall": true,
+     "lead": "Each built on the real page by a different designer, then judged by three people: your eyes, geometry and motion, and a tester who drove every case. Four have no line at all; the fifth is the best a line can be, as a control.",
+     "items": [
+      {
+       "shot": "join-join-beak",
+       "name": "Band and beak",
+       "tag": "Taken",
+       "picked": true,
+       "said": "First for two of three: one outline, and nothing crosses the page.",
+       "open": "join-beak"
+      },
+      {
+       "shot": "join-join-lens",
+       "name": "The lens",
+       "tag": "Taken, as the panel's head",
+       "picked": true,
+       "said": "First for your eyes: the day shown again where the panel talks about it.",
+       "open": "join-lens"
+      },
+      {
+       "shot": "join-join-chip",
+       "name": "One surface, one chip",
+       "tag": "Its chip taken",
+       "said": "Too little on its own: nothing says where the panel's story comes from.",
+       "open": "join-chip"
+      },
+      {
+       "shot": "join-join-crest",
+       "name": "The crest",
+       "said": "The brand's wave as a swell of the panel's edge. Read as a rendering fault.",
+       "open": "join-crest"
+      },
+      {
+       "shot": "join-join-tether",
+       "name": "A line, done right",
+       "said": "One hairline, no bend, dots at its ends. Still read as a rule of the table.",
+       "open": "join-tether"
+      }
+     ]
+    },
+    {
+     "title": "Five looks, and the composition",
+     "lead": "Each a different idea of what would make the page exciting, judged through five lenses. The panel split: your eyes chose the boldest, the signals judge the calmest. None scored 7 of 10 alone, so the best of each was combined.",
+     "items": [
+      {
+       "shot": "look-daylight",
+       "name": "Colour fields",
+       "tag": "Its blue dark and rose pill taken",
+       "picked": true,
+       "said": "The only one seen as changed at a glance. Heavy, and it said the date twice.",
+       "open": "daylight"
+      },
+      {
+       "shot": "look-glass",
+       "name": "Cobalt glass and light",
+       "tag": "Its light and rail taken",
+       "picked": true,
+       "said": "First for craft: the best material. Too timid on its own.",
+       "open": "glass"
+      },
+      {
+       "shot": "look-instrument",
+       "name": "Night instrument",
+       "tag": "Its brackets and lit tick taken",
+       "picked": true,
+       "said": "First for signals: rose the one lit thing. Hard to tell from the old page.",
+       "open": "instrument"
+      },
+      {
+       "shot": "look-editorial",
+       "name": "Typeset",
+       "tag": "Its head with the big date taken",
+       "picked": true,
+       "said": "First for brand. Flat, and less finished without a frame.",
+       "open": "editorial"
+      },
+      {
+       "shot": "look-kiln",
+       "name": "Kiln, at full strength",
+       "tag": "Its jobs for each colour and its button taken",
+       "picked": true,
+       "said": "The study's own recommendation: careful, and too close to the old page.",
+       "open": "kiln"
+      },
+      {
+       "shot": "look-compose",
+       "name": "One height, one top, one foot",
+       "tag": "Taken whole",
+       "picked": true,
+       "said": "The composition alone, on the old colours: two cards and a foot that never moves.",
+       "open": "compose"
+      }
+     ]
+    },
+    {
+     "title": "The two combined versions",
+     "lead": "The same recipe built twice, for a second panel of four to choose between. All four chose the bolder one; a finisher then applied their fixes.",
+     "items": [
+      {
+       "shot": "home",
+       "name": "Night",
+       "tag": "Chosen, 4 of 4",
+       "picked": true,
+       "said": "A blue dark from the smalt scale. “Yes, that is a designed app.”"
+      },
+      {
+       "shot": "look-graphite",
+       "name": "Graphite",
+       "said": "The brand kit's neutral graphite. Tidy, and “still a bit generic”.",
+       "open": "graphite"
+      }
+     ]
+    }
+   ],
+   "foundTitle": "What the study measured on the old page",
+   "found": [
+    "The join was one stroke about 970 px long with three turns, ending in a chevron that points back the way the line came: three strokes meeting at a point, the “three prongs”.",
+    "It was the loudest coloured thing on the page, about ten times the area of Decide, and in the same colour.",
+    "0.74% of the paused screen had any colour; the rest was five greys within 15 points of lightness.",
+    "One blue did every job: the button, the selected day, the line, the tab, every link and the focus ring.",
+    "The brand appeared nowhere but the logo, and the logo was a stand-in.",
+    "The panel's foot and the calendar's foot were 29 to 94 px apart depending on the day, and the bottom fifth of the window was empty."
+   ],
+   "rulesTitle": "What practice says, as rules for this page",
+   "rules": [
+    {
+     "rule": "No product draws a route from a cell to a side panel: the cell's selected state and a heading that repeats it do that work.",
+     "from": "The iPhone's and iPad's calendars, Fantastical, list-detail guidance from SAP Fiori and Android"
+    },
+    {
+     "rule": "Likeness and a shared region bind harder than a line.",
+     "from": "The Gestalt findings by way of Nielsen Norman Group; brushing and linking in coordinated views"
+    },
+    {
+     "rule": "Where a surface points at what it belongs to, the pointer is short, centred on its target and part of the surface.",
+     "from": "Apple's popovers, Carbon's caret and tab tip"
+    },
+    {
+     "rule": "Motion can be the join, once, in under about 300 ms.",
+     "from": "Material's container-transform research; Heer and Robertson"
+    },
+    {
+     "rule": "Neutrals carry the brand's temperature, and surfaces step as one ladder.",
+     "from": "Linear's LCH themes, Refactoring UI, Material's dark scheme"
+    },
+    {
+     "rule": "Colour has jobs, and the alert hue is unique and the most saturated thing.",
+     "from": "ISA-101 and the alarm-fatigue literature"
+    },
+    {
+     "rule": "One key action, distinct in colour and size, where the eye ends.",
+     "from": "Material 3 Expressive's published research"
+    },
+    {
+     "rule": "One quiet light, not effects: no glass or blur under text that is read.",
+     "from": "Apple's and Fluent's guidance on translucent materials"
+    }
+   ],
+   "method": "How it was done: two researchers searched for published practice (this machine can search the web but cannot open pages, so the plan marks each finding as resting on a search result's own words or on memory), and two designers read the page alone. Eleven designers each built one thing on the real page; eight judges scored them, one lens each; two designers built the combined recipe; four judges chose; one designer finished it from their fixes.",
+   "scenario": "today-empty",
+   "open": "Open the new look",
+   "also": [
+    {
+     "scenario": "today-rule",
+     "label": "A quiet morning"
+    },
+    {
+     "scenario": "today-mislabel",
+     "label": "A mix that is off"
+    },
+    {
+     "scenario": "month-end",
+     "label": "A day five days late"
+    }
+   ],
+   "note": "Three things for you to overrule. The blue: the brand kit's own dark is a neutral graphite, and this pass goes bluer because that is what read as exciting; the graphite version is above. The beak: it is the one part of the join that still points, and if it reads as “the little arrow” again, the brackets, the band and the panel's head hold without it. The rose band in the panel's head: it is there only while a day waits, and it is the first thing to soften if a paused morning feels heavy. The plan, both panels' verdicts and the sources are in tools/three-jobs/process/overview-3.md."
+  },
+  {
    "id": "overview-2",
    "tag": "Second pass · the overview page",
    "title": "Today’s problem now stands beside its day",
@@ -8,8 +242,8 @@
    "beforeSaid": "Before: today’s detail at the top right, three columns of equal weight",
    "before": "overview-1",
    "beforeAlt": "The overview as it was: a headline at the top left, two cards about today at the top right, and under them three columns: the calendar, a list of notes and the posture score.",
-   "afterSaid": "Now: one panel, joined to the selected day",
-   "after": "home",
+   "afterSaid": "After the second pass: one panel, joined to the selected day by a line",
+   "after": "overview-2",
    "afterAlt": "The overview now: the calendar at the left with Wed Mar 27 ringed, a line from the ring to a panel at the right whose first tab reads Wed Mar 27 · Today, and in the panel the headline, why, what waits, the recommendation and Decide.",
    "plan": "The day in focus gets one panel, bound to its cell in the calendar, and everything about that day lives there: what is wrong, where, what waits, and the button.",
    "foundTitle": "What a study of the old page measured",
@@ -78,24 +312,24 @@
    "statesTitle": "The other states",
    "states": [
     {
-     "shot": "pass-quiet",
+     "shot": "overview-2-quiet",
      "said": "A quiet morning opens on the month: today’s line, the days that needed someone, then the score.",
      "alt": "Fri Mar 22 with nothing waiting: the panel shows March, with today’s line, the days that needed a decision and the score with its trend."
     },
     {
-     "shot": "pass-past",
+     "shot": "overview-2-past",
      "said": "A past day selected: the panel is that day’s, and one pinned line keeps the day that waits in sight.",
      "alt": "Mon Mar 11 selected while Wed Mar 27 waits: a line runs from the 11th to the panel, which says Corrected, who decided and what it held back, under a pinned line that reads Wed Mar 27 still waits · Back to it."
     },
     {
-     "shot": "pass-phone",
+     "shot": "overview-2-phone",
      "said": "On a phone the panel comes first, under the selected day’s week.",
      "phone": true,
      "alt": "The phone layout: the panel first, headed by a strip of the week with Wed 27 ringed, then the headline, the cause’s picture and Decide."
     }
    ],
    "scenario": "today-empty",
-   "open": "Open the new overview",
+   "open": "Open the overview as it is now",
    "also": [
     {
      "scenario": "today-rule",
@@ -233,8 +467,16 @@
  ],
  "asks": [
   {
+   "ask": "Is the blue dark the right amount of colour?",
+   "why": "Four judges chose it over the brand kit's neutral graphite because it reads as designed at a glance. One judge wanted the grounds less blue, so that cerulean and rose stand out more on a quiet day. Graphite is one switch away."
+  },
+  {
+   "ask": "Does the beak read as part of the panel, or as the little arrow again?",
+   "why": "The day and its panel are joined by brackets, a band and the panel's head. The beak is the fourth thing and the only one that points; the join holds without it."
+  },
+  {
    "ask": "Does the panel beside the calendar read as the main thing?",
-   "why": "The verdict moved from the page’s top left into the panel at the right, joined to its day. If your eye still goes to the calendar first and stays there, the mirrored layout (panel left, calendar right) is the next thing to try."
+   "why": "The verdict sits in the panel at the right. If your eye still goes to the calendar first and stays there, the mirrored layout (panel left, calendar right) is the next thing to try."
   },
   {
    "ask": "Is the calendar now the right amount?",

@@ -37,6 +37,11 @@ surely as wordy does.
 
 ## 2. What is fixed (ADR 0028; not negotiable)
 
+*2026-12-01: the owner's third message reopened colour, surface and type ("very generic", "generate excitement").
+The look built from it is [process/overview-3.md](process/overview-3.md); where this section and that file differ
+(the share of a screen that is neutral, gradients, cerulean and kiln in the interface, a second face, the size 11),
+that file is the later word, and the questions it raises for ADR 0028 are Q-361 to Q-368.*
+
 - **Colour by role.** One action colour, smalt. Status hues only on a status. No teal, no violet, no gradients of
   hue. About nine tenths of a screen neutral.
 

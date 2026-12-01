@@ -72,8 +72,9 @@ const measure = (w) => {
     if (st.pointerEvents !== 'none' && !onTop(el, bb.left + Math.min(bb.width / 2, 8), bb.top + bb.height / 2)) continue;
     words += count(t.textContent);
   }
-  const d = document.createElement('i'); d.style.color = 'var(--action)'; document.body.append(d); const action = getComputedStyle(d).color; d.remove();
-  const filled = [...document.querySelectorAll('button, a, [role=button]')].filter((e) => { const bb = e.getBoundingClientRect(); return bb.width && bb.bottom > 0 && bb.top < H && getComputedStyle(e).backgroundColor === action && onTop(e, bb.left + bb.width / 2, bb.top + bb.height / 2); }).map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 24));
+  const d = document.createElement('i'); d.style.color = 'var(--action)'; document.body.append(d); const action = getComputedStyle(d).color;
+  d.style.color = 'var(--lk-do, var(--action))'; const fill = getComputedStyle(d).color; d.remove();     // a look may give the one filled button its own smalt
+  const filled = [...document.querySelectorAll('button, a, [role=button]')].filter((e) => { const bb = e.getBoundingClientRect(); return bb.width && bb.bottom > 0 && bb.top < H && (getComputedStyle(e).backgroundColor === action || getComputedStyle(e).backgroundColor === fill || e.classList.contains('btn-primary')) && onTop(e, bb.left + bb.width / 2, bb.top + bb.height / 2); }).map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 24));
   const sizes = new Set(), weights = new Set();
   for (const e of document.querySelectorAll('body *:not(svg *)')) { if (e.children.length === 0 && e.textContent.trim() && e.getBoundingClientRect().width) { const cs = getComputedStyle(e); sizes.add(Math.round(parseFloat(cs.fontSize) * 2) / 2); weights.add(+cs.fontWeight); } }
   const scrollW = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);

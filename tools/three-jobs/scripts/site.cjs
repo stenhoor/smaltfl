@@ -25,7 +25,7 @@ const copyDir = (from, to, skip = () => false) => {
     if (e.isDirectory()) copyDir(f, t, skip); else fs.copyFileSync(f, t);
   }
 };
-const clock = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const clock = (s) => { const t = Math.round(s); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 const seconds = (f) => { try { return +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim(); } catch (e) { return 0; } };
 
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
@@ -57,6 +57,8 @@ for (const v of videos) {
 if (fs.existsSync(path.join(here, 'site/shots'))) copyDir(path.join(here, 'site/shots'), path.join(out, 'shots'));
 // the pictures of a page as it was before a pass on it: kept in the repository, since they cannot be taken again
 if (fs.existsSync(path.join(here, 'site/before'))) copyDir(path.join(here, 'site/before'), path.join(out, 'shots'));
+// the pictures of what a pass tried before choosing (site/tried/<pass>/), kept for the same reason
+if (fs.existsSync(path.join(here, 'site/tried'))) for (const d of fs.readdirSync(path.join(here, 'site/tried'))) copyDir(path.join(here, 'site/tried', d), path.join(out, 'shots'));
 
 // The page.
 const pic = (name, alt) => `<img class="only-light" src="shots/${name}-light.png" alt="${esc(alt)}" loading="lazy"><img class="only-dark" src="shots/${name}-dark.png" alt="" loading="lazy">`;
@@ -80,7 +82,7 @@ const li = (list) => list.map((t) => `<li>${esc(t)}</li>`).join('\n        ');
 const asks = content.asks.map((q) => `<li><b>${esc(q.ask)}</b><span>${esc(q.why)}</span></li>`).join('\n    ');
 // A pass on one page (content.passes, the latest first): the page before and now, what the owner said, what changed.
 const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-const passes = (content.passes || []).map((p) => `<section class="wrap pass" id="pass-${p.id}">
+const passOf = (p) => `<section class="wrap pass" id="pass-${p.id}">
   <div class="sect-h"><span class="tag">${esc(p.tag)}</span><h2>${esc(p.title)}</h2><p>${esc(p.lead)}</p></div>
   <div class="ba">
     <figure><figcaption>${esc(p.beforeSaid)}</figcaption><div class="shot">${pic(p.before, p.beforeAlt)}</div></figure>
@@ -92,16 +94,24 @@ const passes = (content.passes || []).map((p) => `<section class="wrap pass" id=
     ${p.said.map((x) => `<li><blockquote>${esc(x.said)}</blockquote><p>${esc(x.now)}</p></li>`).join('\n    ')}
   </ol>
   ${p.states ? `<h3 class="sub">${esc(p.statesTitle || 'The other states')}</h3>
-  <div class="states">
+  <div class="states${p.states.length === 4 ? ' four' : ''}">
     ${p.states.map((x) => `<figure${x.phone ? ' class="phone"' : ''}><div class="shot">${pic(x.shot, x.alt)}</div><figcaption>${esc(x.said)}</figcaption></figure>`).join('\n    ')}
   </div>` : ''}
+  ${(p.tried || []).map((g) => `<h3 class="sub">${esc(g.title)}</h3>
+  ${g.lead ? `<p class="tried-lead">${esc(g.lead)}</p>` : ''}
+  <div class="tried${g.tall ? ' tall' : ''}">
+    ${g.items.map((x) => `<figure${x.picked ? ' class="picked"' : ''}><div class="shot">${pic(x.shot, x.alt || x.name)}</div><figcaption><b>${esc(x.name)}</b>${x.tag ? `<span class="chip">${esc(x.tag)}</span>` : ''}<span>${esc(x.said)}</span>${x.open ? `<a class="open" href="app/index.html?look=${encodeURIComponent(x.open)}#${p.scenario}">Open it</a>` : ''}</figcaption></figure>`).join('\n    ')}
+  </div>`).join('\n  ')}
   ${p.found || p.rules ? `<div class="study">
     ${p.found ? `<div><h3 class="sub">${esc(p.foundTitle || 'What the study found')}</h3><ul class="found">${p.found.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
     ${p.rules ? `<div><h3 class="sub">${esc(p.rulesTitle || 'What practice says')}</h3><ol class="rules">${p.rules.map((r) => `<li><b>${esc(r.rule)}</b><span>${esc(r.from)}</span></li>`).join('')}</ol></div>` : ''}
   </div>` : ''}
   ${p.method ? `<p class="note">${esc(p.method)}</p>` : ''}
   ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
-</section>`).join('\n\n');
+</section>`;
+// The latest pass stands open; each earlier one is folded under its title, so the page leads with what is new.
+const passes = (content.passes || []).map((p, i) => (i === 0 ? passOf(p)
+  : `<details class="wrap older" id="older-${p.id}"><summary><span class="tag">${esc(p.tag)}</span><b>${esc(p.title)}</b><span class="more">Open</span></summary>\n${passOf(p)}\n</details>`)).join('\n\n');
 const html = read('site/index.html').replace('{{passes}}', passes).replace('{{changes}}', changes).replace('{{jobs}}', jobs).replace('{{scenarios}}', scenarios)
   .replace('{{real}}', li(content.real)).replace('{{acted}}', li(content.acted)).replace('{{asks}}', asks);
 fs.writeFileSync(path.join(out, 'index.html'), html);

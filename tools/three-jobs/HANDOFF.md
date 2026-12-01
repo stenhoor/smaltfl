@@ -34,6 +34,7 @@ presenting page (`site/content.json`'s `passes`, the latest first, with the page
 | Page | State |
 |---|---|
 | Overview | Second pass built: one day in focus, in one panel bound to its cell. [process/overview-2.md](process/overview-2.md) has their words, the study, the plan, what was built and where it departs, and the fork left for them to overrule (the panel at the left). `process/workflows/overview-study.js` and `overview-2.js` are the round's two scripts |
+| Overview, its look (and with it every screen's) | Third pass built: the line gone (brackets, a band, a beak, the day again in the panel's head), two cards of one height, colour with jobs, a blue dark, the brand's label face and mark. [process/overview-3.md](process/overview-3.md) has their words, the study, the eleven entries tried, both panels and what was built. `process/workflows/look-study.js`, `looks.js`, `looks-judge.js` and `look-synthesis.js` are the round's scripts. The look is a layer (`app/looks/night/`, BUILD.md §6), to fold in once they confirm it |
 | Pipeline, Outputs, Data model, Access, Audit log, Status page, New flow, Search or ask | As first built; each waits for the owner's walk |
 
 ## How it was built
@@ -57,11 +58,15 @@ times the pieces were taken over from what was on disk.
 - A tip or hover card opens only after the pointer really moves: nothing opens by itself when a sheet closes.
 - "Wait for the file" is the prototype's own choice on a decision; the product has no such option today.
 - "Search or ask" answers a fixed set of questions from the record; it is not a language model.
+- The third pass's look departs from ADR 0028 (cerulean and kiln in the interface, a blue dark, Martian Mono, the
+  smalt grinds for data): Q-361 to Q-368 in docs/OPEN_QUESTIONS.md, the maintainers' to answer.
+- The walkthroughs are recorded in the dark scheme since the third pass: it is how the owner looks at the page.
 - What the record cannot support is acted and marked *Illustration* on screen ([STATE.md](STATE.md) §6 lists it).
 
 ## What is left
 
-- **The owner's reading of the new overview**, then the next page they name. `site/content.json`'s last list is what
+- **The owner's reading of the new look** (how blue; the beak; the rose band: process/overview-3.md, "What is
+  left"), then of the overview's content, then the next page they name. `site/content.json`'s last list is what
   I would ask them first; its first question is the overview's fork.
 - **On the overview**: at month-end the line over the calendar says how today went and offers no way to April (the
   record holds February and March); the D key's path through a decision has no case in `scripts/smoke.cjs`.

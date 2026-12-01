@@ -86,7 +86,14 @@ section { padding-block: 56px 8px; }
 .change p { color: var(--ink-2); max-width: 54ch; }
 
 /* A pass on one page: before and now, then what was said and what changed */
-.pass .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--action-wash); color: var(--action); font-size: 12px; font-weight: 600; width: fit-content; }
+.older { margin-top: 40px; }
+.older > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 18px; border-radius: 12px; background: var(--surface); box-shadow: var(--raise); cursor: pointer; list-style: none; }
+.older > summary::-webkit-details-marker { display: none; }
+.older > summary b { font-weight: 600; }
+.older > summary .more { margin-left: auto; font-size: 13px; }
+.older[open] > summary .more { display: none; }
+.older > .pass { padding-inline: 0; padding-top: 28px; }
+.older .tag, .pass .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--action-wash); color: var(--action); font-size: 12px; font-weight: 600; width: fit-content; }
 .ba { display: grid; gap: 20px 24px; margin-top: 28px; }
 @media (min-width: 760px) { .ba { grid-template-columns: 1fr 1fr; } }
 .ba figure { display: grid; gap: 10px; align-content: start; }
@@ -104,11 +111,21 @@ section { padding-block: 56px 8px; }
 .pass .plan b { color: var(--ink); font-weight: 600; }
 .pass .sub { margin-top: 36px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .states { display: grid; gap: 20px 24px; margin-top: 14px; }
-@media (min-width: 760px) { .states { grid-template-columns: 1.6fr 1.6fr .462fr; } }
+@media (min-width: 760px) { .states { grid-template-columns: 1.6fr 1.6fr .462fr; } .states.four { grid-template-columns: .91fr 1.6fr 1.6fr .462fr; } }
 .states figure { display: grid; gap: 10px; align-content: start; }
 .states .shot { border-radius: 12px; overflow: hidden; box-shadow: var(--raise); background: var(--surface); }
 .states figcaption { font-size: 13px; color: var(--ink-2); }
 @media (max-width: 759px) { .states .phone .shot { max-width: 260px; } }
+.tried-lead { margin-top: 8px; max-width: 78ch; color: var(--ink-2); font-size: 14px; }
+.tried { display: grid; gap: 22px 20px; margin-top: 14px; grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 760px) { .tried { grid-template-columns: repeat(3, 1fr); } .tried.tall { grid-template-columns: repeat(5, 1fr); } }
+.tried figure { display: grid; gap: 10px; align-content: start; }
+.tried .shot { border-radius: 10px; overflow: hidden; box-shadow: var(--raise); background: var(--surface); }
+.tried .picked .shot { box-shadow: 0 0 0 2px var(--action), var(--raise); }
+.tried figcaption { display: grid; gap: 3px; font-size: 13px; color: var(--ink-2); }
+.tried figcaption b { font-weight: 600; color: var(--ink); font-size: 14px; }
+.tried figcaption .chip { justify-self: start; }
+.tried figcaption .open { justify-self: start; font-weight: 500; }
 .study { display: grid; gap: 0 40px; }
 @media (min-width: 900px) { .study { grid-template-columns: 1fr 1fr; } }
 .found, .rules { display: grid; gap: 12px; margin-top: 14px; }
@@ -180,15 +197,15 @@ footer code { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
 
 <header class="wrap top">
   <div class="eyebrow"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 15a5.5 5.5 0 0 1 7 0 5.5 5.5 0 0 0 7 0M5 9a5.5 5.5 0 0 1 7 0 5.5 5.5 0 0 0 7 0"/></svg></span>smaltfl · the app by the job · second pass</div>
-  <h1>Fewer words was right. <span>This pass adds the craft.</span></h1>
-  <p class="lead">A working prototype of the next interface, on Larkspur’s recorded February and March, and eleven short walkthroughs of three engineers using it. Each walkthrough starts on the landing page and ends at an outcome.</p>
+  <h1>The app by the engineer’s job. <span>Walk it, or watch it walked.</span></h1>
+  <p class="lead">A working prototype of the next interface, on Larkspur’s recorded February and March, and eleven short walkthroughs of three engineers using it. Each walkthrough starts on the landing page and ends at an outcome. The latest pass, on its look, is first below.</p>
   <div class="acts">
     <a class="btn" href="app/index.html#today-empty">Open the prototype <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-    <a class="more" href="#pass-overview-2">The overview’s second pass <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+    <a class="more" href="#pass-overview-3">The new look, and what was tried <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
     <a class="more" href="#walkthroughs">Watch the walkthroughs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
   </div>
   <figure class="hero">
-    <img class="only-light" src="shots/home-light.png" width="2880" height="1800" alt="The landing page on Wed Mar 27: March as an annotated calendar with today ringed, and joined to it by a line a panel that says today is paused because Access reviews arrived empty, what waits, and Decide.">
+    <img class="only-light" src="shots/home-light.png" width="2880" height="1800" alt="The landing page on Wed Mar 27 in its new look: a calendar card with today's paused cell rose and held in corner brackets, and beside it a panel of the same height, its head showing the day on a rose band, that says today is paused because Access reviews arrived empty, what waits, and Decide.">
     <img class="only-dark" src="shots/home-dark.png" width="2880" height="1800" alt="The same landing page in the dark scheme.">
   </figure>
   <p class="cap">The landing page as the engineer on call finds it on Wed Mar 27. Every figure is from the record.</p>

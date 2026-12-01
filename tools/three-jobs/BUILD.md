@@ -26,6 +26,8 @@ Read first, in this order: [BRIEF.md](BRIEF.md) (what and why; its §2 rules are
 | `css/new.css`, `js/views/new.js` | new | `App.view('new')`. Prefix `.nw-` |
 | `css/more.css`, `js/views/model.js`, `js/views/audit.js`, `js/views/access.js` | more | `App.view` `model`, `audit`, `access`. Prefixes `.dm-`, `.al-`, `.ac-` |
 | `js/data.js`, `js/icons.js`, `js/core.js`, `js/state.js` | done | Do not edit. A defect goes in your report, with the call and what it returned |
+| `looks/night/look.css`, `looks/night/look.js` | built | The look in force (§6). Built from `../process/looks/night/` by its `build.cjs`: edit the sources, never these |
+| `looks/<id>/` (any other) | record | A look or a join that was tried (process/overview-3.md). Opened with `index.html?look=<id>`; not loaded otherwise |
 
 A file that is not written yet exists as an empty placeholder, so the page loads at every stage.
 
@@ -124,3 +126,25 @@ may call before `CHARTS.md` exists: `Charts.strip(days, { height, gap, today })`
 | C2 detailed, "Why did coverage fall on the 28th?" | `month-end` | **ask** (Ctrl K, the question; the answer leads with the line and its step) → the change that made it → the day |
 | C3 into the data, "Which unit drags the score, and which applications?" | `month-end` | **outputs** (segments, the lowest first → its failing controls → its applications → the evidence row) → panel |
 | C4 "Access reviews shows nothing. Did everyone fail?" | `today-empty` | **ask** (the file) → panel (0 rows; nobody failed; what readers still see) → the brief, copied |
+
+## 6. The look in force, and trying another
+
+The third pass on the overview (process/overview-3.md) put a look over the first one as a layer, on purpose: while
+the owner is still choosing, the next change is one file and going back is one word.
+
+- `index.html` always loads `looks/night/look.css` after every sheet of the app and `looks/night/look.js` before the
+  frame starts, and sets `data-look="night"` on `<html>`. The look's rules all begin `:root[data-look="night"]`.
+- Its sources are `process/looks/night/look.src.css` and `look.src.js`; `node process/looks/night/build.cjs` writes
+  the two files of `app/looks/night/` (each dark block twice, under the media query and under `[data-theme="dark"]`;
+  the Twin's paths from `docs/public/twin-mark.svg`). `contrast.cjs` beside them computes its pairs.
+- `index.html?look=none` opens the first look. `index.html?look=<id>` opens another folder of `looks/` in its place:
+  the entries of the third pass are kept there, each built on the first look's sheets.
+- A look may replace the overview's join: `window.OverviewBinding = { place(ctx) { ... } }` is called by
+  `views/home.js` after every draw, selection, tab, resize and font load in place of the page's own line (the comment
+  at `placeLine` says what `ctx` holds).
+- The rules of §4 hold inside a look, with what the pass changed: colours and their jobs are DIRECTION.md §5's third
+  pass; Martian Mono may be set at 11 px for short labels (`scripts/smoke.cjs` accepts 11 for that face alone).
+- To compare looks like for like: `node scripts/look-shots.cjs <id|none> <folder>` takes the same nineteen pictures
+  of any of them. `VX_LOOK=<id>` rehearses or records a walkthrough on one; `VX_SCHEME=dark` records in dark.
+- When the look is confirmed it is folded into `tokens.css` and each part's own sheet and script (process/overview-3.md,
+  "What is left"), and this layer goes.

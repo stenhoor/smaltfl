@@ -95,7 +95,9 @@ const look = ({ w, sizes, weights }) => {
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || !el.getClientRects().length) return;
     const size = Math.round(parseFloat(cs.fontSize) * 2) / 2, weight = +cs.fontWeight;
-    if (!sizes.includes(size) && !badSize.has(size)) badSize.set(size, name(el) + ' “' + sample.trim().slice(0, 24) + '”');
+    // the brand's label face (Martian Mono: eyebrows, weekday heads, short labels) may be set at 11 (overview-3.md)
+    const label = size === 11 && /Martian Mono/.test(cs.fontFamily);
+    if (!sizes.includes(size) && !label && !badSize.has(size)) badSize.set(size, name(el) + ' “' + sample.trim().slice(0, 24) + '”');
     if (!weights.includes(weight) && !badWeight.has(weight)) badWeight.set(weight, name(el) + ' “' + sample.trim().slice(0, 24) + '”');
   };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

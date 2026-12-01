@@ -49,6 +49,27 @@ maintainers' answers.
 | Q-359 | What first: the shell and the main page; the diagnose path (the day and the panel); or the new flow? | **The shell and the main page** (ADR 0028 phase 2, redrawn), then the hold drawn on the canvas, one panel, the status page and the brief, a new flow, and the words | open |
 | Q-360 | How should each phase be reviewed: in the app, with three before-and-after screenshots to the owner a phase and judges on the seven tests between; peer rounds as for the map; or a prototype first? | **In the app, with screenshots to the owner,** each first screen held to 200 visible words and one filled button by the regression | open |
 
+## The prototype's look: what the third pass on its overview reopened (2026-12-01)
+
+The maintainer walked the three-jobs prototype ([tools/three-jobs](../tools/three-jobs/README.md)) and asked for a pass
+on the look of its overview: the line that joined the selected day to its panel was "really wonky", and the page "very
+generic", where it should "generate excitement" and feel like "a really polished, well thought out modern app design".
+[tools/three-jobs/process/overview-3.md](../tools/three-jobs/process/overview-3.md) has the study, what was built to
+compare, the two panels of judges and what was built. Nothing in `src/app` changed. The look departs from ADR 0028 in
+the places below; each is the prototype's proposal, for the maintainers to confirm before any of it is taken into the
+app, and an amendment to ADR 0028 follows their answers.
+
+| ID | Question | Proposal | Status |
+| --- | --- | --- | --- |
+| Q-361 | Colour by role: ADR 0028 keeps smalt as the one action colour and cerulean in the mark only. May cerulean, the user-tool layer's colour, enter the interface as "where you are" (the selected day, the current place in the rail, the active tab), so that smalt means "do this" alone? | **Yes.** Measured on the prototype, one blue was the button, the selection, every link and the focus ring, and the one button did not stand out. The brand kit's own chip "marks the current item" in the layer colour. Never a status, never a link | open |
+| Q-362 | The focus ring: smalt everywhere, or kiln orange in dark and smalt in light, as the brand kit's rule 7 has it? | **Kiln in dark, smalt-700 in light,** solid, outside what it rings, 3:1 or more on every ground. Kiln appears nowhere else | open |
+| Q-363 | The dark ground: the kit's neutral graphite, or a blue dark drawn from the smalt scale (chroma about .035) with one cobalt light behind the rail and the frame? | **The blue dark.** Four judges of four chose it over graphite ("a designed app" against "still a bit generic"); one of them wants it less blue, so that colour stays rare on a quiet morning. The light is alpha of one hue and never under text that is read. Graphite is one switch away in the prototype (`?look=graphite`) | open |
+| Q-364 | Type: Geist and Geist Mono at seven sizes, or also Martian Mono, the brand's label face, uppercase at 11 px, for short labels (eyebrows, weekday heads, the date in a panel's head)? | **Also Martian Mono, for short labels only,** at every width; 11 px is an eighth size, for it alone | open |
+| Q-365 | Data marks that count things (a calendar's ticks, an output's squares, the usual range in a picture): ink at a strength, or one hue by lightness, the smalt grinds? | **The smalt grinds, quiet,** the mark that was off in its state's colour and a decided mark in ink: a month reads as a calm blue field with a few alarms in it | open |
+| Q-366 | The one filled button in dark: the kit's pale smalt-200 with dark text, or a saturated smalt with white text? | **Saturated** (`#3A68D8`, white at 5.06:1): on the prototype the pale button was the palest thing on the page. Links keep smalt-200 | open |
+| Q-367 | The join between a selected day and its panel, now that the line is gone: corner brackets on the day, a soft band under its week, a beak on the panel's edge, and the day shown again in the panel's head. All four, or without the beak? | **All four, the beak a solid part of the panel.** If it still reads as an arrow, the other three hold without it | open |
+| Q-368 | A state as a field of colour: may a panel's head sit on a rose band while its day waits (that row only), and the month's first words be a rose pill? | **Yes, while a day waits and never otherwise:** rose stays one hue with one meaning, and it is the first thing seen on a paused morning | open |
+
 ## UX beyond the visuals: the maintainer's answers of 2026-11-21 (ADR 0028 amendment 1)
 
 The maintainer then asked for a deep dive on UX as a whole (docs/research/ux-deep-dive.md). The app was measured against

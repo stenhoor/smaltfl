@@ -19,10 +19,14 @@
     var kept = localStorage.getItem('three-jobs:theme');
     if (kept === 'light' || kept === 'dark') document.documentElement.setAttribute('data-theme', kept);
   } catch (e) { /* no storage here: the system's scheme decides */ }
+  // Which look: the one in force, unless the address asks for another (see below, where its sheet is loaded).
+  var asked = /[?&]look=([a-z0-9-]+)/.exec(location.search);
+  window.__look = asked ? asked[1] : 'night';
+  if (window.__look !== 'none') document.documentElement.setAttribute('data-look', window.__look);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/kit.css">
 <link rel="stylesheet" href="css/charts.css">
@@ -35,18 +39,14 @@
 <link rel="stylesheet" href="css/ask.css">
 <link rel="stylesheet" href="css/new.css">
 <link rel="stylesheet" href="css/more.css">
+<link rel="stylesheet" href="looks/night/look.css" id="look-css">
 <script>
-  // A look being tried, by name: index.html?look=<id> loads looks/<id>/look.css after the app's own sheets and
-  // looks/<id>/look.js before the frame starts (kept for the tab's session; ?look=none goes back to the app's own).
-  try {
-    var asked = /[?&]look=([a-z0-9-]+)/.exec(location.search), look = asked ? asked[1] : sessionStorage.getItem('three-jobs:look');
-    if (asked) sessionStorage.setItem('three-jobs:look', look);
-    if (look && look !== 'none') {
-      window.__look = look;
-      document.documentElement.setAttribute('data-look', look);
-      document.write('<link rel="stylesheet" href="looks/' + look + '/look.css">');
-    }
-  } catch (e) { /* no storage here: the app's own look */ }
+  // The look in force is looks/night/ (process/overview-3.md): its sheet stands above, its script before the frame's.
+  // index.html?look=<id> opens another look that was tried (a folder of looks/), ?look=none the first look.
+  if (window.__look !== 'night') {
+    document.getElementById('look-css').disabled = true;
+    if (window.__look !== 'none') document.write('<link rel="stylesheet" href="looks/' + window.__look + '/look.css">');
+  }
 </script>
 </head>
 <body>
@@ -128,7 +128,8 @@
 <script src="js/views/audit.js"></script>
 <script src="js/views/access.js"></script>
 <script src="js/sheets/rule.js"></script>
-<script>if (window.__look) document.write('<script src="looks/' + window.__look + '/look.js"><\/script>');</script>
+<script>if (window.__look !== 'night' && window.__look !== 'none') document.write('<script src="looks/' + window.__look + '/look.js"><\/script>');</script>
+<script src="looks/night/look.js"></script>
 <script src="js/shell.js"></script>
 </body>
 </html>
