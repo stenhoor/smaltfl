@@ -92,24 +92,34 @@ may call before `CHARTS.md` exists: `Charts.strip(days, { height, gap, today })`
 
 1. **Every number, name and sentence of fact comes from `State`.** Never typed into a view, never from memory. A part
    carrying `illustration: true` shows the kit's small *Illustration* mark, with its `why` on hover.
-2. **Words:** plain (BRIEF §2), and few: at most 200 visible words in a 1440×900 first screen (250 where someone
-   decides). `walk.cjs` counts them. Detail opens on hover, focus or a tap.
-3. **Style:** tokens only. No colour, font size, weight, radius or shadow of your own; no `!important`. Your classes
+2. **Pictures first** (the owner's steer of 2026-12-01: "more images and visuals that dive into details and highlight
+   areas you should think about, not sentences you need to think through to get to the decision"). Cover every
+   sentence on a screen and the engineer must still see what is wrong, how far it reaches and what to do. **A screen's
+   one sentence is its headline.** A part's words are labels of at most three words, and numbers; anything longer is
+   on demand: a title, a hover card, an accessible name, a press away. `walk.cjs` reports `sentences` (each visible run
+   of text of seven words or more, with its first sixty characters); `smoke.cjs` holds the paused morning's first
+   screen at 1440×900 to at most three outside the headline's (marked expected to fail until the day cell, Why and What
+   waits are rebuilt picture-first).
+3. **Words:** plain (BRIEF §2), and few: at most 200 visible words in a 1440×900 first screen (250 where someone
+   decides), **the calendar's day cells counted apart**: at most 45 words in the month's cells at 1440×900 (at most four
+   in a cell that needed a look, none in a quiet one). `walk.cjs` counts both (`words`, `cellWords`). Detail opens on
+   hover, focus or a tap.
+4. **Style:** tokens only. No colour, font size, weight, radius or shadow of your own; no `!important`. Your classes
    carry your prefix. Phone rules are the base; wider layouts come with `min-width` queries (720 px, 960 px, 1280 px).
    Nothing scrolls sideways at 390, 820, 1180 or 1440.
-4. **One mark for one thing; rose only on what waits now; the action blue only on actions** (DIRECTION §5).
-5. **Every state is designed:** hover, focus, pressed, selected, disabled, loading, empty, error, and the moment after
+5. **One mark for one thing; rose only on what waits now; the action blue only on actions** (DIRECTION §5).
+6. **Every state is designed:** hover, focus, pressed, selected, disabled, loading, empty, error, and the moment after
    an act (a toast with Undo, the screen redrawn in place).
-6. **Keyboard:** every control reachable and operable; a visible focus ring; `aria-label` on a control that is only an
+7. **Keyboard:** every control reachable and operable; a visible focus ring; `aria-label` on a control that is only an
    icon; `Esc` closes. Hooks for the walkthroughs: put `data-act="<what it does>"` on every control a journey presses
    and list them at the head of your script.
-7. **Motion:** only the five uses of BRIEF §6, on the tokens' durations and ease; `transform` and `opacity` only;
+8. **Motion:** only the five uses of BRIEF §6, on the tokens' durations and ease; `transform` and `opacity` only;
    nothing loops; `prefers-reduced-motion` gets a fade or nothing.
-8. **Check before you return**, on every scenario your piece shows (`today-empty`, `today-mislabel`, `today-shift`,
+9. **Check before you return**, on every scenario your piece shows (`today-empty`, `today-mislabel`, `today-shift`,
    `today-rule`, `month-end`, `new-catalogue`, `new-files`, `new-mismatch`), light and dark, 1440×900 and 390×844:
    `node scripts/walk.cjs --scenario today-empty --out <your scratch>/shots shot:home "click:[data-act=decide]" shot:decide`
    then **look at the screenshots** and fix what a designer would. `node scripts/smoke.cjs` must pass once it exists.
-9. Scratch files go in the scratchpad, never in the repository. No git, no npm install, no edits outside your files.
+10. Scratch files go in the scratchpad, never in the repository. No git, no npm install, no edits outside your files.
 
 ## 5. Scenes the journeys need (BRIEF §7), and whose they are
 
@@ -143,7 +153,7 @@ the owner is still choosing, the next change is one file and going back is one w
   `views/home.js` after every draw, selection, tab, resize and font load in place of the page's own line (the comment
   at `placeLine` says what `ctx` holds).
 - One part of the overview may be tried on its own: `window.OverviewParts` (cell, why, waits, extra, foot,
-  cellsHead) from `tries/<id>/try.js` and `try.css`, opened with `index.html?try=<id>[,<id>]` and pictured with
+  cellsHead, cellsFoot, card) from `tries/<id>/try.js` and `try.css`, opened with `index.html?try=<id>[,<id>]` and pictured with
   `node scripts/try-shots.cjs <id> <folder>` (app/tries/README.md). `?palette=<id>` sets `data-palette` for
   `looks/night/palettes.css`; `?sources=N` draws every calendar cell as N files (the stress picture).
 - The rules of §4 hold inside a look, with what the pass changed: colours and their jobs are DIRECTION.md §5's third

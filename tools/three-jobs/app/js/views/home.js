@@ -77,8 +77,15 @@
  * button.ov-day), why (inside section[data-part=why], under its label), waits (inside section[data-part=waits], under
  * its label), extra (section.ov-extra[data-part=extra], after Why and before what waits; none by default), foot
  * (div.ov-foot[data-part=foot] under both cards; none by default) and cellsHead (div.ov-cells-head[data-part=cells-head]
- * at the foot of the month's head, over the weekday names; none by default). ?sources=N draws every cell's strip as
- * N files (the stress picture).
+ * at the foot of the month's head, over the weekday names; none by default), cellsFoot (div.ov-cells-foot
+ * [data-part=cells-foot], directly after .ov-cal inside the calendar's card, ctx { month, mode, small }; absent in the
+ * timeline and where no part gives one) and card (the inside of a day's hover card, ctx { day, date, cell:
+ * State.cell(d) }; by default the day's one word with its glyph and the short name of what was off). ?sources=N draws
+ * every cell's strip as N files (the stress picture).
+ * Pictures first (BUILD.md section 4): the month's counts are one strip of marks in calendar order, its groups counted
+ * beside it as buttons (.ov-count[data-count=auto|unusual|decided], the rose pill data-count=waits before the strip),
+ * the sentence that adds up its accessible name; the day so far (.ov-sofar) is a time line of the day's steps, the
+ * steps as told a press away (data-act=story-steps).
  * Dropped with the old layouts: story-back, story-decide; story-prev and story-next (the calendar's raised days and
  * Month's list are the way through the days that needed someone); i.ov-line (the line is the SVG ov-wire); ov-switch (the
  * Day | Month switch is the panel's own tabs); ov-p-line and ov-rec-k (the first line is the Day tab; Recommended is
@@ -247,6 +254,46 @@
     return [];
   }
 
+  /** The month's days counted in one sentence that adds up (the strip's accessible name): "27 days so far: 21 went out
+   *  on their own (5 of them unusual) · 5 decided · 1 waits". */
+  function monthSaid(month, c) {
+    const parts = [];
+    if (c.auto) parts.push(fmt.n(c.auto) + ' went out on their own' + (c.unusual ? ' (' + fmt.n(c.unusual) + ' of them unusual)' : ''));
+    if (c.decided + c.kept) parts.push(fmt.n(c.decided + c.kept) + ' decided');
+    if (c.waiting) parts.push(fmt.n(c.waiting) + ' ' + (c.waiting === 1 ? 'waits' : 'wait'));
+    const head = fmt.plural(c.arrived, 'day') + (month.complete ? '' : ' so far');
+    return head + (parts.length ? ': ' + parts.join(' · ') : '');
+  }
+
+  /** A day's outcome as the strip draws it: went out on its own, unusual and out, decided, kept back, waits now, not
+   *  judged, to come. */
+  const STRIP_OF = { normal: 'normal', unusual: 'unusual', decided: 'decided', kept: 'kept', waiting: 'waits', unjudged: 'unjudged', failed: 'waits' };
+  const stripOf = (day) => (arrived(day) ? STRIP_OF[day.outcome] || 'normal' : 'later');
+  /** One mark of the strip, by shape as well as colour (never colour alone), in a box of `size` px. */
+  function stripMark(kind, size) {
+    const z = size || 10, m = z / 2, sv = App.svg;
+    const shapes = {
+      normal: () => sv('rect', { x: m - 1.25, y: 1, width: 2.5, height: z - 2, rx: 1.25 }),
+      unusual: () => sv('path', { d: 'M' + m + ' 0.75L' + (z - 0.5) + ' ' + (z - 1) + 'H0.5Z' }),
+      decided: () => sv('rect', { x: 1.25, y: 1.25, width: z - 2.5, height: z - 2.5, rx: 1.5 }),
+      kept: () => sv('g', null, sv('rect', { x: 1.25, y: 1.25, width: z - 2.5, height: z - 2.5, rx: 1.5 }), sv('path', { d: 'M2.5 ' + (z - 2.5) + 'L' + (z - 2.5) + ' 2.5' })),
+      waits: () => sv('g', null, sv('rect', { x: m - 3, y: 0.5, width: 2.25, height: z - 1, rx: 0.75 }), sv('rect', { x: m + 0.75, y: 0.5, width: 2.25, height: z - 1, rx: 0.75 })),
+      unjudged: () => sv('circle', { cx: m, cy: m, r: m - 1.5 }),
+      later: () => sv('circle', { cx: m, cy: m, r: 1.25 }),
+    };
+    return sv('svg', { class: 'ov-sm', 'data-mark': kind, width: z, height: z, viewBox: '0 0 ' + z + ' ' + z, 'aria-hidden': 'true', focusable: 'false' }, (shapes[kind] || shapes.later)());
+  }
+  /** The month's days as one strip of marks in calendar order; pointing at a mark points at its day. */
+  function monthStrip(month, said) {
+    const el = h('span.ov-mstrip', { role: 'img', 'aria-label': said, title: said },
+      month.days.map((day) => h('i.ov-ms', { 'data-day': day.d, 'data-mark': stripOf(day), 'data-today': day.isToday ? '' : null }, stripMark(stripOf(day), 10))));
+    el.addEventListener('pointerover', (e) => { const m = e.target.closest && e.target.closest('.ov-ms'); if (m && e.pointerType !== 'touch') App.set('hover:day', m.dataset.day); });
+    el.addEventListener('pointerleave', () => App.set('hover:day', null));
+    el.addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('.ov-ms'); if (m) select(m.dataset.day, false); });
+    view.at.mstrip = el;
+    return el;
+  }
+
   /** The month's head: its name with ‹ ›, the two ways to see it; the counts that filter; what the page covers. */
   function monthHead(month) {
     const months = State.months(), i = months.findIndex((m) => m.month === month.month);
@@ -259,24 +306,30 @@
     seg.querySelectorAll('[data-seg]').forEach((b) => b.setAttribute('data-act', 'mode-' + b.dataset.seg));
     view.at.seg = seg;
 
-    // the counts, the one that waits first; each lights its days
-    const c = month.counts, k = State.kpis(month.month)[0];
-    const counts = [];
-    // the count that waits names its day where there is one, so the first words read at the top left say what is wrong
+    // The counts as a picture that adds up: the month's days as one strip of marks in calendar order (a day's mark its
+    // outcome by shape and colour), the groups counted beside it, each count a button that lights its days. What the
+    // sentence said is the strip's accessible name. The one that waits is the rose pill before the strip.
+    const c = month.counts;
     const waitsHere = (month.waits || []).map(dayOf).filter(Boolean);
-    if (c.waiting && month.card && month.card.waits) counts.push({ key: 'waits', icon: 's-paused', said: waitsHere.length === 1 ? waitsHere[0].label + ' waits' : month.card.waits });
-    counts.push({ key: 'auto', said: fmt.n(c.auto) + ' of ' + fmt.n(c.arrived) + ' ' + k.label.toLowerCase() });
-    if (c.decided + c.kept) counts.push({ key: 'decided', said: fmt.n(c.decided + c.kept) + ' decided' });
-    if (c.unusual) counts.push({ key: 'unusual', said: fmt.n(c.unusual) + ' unusual' });
-    // where one day waits, its count is the way to it; "went out" is said only where there is room for the whole line
     const toDay = waitsHere.length === 1 ? waitsHere[0].d : null;
-    const roomy = function (said) { const at = said.indexOf('went out '); return at < 0 ? said : [said.slice(0, at), h('span.ov-roomy', null, 'went out '), said.slice(at + 9)]; };
-    const line = h('p.ov-counts', { role: 'group', 'aria-label': month.name + ', its days' }, counts.map(function (n, j) {
-      const goes = n.key === 'waits' && !!toDay;
-      const b = h('button.ov-count', { type: 'button', 'data-act': 'count', 'data-count': n.key, 'aria-pressed': goes ? null : String(view.lit === n.key), 'aria-label': n.said + (goes ? '. Show it' : '. Light these days') },
-        n.icon ? Kit.icon(n.icon, { size: 14 }) : null, h('span.num', null, roomy(n.said)));
-      return [j ? h('span.ov-dot', { 'aria-hidden': 'true' }) : null, b];
-    }));
+    const said = monthSaid(month, c);
+    const waitsSaid = c.waiting && month.card && month.card.waits ? (waitsHere.length === 1 ? waitsHere[0].label + ' waits' : month.card.waits) : null;
+    const groups = [];
+    if (c.auto) groups.push({ key: 'auto', mark: 'normal', n: c.auto, word: 'out', said: fmt.n(c.auto) + ' of ' + fmt.n(c.arrived) + ' went out on their own' });
+    if (c.unusual) groups.push({ key: 'unusual', mark: 'unusual', n: c.unusual, word: 'unusual', said: fmt.n(c.unusual) + ' of them unusual', within: true });
+    if (c.decided + c.kept) groups.push({ key: 'decided', mark: 'decided', n: c.decided + c.kept, word: 'decided', said: fmt.n(c.decided + c.kept) + ' decided' });
+    const pill = waitsSaid ? h('button.ov-count', { type: 'button', 'data-act': 'count', 'data-count': 'waits', 'aria-pressed': toDay ? null : String(view.lit === 'waits'), 'aria-label': waitsSaid + (toDay ? '. Show it' : '. Light these days') },
+      Kit.icon('s-paused', { size: 14 }), h('span.num', null, waitsSaid)) : null;
+    const key = (g) => h('button.ov-count.ov-mkey', { type: 'button', 'data-act': 'count', 'data-count': g.key, 'data-within': g.within ? '' : null,
+      'aria-pressed': String(view.lit === g.key), 'aria-label': g.said + '. Light these days', title: g.said },
+      stripMark(g.mark, 10), h('b.num', null, fmt.n(g.n)), h('span.ov-mkey-w', null, g.word));
+    // the unusual days are among those that went out on their own: their count stands inside that group's outline
+    const inside = groups.filter((g) => g.key === 'auto' || g.within);
+    const keys = h('span.ov-mkeys', null, inside.length > 1 ? h('span.ov-mgrp', null, inside.map(key)) : inside.map(key),
+      groups.filter((g) => inside.indexOf(g) < 0).map(key));
+    const flows = State.flows().filter((f) => f.id), files = State.files().filter((f) => !f.fixed && !f.awaited);
+    const covers = h('span.ov-covers.num', { title: 'All ' + inWords(flows.length) + ' flows, ' + fmt.plural(files.length, 'file') + ' a day' }, fmt.plural(flows.length, 'flow') + ' · ' + fmt.plural(files.length, 'file') + ' a day');
+    const line = h('div.ov-counts', { role: 'group', 'aria-label': month.name + ', its days' }, pill, monthStrip(month, said), h('div.ov-mrow', null, keys, covers));
     const lightBy = (t) => { const b = t && t.closest ? t.closest('.ov-count') : null; lightDays(b ? daysOfCount(month, b.dataset.count) : view.lit ? daysOfCount(month, view.lit) : null); };
     line.addEventListener('pointerover', (e) => lightBy(e.target));
     line.addEventListener('pointerleave', () => lightBy(null));
@@ -286,20 +339,18 @@
       const b = e.target.closest('.ov-count'); if (!b) return;
       if (b.dataset.count === 'waits' && toDay) { show({ day: toDay, side: 'day' }); return; }
       view.lit = view.lit === b.dataset.count ? null : b.dataset.count;
-      line.querySelectorAll('.ov-count').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.count === view.lit)));
+      line.querySelectorAll('.ov-count[aria-pressed]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.count === view.lit)));
       lightBy(view.lit ? b : null);
     });
     view.at.counts = line;
 
-    const flows = State.flows().filter((f) => f.id), files = State.files().filter((f) => !f.fixed && !f.awaited);
-    const covers = h('p.ov-covers', null, 'All ' + inWords(flows.length) + ' flows · ' + fmt.plural(files.length, 'file') + ' a day');
 
     return h('header.ov-mhead', null,
       h('div.ov-mtop', null,
         h('h2.ov-mname', { id: 'ov-month' }, month.name),
         h('div.ov-mnav', { role: 'group', 'aria-label': 'Month' }, step(before, 'chevron-left', 'month-prev', 'PageUp'), step(after, 'chevron-right', 'month-next', 'PageDown')),
         h('span.ov-mseg', null, seg)),
-      line, covers, cellsHead(month));
+      line, cellsHead(month));
   }
 
   /** Under the counts and what the page covers, over the weekday names: a key to the cells' marks, where a try gives
@@ -522,45 +573,37 @@
     return small ? strip : h('span.ov-strip', null, strip, h('span.ov-cap', null, 'A mark a day of ' + fmt.monthName(date.month(day.d))));
   }
 
-  /** The picture that says what was wrong on a day: the cause against its usual, or its mix; a table by its month. */
-  function pictureOf(day, size) {
-    const c = day.cause;
-    if (!c) return null;
-    if (c.file) { const file = State.file(c.file, day.d); return file ? Charts.picture(file, { size: size || 'card', max: 2 }) : null; }
-    if (c.kind === 'output') { const o = State.output(c.id, day.d); return o ? outputPicture(o, day, true) : null; }
-    return null;
-  }
   const marksOf = (day) => day.events.map((e) => h('div.ov-hc-mark', null, h('i.ov-mk-ev'), h('span', null, e.name)))
     .concat(day.changes.filter((c) => c.role === 'from').map((c) => h('div.ov-hc-mark', null, Kit.icon('flag', { size: 12 }), h('span', null, c.said))));
 
-  /** A day's hover card, a preview: a small story, the picture first. The selected day, told in the panel, has none. */
+  /**
+   * A day's hover card, a preview. Its inside is a part's (OverviewParts.card, with the day's State.cell); by default,
+   * the day's word with its glyph and the short name of what was off, and nothing else. A day to come shows what is
+   * planned on it (an event, a rule change). The selected day, told in the panel, has none.
+   */
   function dayCard(el, anchor) {
     const d = anchor.dataset.day, day = dayOf(d);
     if (!day || (d === view.p.day && anchor.matches('.ov-day, .ov-tl-day, .ov-wk-day'))) return null;
-    const top = h('div.k-hc-top', null, h('span', null, day.label), Kit.state.day(day, { size: 'sm', now: day.tone === 'bad' }));
     if (!arrived(day)) {
       const marks = marksOf(day);
-      return marks.length ? [top, h('div.ov-hc-marks', null, marks)] : null;
+      return marks.length ? [h('div.k-hc-top', null, h('span', null, day.label), Kit.state.day(day, { size: 'sm' })), h('div.ov-hc-marks', null, marks)] : null;
     }
-    const go = h('span.ov-hc-go', null, 'Select', Kit.keys('Enter'));
-    if (!needed(day)) {
-      const o = State.outputs(d);
-      return [top, h('div.k-hc-pic', null, Charts.ticks(day.ticks, { height: 20, width: 264 })), h('div.k-hc-text', null, day.said),
-        Kit.defs([['Files', fmt.n(day.ticks.length)], [titleOf('outputs', 'Outputs'), fmt.n(o.published) + ' of ' + fmt.n(o.of)],
-          day.score && day.score.value !== null && day.score.value !== undefined ? ['Score', fmt.n1(day.score.value) + (day.score.change ? '  ' + day.score.change : '')] : null]),
-        marksOf(day).length ? h('div.ov-hc-marks', null, marksOf(day)) : null,
-        h('div.k-hc-foot', null, go)];
-    }
-    const picture = pictureOf(day), done = day.done;
-    return [top,
-      picture ? h('div.k-hc-pic', null, picture) : null,
-      day.cause ? h('div.k-hc-title', null, day.cause.human) : null,
-      h('div.k-hc-text', null, day.said),
-      marksOf(day).length ? h('div.ov-hc-marks', null, marksOf(day)) : null,
-      h('div.k-hc-foot', null,
-        done && done.by ? [Kit.avatar(done.by.name, { size: 'sm' }), h('b', null, done.by.name), done.after ? h('span', null, 'held ' + done.after) : null]
-          : day.since && day.tone === 'bad' ? [Kit.icon('clock', { size: 12 }), h('span', null, 'Waiting ' + fmt.span(date.minutes(day.since, State.now())))] : null,
-        go)];
+    let cell = null;
+    try { cell = State.cell(d); } catch (e) { cell = null; }
+    const own = partOf('card') ? tryPart('card', { day, date: d, cell }) : null;
+    if (own) return own;
+    return cardOf(day, cell);
+  }
+  /** The default inside of a day's hover card: the day, its one word with its glyph; what was off by its short name. */
+  function cardOf(day, cell) {
+    const word = cell && cell.say ? cell.say : day.word;
+    const lead = cell && cell.lead ? cell.lead : null;
+    const top = h('div.k-hc-top.ov-hc-top', null, h('span.num', null, day.label),
+      h('span.ov-hc-word', { 'data-tone': toneOf(day) }, needed(day) ? glyph(day, 14) : Kit.icon('s-normal', { size: 14, cls: 'ov-glyph' }), h('b', null, word)));
+    if (!lead) return [top];
+    const icon = lead.about.kind === 'file' ? 's-file' : lead.about.kind === 'table' ? 's-output' : 's-step';
+    const more = cell.more ? h('span.ov-hc-more.num', null, '+' + fmt.n(cell.more)) : null;
+    return [top, h('div.ov-hc-what', { title: lead.about.name + (lead.said ? ': ' + lead.said : '') }, Kit.icon(icon, { size: 14 }), h('b', null, lead.about.short || lead.about.name), more)];
   }
 
   // ======================================================================================== the panel: Day ====
@@ -616,13 +659,22 @@
   /** A section of the panel: a small label in sentence case, then what it holds. */
   const sec = (label, kids, attrs) => h('section.ov-sec', attrs || null, label ? h('h3.ov-sec-h', null, label) : null, kids);
 
+  /** What a day's cause found, in the record's words, without the name of what it was found in where the record's
+   *  sentence starts with it: Why names that ("Platform impact: platform log-dc on 9.1% of rows, usually 10–13%" →
+   *  "Platform log-dc on 9.1% of rows, usually 10–13%"). The headline never names what was off twice. */
+  function foundOf(cause) {
+    const said = String(cause.human || ''), names = [cause.name, cause.short].filter(Boolean);
+    const hit = names.find((n) => said.indexOf(n + ': ') === 0);
+    return hit ? upper(said.slice(hit.length + 2)) : said;
+  }
+
   /** The headline's two parts for a day: the verdict's for the day it is about, else built from the day itself. */
   function headParts(day) {
     const v = view.v;
     if (v && v.day && v.day.d === day.d && v.lead) return { lead: v.lead, detail: v.detail };
     const said = String(day.said || day.word || '');
     const at = said.indexOf(': ');
-    if (day.cause) return { lead: at > 0 ? said.slice(0, at) : said, detail: day.cause.human };
+    if (day.cause) return { lead: at > 0 ? said.slice(0, at) : said, detail: foundOf(day.cause) };
     return at > 0 ? { lead: said.slice(0, at), detail: upper(said.slice(at + 2)) } : { lead: said, detail: null };
   }
 
@@ -755,40 +807,115 @@
     return h('div.ov-act', null, h('div.ov-acts', null, toDay));
   }
 
-  /** The day so far: its timeline, who and why in their words; Compare versions. */
+  /**
+   * The day as a time line: one line from the first arrival to now (or to the day's last step), a mark at each step
+   * the record has (files arrived, held, decided by whom, filled, sent again, published) in that step's shape and
+   * colour, its time under it. Within a calendar day the gaps are to scale; a later calendar day comes after a drawn
+   * break with its day under it. A decision says how long after the day was held it came ("+3 h", "+47 h": both from
+   * the hold, as the record counts them, State.day's done.steps). Words are labels and numbers; the steps as told are
+   * the press beside it. Returns { el, said } or null where the day has no step.
+   */
+  function timeLine(day) {
+    const told = (day.timeline || []).slice();
+    if (!told.length) return null;
+    const now = waitsNow(day) ? State.now() : null;
+    const ms = (iso) => Date.parse(iso);
+    const heldAt = (told.find((x) => x.kind === 'held') || {}).at || null;
+    const doneAt = {};
+    ((day.done && day.done.steps) || []).forEach((x) => { doneAt[x.at] = x; });
+    // the marks, in time order: each step, then now where the day waits
+    const marks = told.map((x) => {
+      const did = doneAt[x.at] || null;
+      const fromHeld = did && did.afterMinutes !== null && did.afterMinutes !== undefined ? did.afterMinutes : heldAt && x.kind !== 'held' && (x.kind === 'decided' || x.out) ? Math.round((ms(x.at) - ms(heldAt)) / 60000) : null;
+      const kind = x.kind === 'decided' ? 'decided' : x.kind === 'held' ? 'held' : x.kind === 'sent' ? 'sent' : x.out || x.kind === 'published' ? 'out' : x.kind;
+      return { at: x.at, t: ms(x.at), time: x.time, kind, step: x, who: x.who ? x.who.name : null, option: x.option || null, fromHeld, title: did ? did.text : (x.text || '').split(/(?<=\.)\s+/)[0] };
+    });
+    if (now) marks.push({ at: now, t: ms(now), time: fmt.time(now), kind: 'now', step: null, who: null, fromHeld: null, title: 'Now' });
+    // calendar days: within one, to scale; between two, a break
+    const groups = [];
+    marks.forEach((m) => { const d = date.of(m.at), g = groups[groups.length - 1]; if (g && g.d === d) g.marks.push(m); else groups.push({ d, marks: [m] }); });
+    const MIN = 12, GAP = 15;                           // per cent of the line: a day with one mark, the least room between two marks
+    const spans = groups.map((g) => g.marks[g.marks.length - 1].t - g.marks[0].t);
+    const total = spans.reduce((a, b) => a + b, 0);
+    // a break (its day above it) takes a third of the line; where no calendar day has two marks, the breaks share it all
+    const BREAK = groups.length < 2 ? 0 : total ? 34 : 100 / (groups.length - 1);
+    const lone = groups.filter((g, i) => !spans[i]).length;
+    const share = 100 - BREAK * (groups.length - 1) - (total ? lone * MIN : 0);
+    let x = 0;
+    groups.forEach((g, i) => {
+      g.x = x;
+      g.w = spans[i] ? share * spans[i] / total : total ? MIN : 0;
+      g.marks.forEach((m) => { m.x = spans[i] ? g.x + g.w * (m.t - g.marks[0].t) / spans[i] : g.x; });
+      x += g.w + BREAK;
+    });
+    // marks too close for their times to be read are moved apart, keeping their order, inside the line
+    const all = marks;
+    for (let i = 1; i < all.length; i++) if (all[i].x < all[i - 1].x + GAP) all[i].x = all[i - 1].x + GAP;
+    const over = all.length ? all[all.length - 1].x - 100 : 0;
+    if (over > 0) for (let i = all.length - 1; i >= 0; i--) { all[i].x -= over; if (i && all[i - 1].x > all[i].x - GAP) all[i - 1].x = all[i].x - GAP; }
+    all.forEach((m) => { m.x = Math.max(0, Math.min(100, m.x)); });
+    const pc = (v) => (Math.round(v * 100) / 100) + '%';
+    const icon = { held: 's-paused', sent: 'rotate-cw', out: 's-normal', ranAgain: 'refresh-cw', restated: 's-decided', noted: 'clock' };
+    const tone = (m) => (m.kind === 'held' ? (now ? 'bad' : 'ink') : m.kind === 'out' ? 'ok' : m.kind === 'now' ? 'now' : m.kind === 'decided' ? 'ink' : 'quiet');
+    const kids = [];
+    // the line: solid through each calendar day's steps; dashed from the last step to now
+    groups.forEach((g, i) => {
+      const a = g.marks[0].x, b = g.marks[g.marks.length - 1].x;
+      const solidTo = now && i === groups.length - 1 ? (g.marks.length > 1 ? g.marks[g.marks.length - 2].x : a) : b;
+      if (solidTo > a) kids.push(h('i.ov-tk-rail', { style: { left: pc(a), width: pc(solidTo - a) } }));
+      if (now && i === groups.length - 1 && b > solidTo) kids.push(h('i.ov-tk-rail', { 'data-wait': '', style: { left: pc(solidTo), width: pc(b - solidTo) } }));
+      if (i) {
+        const prev = groups[i - 1].marks[groups[i - 1].marks.length - 1].x;
+        const at = (prev + a) / 2;
+        kids.push(h('i.ov-tk-rail', { 'data-gap': '', 'data-wait': now ? '' : null, style: { left: pc(prev), width: pc(a - prev) } }));
+        kids.push(h('span.ov-tk-break', { style: { left: pc(at) } }, h('i', { 'aria-hidden': 'true' }), h('span.ov-tk-day.num', null, fmt.wd(g.d))));
+      }
+    });
+    all.forEach((m) => {
+      const glyph = m.kind === 'decided' && m.who ? Kit.avatar(m.who, { size: 'sm' })
+        : m.kind === 'now' ? h('i.ov-tk-now') : Kit.icon(m.kind === 'decided' ? OPTION_ICONS[m.option] || 's-decided' : icon[m.kind] || 'circle', { size: 12 });
+      const above = m.fromHeld !== null && m.fromHeld !== undefined && m.fromHeld > 0 ? '+' + fmt.spanShort(m.fromHeld) : null;
+      kids.push(h('span.ov-tk-mk', { 'data-kind': m.kind, 'data-tone': tone(m), style: { left: pc(m.x) }, 'data-edge': m.x < 6 ? 'start' : m.x > 94 ? 'end' : null, title: m.title + (m.who ? ' · ' + m.who : '') },
+        above ? h('span.ov-tk-up.num', null, above) : null,
+        h('span.ov-tk-dot', null, glyph),
+        h('span.ov-tk-t.num', null, m.time)));
+    });
+    const said = all.map((m) => m.time + ' ' + (m.kind === 'now' ? 'now' : m.title.replace(/\.$/, '')) + (m.who && m.kind === 'decided' ? ', ' + m.who : '') + (m.fromHeld ? ', ' + fmt.spanShort(m.fromHeld) + ' after it was held' : '')).join('; ');
+    const up = groups.length > 1 || all.some((m) => m.fromHeld !== null && m.fromHeld !== undefined && m.fromHeld > 0);
+    return { el: h('span.ov-tk', { 'aria-hidden': 'true', 'data-up': up ? '' : null }, kids), said };
+  }
+
+  /** The day so far: its time line, a press away from its steps as they are told (who and why in their words); Compare versions. */
   function soFar(day) {
     const steps = (day.timeline || []).map((s, i, all) => stepOf(day, s, i, all));
-    if (waitsNow(day)) steps.push({ title: 'Decide', icon: 's-decided', pending: true });
     let compare = null;
     if (day.versions.length > 1) {
       const sent = day.versions.filter((x) => x.file).pop();
       if (sent) compare = Kit.link('Compare versions', { icon: 'git-compare', act: 'story-compare', onClick: () => openSheet('compare', { file: sent.file, date: day.d }) });
     }
     const label = day.isToday ? 'Today so far' : 'The day';
-    // Folded to its latest step, a press away from the whole story: the block above it ends in the action, and the
-    // panel keeps to the calendar's height. Open, it stays open from day to day until folded again.
-    const told = (day.timeline || []).length, last = (day.timeline || [])[told - 1];
+    const line = timeLine(day);
     const timeline = steps.length ? Kit.timeline(steps, { dense: true }) : null;
-    const open = !!view.sofarOpen || !last || steps.length < 2;          // one step is its own summary
+    const open = !!view.sofarOpen;
     let sum = null;
-    if (last && timeline && steps.length > 1) {
+    if (line && timeline) {
       const id = 'ov-sofar-' + day.d;
       timeline.id = id;
-      sum = h('button.ov-sofar-sum', { type: 'button', 'data-act': 'story-steps', 'aria-expanded': String(open), 'aria-controls': id,
+      sum = h('button.ov-sofar-sum.ov-tk-btn', { type: 'button', 'data-act': 'story-steps', 'aria-expanded': String(open), 'aria-controls': id,
+        'aria-label': label + ': ' + line.said + '. ' + (open ? 'Fold the steps' : 'The steps as told'),
         onclick: function () {
           view.sofarOpen = !view.sofarOpen;
           sum.setAttribute('aria-expanded', String(view.sofarOpen));
+          sum.setAttribute('aria-label', label + ': ' + line.said + '. ' + (view.sofarOpen ? 'Fold the steps' : 'The steps as told'));
           timeline.hidden = !view.sofarOpen;
           placeLine(false);
         } },
-        h('span.ov-sofar-t.num', null, last.time),
-        h('span.ov-sofar-x', null, (last.text || '').split(/(?<=\.)\s+/)[0]),
-        h('span.ov-sofar-n', null, fmt.plural(steps.length, 'step')), Kit.icon('chevron-down', { size: 14, cls: 'ov-go' }));
+        line.el, Kit.icon('chevron-down', { size: 14, cls: 'ov-go' }));
       timeline.hidden = !open;
     }
     return h('section.ov-sec.ov-sofar', { 'data-part': 'so-far' },
       h('div.ov-sec-top', null, h('h3.ov-sec-h', null, label)),
-      sum, timeline,
+      sum, line ? timeline : null,
       compare ? h('div.ov-acts', null, compare) : null);
   }
 
@@ -1015,9 +1142,12 @@
       : v && v.lead ? h('p.ov-mline', null, h('b', null, sentence(v.lead)), v.detail ? [' ', h('span', null, sentence(v.detail))] : null) : null;
     const k = State.kpis(month.month)[1];
     const list = notes(month);
+    // while a day waits, the panel's foot still offers Decide on its Month face
+    const waiting = w.length ? dayOf(w[0]) : null;
     return [first,
       sec(k.label + ' in ' + fmt.monthName(month.month), list, { 'data-part': 'notes' }),
-      scorePart(month)];
+      scorePart(month),
+      waiting && waitsNow(waiting) ? act(waiting) : null];
   }
 
   // ====================================================================================== the panel, bound ====
@@ -1244,7 +1374,20 @@
 
   // ------------------------------------------------------------------------------------ the stage, and redrawing ----
 
-  const slot = (month) => (view.p.mode === 'timeline' ? timeline(month) : calendar(month));
+  const slot = (month) => (view.p.mode === 'timeline' ? timeline(month) : [calendar(month), cellsFoot(month)]);
+
+  /** The calendar's foot, directly after .ov-cal inside the calendar's card, where a part gives one
+   *  (OverviewParts.cellsFoot: a key to the cells' marks); asked again when Calendar and Timeline swap, never in the
+   *  timeline. Nothing is drawn when no part gives one. */
+  function cellsFoot(month) {
+    view.at.cellsFoot = null;
+    if (view.p.mode !== 'calendar' || !partOf('cellsFoot')) return null;
+    const own = tryPart('cellsFoot', { month, mode: view.p.mode, small: narrow() });
+    if (!own) return null;
+    const el = h('div.ov-cells-foot', { 'data-part': 'cells-foot' }, own);
+    view.at.cellsFoot = el;
+    return el;
+  }
 
   function stage() {
     const month = view.month;
@@ -1300,6 +1443,7 @@
     if (view.line && view.line.isConnected) view.line.focus(d || null);
     grids().forEach((g) => g.querySelectorAll('.is-on').forEach((c) => c.classList.remove('is-on')));
     if (d) cellsOf(d).forEach((c) => c.classList.add('is-on'));
+    if (view.at.mstrip && view.at.mstrip.isConnected) view.at.mstrip.querySelectorAll('.ov-ms').forEach((m) => m.classList.toggle('is-on', m.dataset.day === d));
     const host = view.at.grid;
     if (host) {
       const c = d ? host.querySelector('[data-day="' + d + '"]') : null;
@@ -1334,6 +1478,11 @@
       if (days) g.setAttribute('data-lit', ''); else g.removeAttribute('data-lit');
     });
     (days || []).forEach((d) => cellsOf(d).forEach((c) => c.classList.add('is-lit')));
+    const strip = view.at.mstrip;
+    if (strip && strip.isConnected) {
+      if (days) strip.setAttribute('data-lit', ''); else strip.removeAttribute('data-lit');
+      strip.querySelectorAll('.ov-ms').forEach((m) => m.classList.toggle('is-lit', !!days && days.indexOf(m.dataset.day) >= 0));
+    }
   }
 
   /** Esc, with nothing over the page: a count kept lit goes out; else back to the default day. */

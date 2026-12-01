@@ -14,7 +14,13 @@
 //   outside 400, 500 and 600 (text inside an SVG aside).
 // A view nobody built yet (its host carries data-missing) is skipped, and counted.
 // On the 1440x900 light window each view's line ends with the words in view, and says so where they are more than
-// BRIEF section 2 allows (200; 250 where someone decides). It is a note, never a failure.
+// BRIEF section 2 allows (200; 250 where someone decides). The words inside the month's calendar day cells are
+// counted apart (BUILD.md section 4: at most 45 in the month at 1440x900) and the rest is held to the 200 (250). It is
+// a note, never a failure.
+// One case more, the picture-first rule (BUILD.md section 4): the paused morning's first screen at 1440x900, dark,
+// has at most three sentences (visible runs of text of seven words or more, as walk.cjs counts them) outside the
+// headline's. It is marked EXPECTED to fail while the day cell, Why and What waits are rebuilt picture-first: it
+// prints "xfail" (or "XPASS" once it passes, then remove the mark: EXPECTED_FAIL below) and fails nothing either way.
 //
 //   --only overview,pipeline   these cases only: view names, and "panel" and "sheet" for the two that follow the views
 //   --scenario today-empty     one scenario
@@ -40,7 +46,10 @@ const MORE_WINDOWS = [
   { id: '820-light', w: 820, h: 1180, scheme: 'light' },
 ];
 const SIZES = [12, 13, 15, 17, 20, 24, 32], WEIGHTS = [400, 500, 600];
-const WORDS = 200;                       // BRIEF section 2: the words a 1440x900 first screen may show
+const WORDS = 200;                       // BRIEF section 2: the words a 1440x900 first screen may show, outside the calendar's cells
+const CELL_WORDS = 45;                   // BUILD.md section 4: the words the month's calendar day cells may hold at 1440x900
+const SENTENCES = 3;                     // BUILD.md section 4: sentences on the paused morning's first screen, outside the headline's
+const EXPECTED_FAIL = new Set(['sentences']);   // cases marked as expected to fail (see the head of this file)
 
 function serve(root, missing) {
   const server = http.createServer((req, res) => {
@@ -112,11 +121,12 @@ const look = ({ w, sizes, weights }) => {
   return wrong;
 };
 
-// The words in view, counted as walk.cjs counts them: hidden, covered and folded text left out.
+// The words in view, counted as walk.cjs counts them: hidden, covered and folded text left out. `cells` are those inside
+// the month's calendar day cells; `sentences` the visible runs of seven words or more outside the overview's headline.
 const wordsInView = () => {
   const count = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).length, W = innerWidth, H = innerHeight;
   const onTop = (el, x, y) => { const t = document.elementFromPoint(Math.min(W - 1, Math.max(0, x)), Math.min(H - 1, Math.max(0, y))); return !!t && (t === el || el.contains(t) || t.contains(el)); };
-  let words = 0; const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let words = 0, cells = 0; const runs = new Map(); const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (tw.nextNode()) {
     const t = tw.currentNode, el = t.parentElement;
     if (!el || !t.textContent.trim() || el.closest('script,style,noscript,template')) continue;
@@ -126,8 +136,14 @@ const wordsInView = () => {
     if (!bb.width || bb.bottom <= 0 || bb.top >= H || bb.right <= 0 || bb.left >= W) continue;
     if (st.pointerEvents !== 'none' && !onTop(el, bb.left + Math.min(bb.width / 2, 8), bb.top + bb.height / 2)) continue;
     words += count(t.textContent);
+    if (el.closest('.ov-grid:not(.ov-bgrid) .ov-day')) cells += count(t.textContent);
+    let block = el; while (block && block !== document.body && /^inline/.test(getComputedStyle(block).display)) block = block.parentElement;
+    if (!runs.has(block)) runs.set(block, []);
+    runs.get(block).push(t.textContent);
   }
-  return words;
+  const sentences = [...runs.entries()].filter(([block]) => !(block && block.closest && block.closest('.ov-headline')))
+    .map(([, parts]) => parts.join(' ').replace(/\s+/g, ' ').trim()).filter((x) => count(x) >= 7).map((x) => x.slice(0, 60));
+  return { words, cells, sentences };
 };
 
 (async () => {
@@ -144,7 +160,7 @@ const wordsInView = () => {
   const missing = [];
   const { server, base } = await serve(app, missing);
   const browser = await chromium.launch();
-  const tally = { ok: 0, failed: 0, skipped: 0 };
+  const tally = { ok: 0, failed: 0, skipped: 0, xfail: 0 };
   const failures = [];
 
   for (const win of WINDOWS.concat(all ? MORE_WINDOWS : [])) {
@@ -170,8 +186,10 @@ const wordsInView = () => {
       [...new Set(errors)].slice(0, 3).forEach((e) => wrong.unshift('page error: ' + e));
       [...new Set(missing)].forEach((u) => wrong.unshift('missing file: ' + u));
       errors.length = 0; missing.length = 0;
-      const words = countWords && !notBuilt ? await page.evaluate(wordsInView).catch(() => null) : null;
-      const said = words === null ? '' : `  · ${words} words` + (words > WORDS ? `, over ${WORDS} (250 where someone decides)` : '');
+      const seen = countWords && !notBuilt ? await page.evaluate(wordsInView).catch(() => null) : null;
+      const rest = seen ? seen.words - seen.cells : null;
+      const said = seen === null ? '' : `  · ${rest} words` + (rest > WORDS ? `, over ${WORDS} (250 where someone decides)` : '')
+        + (seen.cells ? ` · ${seen.cells} in the calendar's cells` + (seen.cells > CELL_WORDS ? `, over ${CELL_WORDS}` : '') : '');
       if (shots) await page.screenshot({ path: path.join(path.resolve(shots), `${scenario}.${win.id}.${what.replace(/[^a-z0-9]+/gi, '-')}.png`) }).catch(() => {});
       if (wrong.length) { tally.failed++; failures.push(label); console.log('FAIL  ' + label + (notBuilt ? '  (not built yet; the frame around it)' : '') + said + '\n        ' + wrong.join('\n        ')); }
       else if (notBuilt) { tally.skipped++; console.log('skip  ' + label + '  (not built yet)'); }
@@ -198,6 +216,18 @@ const wordsInView = () => {
         const notBuilt = await page.evaluate(() => document.getElementById('sh-view').hasAttribute('data-missing'));
         if (!notBuilt) await again();
         await judge(scenario, view, notBuilt, !!win.words);
+      }
+
+      // The picture-first rule: the paused morning's first screen has at most three sentences outside the headline's.
+      if (scenario === 'today-empty' && win.id === '1440-dark' && wanted('overview') && await built('overview')) {
+        await go('overview');
+        const seen = await page.evaluate(wordsInView).catch(() => null);
+        const label = `${scenario.padEnd(15)} ${win.id.padEnd(10)} sentences outside the headline`;
+        const n = seen ? seen.sentences.length : null, ok = n !== null && n <= SENTENCES;
+        const told = n === null ? 'could not be read' : `${n} (at most ${SENTENCES})` + (seen.sentences.length ? ': ' + seen.sentences.map((x) => '“' + x + '”').join(' · ') : '');
+        if (EXPECTED_FAIL.has('sentences')) { tally.xfail++; console.log((ok ? 'XPASS ' : 'xfail ') + label + '  · ' + told + (ok ? '  (passes now: take it off EXPECTED_FAIL)' : '  (expected to fail until the parts are rebuilt)')); }
+        else if (ok) { tally.ok++; console.log('ok    ' + label + '  · ' + told); }
+        else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + told); }
       }
 
       // The panel on a file, beside a page and over the canvas.
@@ -227,8 +257,8 @@ const wordsInView = () => {
   }
 
   await browser.close(); server.close();
-  const n = tally.ok + tally.failed + tally.skipped;
-  console.log(`\n${n} cases: ${tally.ok} ok, ${tally.failed} failed, ${tally.skipped} skipped (not built yet)`);
+  const n = tally.ok + tally.failed + tally.skipped + tally.xfail;
+  console.log(`\n${n} cases: ${tally.ok} ok, ${tally.failed} failed, ${tally.skipped} skipped (not built yet)` + (tally.xfail ? `, ${tally.xfail} expected to fail (xfail or XPASS above; never a failure)` : ''));
   if (failures.length) console.log('failed:\n  ' + failures.join('\n  '));
   process.exit(tally.failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

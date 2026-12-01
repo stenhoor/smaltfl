@@ -1071,7 +1071,10 @@ const FILES = model.datasets.map((d) => {
   const levels = all.filter((e) => e.kind === 'decide' && e.about?.option === 'accept' && e.about.level && lower(e.about.level.source) === lower(d.id) && e.about.carried === undefined).map((e) => ({ from: e.about.level.from, at: e.at, by: e.by.as, metrics: e.about.level.metrics.length }));
   const stepRules = (measuresOn(last, d.id)?.checks ?? measuresOn(first, d.id)?.checks) ?? null;
   return {
-    id: d.id, name: d.short, about: d.description, flow: (doc.flows ?? []).find((f) => f.sources.includes(d.id))?.id ?? '',
+    id: d.id, name: d.short,
+    // the short name the flow's display file gives the file (loads.json `datamodel.datasets[id].short`), only where it gives one
+    ...(typeof list.datamodel?.datasets?.[d.id]?.short === 'string' ? { short: list.datamodel.datasets[d.id].short } : {}),
+    about: d.description, flow: (doc.flows ?? []).find((f) => f.sources.includes(d.id))?.id ?? '',
     kind: d.kind, ...(d.one ? { one: d.one } : {}), noun: nounOf(d.id),
     key: gateKey ?? (entry?.key ? [entry.key] : keyType?.key ?? []),
     ...(d.control ? { control: d.control, controlName: d.controlName } : {}),

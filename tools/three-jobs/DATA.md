@@ -8,8 +8,10 @@ it means and where it comes from, then what it does not hold.
 
 - **Nothing is invented or estimated.** A field is the record's own value, the app's own answer (its functions,
   bundled and called), or arithmetic on recorded counts that this page spells out.
-- **The same folder gives the same bytes.** No clock, no network. 518,132 bytes from the build of 2026-11-29 (the limit is
-  520,000; the script stops over it and says which part grew). It was 407,076 under a limit of 450,000 until 2026-12-01,
+- **The same folder gives the same bytes.** No clock, no network. 518,592 bytes from the build of 2026-11-29 (the limit is
+  520,000; the script stops over it and says which part grew). It was 518,132 until the short names came in
+  (2026-12-01): `files[].short` added 460 bytes, 23 values, and the limit did not have to move. Every other key
+  compares deeply equal to the file before (the one difference: the 23 new `files[].short`). It was 407,076 under a limit of 450,000 until 2026-12-01,
   when the overview's new parts added 111,056 bytes: `learned` 107,484, `graph` 3,347, `flow.namedAhead` 141 and
   `flow.pages` 37 (with their keys and commas). No field that was there before changed: every old key compares deeply
   equal (31,539 values).
@@ -220,6 +222,7 @@ hold or warn), `on` (the file it judges alone), `reads[]`; a flow's card has `fl
 | Field | Meaning | From |
 |---|---|---|
 | `id`, `name`, `about`, `flow` | `backup_jobs`, "Backups", its description, its flow | record + app (`dataModelOf`) |
+| `short` | Its short name, for a small room ("Backups", "TLS", "Requirements"), as the flow's display file gives it (`examples/larkspur/datamodel.json`, shipped in `loads.json` as `datamodel.datasets[id].short`); only where the display file gives one (it does for all 23). `name` is the same short name already (the app's `dataModelOf` takes it); `short` says it is the record's. Steps and tables have none in the record: State gives their name whole | record (display file) |
 | `kind` | The kind of thing it is drawn with (`control`) | app |
 | `one`, `noun` | What one row is, in words, and the row's noun (`app`, `apps`) | app, record |
 | `key[]` | Its key | record (gate, rows entry, kind) |
@@ -347,8 +350,11 @@ Feb 26, Thu Mar 7 and Mon Mar 18, Dim app Fri Feb 16, Failing by unit Fri Feb 16
 **A share every day.** `files[].values` already has each coded value's count each day, and so its share
 (§4); `State.file(id, d).values` its usual range. `spoke[].shares` adds the judge's own range on the days a share spoke.
 
-**Which usual.** Three now: `files[].usual` (the map's: the middle of the 28 days before), `learned[].rows` (the judge's
-range for a day like it, every day) and a finding's `numbers.rows.usual` (the same judge's range, on a finding).
+**Which usual.** Three in the data: `files[].usual` (the map's: the middle of the 28 days before), `learned[].rows` (the
+judge's range for a day like it, every day) and a finding's `numbers.rows.usual` (the same judge's range, on a finding).
+**State shows one** (since 2026-12-01): wherever it gives a file's usual rows (`State.files`, `State.file`'s `usual`,
+`past.list[].usual`, the brief), it is the judge's range for that day where the judge kept one (Access reviews on Wed
+Mar 27: 1,433 to 1,441), and the map's only where it kept none.
 
 ### `catalogue[]`, `scenes[]`
 

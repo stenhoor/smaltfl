@@ -220,6 +220,13 @@
     if (part && ix.file[part[1]]) return `${ix.file[part[1]].name} ${part[2]}`;
     return cap(id.replace(/_/g, ' '));
   }
+  /** A dataset's short name, for a small room: the one the flow's display file gives a file (DATA.files[].short), else
+   * its name whole (nameOf). Nothing is shortened here: a short name the record does not have is not invented. */
+  function shortOf(id) {
+    if (!id) return '';
+    if (ix.file[id] && ix.file[id].short) return ix.file[id].short;
+    return nameOf(id);
+  }
 
   /** An app sentence with the ids it names said as names: "Held by Access reviews and 1 more". */
   function plainText(text, ids) {
@@ -550,7 +557,7 @@
     const isFile = !!c.file && !!ix.file[c.file];
     const id = isFile ? c.file : c.file || c.of;
     const kind = isFile ? 'file' : ix.output[id] ? 'output' : 'step';
-    return { of: c.of, file: isFile ? c.file : null, kind, id, name: nameOf(id), flow: c.flow, flowName: flowName(c.flow), said: c.said, human: c.human, more: c.more || 0,
+    return { of: c.of, file: isFile ? c.file : null, kind, id, name: nameOf(id), short: shortOf(id), flow: c.flow, flowName: flowName(c.flow), said: c.said, human: c.human, more: c.more || 0,
       subject: { kind, id, date: rec.d } };
   };
 
@@ -773,7 +780,7 @@
     let readersSaid = !readers ? null : k.outcome === 'kept' ? `readers keep ${readers.label}` : lowerFirst(readers.said);
     if (k.outcome === 'waiting') {
       const w = waitFacts(k);
-      if (k.holds) waitsOut = { n: w.outputs, of: w.of, names: rec.waited ? rec.waited.names.slice() : [], outputs: rec.waited ? rec.waited.names.map((id) => ({ id, name: nameOf(id) })) : [], since: w.since, minutes: w.minutes, waited: w.waited, said: `${fmt.n(w.outputs)} of ${fmt.n(w.of)} outputs wait` };
+      if (k.holds) waitsOut = { n: w.outputs, of: w.of, names: rec.waited ? rec.waited.names.slice() : [], outputs: rec.waited ? rec.waited.names.map((id) => ({ id, name: nameOf(id), short: shortOf(id) })) : [], since: w.since, minutes: w.minutes, waited: w.waited, said: `${fmt.n(w.outputs)} of ${fmt.n(w.of)} outputs wait` };
       if (k.waitsFor === 'sent') {
         const sent = all.filter((m) => m.kind === 'sent').pop();
         const fill = all.filter((m) => m.item.fill).pop();
@@ -996,7 +1003,7 @@
    */
   const dailyFiles = () => DATA.files.filter((f) => Array.isArray(f.rows));      // the files that arrive each day, each at its own place
   const filesOfDay = (rec) => uniq((rec.held || []).concat(rec.unusual || []).map((f) => (f.kind === 'file' ? f.of : f.on)).filter(Boolean));
-  const ticksOfDay = (k, daily) => daily.map((f) => { const st = fileCell(f, k.d, k); return { id: f.id, name: f.name, flow: f.flow, state: st, word: CELL_WORD[st], tone: toneOn(st, k) }; });
+  const ticksOfDay = (k, daily) => daily.map((f) => { const st = fileCell(f, k.d, k); return { id: f.id, name: f.name, short: shortOf(f.id), flow: f.flow, state: st, word: CELL_WORD[st], tone: toneOn(st, k) }; });
 
   /** A day as the calendar has it (State.month's `days`, State.cell). */
   function calendarDay(k, daily) {
@@ -1005,7 +1012,7 @@
     const out = Object.assign({}, k, { events: t.events, changes: t.changes, cause: null, files: [], ticks: [], results: null, score: null, versions: 0, done: null });
     if (k.toCome || k.outcome === 'notArrived' || !rec) return out;
     const c = causeOf(rec);
-    out.cause = c ? { file: c.file, kind: c.kind, id: c.id, name: c.name, human: c.human, said: c.said, subject: c.subject } : null;
+    out.cause = c ? { file: c.file, kind: c.kind, id: c.id, name: c.name, short: c.short, human: c.human, said: c.said, subject: c.subject } : null;
     out.files = filesOfDay(rec);
     out.ticks = ticksOfDay(k, daily);
     out.results = rec.results;
@@ -1045,7 +1052,7 @@
     return State.month(ym).days.filter((d) => d.outcome === 'unusual' || d.outcome === 'waiting' || d.outcome === 'decided' || d.outcome === 'kept' || d.outcome === 'failed')
       .reverse()
       .map((d) => ({ d: d.d, label: d.label, isToday: d.isToday, outcome: d.outcome, how: d.how, word: d.word, mark: d.mark, tone: d.tone, said: d.said, needs: d.needs,
-        cause: d.cause ? d.cause.human : null, file: d.cause ? d.cause.file : null, name: d.cause ? d.cause.name : null, files: d.files || [], done: d.done || null }));
+        cause: d.cause ? d.cause.human : null, file: d.cause ? d.cause.file : null, name: d.cause ? d.cause.name : null, short: d.cause ? d.cause.short : null, files: d.files || [], done: d.done || null }));
   };
 
   /** The landing page's three figures, for the month the page opens on: went out on their own, needed a decision, the score. */
@@ -1090,7 +1097,7 @@
   }
 
   const findingOf = (f) => ({
-    of: f.of, name: nameOf(f.on || f.of), kind: f.kind, on: f.on || null, flow: f.flow, flowName: flowName(f.flow),
+    of: f.of, name: nameOf(f.on || f.of), short: shortOf(f.on || f.of), kind: f.kind, on: f.on || null, flow: f.flow, flowName: flowName(f.flow),
     said: f.said, by: f.by || null, undeclared: !!f.undeclared, checks: uniq(evidenceOf(f).map((e) => e.check)), numbers: f.numbers ? clone(f.numbers) : null,
   });
 
@@ -1276,13 +1283,13 @@
     out.unusual = (rec.unusual || []).map(findingOf);
     if (rec.unjudged) out.unjudged = rec.unjudged;
     if (rec.headline) out.headline = rec.headline;
-    if (rec.declared) out.declared = rec.declared.map((x) => ({ of: x.of, name: nameOf(x.of), change: x.change }));
+    if (rec.declared) out.declared = rec.declared.map((x) => ({ of: x.of, name: nameOf(x.of), short: shortOf(x.of), change: x.change }));
     if (rec.expected) out.expected = clone(rec.expected);
     if (rec.waited) {
       const state = k.holds ? 'waiting' : k.outcome === 'kept' ? 'kept' : 'released';
       const of = outputsOn(d);
       out.waited = { n: rec.waited.n, of, others: of - rec.waited.n, state, names: rec.waited.names.slice(),
-        outputs: rec.waited.names.map((id) => ({ id, name: nameOf(id) })),
+        outputs: rec.waited.names.map((id) => ({ id, name: nameOf(id), short: shortOf(id) })),
         said: state === 'waiting' ? `${fmt.n(rec.waited.n)} of ${fmt.n(of)} outputs wait` : state === 'kept' ? `${fmt.n(rec.waited.n)} of ${fmt.n(of)} outputs were not published` : `${fmt.n(rec.waited.n)} outputs waited, and have gone out` };
     }
     out.timeline = list.map(timelineItem);
@@ -1294,7 +1301,7 @@
     const best = out.choices.find((c) => c.recommended);
     out.recommended = best ? { choice: best.choice, label: best.label, from: best.from || null, why: best.why || null } : null;
     if (!rec.sheet && k.outcome === 'waiting' && k.waitsFor !== 'sent') out.choicesNote = NOTHING_TO_CHOOSE;
-    if (rec.sheet) out.sheet = { file: rec.sheet.file, name: nameOf(rec.sheet.file), noun: clone(rec.sheet.noun), proposed: rec.sheet.proposed === 'dont' ? 'keep' : rec.sheet.proposed, why: rec.sheet.why };
+    if (rec.sheet) out.sheet = { file: rec.sheet.file, name: nameOf(rec.sheet.file), short: shortOf(rec.sheet.file), noun: clone(rec.sheet.noun), proposed: rec.sheet.proposed === 'dont' ? 'keep' : rec.sheet.proposed, why: rec.sheet.why };
     const score = scoreOn(d, k);
     if (score !== null && rec.score) out.score = Object.assign({ value: null, from: null, change: null, movers: null }, clone(rec.score));     // the record's first day has no day to set it against
     else if (k.out) out.noScore = noScoreWhy(d, k);          // it went out, and the data has no score for it as it went out here
@@ -1393,13 +1400,23 @@
     return out;
   }
 
+  /** A file's usual rows on a day, one figure everywhere (DATA.md §4): the range the day's check judged its rows by
+   * (DATA.learned[id].rows), else, where the judge kept none, the middle of the days before (DATA.files[].usual). */
+  function judgedAt(f, i) {
+    const L = (DATA.learned || {})[f.id];
+    return L && L.rows && i !== undefined && L.rows.low[i] !== null && L.rows.low[i] !== undefined ? [L.rows.low[i], L.rows.high[i]] : null;
+  }
+  function usualAt(f, i) {
+    if (i === undefined) return null;
+    return judgedAt(f, i) || (f.usual && f.usual.low[i] !== null && f.usual.low[i] !== undefined ? [f.usual.low[i], f.usual.high[i]] : null);
+  }
   function fileShort(f, d, ym) {
     const k = dayKnown(d);
     const i = dayIx(d);
     const state = fileCell(f, d, k);
     const arrived = !k.toCome && k.outcome !== 'notArrived' && i !== undefined;
-    const usual = arrived && f.usual && f.usual.low[i] !== null && f.usual.low[i] !== undefined ? [f.usual.low[i], f.usual.high[i]] : null;
-    const out = { id: f.id, name: f.name, about: f.about, flow: f.flow, flowName: flowName(f.flow), level: levelOfFlow(f.flow), kind: f.kind, one: f.one, noun: clone(f.noun), key: (f.key || []).slice(),
+    const usual = arrived ? usualAt(f, i) : null;
+    const out = { id: f.id, name: f.name, short: shortOf(f.id), about: f.about, flow: f.flow, flowName: flowName(f.flow), level: levelOfFlow(f.flow), kind: f.kind, one: f.one, noun: clone(f.noun), key: (f.key || []).slice(),
       control: f.control || null, controlName: f.controlName || null, layer: f.layer || null, exported: f.exported || null, fills: !!f.fills, fixed: !!f.fixed, awaited: f.awaited || null,
       builds: f.builds || 0, state, word: CELL_WORD[state], tone: toneOn(state, k),
       rows: arrived || f.fixed ? rowsAt(f, i) : null, usual, strip: null };
@@ -1486,10 +1503,11 @@
     out.normal = out.state === 'fine';
     out.said = `${fmt.n(out.rows)} rows${out.where ? ` · ${out.where}` : ''}`;
     out.usualSaid = out.usual ? fmt.range(out.usual[0], out.usual[1]) : null;
-    // the usual, twice (DATA.md §4): this one is the middle of the days before; the day's check may judge by a wider
-    // range of its own (out.judged, below), and a screen that shows both says which is which
-    out.usualOf = 'last28';
-    out.usualMeans = `The middle of the ${fmt.n(past.rows.length)} days before`;
+    // one usual (DATA.md §4): the range the day's check judged the rows by, where the judge kept one (the same as
+    // out.judged.usual and out.past.judged); else the middle of the days before
+    const byJudge = !!judgedAt(f, i);
+    out.usualOf = byJudge ? 'judged' : 'last28';
+    out.usualMeans = byJudge ? 'The range the day’s check judges by: a day like it' : `The middle of the ${fmt.n(past.rows.length)} days before`;
 
     // what was said of it, one row a cause, its checks as the evidence
     const about = (x) => (x.kind === 'file' && x.of === f.id) || x.on === f.id;
@@ -1750,7 +1768,7 @@
         // another flow's card is on the way only where that flow held the day too, or gives something that waits
         const touched = (id) => { const fl = ix.flow[id.slice(5)]; return !!fl && (flowCell(fl, d) === 'held' || fl.gives.some((x) => waitedNames.indexOf(x) >= 0)); };
         const tree = treeTo(g, cause, waits, touched);
-        hold = { open: k.holds, cause, causeIsFlow: cause.indexOf('flow:') === 0, file: rec.cause.file || null, name: nameOf(rec.cause.file || rec.cause.of), said: rec.cause.human,
+        hold = { open: k.holds, cause, causeIsFlow: cause.indexOf('flow:') === 0, file: rec.cause.file || null, name: nameOf(rec.cause.file || rec.cause.of), short: shortOf(rec.cause.file || rec.cause.of), said: rec.cause.human,
           path: tree.edges, nodes: tree.nodes, waits, elsewhere: waitedNames.length - waits.length, total: waitedNames.length };
       }
     }
@@ -1903,8 +1921,8 @@
     const state = k.toCome ? 'toCome' : !arrived ? 'notArrived' : held.length ? 'held' : unusual.length ? 'unusual' : 'fine';
     const file = n.on ? ix.file[n.on] : null;
     const DOES = { sql: 'A query', expectations: 'A check of each row against written rules', fill: 'Fills a paused day from another day' };
-    return { id, name: n.name, title: nameOf(id), kind: n.kind, does: n.does, doesSaid: DOES[n.does] || n.does, level: at.level, flow: DATA.canvas[at.level].flow, flowName: DATA.canvas[at.level].name,
-      layer: n.layer || null, watched: !!n.watched, on: n.on || null, onName: n.on ? nameOf(n.on) : null, reads: (n.reads || []).map((r) => ({ id: r, name: nameOf(r) })),
+    return { id, name: n.name, title: nameOf(id), short: shortOf(id), kind: n.kind, does: n.does, doesSaid: DOES[n.does] || n.does, level: at.level, flow: DATA.canvas[at.level].flow, flowName: DATA.canvas[at.level].name,
+      layer: n.layer || null, watched: !!n.watched, on: n.on || null, onName: n.on ? nameOf(n.on) : null, onShort: n.on ? shortOf(n.on) : null, reads: (n.reads || []).map((r) => ({ id: r, name: nameOf(r), short: shortOf(r) })),
       rules: file && file.step && file.step.id === id ? clone(file.step.rules) : [],
       date: d, label: k.label, state, word: CELL_WORD[state], tone: toneOn(state, k),
       found: held.map((x) => Object.assign(findingOf(x), { level: 'held' })).concat(unusual.map((x) => Object.assign(findingOf(x), { level: 'unusual' }))) };
@@ -1940,7 +1958,7 @@
     const own = arrived ? CELL[o.days.charAt(i)] || 'fine' : null;
     const state = k.toCome ? 'toCome' : !arrived ? 'notArrived' : waited && k.holds ? 'waiting' : waited && k.outcome === 'kept' ? 'kept' : 'published';
     const WORD = { published: 'Published', waiting: 'Waits', kept: 'Not published', toCome: 'To come', notArrived: 'Not arrived' };
-    const out = { id: o.id, name: nameOf(o.id), flow: o.flow, flowName: flowName(o.flow), level: levelOfFlow(o.flow), section: o.section, layer: o.layer, about: o.about, noun: clone(o.noun),
+    const out = { id: o.id, name: nameOf(o.id), short: shortOf(o.id), flow: o.flow, flowName: flowName(o.flow), level: levelOfFlow(o.flow), section: o.section, layer: o.layer, about: o.about, noun: clone(o.noun),
       watched: !!o.watched, context: o.context || null, contract: o.contract ? { id: o.contract.id, version: o.contract.version, status: o.contract.status } : null,
       from: (o.from || []).length, state, word: WORD[state], tone: state === 'waiting' ? 'bad' : state === 'kept' ? 'muted' : '', own, rows: null, readers: null, strip: null };
     if (arrived) {
@@ -2020,8 +2038,8 @@
     out.date = d;
     out.label = k.label;
     out.contract = o.contract ? clone(o.contract) : null;
-    out.reads = (o.reads || []).map((r) => ({ id: r, name: nameOf(r) }));
-    out.files = (o.from || []).map((f) => ({ id: f, name: nameOf(f) }));
+    out.reads = (o.reads || []).map((r) => ({ id: r, name: nameOf(r), short: shortOf(r) }));
+    out.files = (o.from || []).map((f) => ({ id: f, name: nameOf(f), short: shortOf(f) }));
     out.past = null;
     out.found = [];
     if (i !== undefined && !k.toCome) {
@@ -2200,8 +2218,8 @@
         const lead = (rec.held || []).concat(rec.unusual || [])[0];
         const i = dayIx(d);
         // the amount, where the cause's own words do not have it already ("more mappings: 60 (+5%)" does)
-        if (f && lead && lead.numbers && lead.numbers.cause && lead.numbers.cause.kind === 'volume' && f.usual && f.usual.low[i] !== null && !/\d/.test(day.cause.human)) {
-          const lo = f.usual.low[i], hi = f.usual.high[i];
+        if (f && lead && lead.numbers && lead.numbers.cause && lead.numbers.cause.kind === 'volume' && usualAt(f, i) && !/\d/.test(day.cause.human)) {
+          const [lo, hi] = usualAt(f, i);
           text += `: ${fmt.plural(rowsAt(f, i), 'row')} where ${lo === hi ? `${fmt.n(lo)} is usual` : `${fmt.n(lo)} to ${fmt.n(hi)} are usual`}`;
         }
         text += '.';
@@ -2929,6 +2947,10 @@
     const out = {
       d, dom: k.dom, wd: k.wd, label: k.label, short: k.short, named: k.named, holiday: k.holiday,
       outcome: k.outcome, how: k.how, word: k.word, mark: k.mark, tone: k.tone, said: k.said,
+      // the day's one word, the same in its cell, the panel and its hover card: the mark where the day has one ("As is",
+      // "Corrected", "Filled", "Unusual", "Paused"), else its word ("Normal", "To come")
+      say: k.mark || k.word,
+      judged: null, lead: null, more: 0, off: null, heldBack: null,
       when: k.toCome ? 'toCome' : k.isToday ? 'today' : 'past', isToday: k.isToday, toCome: k.toCome, noData: !has,
       needs: k.needs, holds: k.holds, out: k.out,
       files: { expected: daily.length, arrived: has ? daily.length : 0, states: null, byFlow: [] },
@@ -2963,15 +2985,120 @@
       const change = before ? Math.round((v - before.value) * 10) / 10 : null;
       out.score = { value: v, from: before ? before.d : null, fromLabel: before ? before.label : null, change, said: change === null ? null : fmt.signed(change), published: true };
     }
-    out.cause = c.cause ? { file: c.cause.file, kind: c.cause.kind, id: c.cause.id, name: c.cause.name, human: c.cause.human, said: c.cause.said } : null;
+    out.cause = c.cause ? { file: c.cause.file, kind: c.cause.kind, id: c.cause.id, name: c.cause.name, short: c.cause.short, human: c.cause.human, said: c.cause.said } : null;
     if (c.done) {
       const decision = c.done.steps.filter((x) => x.option || x.text).pop();
       out.decided = { text: c.done.text, how: k.how, word: k.word, option: c.done.option, by: c.done.by, at: c.done.at, when: c.done.when,
         afterMinutes: decision ? decision.afterMinutes : null, after: c.done.lastAfter, out: c.done.out, steps: c.done.steps.length };
     }
     out.sentAgain = momentsOf(d).filter((m) => m.kind === 'sent').length;
+    // what a small picture of the day needs (STATE.md, "State.cell"): the lead finding, what else was off, what it held back
+    out.judged = k.outcome !== 'unjudged';
+    out.lead = leadOf(rec, c.cause, d);
+    out.more = Math.max(0, (rec.held || []).length + (rec.unusual || []).length - (out.lead ? 1 : 0));
+    out.off = offOf(rec);
+    const w = rec.waited ? rec.waited.n : 0;
+    out.heldBack = { n: w, of: out.outputs.of, state: !w ? null : k.holds ? 'waiting' : k.outcome === 'kept' ? 'kept' : 'released',
+      out: !!w && !k.holds && k.outcome !== 'kept' && !!(c.done ? c.done.out : at) };
+    if (out.wentOut) {
+      const on = date.of(at);
+      Object.assign(out.wentOut, { day: on, later: on !== d, dayLabel: fmt.day(on), wd: fmt.wd(on) });
+    }
     return out;
   };
+
+  // ------------------------------------------------------------------------------------- a day's lead, in facts ----
+
+  /** The kind of small picture a check's finding is drawn as (STATE.md, "State.cell"). */
+  const PICTURE_OF = { amount: 'amount', shares: 'share', shape: 'share', hours: 'share', pairs: 'pair', classifier: 'apart', forest: 'whole',
+    schema: 'columns', fresh: 'fresh', blanks: 'blanks', values: 'values', rules: 'rules', scope: 'scope', needs: 'scope', due: 'due', reconcile: 'reconciled' };
+  const roundRange = (r) => (Array.isArray(r) && r.length === 2 && typeof r[0] === 'number' ? [Math.round(r[0]), Math.round(r[1])] : null);
+  /** Whose a finding is: a file (a file's own check step counts as the file), a step, or a published table. */
+  function aboutOf(f) {
+    const id = f.kind === 'file' ? f.of : f.on || f.of;
+    const kind = ix.file[id] ? 'file' : ix.output[id] && ix.output[id].contract ? 'table' : 'step';
+    const flow = ix.file[id] ? ix.file[id].flow : ix.output[id] ? ix.output[id].flow : f.flow;
+    return { kind, id, name: nameOf(id), short: shortOf(id), flow: flow === undefined ? null : flow, flowName: flowName(flow) };
+  }
+
+  /**
+   * The finding that leads a day, as facts a small picture is drawn from: whose it is, which check spoke and how (a
+   * written rule or a learned test), the kind of picture, and the handful of numbers that picture needs, each taken
+   * from what State.file and State.learned give (or, for a step or a table, the finding's own numbers). Null on a day
+   * with no finding.
+   */
+  function leadOf(rec, cause, d) {
+    const all = (rec.held || []).map((f) => ({ f, level: 'held' })).concat((rec.unusual || []).map((f) => ({ f, level: 'unusual' })));
+    if (!all.length) return null;
+    const id = cause ? cause.id : null;
+    const hit = all.find((x) => aboutOf(x.f).id === id) || all[0];
+    const f = hit.f, n = f.numbers || null, about = aboutOf(f);
+    const ev = evidenceOf(f);
+    const checkId = (n && n.cause && n.cause.check) || (n && n.part ? 'shares' : null) || (ev[0] && ev[0].check) || null;
+    const def = checkId ? DATA.checks[checkId] || {} : {};
+    const picture = checkId ? PICTURE_OF[checkId] || null : null;
+    const out = { about, level: hit.level, said: plainText(f.said, [about.id]), human: cause ? cause.human : null,
+      check: checkId ? { id: checkId, plain: def.plain || checkId, kind: def.learned ? 'learned' : 'written' } : null,
+      checks: uniq(ev.map((e) => e.check)), picture, numbers: null };
+    const file = about.kind === 'file' ? State.file(about.id, d) : null;
+    const rows = n && n.rows ? n.rows.value : file ? file.rows : null;
+    const c = n && n.cause ? n.cause : null;
+    if (picture === 'amount') {
+      const judged = file && file.past && file.past.judged ? file.past.judged.slice() : roundRange((c && c.usual) || (n && n.rows && n.rows.usual));
+      out.numbers = { rows, range: judged, change: c && typeof c.value === 'number' && c.expected ? (c.value - c.expected) / c.expected : null,
+        days: file && file.past ? file.past.list.map((x) => ({ d: x.d, rows: x.rows, range: x.judged ? x.judged.slice() : null, state: x.state })) : null };
+    } else if (picture === 'share') {
+      if (n && n.part) {
+        const p = n.part, of = n.rows ? n.rows.value : null, exp = n.rows ? n.rows.expected : null;
+        out.numbers = { column: p.column, title: columnTitle(about.id, p.column), value: p.value, label: valueLabel(about.id, p.column, p.value), did: p.did,
+          share: of ? p.today / of : null, usual: exp ? [p.usual / exp, p.usual / exp] : null, with: p.today, usualWith: Math.round(p.usual), rows: of };
+      } else if (c) {
+        const col = (c.columns || [])[0] || null, val = (c.values || [])[0];
+        out.numbers = { column: col, title: col ? columnTitle(about.id, col) : null, value: val === undefined ? null : val, label: col && val !== undefined ? valueLabel(about.id, col, val) : null, did: null,
+          share: typeof c.value === 'number' ? c.value : null, usual: Array.isArray(c.usual) ? c.usual.slice() : null, with: c.rows === undefined ? null : c.rows, usualWith: null, rows };
+      }
+    } else if (picture === 'pair') {
+      const l = State.learned(about.id, d);
+      const p = l ? l.find((x) => x.id === 'pairs') : null;
+      const found = p && p.numbers && p.numbers.found ? p.numbers.found[0] : null;
+      const raw = [c].concat((n && n.also) || []).find((x) => x && (x.kind === 'pair' || x.kind === 'combo')) || null;
+      out.numbers = found ? { columns: found.columns.slice(), titles: (found.titles || []).slice(), cells: clone(found.cells), labels: clone(found.labels || []), rows: found.rows, predicted: found.predicted === undefined ? null : found.predicted, neverIn: found.neverIn || null }
+        : raw ? { columns: (raw.columns || []).slice(), titles: (raw.columns || []).map((x) => columnTitle(about.id, x)), cells: (raw.values || []).map((v) => String(v).split(',')), labels: null, rows: raw.rows || null, predicted: null, neverIn: null } : null;
+    } else if (picture === 'apart') {
+      const l = State.learned(about.id, d);
+      const a = l ? l.find((x) => x.id === 'classifier') : null;
+      const m = a && a.numbers;
+      out.numbers = m ? { auc: m.auc, floor: m.floor, n: m.n, days: m.days, like: m.like ? m.like.slice() : null, columns: (m.columns || []).slice(0, 3).map((x) => ({ column: x.column, title: x.title, share: x.share })) } : null;
+    } else if (picture === 'whole') {
+      const l = State.learned(about.id, d);
+      const a = l ? l.find((x) => x.id === 'forest') : null;
+      const m = a && a.numbers;
+      const before = m && m.scores ? m.scores.filter((x) => typeof x === 'number') : [];
+      out.numbers = m ? { score: m.score, cut: m.cut, highest: before.length ? Math.max(...before) : null, days: m.days, higher: m.higher, from: m.from || null, to: m.to || null,
+        top: (m.top || []).slice(0, 3).map((t) => ({ name: t.name, titles: t.titles.slice() })) } : null;
+    } else if (picture === 'scope') {
+      out.numbers = file && file.scope ? Object.assign({ rows }, clone(file.scope)) : { rows, n: c && c.rows !== undefined ? c.rows : null };
+    } else if (picture === 'reconciled') {
+      out.numbers = { rows, keys: c && typeof c.value === 'number' ? c.value : null, usual: roundRange(n && n.rows && n.rows.usual) };
+    } else if (picture) {
+      const col = c && (c.columns || [])[0];
+      out.numbers = { rows, n: c && c.rows !== undefined ? c.rows : null, column: col || null, title: col ? columnTitle(about.id, col) : null, value: c && (c.values || [])[0] !== undefined ? c.values[0] : null,
+        share: c && typeof c.value === 'number' && c.scale !== 'count' ? c.value : null, usual: c && Array.isArray(c.usual) ? c.usual.slice() : null };
+    }
+    return out;
+  }
+
+  /** How many files and steps were off on a day, held and unusual, each counted once (a file's own check step is the file). */
+  function offOf(rec) {
+    const files = { held: [], unusual: [] }, steps = { held: [], unusual: [] };
+    ['held', 'unusual'].forEach((level) => (rec[level] || []).forEach((f) => {
+      const a = aboutOf(f), into = a.kind === 'file' ? files : steps;
+      if (level === 'unusual' && into.held.indexOf(a.id) >= 0) return;
+      if (into[level].indexOf(a.id) < 0) into[level].push(a.id);
+    }));
+    const count = (x) => ({ held: x.held.length, unusual: x.unusual.length, n: x.held.length + x.unusual.length, ids: x.held.concat(x.unusual) });
+    return { files: count(files), steps: count(steps) };
+  }
 
   // ------------------------------------------------------------------------------------------- the learned tests ----
 
@@ -3129,7 +3256,7 @@
         d: x, label: fmt.day(x), rows: rowsAt(f, j), state: decided ? 'decided' : state, word: decided ? 'Decided' : CELL_WORD[state], tone: toneOn(state, k),
         like: like ? like.indexOf(date.diff(x, d)) >= 0 : null,
         judged: L && L.rows && L.rows.low[j] !== null && L.rows.low[j] !== undefined ? [L.rows.low[j], L.rows.high[j]] : null,
-        usual: f.usual && f.usual.low[j] !== null && f.usual.low[j] !== undefined ? [f.usual.low[j], f.usual.high[j]] : null,
+        usual: usualAt(f, j),
       };
     });
     return {
@@ -3188,7 +3315,7 @@
     const product = DATA.flow.product ? Object.values(DATA.flow.product.tables) : [];
     const one = (o) => {
       const have = state === 'released' ? null : readersHave(d, (day) => rowsOut(o, day));
-      return { id: o.id, name: nameOf(o.id), flow: o.flow, flowName: flowName(o.flow), section: o.section || null, layer: o.layer || null, noun: clone(o.noun),
+      return { id: o.id, name: nameOf(o.id), short: shortOf(o.id), flow: o.flow, flowName: flowName(o.flow), section: o.section || null, layer: o.layer || null, noun: clone(o.noun),
         role: o.contract ? 'product' : 'pipeline', contract: o.contract ? { id: o.contract.id, version: o.contract.version, status: o.contract.status } : null,
         dashboard: product.indexOf(o.id) >= 0, readers: have ? { day: have.day, label: have.label, rows: have.rows } : null };
     };
@@ -3215,7 +3342,7 @@
       readers: r ? { day: r.day, label: r.label, now: r.now, nowLabel: r.nowLabel, movedOn: r.movedOn, said: r.said } : null,
       since: k.since, waitedMinutes: k.since ? date.minutes(k.since, iso(S.nowMs)) : null, waited: k.since ? fmt.spanShort(date.minutes(k.since, iso(S.nowMs))) : null,
       score: { out: v !== null, value: v, last: lastScore },
-      held: heldFiles.map((id) => ({ id, name: nameOf(id), flow: ix.file[id] ? ix.file[id].flow : null })),
+      held: heldFiles.map((id) => ({ id, name: nameOf(id), short: shortOf(id), flow: ix.file[id] ? ix.file[id].flow : null })),
       path: heldFiles.length ? Object.assign({ from: heldFiles.slice(), to: names.slice() }, pathBetween(heldFiles, names)) : null,
       choices: day.choices.map((c) => ({ choice: c.choice, label: c.label, said: c.said, rows: c.rows, noun: c.noun, day: c.day || c.from || null, recommended: c.recommended, why: c.why,
         releases: c.choice === 'keep' || c.choice === 'wait' ? 0 : names.length, may: c.may })),
@@ -3269,7 +3396,7 @@
     const named = (DATA.flow.named || []).concat(DATA.flow.namedAhead || []).filter((n) => n.d > d).sort((a, b) => (a.d < b.d ? -1 : 1))[0] || null;
     return {
       d, label: k.label, now: iso(S.nowMs),
-      files: waiting ? daily.map((f) => ({ id: f.id, name: f.name, flow: f.flow, exported: f.exported || null })) : [],
+      files: waiting ? daily.map((f) => ({ id: f.id, name: f.name, short: shortOf(f.id), flow: f.flow, exported: f.exported || null })) : [],
       arrival: usualArrival(),
       changes: changesKnown().filter((c) => c.from > d).map((c) => ({ id: c.id, from: c.from, fromLabel: c.fromLabel, said: c.said, kind: c.kind, recorded: c.recorded, inDays: date.diff(d, c.from), session: !!c.session }))
         .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0)),

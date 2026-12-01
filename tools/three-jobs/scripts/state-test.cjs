@@ -301,13 +301,13 @@ journey('C4', 'today-empty', 'did everyone fail?', () => {
   same(found.subject, { kind: 'file', id: 'access_reviews', date: '2024-03-27' }, 'the command bar finds the file');
   const f = State.file('access_reviews');
   assert.equal(f.strip.length, 31); assert.equal(f.strip[26].state, 'held'); assert.equal(f.strip[27].state, 'toCome'); assert.equal(f.strip[9].state, 'unusual');
-  assert.equal(f.said, '0 rows · lower than all of the last 28 days'); same(f.usual, [1433, 1437]);
+  assert.equal(f.said, '0 rows · lower than all of the last 28 days'); same(f.usual, [1433, 1441]); same(f.usual, f.past.judged, 'one usual: the range the judge used'); assert.equal(f.usualOf, 'judged');
   assert.ok(f.values[0].values.every((x) => x.n === 0), 'nobody failed: the file has no rows');
   assert.ok(f.scope.missing === 1438 && f.readers.day === '2024-03-26' && f.readers.rows === 1438 && f.sample.total === 0);
   same(f.issue.evidence.map((e) => e.check), ['amount', 'scope'], 'one issue, its checks as the evidence');
   const b = State.brief();
   assert.equal(b.lines[0].part, 'cause');
-  assert.equal(b.lines[0].text, 'Access reviews arrived empty: 0 rows where 1,433 to 1,437 are usual. 1,438 applications in scope have no row.');
+  assert.equal(b.lines[0].text, 'Access reviews arrived empty: 0 rows where 1,433 to 1,441 are usual. 1,438 applications in scope have no row.');
   assert.equal(b.lines[1].text, '11 of 40 outputs wait; the other 29 went out. Readers see Tue Mar 26.');
   assert.ok(b.text.split('\n').length === 4 && b.text.indexOf('Wed Mar 27: Paused') === 0);
   return b.lines.map((l) => l.text).join(' ');
@@ -695,7 +695,7 @@ defect('R26', 'month-end', 'the day a selector takes where none is named, said a
 
 const daily = () => DATA.files.filter((f) => Array.isArray(f.rows));
 const sumOf = (o) => Object.keys(o).filter((k) => o[k] !== null).reduce((t, k) => t + o[k], 0);
-const CELL_KEYS = ['d', 'dom', 'wd', 'label', 'short', 'named', 'holiday', 'outcome', 'how', 'word', 'mark', 'tone', 'said', 'when', 'isToday', 'toCome', 'noData', 'needs', 'holds', 'out',
+const CELL_KEYS = ['d', 'dom', 'wd', 'label', 'short', 'named', 'holiday', 'outcome', 'how', 'word', 'mark', 'tone', 'said', 'say', 'judged', 'lead', 'more', 'off', 'heldBack', 'when', 'isToday', 'toCome', 'noData', 'needs', 'holds', 'out',
   'files', 'outputs', 'wentOut', 'score', 'cause', 'decided', 'sentAgain', 'events', 'changes'];
 
 defect('O1', 'month-end', 'State.cell on all 60 days: its files, flows and outputs add up', () => {
@@ -728,6 +728,42 @@ defect('O1', 'month-end', 'State.cell on all 60 days: its files, flows and outpu
   same([t.toCome, t.noData, t.when, t.files.arrived, t.files.states, t.outputs.out], [true, true, 'toCome', 0, null, null], 'a day to come');
   same([State.cell('2024-03-27').when, State.cell('2024-03-27').outputs.waiting], ['today', 11]);
   return `60 days; ${paused} waits; Wed Mar 27: ${w.outputs.waiting} of ${w.outputs.of} outputs wait, Evidence feeds held; Mon Mar 11 out at ${m11.wentOut.time}, decided by ${m11.decided.by.name}`;
+});
+
+defect('O6', 'month-end', 'short names, and what a picture of a day needs (State.cell: say, lead, more, off, heldBack, wentOut)', () => {
+  // short names: the display file's beside each file's name; the name itself, whole, where the record has none
+  DATA.files.forEach((f) => assert.equal(State.file(f.id) ? State.file(f.id).short : f.short || f.name, f.short || f.name, `${f.id}: its short name`));
+  assert.ok(DATA.files.every((f) => typeof f.short === 'string' && f.short.length), 'the display file names every file');
+  assert.equal(State.output('platform_impact').short, State.output('platform_impact').name, 'a step with no short name keeps its whole name');
+  same(State.day('2024-03-11').cause.short, 'Backups');
+  State.files().forEach((f) => assert.ok(f.short));
+  let picked = 0;
+  DATA.meta.days.forEach((d) => {
+    const c = State.cell(d), m = State.month(d.slice(0, 7)).days.find((x) => x.d === d);
+    assert.equal(c.say, m.mark || m.word, `${d}: one word`);
+    const rec = DATA.days.find((x) => x.d === d), n = (rec.held || []).length + (rec.unusual || []).length;
+    assert.equal(!!c.lead, n > 0, `${d}: a lead where there is a finding`);
+    if (c.lead) {
+      picked += 1;
+      assert.equal(c.more, n - 1, `${d}: the findings beside the lead`);
+      assert.ok(['file', 'step', 'table'].indexOf(c.lead.about.kind) >= 0 && c.lead.about.short, `${d}: whose`);
+      assert.ok(c.lead.check && ['written', 'learned'].indexOf(c.lead.check.kind) >= 0, `${d}: which check spoke`);
+      assert.ok(['amount', 'share', 'pair', 'apart', 'whole', 'columns', 'fresh', 'blanks', 'values', 'rules', 'scope', 'due', 'reconciled'].indexOf(c.lead.picture) >= 0, `${d}: a kind of picture`);
+      if (c.cause) assert.equal(c.lead.about.id, c.cause.id, `${d}: the lead is the cause's`);
+    }
+    assert.equal(c.off.files.n + c.off.steps.n > 0, n > 0, `${d}: files and steps off`);
+    assert.equal(c.heldBack.n, rec.waited ? rec.waited.n : 0); assert.equal(c.heldBack.of, c.outputs.of);
+    if (c.wentOut) assert.equal(c.wentOut.later, c.wentOut.day !== d);
+  });
+  const p = State.cell('2024-03-27').lead;
+  same([p.about.short, p.check.id, p.check.kind, p.picture, p.numbers.rows, p.numbers.range, p.numbers.days.length], ['Access reviews', 'amount', 'written', 'amount', 0, [1433, 1441], 28], 'the paused morning: an amount, judged by 1,433–1,441');
+  same(p.numbers.range, State.file('access_reviews', '2024-03-27').usual, 'the same usual as State.file');
+  const b = State.cell('2024-03-11');
+  same([b.lead.picture, b.lead.numbers.label, Math.round(b.lead.numbers.share * 100), b.off.files.held, b.off.files.unusual, b.heldBack.out], ['share', 'Completed', 64, 1, 1, true]);
+  same([State.cell('2024-03-19').lead.picture, State.cell('2024-03-19').lead.numbers.auc, State.cell('2024-03-17').lead.picture, State.cell('2024-03-07').lead.about.kind], ['apart', 0.711, 'whole', 'step']);
+  const e = State.cell('2024-03-23');
+  same([e.wentOut.later, e.wentOut.wd, e.wentOut.afterMinutes], [true, 'Sun 24', 1610], 'Sat Mar 23 went out on Sun 24, 1,610 minutes after its files');
+  return `${picked} days with a lead; Wed Mar 27 an amount judged by 1,433–1,441; Mon Mar 11 a share (Completed 64%); Sat Mar 23 out ${e.wentOut.wd}`;
 });
 
 const LEARNED_IDS = ['shares', 'shape', 'hours', 'pairs', 'classifier', 'forest'];

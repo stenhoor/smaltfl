@@ -17,8 +17,13 @@
 //   go:SCENARIO            another scenario; the page starts again
 //   size:WxH               scheme:light|dark     back (the browser's button)
 //
-// A shot's measures: visible words in the window (hidden, covered and folded text left out), whether anything
-// reaches past the window's right edge, the filled action buttons in view, the text sizes in use, the page's errors.
+// A shot's measures: visible words in the window (hidden, covered and folded text left out); cellWords, the visible
+// words inside the month's calendar day cells (the overview's .ov-grid .ov-day, the month before's small grid left
+// out); sentences, the visible runs of text of seven words or more (a run is the text of one block: an element whose
+// computed display is not inline, its inline descendants' text joined), with how many stand outside the overview's
+// headline (outsideHeadline) and the first sixty characters of each (list, each marked headline where it is one);
+// whether anything reaches past the window's right edge, the filled action buttons in view, the text sizes in use,
+// the page's errors.
 // The exit code is 1 if the page threw or a file was missing, unless --lenient.
 //
 // It serves --app (default: ../app beside this script) over http on a free port, as the video kit does.
@@ -61,7 +66,7 @@ function serve(root, errs) {
 const measure = (w) => {
   const count = (t) => (t.match(/[A-Za-z0-9][A-Za-z0-9'’.,:%×·-]*/g) || []).length; const W = innerWidth, H = innerHeight;
   const onTop = (el, x, y) => { const t = document.elementFromPoint(Math.min(W - 1, Math.max(0, x)), Math.min(H - 1, Math.max(0, y))); return !!t && (t === el || el.contains(t) || t.contains(el)); };
-  let words = 0; const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let words = 0, cellWords = 0; const runs = new Map(); const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (tw.nextNode()) {
     const t = tw.currentNode, el = t.parentElement;
     if (!el || !t.textContent.trim() || el.closest('script,style,noscript,template')) continue;
@@ -71,7 +76,14 @@ const measure = (w) => {
     if (!bb.width || bb.bottom <= 0 || bb.top >= H || bb.right <= 0 || bb.left >= W) continue;
     if (st.pointerEvents !== 'none' && !onTop(el, bb.left + Math.min(bb.width / 2, 8), bb.top + bb.height / 2)) continue;
     words += count(t.textContent);
+    if (el.closest('.ov-grid:not(.ov-bgrid) .ov-day')) cellWords += count(t.textContent);
+    // the run this text belongs to: its nearest ancestor that is not inline
+    let block = el; while (block && block !== document.body && /^inline/.test(getComputedStyle(block).display)) block = block.parentElement;
+    if (!runs.has(block)) runs.set(block, []);
+    runs.get(block).push(t.textContent);
   }
+  const sentences = [...runs.entries()].map(([block, parts]) => ({ text: parts.join(' ').replace(/\s+/g, ' ').trim(), headline: !!(block && block.closest && block.closest('.ov-headline')) }))
+    .filter((r) => count(r.text) >= 7).map((r) => ({ text: r.text.slice(0, 60), headline: r.headline || undefined }));
   const d = document.createElement('i'); d.style.color = 'var(--action)'; document.body.append(d); const action = getComputedStyle(d).color;
   d.style.color = 'var(--lk-do, var(--action))'; const fill = getComputedStyle(d).color; d.remove();     // a look may give the one filled button its own smalt
   const filled = [...document.querySelectorAll('button, a, [role=button]')].filter((e) => { const bb = e.getBoundingClientRect(); return bb.width && bb.bottom > 0 && bb.top < H && (getComputedStyle(e).backgroundColor === action || getComputedStyle(e).backgroundColor === fill || e.classList.contains('btn-primary')) && onTop(e, bb.left + bb.width / 2, bb.top + bb.height / 2); }).map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 24));
@@ -84,7 +96,7 @@ const measure = (w) => {
     for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) { const cs = getComputedStyle(a); if (/(auto|scroll|hidden|clip)/.test(cs.overflowX)) return false; }
     return true;
   }).slice(0, 3).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : ''));
-  return { words, sideways: scrollW > w + 1 || past.length > 0, past, filled, textSizes: [...sizes].sort((x, y) => x - y), weights: [...weights].sort((x, y) => x - y), pageHeight: document.documentElement.scrollHeight };
+  return { words, cellWords, sentences: { n: sentences.length, outsideHeadline: sentences.filter((x) => !x.headline).length, list: sentences }, sideways: scrollW > w + 1 || past.length > 0, past, filled, textSizes: [...sizes].sort((x, y) => x - y), weights: [...weights].sort((x, y) => x - y), pageHeight: document.documentElement.scrollHeight };
 };
 
 (async () => {

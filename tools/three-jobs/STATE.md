@@ -133,6 +133,21 @@ Conventions, everywhere:
 | `State.on('change', fn)` | Every act and advance: `{ type, … }`. `type` is `start`, `advance`, `decide`, `changeRule`, `addFlow`, `removeFlow`, `actAs`, `undo`, `build` |
 | `State.diverged()` | Where the session left the record's path, in sentences. Empty on the journeys as walked |
 
+### Short names, and one usual
+
+- **`short` beside each name.** Wherever State gives a file, a step, an output or a cause by name, it gives `short`
+  beside it: the short name the flow's display file gives a file (DATA.files[].short: "Backups", "TLS",
+  "Requirements"); for anything the record has no short name for (steps and tables), the name itself, whole. Nothing is
+  shortened by State. On: `State.files`, `State.file`, `State.step` (and its `reads[]`, `onShort`), `State.output`
+  (and its `reads[]`, `files[]`), `State.impact` (`outputs[]`, `held[]`), `State.coming` (`files[]`), `State.day`
+  (`cause`, `held[]`, `unusual[]`, `ticks[]`, `waited.outputs[]`, `declared[]`, `sheet`), `State.month` and
+  `State.cell` (`cause`, `ticks[]`, `lead.about`), `State.needed`, `State.canvas`'s hold, `State.verdict`'s waiting
+  outputs.
+- **One usual for a file's rows.** `usual` (State.files, State.file, `past.list[].usual`) is the range the day's check
+  judged the rows by, where the judge kept one (the same as `judged.usual` and `past.judged`): Access reviews on Wed
+  Mar 27, 1,433 to 1,441. Only where the judge kept none is it the middle of the 28 days before. `usualOf` says which
+  (`judged` or `last28`), `usualMeans` in words. (Until 2026-12-01 `usual` was the map's middle: 1,433 to 1,437.)
+
 ### Selectors
 
 `ym` defaults to the month the page opens on (`State.today().month`). `d` defaults to **the day the page is about**,
@@ -185,18 +200,25 @@ these side by side names the day and passes the same one to each.
 
 #### The overview's parts, field by field
 
-**`State.cell(d)`**: `{ d, dom, wd, label, short, named, holiday, outcome, how, word, mark, tone, said, when, isToday,
-toCome, noData, needs, holds, out, files, outputs, wentOut, score, cause, decided, sentAgain, events, changes }`.
+**`State.cell(d)`**: `{ d, dom, wd, label, short, named, holiday, outcome, how, word, mark, tone, said, say, judged, lead,
+more, off, heldBack, when, isToday, toCome, noData, needs, holds, out, files, outputs, wentOut, score, cause, decided,
+sentAgain, events, changes }`. (`short` here is the day's short date, "Mar 27", as the calendar's.)
 
 | Field | What it is | From |
 |---|---|---|
 | `outcome` … `said`, `needs`, `holds`, `out` | As the calendar's day (State.month) has them | `dayKnown` |
+| `say` | **The day's one word**, the same in its cell, the panel and its hover card: its `mark` where it has one ("As is", "New level", "Corrected", "Filled", "Restated", "Unusual", "Paused"), else its `word` ("Normal", "To come") | `dayKnown` |
+| `judged` | Whether the day was judged at all (false for an `unjudged` day); null on a day with no data | `dayKnown` |
+| `lead` | **The lead finding, as facts a small picture is drawn from** (null on a day with no finding): `{ about, level, said, human, check, checks, picture, numbers }`. `about`: whose it is, `{ kind: 'file', 'step' or 'table' (a step whose output has a contract), id, name, short, flow, flowName }` (a file's own check step counts as the file); it is the cause's (`cause.id`) where the day has one. `level`: `held` or `unusual`. `said`: the finding's own sentence, ids as names. `check`: which check spoke, `{ id, plain, kind: 'written' or 'learned' }`; `checks`: every check it is evidence of. `picture`: the kind of picture, by the check: `amount` (amount), `share` (shares, shape, hours), `pair` (pairs: a new pair, or one beyond what its columns predict), `apart` (the classifier: rows told apart), `whole` (the forest: the day as a whole), or the written rule's own kind, `columns` (schema), `fresh`, `blanks`, `values`, `rules`, `scope` (scope, needs), `due`, `reconciled` (reconcile). `numbers` by picture: **amount** `{ rows, range: [low, high], change, days: [{ d, rows, range, state }] }` (the day's rows, the judge's range for it (State.file's `usual`, one figure), the change against the expected count as a fraction, and the 28 days before each with its own judged range; `days` null for a step); **share** `{ column, title, value, label, share, usual: [low, high], with, usualWith, rows, did }` (a part that `surged` or `vanished` has `did`, `with` today's rows with the value and `usualWith` the usual count, and its usual share as one point); **pair** `{ columns, titles, cells, labels, rows, predicted, neverIn }` (State.learned's pairs); **apart** `{ auc, floor, n, days, like, columns: [{ column, title, share }] }` (the top three); **whole** `{ score, cut, highest, days, higher, from, to, top: [{ name, titles }] }` (`highest` the highest score of the days before); **scope** State.file's `scope` with `rows`; **reconciled** `{ rows, keys, usual }`; any other written kind `{ rows, n, column, title, value, share, usual }`. All from State.file, State.learned or the finding's own numbers: nothing estimated | DATA.days[].held/unusual, State.file, State.learned |
+| `more` | How many more findings the day has beside the lead (held and unusual, every file and step) | DATA.days[] |
+| `off` | How many files and steps were off: `{ files: { held, unusual, n, ids }, steps: { held, unusual, n, ids } }`, each counted once at its worst (a file's own check step is the file) | DATA.days[].held/unusual |
+| `heldBack` | What the day held back: `{ n, of, state, out }`: how many outputs (of the day's, forty with no flow added), `state` `waiting`, `kept` or `released` (null where it held none), `out` whether they went out since | DATA.days[].waited, the record's moments |
 | `when` | `today`, `past` or `toCome`; `noData` true for a day to come, a day whose files haven't arrived, or a day outside the record | clock |
 | `files` | `{ expected, arrived, states, byFlow }`. `expected`: the 20 daily files; `arrived`: 20 once the day's files are in, else 0. `states`: `{ fine, unusual, held, decided, refused, notJudged, late }`, how many files were in each state that day, from the calendar's ticks: `held` a file that held a day that still waits, `decided` a file that held a day someone has decided (published or kept back), `late` **null: the record has one arrival a day** (DATA.md §5). They add up to `arrived`. `byFlow`: `[{ flow, name, n, worst, word, tone, states }]`, the four flows that have daily files (HR organisation 2, Inventory 2, Evidence feeds 13, the estate's own 3), each with its files' states and the worst of them (refused, held, unusual, not judged, fine). Null `states` and an empty `byFlow` on a day with no data | `ticks` (DATA.files[].days) |
 | `outputs` | `{ of, out, waiting, kept }`, counted as State.outputs counts them: `waiting` the outputs the day kept back while it still holds them, `kept` where the day was kept back, `out` the rest; `of` with the flows added here. Null counts on a day with no data | DATA.days[].waited |
-| `wentOut` | When something of the day first went out to readers: `{ at, time, when, afterMinutes }` (minutes after its files arrived; 0 on a day that went out on its own, as the record has it). Null where nothing has | the record's moments |
+| `wentOut` | When something of the day first went out to readers: `{ at, time, when, afterMinutes, day, later, dayLabel, wd }` (minutes after its files arrived, 0 on a day that went out on its own as the record has it; `day` the calendar day it went out on, `later` true where that is a later day than its own: Sat Mar 23 went out Sun 24 at 08:15, 1,610 minutes after). Null where nothing has | the record's moments |
 | `score` | `{ value, from, fromLabel, change, said, published }`: the day's published score as State.month has it, the day it is set against (the last day before it with a published score), the change in points and signed ("+0.3", "0.0"). `published` false, the rest null, where the day has no published score | `scoreOn`; arithmetic |
-| `cause` | `{ file, kind, id, name, human, said }`: the day's lead finding in its shortest form (`human`, "Access reviews arrived empty"), as State.month's | DATA.days[].cause |
+| `cause` | `{ file, kind, id, name, short, human, said }`: the day's lead finding in its shortest form (`human`, "Access reviews arrived empty"), as State.month's | DATA.days[].cause |
 | `decided` | `{ text, how, word, option, by, at, when, afterMinutes, after, out, steps }`: what was done (State.month's `done`, said once), who did it last, how long after the day was held (minutes, and "47 h"), whether anything it held back went out, how many decisions. Null on a day nobody decided | `doneOf` |
 | `sentAgain` | How many files were sent again for the day, by now | the record's moments |
 | `events` | `[{ id, name, kind, label }]`: the events written down by now that cover the day | DATA.events |
@@ -231,7 +253,7 @@ impact on Thu Mar 7 (log-dc on 9.1% of results, usually 10 to 13%).
 
 | Field | What it is |
 |---|---|
-| `list[]` | Each of the 28 days before (as `days`): `{ d, label, rows, state, word, tone, like, judged, usual }`. `state` is the file's state that day (`fine`, `unusual`, `held`, `refused`, `notJudged`), or `decided` (word "Decided") for a held day someone has decided; `tone` as the calendar's. `like`: whether the judge's pattern takes the day as like the selected one, the days the history doesn't learn from left out (a held day not published as is); null where the data has no verdict for the selected day. `judged`: the judge's own range for the rows as it stood that day; `usual`: the map's (the middle of the 28 days before it) |
+| `list[]` | Each of the 28 days before (as `days`): `{ d, label, rows, state, word, tone, like, judged, usual }`. `state` is the file's state that day (`fine`, `unusual`, `held`, `refused`, `notJudged`), or `decided` (word "Decided") for a held day someone has decided; `tone` as the calendar's. `like`: whether the judge's pattern takes the day as like the selected one, the days the history doesn't learn from left out (a held day not published as is); null where the data has no verdict for the selected day. `judged`: the judge's own range for the rows as it stood that day; `usual`: the same, one usual (the map's middle of the 28 days before only where the judge kept none) |
 | `pattern`, `likeMeans` | `weekly`, `monthly` or `none`, and in words ("Every day of the four weeks before"). Findings is monthly; every other file `none`, so its like days are the 27 before, less the days left out |
 | `likeBefore[]` | The like days before the record's first day (in January), which `list` can't hold |
 | `judged` | The judge's range for the selected day itself (`[low, high]`), every day; `State.file().judged` has it only where the day's finding does |
@@ -622,7 +644,7 @@ node tools/three-jobs/scripts/core-smoke.cjs      # the runtime, in a browser (n
 
 `state-test.cjs` evaluates `data.js` with a stand-in for `window`, requires both scripts, and walks the eleven journeys
 through the engine. It prints one line a journey, then one line for each defect the review of 2026-11-30 found and
-fixed (R01 to R26), then five for the overview's parts (O1 to O5), and exits 0: 42 lines. Among what the journeys hold: every one of the 60 days, both months' counts,
+fixed (R01 to R26), then six for the overview's parts (O1 to O6), and exits 0: 43 lines. Among what the journeys hold: every one of the 60 days, both months' counts,
 headlines and cards (a card's `waits` null where the data's card has none), the waiting list and the score's reading
 equal the data's own at the record's end; `tryRule` over
 the 14 days equals the trial the data carries; the segments' failing counts add up to the record's own mark for every
@@ -637,7 +659,7 @@ wherever a learned test spoke, the forest speaking exactly where its score passe
 the same state as State.file's, and the record's own examples (Findings' AUC 0.71, CMDB's forest, Backups' new pair,
 Platform impact's share) (O2); a file's 28 days before, each with its state, likeness and ranges (O3); what waits,
 grouped by section, by layer and as product or pipeline, adding up to the day's waiting outputs, with the way from the
-held file to each (O4); what comes, at the clock and at the record's end (O5).
+held file to each (O4); what comes, at the clock and at the record's end (O5); short names beside names, one usual, and `State.cell`'s lead, its other findings, what was off and held back and when it went out (O6).
 
 `core-smoke.cjs` serves a page of four small test views on `data.js`, `core.js` and `state.js` and checks what Node
 cannot: mounting, the back and forward buttons, the panel, a sheet with its promise and its focus, keys, a toast with
