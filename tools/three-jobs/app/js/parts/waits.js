@@ -22,7 +22,10 @@
  * A day decided (or kept back): the same reach in pale ink, nothing rose, the held tiles ticked (or kept), the band
  * tagged with the day readers kept meanwhile, never named (its quiet form). The decision's steps are not drawn here:
  * the day so far's time line (.ov-sofar, home.js) draws them with their hours.
- * A day that went out: one mark, a tick, "13 / 13" and the product's tiles small and whole.
+ * A day that went out: one mark, a tick, "13 / 13" and the product's tiles small and whole. Where the page finds room
+ * to spare (data-fit="roomy" on the section, data-room the px it may take): the reach in its quiet form, the two largest
+ * sections before the product as boxes, then the product's tables named, each with a bar of its rows on one scale, the
+ * day's finding marked with the day's glyph where the record names an output drawn (wentOut, below).
  *
  * THE COMPACT FORM (rulings 11 and 17): where the section (the element with data-part="waits" that holds this part)
  * carries data-fit="compact", the smallest honest form: the three boxes in one row about 64 px high, each label and
@@ -91,13 +94,14 @@
     return h((tag || 'span') + '.' + ID + '-t.' + ID + '-t-' + state, attrs || { 'aria-hidden': 'true' }, glyph);
   }
 
-  /** Watch the section's data-fit once attached and copy it onto the part's root (the style sheet draws from it). */
-  function watchFit(el) {
+  /** Watch the section's data-fit once attached and copy it onto the part's root (the style sheet draws from it);
+   *  `onFit(sec)`, where given, is called at once after each change (the roomy form lays its rows to the room). */
+  function watchFit(el, onFit) {
     let tries = 0;
     const attach = () => {
       const sec = el.isConnected && el.closest ? el.closest('[data-part="waits"]') : null;
       if (!sec) { if (++tries < 20 && root.requestAnimationFrame) root.requestAnimationFrame(attach); return; }
-      const copy = () => { const f = sec.getAttribute('data-fit'); if (f) el.setAttribute('data-fit', f); else el.removeAttribute('data-fit'); };
+      const copy = () => { const f = sec.getAttribute('data-fit'); if (f) el.setAttribute('data-fit', f); else el.removeAttribute('data-fit'); if (onFit) onFit(sec); };
       copy();
       if (root.MutationObserver) {
         const mo = new root.MutationObserver(() => { if (!el.isConnected) { mo.disconnect(); return; } copy(); });
@@ -121,11 +125,14 @@
       const out = list.filter((x) => x.state === 'published').length;
       const all = out === list.length;
       const said = fmt.n(out) + ' of ' + fmt.n(list.length) + (product ? ' product tables' : ' outputs') + ' published on ' + day.label + '; ' + fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' in all.';
-      return watchFit(h('div.' + ID + '.' + ID + '-out', null,
+      const roomy = product ? wentOut(ctx, o, product, all) : null;
+      const el = h('div.' + ID + '.' + ID + '-out', null,
         h('button.' + ID + '-one', { type: 'button', 'data-act': 'hold-outputs', title: said, 'aria-label': said + ' Open the outputs', onclick: () => go(App, 'outputs', { date }) },
           Kit.icon(all ? 's-normal' : 's-notpublished', { size: 14, cls: ID + '-g' + (all ? ' ' + ID + '-ok' : '') }),
           h('span.' + ID + '-frac', null, h('b', null, fmt.n(out)), h('span.' + ID + '-sl', null, '/'), fmt.n(list.length)),
-          h('span.' + ID + '-mini', { 'aria-hidden': 'true' }, list.map((x) => tileMark(h, Kit, x.state === 'published' ? 'out' : 'kept', 'span', { 'aria-hidden': 'true' }, 7))))));
+          h('span.' + ID + '-mini', { 'aria-hidden': 'true' }, list.map((x) => tileMark(h, Kit, x.state === 'published' ? 'out' : 'kept', 'span', { 'aria-hidden': 'true' }, 7)))),
+        roomy ? roomy.el : null);
+      return watchFit(el, roomy ? roomy.lay : null);
     }
 
     const now = imp.state === 'waiting';
@@ -238,6 +245,103 @@
 
     return watchFit(h('div.' + ID + '.' + ID + (now ? '-now' : '-past'), null, reach));
   };
+
+  /**
+   * What went out, in its roomy form (drawn only while the page sets data-fit="roomy" on the section: a day that went
+   * out with room to spare in the panel; the page puts the room it may take in data-room). The reach of the paused
+   * morning in its quiet form, in pale ink: the two largest sections before the product (the record's grouping, State.
+   * outputs(d).list[].section; the section of what the day's finding was about too, where it is another), each a box
+   * of tiles with its count, then the product, its tables NAMED, each with a bar of its rows that day on one scale.
+   * What the day's finding was about (State.cell(d).lead.about, only where the record names an output drawn here)
+   * carries the day's own glyph: its row first in the product, or its tile in its box. Rows that do not fit the room
+   * become tiles after the named ones (the day's marked table always named); never an ellipsis.
+   */
+  function wentOut(ctx, o, product, all) {
+    const { h, Kit, App, State, date, day } = ctx;
+    const fmt = App.fmt;
+    const list = o.list || [];
+    let lead = null; try { const c = State.cell(date); lead = c && c.lead && c.lead.about ? c.lead.about : null; } catch (e) { lead = null; }
+    const marked = lead && list.some((x) => x.id === lead.id) ? lead.id : null;
+    const outcome = day && day.outcome;
+    const glyphOf = () => (outcome === 'decided' || outcome === 'kept' ? Kit.icon('s-decided', { size: 11, cls: ID + '-rg' })
+      : Kit.icon('s-unusual', { size: 11, cls: ID + '-rg ' + ID + '-rg-warn' }));
+    const stateWord = outcome === 'decided' || outcome === 'kept' ? 'decided' : 'unusual';
+    const prodSec = product[0].section;
+    // the sections before the product, in the record's order; the two largest, and the marked output's own
+    const order = [];
+    list.forEach((x) => { if (x.section !== prodSec && order.indexOf(x.section) < 0) order.push(x.section); });
+    const size = (s) => list.filter((x) => x.section === s).length;
+    const big = order.slice().sort((a, b) => size(b) - size(a)).slice(0, 2);
+    const markedSec = marked ? (list.find((x) => x.id === marked) || {}).section : null;
+    if (markedSec && markedSec !== prodSec && big.indexOf(markedSec) < 0) big[1] = markedSec;
+    const ups = order.filter((s) => big.indexOf(s) >= 0);
+    const cells = [];
+    ups.forEach((s) => {
+      const outs = list.filter((x) => x.section === s);
+      const n = outs.filter((x) => x.state === 'published').length;
+      const said = fmt.n(n) + ' of ' + fmt.n(outs.length) + ' ' + s + ' outputs went out on ' + day.label + (outs.some((x) => x.id === marked) ? '; the day’s finding was about ' + lead.name : '') + '.';
+      if (cells.length) cells.push(arrow(h));
+      cells.push(h('button.' + ID + '-box', { type: 'button', 'data-act': 'hold-pipeline', 'data-sec': s, title: said, 'aria-label': said + ' Open the pipeline on ' + day.label, onclick: () => go(App, 'pipeline', { date }) },
+        h('span.' + ID + '-lab', null, h('span.' + ID + '-name', null, s), h('span.' + ID + '-cnt', null, h('b', null, fmt.n(n)), '/' + fmt.n(outs.length))),
+        h('span.' + ID + '-marks', { style: '--wd-cols:' + colsOf(outs.length) }, outs.map((x) => (x.id === marked
+          ? h('span.' + ID + '-tmark', { role: 'img', 'aria-label': x.name + ' · ' + stateWord, title: x.name + ' · ' + stateWord }, glyphOf())
+          : tileMark(h, Kit, x.state === 'published' ? 'out' : 'kept', 'span', { title: x.name + ' · went out', role: 'img', 'aria-label': x.name + ' · went out' }, 7))))));
+    });
+    if (cells.length) cells.push(arrow(h));
+    // the product: its tables named, the marked one first, then the record's order; one scale for every bar
+    const tables = product.filter((x) => x.id === marked).concat(product.filter((x) => x.id !== marked));
+    const top = Math.max.apply(null, tables.map((x) => x.rows || 0)) || 1;
+    const prodTitle = (root.DATA && root.DATA.flow && root.DATA.flow.product && root.DATA.flow.product.title) || prodSec;
+    const outN = product.filter((x) => x.state === 'published').length;
+    const pSaid = fmt.n(outN) + ' of ' + fmt.n(product.length) + ' tables of the published product, ' + prodTitle + ', went out on ' + day.label + '.';
+    const rowOf = (x) => {
+      const t = x.name + ': ' + (x.rows != null ? nounSaid(fmt, x.rows, x.noun) : 'no count') + ' on ' + day.label + (x.id === marked ? '; the day’s finding was about it (' + stateWord + ')' : '');
+      return h('button.' + ID + '-nrow.' + ID + '-qrow', { type: 'button', 'data-act': 'wd-output', 'data-output': x.id, 'data-marked': x.id === marked ? '' : null, title: t, 'aria-label': t + '. Open it in Outputs',
+        onclick: (e) => { e.stopPropagation(); go(App, 'outputs', { date, output: x.id }); } },
+      x.id === marked ? glyphOf() : tileMark(h, Kit, x.state === 'published' ? 'out' : 'kept'),
+      h('span.' + ID + '-nname', { 'aria-hidden': 'true' }, breakable(h, x.id)),
+      h('span.' + ID + '-ntrack', { 'aria-hidden': 'true' }, h('span.' + ID + '-nbar', { style: '--wd-f:' + ((x.rows || 0) / top) })));
+    };
+    const tileOf = (x) => {
+      const t = x.name + ': ' + (x.rows != null ? nounSaid(fmt, x.rows, x.noun) : 'no count') + ' on ' + day.label;
+      return tileMark(h, Kit, x.state === 'published' ? 'out' : 'kept', 'button', { type: 'button', 'data-act': 'wd-output', 'data-output': x.id, title: t, 'aria-label': t + '. Open it in Outputs',
+        onclick: (e) => { e.stopPropagation(); go(App, 'outputs', { date, output: x.id }); } });
+    };
+    const rows = tables.map(rowOf);
+    const nlist = h('div.' + ID + '-nlist', null, rows);
+    const rest = h('div.' + ID + '-rest');
+    cells.push(h('div.' + ID + '-prod.' + ID + '-qprod', { role: 'group', 'aria-label': pSaid },
+      h('div.' + ID + '-phead', null,
+        h('button.' + ID + '-pname', { type: 'button', 'data-act': 'hold-outputs', title: pSaid, 'aria-label': pSaid + ' Open the outputs on ' + day.label, onclick: () => go(App, 'outputs', { date }) }, h('span', null, prodTitle)),
+        h('span.' + ID + '-pfrac', { 'aria-hidden': 'true' }, Kit.icon(all ? 's-normal' : 's-notpublished', { size: 12, cls: ID + '-g' + (all ? ' ' + ID + '-ok' : '') }), h('b', null, fmt.n(outN)), h('span.' + ID + '-sl', null, '/'), fmt.n(product.length))),
+      nlist, rest));
+    const el = h('div.' + ID + '-roomy', null, h('div.' + ID + '-reach.' + ID + '-quiet', { 'data-part': 'reach', role: 'group', 'aria-label': pSaid }, cells));
+    // laid to the room the page gives: every row named, then the last ones (never the marked one) as tiles, one at a
+    // time, until the form's own height is within the room (measured, synchronously, before anything is painted)
+    let quietH = 0;
+    const lay = (sec) => {
+      const roomyNow = sec.getAttribute('data-fit') === 'roomy';
+      if (!roomyNow) {
+        // all named again, for the next time; the quiet form's height kept as the base the room is counted from
+        rest.replaceChildren(); nlist.replaceChildren.apply(nlist, rows);
+        const r = sec.getBoundingClientRect(); if (r.height) quietH = r.height;
+        return;
+      }
+      const room = +sec.getAttribute('data-room') || 0;
+      rest.replaceChildren(); nlist.replaceChildren.apply(nlist, rows);
+      if (!room || !quietH) return;
+      let named = tables.length;
+      // within the room, and nothing of the panel's middle under its foot (not a pixel: a scroll of one would show the cue)
+      const inner = sec.closest('.ov-panel-in');
+      const fits = () => sec.getBoundingClientRect().height - quietH <= room - 8 && (!inner || inner.scrollHeight <= inner.clientHeight);
+      while (!fits() && named > 1) {
+        named--;
+        nlist.replaceChildren.apply(nlist, rows.slice(0, named));
+        rest.replaceChildren.apply(rest, tables.slice(named).map(tileOf));
+      }
+    };
+    return { el, lay };
+  }
 
   /** How many columns a box's tiles take: one row up to five, else as square as three rows allow. */
   function colsOf(n) { return n <= 5 ? n : Math.ceil(n / 3); }

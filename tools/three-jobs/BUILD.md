@@ -108,8 +108,18 @@ may call before `CHARTS.md` exists: `Charts.strip(days, { height, gap, today })`
    makes compact, in this order, the time line (`.ov-sofar`), then Why (`[data-part=why]`, or an ordinary day's files,
    `[data-part=extra]`), then What waits (`[data-part=waits]`), until it fits; then the pictures grow into what is left
    (`OverviewParts.grow`), and the room still left on a day that fits whole opens the day's steps (ruling 13). Each
-   part draws its compact form from the attribute at once, so the decision is taken in one frame, before a paint. If
-   it still does not fit, the middle scrolls and ends on the look's fade and its cue. A part that draws again of itself
+   part draws its compact form from the attribute at once, so the decision is taken in one frame, before a paint. A
+   **last level** where every section is compact and the panel still overflows (a short laptop, 1366×768):
+   `data-fit="tight"` on the panel itself: the headline a size down, the gaps a step closer, Why's picture at its
+   smallest honest plot (the rows over time 64 px; no small trend in its head; it grows back to its base where room is
+   left), an ordinary day's files at their smallest (10 px); only the day's time line may then fall under the foot,
+   under a shorter fade, so What waits keeps its boxes whole above it. Never at 1440×900 or taller. And a **roomy**
+   step on a day that went out: where at least 110 px stay blank above the foot once the pictures grew, What went out
+   draws the reach in its quiet form, its product's tables named (`data-fit="roomy"` on `[data-part=waits]`, the room
+   in `data-room`), as many rows as fit, the rest as tiles. If it still does not fit, the middle scrolls and ends on the
+   look's fade and its cue. The Month face of a panel of its own height is fitted too (`fitMonth`): the score's chart
+   at rest at 84 px, then the gaps (`tight`), then the thumbnails at their smallest (`data-fit="compact"` on
+   `[data-part=notes]`), then the chart grows into what is left, to 300 px. A part that draws again of itself
    says so with the bubbling event `ov-part-drawn`; what the fit makes the parts draw is not listened to. Two columns
    only: in one column the page scrolls.
 3. **Words:** plain (BRIEF §2), and few: at most 200 visible words in a 1440×900 first screen (250 where someone

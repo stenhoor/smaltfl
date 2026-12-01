@@ -28,6 +28,9 @@
  * The pictures grow into the panel's spare height (the room going first to the same finding over time) and give back
  * where the panel would scroll. COMPACT (ruling 11): while the section carries data-fit="compact", the smallest honest
  * form (the picture at its base size, never grown; the strip on one line, no names) is drawn, again when it changes.
+ * TIGHT (the panel's own data-fit="tight", fitPanel's last level): the picture from its smallest honest plot (TIGHT:
+ * the rows over time 100 px tall, a 64 px plot), grown back at most to its base where room is left, no trend in the
+ * head; an ordinary day's files 10 px high.
  * An ordinary day (`extra`): the day's files as small pictures of their last 28 days of rows, grouped by flow, each a
  * press to its file (data-act=why-file, data-file); then the checks, each the day's files at once.
  * OverviewParts.mini(ctx { day, date, cell, width, height }): the small form of the day's picture, for a hover card.
@@ -163,8 +166,12 @@
   /** Draws once the element has a width; again when its width or the window changes; then grows (or shrinks) by the
    * panel's spare height, a few times at most for one size, up to a cap (`hi`). `draw(w, extra)` returns the picture. */
   function sized(el, draw, hi, still) {
-    let w = 0, wh = 0, extra = 0, tries = 0;
-    const lo = -40, cap = hi === undefined ? 240 : hi;
+    // `still`: true, drawn at its base and never grown (the compact form); a number, drawn from that extra and grown
+    // back at most to its base where the panel has room (the tight form, TIGHT); else it grows and gives back
+    const fixedAt = typeof still === 'number' ? still : 0;
+    if (typeof still === 'number') still = false;
+    let w = 0, wh = 0, extra = fixedAt, tries = 0;
+    const lo = fixedAt < 0 ? fixedAt : -40, cap = fixedAt < 0 ? Math.min(0, hi === undefined ? 0 : hi) : hi === undefined ? 240 : hi;
     const paint = () => el.replaceChildren(draw(w, extra));
     // grows (or gives back) by the panel's spare height, measuring again after each paint, all at once (layout is read
     // synchronously, so nothing is painted in between): a few steps at most for one size
@@ -174,7 +181,7 @@
       for (; tries <= 4; tries++) {
         if (still || resting || !el.isConnected) return;
         const sec = el.closest('.ov-sec');
-        if (!fixedPanel(sec)) { if (extra !== 0) { extra = 0; paint(); } return; }
+        if (!fixedPanel(sec)) { if (extra !== fixedAt) { extra = fixedAt; paint(); } return; }
         const free = spare(sec);
         const next = Math.max(lo, Math.min(cap, extra + free));
         if (Math.abs(next - extra) < 6 && free >= 0) return;
@@ -184,7 +191,7 @@
     const go = () => {
       const nw = Math.round(el.clientWidth), nh = root.innerHeight;
       if (!nw || (nw === w && nh === wh)) return;
-      w = nw; wh = nh; tries = 0; extra = 0;
+      w = nw; wh = nh; tries = 0; extra = fixedAt;
       paint();
       root.requestAnimationFrame(() => root.requestAnimationFrame(settle));
     };
@@ -198,6 +205,11 @@
     sizers.add({ el, born: Date.now(), rest: () => { if (!still && extra !== lo && w) { extra = lo; paint(); } }, grow: () => { tries = 0; settle(); } });
     return el;
   }
+  /** The tight form's fixed extra: the rows over time drawn 100 px tall (a plot of 64 px between its top and its axis),
+   *  the spread at its least; every other picture at its own least. */
+  const TIGHT = -28;
+  /** Is the panel at its last level of fit (views/home.js fitPanel: data-fit="tight" on .ov-panel)? */
+  const tightPanel = (el) => { const pn = el && el.closest ? el.closest('.ov-panel') : null; return !!(pn && pn.getAttribute('data-fit') === 'tight'); };
   // The pictures that grow, so that the page's fit rule can put them at rest (base size, no growing) while it decides
   // which sections take their compact form, then let them grow into what is left (views/home.js fitPanel).
   const sizers = new Set();
@@ -574,7 +586,8 @@
     for (let v = lo; v <= hi + st * 1e-6; v += st) axTicks.push(+v.toFixed(10));
     const tickSaid = (v) => String(+(v * 100).toFixed(1)) + '%';
     const x = (v) => L + (v - lo) / (hi - lo) * plotW;
-    const movedH = m.moved ? 40 : 0;
+    // (the tight form, extra at TIGHT: the moved row closer under the lanes)
+    const movedH = m.moved ? (extra <= TIGHT ? 34 : 40) : 0;
     // the extras, where there is room: each lane's 28 days, then a step's rows over time; they take what is left
     const laneH = clamp(Math.floor((92 + Math.min(room, 80) - 20) / show.length), 36, 64);
     const bandH = Math.round(clamp(laneH * .3, 11, 18));
@@ -873,7 +886,9 @@
   function rankBars(svg, rows, head, x0, x1, y, roomH) {
     if (!rows.length) return 0;
     const nums = rows.map((r) => shareSaid(r.value));
-    const numW = Math.ceil(Math.max.apply(null, nums.map((v) => widthOf(v, 'mono')))) + 8;
+    // the number's room: its width and 8 px clear of the bar's end, and 2 px at the edge (a bar always stops at least
+    // 6 px before its number, whatever the width)
+    const numW = Math.ceil(Math.max.apply(null, nums.map((v) => widthOf(v, 'mono')))) + 10;
     const names = rows.map((r) => r.name);
     const widest = Math.ceil(Math.max.apply(null, names.map((n) => widthOf(n)))) + 10;
     const over = widest > (x1 - x0) * .5;
@@ -888,7 +903,7 @@
       const bx = x0 + nameW, by = over ? yy + 16 : yy + rowH / 2 - 4;
       const bw = Math.max(3, (x1 - numW - bx) * r.value / maxV);
       svg.appendChild(titled(s('rect', { x: bx, y: by, width: bw, height: 9, rx: 2, class: X + '-bar' + (i === 0 ? ' ' + X + '-bar-lead' : '') }), r.said || r.name));
-      svg.appendChild(txt(bx + bw + 6, by + 9, nums[i], X + '-ax' + (i === 0 ? ' ' + X + '-ax-strong' : '')));
+      svg.appendChild(txt(bx + bw + 8, by + 9, nums[i], X + '-ax' + (i === 0 ? ' ' + X + '-ax-strong' : '')));
       yy += over ? rowH + 4 : rowH;
     });
     return yy - y;
@@ -1052,14 +1067,14 @@
     const rowY = [Math.round(H * .3), Math.round(H * .66)];
     svg.appendChild(txt(lab, rowY[0] + 4, 'keys', X + '-lab', { 'text-anchor': 'end' }));
     svg.appendChild(s('rect', { x: L, y: rowY[0] - 6, width: x(m.keys) - L, height: 12, rx: 3, class: X + '-bar' }));
-    svg.appendChild(txt(x(m.keys) + 6, rowY[0] + 4, Fmt.n(m.keys), X + '-ax'));
+    svg.appendChild(txt(x(m.keys) + 8, rowY[0] + 4, Fmt.n(m.keys), X + '-ax'));
     svg.appendChild(txt(lab, rowY[1] + 4, 'rows', X + '-lab', { 'text-anchor': 'end' }));
     svg.appendChild(s('rect', { x: L, y: rowY[1] - 6, width: x(Math.min(m.keys, m.rows)) - L, height: 12, rx: 3, class: X + '-bar' }));
     if (m.rows > m.keys) {
       svg.appendChild(s('rect', { x: x(m.keys), y: rowY[1] - 6, width: x(m.rows) - x(m.keys), height: 12, rx: 3, class: X + '-miss ' + X + '-t-' + tone }));
       svg.appendChild(s('line', { x1: x(m.keys), x2: x(m.keys), y1: rowY[0] - 10, y2: rowY[1] + 10, class: X + '-holdline' }));
       svg.appendChild(txt((x(m.keys) + x(m.rows)) / 2, rowY[1] - 11, '+' + Fmt.n(m.rows - m.keys), X + '-val ' + X + '-t-' + tone, { 'text-anchor': 'middle' }));
-      svg.appendChild(txt(x(m.rows) + 6, rowY[1] + 4, TIMES + (m.rows / m.keys).toFixed(m.rows % m.keys ? 1 : 0), X + '-val ' + X + '-t-' + tone));
+      svg.appendChild(txt(x(m.rows) + 8, rowY[1] + 4, TIMES + (m.rows / m.keys).toFixed(m.rows % m.keys ? 1 : 0), X + '-val ' + X + '-t-' + tone));
     }
     return svg;
   }
@@ -1284,7 +1299,8 @@
         [['time', 'Over time'], ['spread', 'Spread']].forEach(([v, label]) => sw.appendChild(h('button.' + X + '-seg', { type: 'button', 'data-act': 'why-view-' + v, 'aria-pressed': String(view === v), onclick: () => { view = v; store(false, v); redraw(); } }, label)));
         right.appendChild(sw);
       } else {
-        const sp = m && m.kind === 'share' && m.model.stepRows ? null : rowsSpark(ctx, file, output, finding, Fmt);
+        // (none in the tight form: the head keeps to its name and the check drawn)
+        const sp = tight || (m && m.kind === 'share' && m.model.stepRows) ? null : rowsSpark(ctx, file, output, finding, Fmt);
         if (sp) right.appendChild(sp);
       }
       // what is drawn: the check's short name, with the shape of its state
@@ -1312,7 +1328,7 @@
           if (m.kind === 'scope') return drawScope(mm, w, extra, tn, Fmt);
           if (m.kind === 'states') return drawStates(mm, w, extra, t.state === 'notRun' ? 'ink' : tn, Fmt);
           return drawKeys(mm, w, extra, tn, Fmt);
-        }, m.kind === 'states' || m.kind === 'scope' || m.kind === 'keys' ? 80 : cap, compact);
+        }, m.kind === 'states' || m.kind === 'scope' || m.kind === 'keys' ? 80 : cap, tight ? TIGHT : compact);
       } else if (t) {
         // nothing to draw but its state: the mark large, its reason on hover and for a screen reader
         const said = t.why || t.said || t.detail || null;
@@ -1321,6 +1337,7 @@
       }
       stripBox.replaceChildren(stripOf(ctx, marks(), pick, (id) => { pick = id; redraw(); const b = stripBox.querySelector(`[data-check="${id}"]`); if (b) b.focus(); }, tone, compact));
       wrap.classList.toggle(X + '-compact', compact);
+      wrap.classList.toggle(X + '-tight', tight);
       // already in the page: its names laid now, and the page told that a section changed its height (it fits again)
       if (wrap.isConnected) {
         const st = stripBox.firstElementChild;
@@ -1329,16 +1346,23 @@
       }
     }
 
-    // the compact form: drawn while the section carries data-fit="compact", drawn again when the attribute changes
-    let compact = false, watched = false, waitFrames = 0;
+    // the compact form: drawn while the section carries data-fit="compact", drawn again when the attribute changes; the
+    // tight form (the panel's own data-fit="tight", its last level): the picture at its smallest honest plot
+    let compact = false, tight = false, watched = false, waitFrames = 0;
     const fitOf = () => { const sec = wrap.closest('[data-part]'); return !!(sec && sec.getAttribute('data-fit') === 'compact'); };
+    const tightOf = () => tightPanel(wrap);
     const watch = function () {
       if (watched) return;
       const sec = wrap.isConnected ? wrap.closest('[data-part]') : null;
       if (!sec) { if (waitFrames++ < 60) root.requestAnimationFrame(watch); return; }
       watched = true;
-      if (root.MutationObserver) new root.MutationObserver(() => { const c = fitOf(); if (c !== compact) { compact = c; redraw(); } }).observe(sec, { attributes: true, attributeFilter: ['data-fit'] });
-      if (fitOf() !== compact) { compact = fitOf(); redraw(); }
+      const again = () => { const c = fitOf(), t = c && tightOf(); if (c !== compact || t !== tight) { compact = c; tight = t; redraw(); } };
+      if (root.MutationObserver) {
+        new root.MutationObserver(again).observe(sec, { attributes: true, attributeFilter: ['data-fit'] });
+        const pn = sec.closest('.ov-panel');
+        if (pn) new root.MutationObserver(again).observe(pn, { attributes: true, attributeFilter: ['data-fit'] });
+      }
+      again();
     };
     root.requestAnimationFrame(watch);
 
@@ -1367,7 +1391,8 @@
     const vals = list.map((x) => x.rows).concat(list.flatMap((x) => x.judged || x.usual || [])).concat(band || []).concat([f.rows]);
     let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     const pd = Math.max(hi - lo, 2) * .1; lo -= pd; hi += pd;
-    const T = 6, B = 3, R = 7;
+    // (the smallest form, 10 px, keeps the compact form's plot of 5 px: less room above for the ring)
+    const T = H <= 12 ? 3 : 6, B = H <= 12 ? 2 : 3, R = 7;
     const y = (v) => H - B - (v - lo) / (hi - lo) * (H - T - B);
     const n = list.length, step = (w - 2 - R) / (n + 1), x = (i) => 1 + (i + .5) * step;
     const lowR = Math.min.apply(null, list.map((d) => d.rows)), highR = Math.max.apply(null, list.map((d) => d.rows));
@@ -1409,8 +1434,9 @@
     const groups = order.map((id) => ({ id, name: flowName(id), files: files.filter((x) => (x.tk.flow || '') === id) })).filter((g) => g.files.length);
     const grid = h('div.' + X + '-sps');
     // compact (ruling 11, the section's data-fit, as Why's): each file's 28 days drawn lower and the strip on one line
-    let compact = false, more = 0;
-    const sparkH = () => (compact ? 14 : 22 + more);
+    // tight (the panel's last level of fit): the smallest form, each file's 28 days a line 10 px high
+    let compact = false, tight = false, more = 0;
+    const sparkH = () => (tight ? 10 : compact ? 14 : 22 + more);
     const paintFiles = function (W) {
       const gap = 8, cols = Math.max(3, Math.floor((W + gap) / (84 + gap))), cw = Math.floor((W - gap * (cols - 1)) / cols);
       grid.style.setProperty('--cw', cw + 'px');
@@ -1484,8 +1510,16 @@
       if (!sec) { if (waitFrames++ < 60) root.requestAnimationFrame(watch); return; }
       watched = true;
       const now = () => sec.getAttribute('data-fit') === 'compact';
-      const again = () => { if (now() === compact) return; compact = now(); if (lastW) paintFiles(lastW); draw(); };
-      if (root.MutationObserver) new root.MutationObserver(again).observe(sec, { attributes: true, attributeFilter: ['data-fit'] });
+      const again = () => {
+        const c = now(), t = c && tightPanel(sec);
+        if (c === compact && t === tight) return;
+        compact = c; tight = t; if (lastW) paintFiles(lastW); draw();
+      };
+      if (root.MutationObserver) {
+        new root.MutationObserver(again).observe(sec, { attributes: true, attributeFilter: ['data-fit'] });
+        const pn = sec.closest('.ov-panel');
+        if (pn) new root.MutationObserver(again).observe(pn, { attributes: true, attributeFilter: ['data-fit'] });
+      }
       again();
     };
     root.requestAnimationFrame(watch);

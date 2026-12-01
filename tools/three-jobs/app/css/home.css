@@ -434,6 +434,10 @@
 .ov-thumb-mk > .ov-mk-ev { width: 70%; }
 .ov-thumbs > .ov-notes-sub { grid-column: 1 / -1; margin: var(--s-2) 0 0; padding: 0; }
 .ov-thumbs > .ov-thumb:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: 2px; }
+/* their smallest form (fitMonth, data-fit="compact" on the section where a short window needs it): narrower and lower
+   tiles, more to a row; each still the day's own thumbnail, drawn at the size it is given */
+.ov-sec[data-part="notes"][data-fit="compact"] .ov-thumbs { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
+.ov-sec[data-part="notes"][data-fit="compact"] .ov-thumbs > .ov-note.ov-thumb { height: 58px; padding: 5px 5px 5px 6px; }
 
 /* the score as a picture: the soft usual band, the points on straight segments, the day ringed */
 .ov-sc { display: block; min-width: 0; height: auto; }

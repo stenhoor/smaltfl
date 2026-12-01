@@ -88,8 +88,11 @@
       if (+hl.getAttribute('data-lk-fit') >= 2 && lead) return Math.round(hl.getBoundingClientRect().height / (parseFloat(getComputedStyle(lead).lineHeight) || 26));
       return tones.reduce((n, el) => n + Math.max(1, Math.round(el.getBoundingClientRect().height / (parseFloat(getComputedStyle(el).lineHeight) || 30))), 0);
     };
+    const was = hl.getAttribute('data-lk-fit');
     hl.removeAttribute('data-lk-fit');
     for (let i = 1; i <= 3 && lines() > 2; i++) hl.setAttribute('data-lk-fit', String(i));
+    // a headline that changed its size changed the panel's height: the page fits the panel again (its bubbling event)
+    if (hl.getAttribute('data-lk-fit') !== was && root.CustomEvent) hl.dispatchEvent(new root.CustomEvent('ov-part-drawn', { bubbles: true }));
   }
 
   // ------------------------------------------------------------------------------------- brackets and band ----
@@ -274,26 +277,8 @@
     if (each !== had) tl.style.setProperty('--lk-tl-grow', each + 'px');
   }
 
-  /** A quiet morning's Month face: the score line takes the panel's free height (from its own 120 px to 300 px; down to 84
-   *  px where the face would otherwise run under the panel's foot, a low window), so no
-   *  bare band stands under the panel's last line. The chart is the page's own; only its height option changes. */
-  function scoreRoom(ctx) {
-    const panel = ctx.panel;
-    if (!panel || ctx.stacked || ctx.face !== 'month') return;
-    const inner = panel.querySelector('.ov-panel-in'), face = inner && inner.querySelector(':scope > .ov-face');
-    const chart = panel.querySelector('.ov-score .ov-chart > *');
-    if (!inner || !face || !chart || typeof chart.update !== 'function' || !inner.getClientRects().length) return;
-    const svg = chart.querySelector('svg');
-    const now = svg ? Math.round(svg.getBoundingClientRect().height) : 0;
-    if (!now) return;
-    const kids = Array.prototype.filter.call(face.children, (c) => c.getClientRects().length);
-    if (!kids.length) return;
-    const last = kids[kids.length - 1], gap = parseFloat(getComputedStyle(last).marginBottom) || 0;
-    const ir = inner.getBoundingClientRect();
-    const free = Math.floor(ir.bottom - gap - last.getBoundingClientRect().bottom) - (inner.scrollHeight - inner.clientHeight);
-    const want = Math.max(free < 0 ? 84 : 120, Math.min(300, now + free - 4));
-    if (Math.abs(want - now) >= 4) chart.update(undefined, { height: want });
-  }
+  // (A quiet morning's Month face is fitted by the page itself, views/home.js fitMonth: the score's chart from 84 px at
+  // rest to 300 px in the room left, the gaps and the thumbnails giving way first where the window is short.)
 
   function place(ctx) {
     try { twin(); } catch (e) { /* the rail is the frame's */ }
@@ -312,7 +297,7 @@
     tlRows(ctx);
     if (ctx.panel) {
       const pn = ctx.panel;
-      const settle = () => { fit(pn); scoreRoom(ctx); };
+      const settle = () => { fit(pn); };
       settle();
       // the panel's middle cross-fades in after this call: fit again once it has landed
       if (root.requestAnimationFrame) root.requestAnimationFrame(settle);

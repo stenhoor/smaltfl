@@ -77,7 +77,10 @@
  *                   the time line, then Why, then What waits), folds the time line to one line of 24 px (the marks, the
  *                   times in titles, the press kept); it draws again when that changes. Where a day fits whole and
  *                   room is left after Why's pictures, fitPanel opens its steps (data-auto on the list; folded by
- *                   hand, they stay folded)
+ *                   hand, they stay folded). Its last level, every section compact and still over: data-fit="tight"
+ *                   on .ov-panel (the headline a size down, the gaps closer, Why at its smallest plot). A day that
+ *                   went out with 110 px or more left: data-fit="roomy" (and data-room) on [data-part=waits]. The
+ *                   Month face (fitMonth): tight on the panel, then data-fit="compact" on [data-part=notes]
  * Classes the walkthroughs ring: ov-headline (the panel's headline), ov-lead (what it reaches; on a held day gone by,
  * the chip of the day readers had), ov-fact (the last decision's mark on the day's time line: who, when and why in its
  * title), ov-say (the block from the headline to what it reaches), ov-going (what was going on), ov-score and ov-chart
@@ -1352,8 +1355,13 @@
    */
   function panelHead(face) {
     const day = dayOf(view.p.day);
+    // on the Month face the masthead says today's date, whatever day the Day face would show: before today's files
+    // arrive (or with the clock moved by State.advance) the day selected by default is the latest that arrived, and
+    // the masthead must not say that day is today's
+    let t = null; try { t = State.today(); } catch (e) { t = null; }
+    const dayLabel = face === 'month' && t && t.label ? t.label + ' · Today' : day ? dayTitle(day) : 'Day';
     const tabs = Kit.tabs({ label: 'The panel shows', value: face,
-      tabs: [{ id: 'day', label: day ? dayTitle(day) : 'Day' }, { id: 'month', label: fmt.monthName(view.month.month) }],
+      tabs: [{ id: 'day', label: dayLabel }, { id: 'month', label: fmt.monthName(view.month.month) }],
       onChange: (side) => show({ side }) });
     tabs.querySelectorAll('[data-tab]').forEach((b) => { b.setAttribute('data-act', 'side-' + b.dataset.tab); b.setAttribute('data-seg', b.dataset.tab); });
     const dayTab = tabs.querySelector('[data-tab="day"]');
@@ -1461,9 +1469,19 @@
       if (open) steps.setAttribute('data-auto', ''); else steps.removeAttribute('data-auto');
     };
     if (steps && steps.hasAttribute('data-auto')) fold(false);
-    if (!fixed) {
-      // one column (or the Month face): nothing to fit, every section in its full form, the pictures as they draw
+    const waits = secs[2];
+    const clear = () => {
       secs.forEach((s) => { if (s && s.hasAttribute('data-fit')) s.removeAttribute('data-fit'); });
+      if (pn.hasAttribute('data-fit')) pn.removeAttribute('data-fit');
+      if (waits) waits.removeAttribute('data-room');
+      const ns = face.querySelector(':scope > [data-part="notes"]');
+      if (ns && ns.hasAttribute('data-fit')) ns.removeAttribute('data-fit');
+    };
+    if (!fixed) {
+      // one column: nothing to fit, every section in its full form, the pictures as they draw. The Month face of a
+      // panel of its own height (two columns) has its own fit
+      clear();
+      if (!stacked() && face.getAttribute('data-face') === 'month' && (oy === 'auto' || oy === 'scroll')) await fitMonth(pn, inner, face, tick);
       return;
     }
     view.fitting = true;
@@ -1471,15 +1489,30 @@
     const over = () => inner.scrollHeight - inner.clientHeight > 1;
     try {
       if (typeof parts.rest === 'function') parts.rest(face);
-      secs.forEach((s) => { if (s && s.hasAttribute('data-fit')) s.removeAttribute('data-fit'); });
+      clear();
       await tick();
-      if (fixed) {
-        for (const s of secs) {
-          if (!over()) break;
-          if (!s) continue;
-          s.setAttribute('data-fit', 'compact');
-          folded = true;
-          await tick();
+      for (const s of secs) {
+        if (!over()) break;
+        if (!s) continue;
+        s.setAttribute('data-fit', 'compact');
+        folded = true;
+        await tick();
+      }
+      // the last level (a short laptop): every section compact and the panel still over. On the panel itself: the
+      // headline a size down, the gaps a step closer, Why's picture at its smallest honest plot, an ordinary day's
+      // files at their smallest; the day's time line is then the one section that may fall under the foot (the fade)
+      if (over() && secs.every((s) => !s || s.getAttribute('data-fit') === 'compact')) {
+        pn.setAttribute('data-fit', 'tight');
+        await tick();
+        // what the tight level gave back may be more than was over: the sections take their full forms again, the last
+        // made compact first (What waits, then Why), as far as the panel still fits; the time line stays one line
+        if (!over()) {
+          for (const s of [secs[2], secs[1]]) {
+            if (!s) continue;
+            s.removeAttribute('data-fit');
+            await tick();
+            if (over()) { s.setAttribute('data-fit', 'compact'); await tick(); break; }
+          }
         }
       }
     } finally {
@@ -1488,10 +1521,71 @@
     }
     // the room left on a day that fits whole goes, after Why's pictures, to the day's steps at their own size: opened
     // where they fit (never where a section is compact, never where the person folded them)
-    if (fixed && !folded && steps && steps.hidden && !view.sofarOpen && !view.sofarFolded) {
+    if (!folded && steps && steps.hidden && !view.sofarOpen && !view.sofarFolded) {
       fold(true);
       if (over()) fold(false);
     }
+    // then, on a day that went out with room to spare (about 110 px or more above the foot after the pictures grew),
+    // What went out draws the reach in its quiet form, its tables named ([data-part=waits] data-fit="roomy", the room
+    // it may take in data-room); never on a day that waits, never where it would put anything under the foot
+    if (!folded && waits && !over()) {
+      const room = roomAbove(face);
+      if (room >= 110 && waits.querySelector('.wd-out .wd-roomy')) {
+        view.fitting = true;
+        try {
+          waits.setAttribute('data-room', String(Math.floor(room)));
+          waits.setAttribute('data-fit', 'roomy');
+          await tick();
+          if (inner.scrollHeight > inner.clientHeight) { waits.removeAttribute('data-fit'); waits.removeAttribute('data-room'); await tick(); }
+        } finally { view.fitting = false; }
+      }
+    }
+  }
+  /**
+   * The Month face fits whole where it can (a quiet morning: no foot). At rest the score's chart takes its least height
+   * (84 px); while the face still runs past the panel's foot, the gaps give way (data-fit="tight" on the panel), then the
+   * thumbnails of what needed a look step down to their smallest (data-fit="compact" on [data-part=notes]). Then the
+   * chart grows into the room left, up to 300 px. Where it still cannot fit, the face scrolls and ends on the look's
+   * fade and its cue. One pass, before paint.
+   */
+  async function fitMonth(pn, inner, face, tick) {
+    const notesSec = face.querySelector(':scope > [data-part="notes"]');
+    const chart = face.querySelector('.ov-score .ov-chart > .ov-sc');
+    const over = () => inner.scrollHeight - inner.clientHeight > 1;
+    const setChart = (hgt) => { if (chart && typeof chart.update === 'function') chart.update(undefined, { height: hgt }); };
+    view.fitting = true;
+    try {
+      if (notesSec) notesSec.removeAttribute('data-fit');
+      setChart(84);
+      if (over()) { pn.setAttribute('data-fit', 'tight'); await tick(); }
+      if (over() && notesSec) { notesSec.setAttribute('data-fit', 'compact'); await tick(); }
+      // the room left goes to the chart (a few px kept, so a late font never tips it over)
+      const free = freeIn(inner, face);
+      if (free > 0) setChart(Math.min(300, 84 + free - 2));
+      if (over()) setChart(84);
+    } finally { view.fitting = false; }
+  }
+  /** The height the panel's middle has that its face does not use (negative where it runs past): measured with the
+   *  face at its own height for a moment (no paint between). */
+  function freeIn(inner, face) {
+    const was = face.style.flexGrow;
+    face.style.flexGrow = '0';
+    const used = face.getBoundingClientRect().height;
+    face.style.flexGrow = was;
+    const cs = root.getComputedStyle(inner);
+    return Math.floor(inner.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - used);
+  }
+  /** The blank height above the pinned foot: from the last section's bottom to the foot's top. */
+  function roomAbove(face) {
+    const act = face.querySelector(':scope > .ov-act');
+    if (!act) return 0;
+    let low = face.getBoundingClientRect().top;
+    Array.prototype.forEach.call(face.children, (c) => {
+      if (c === act) return;
+      const r = c.getBoundingClientRect();
+      if (r.height) low = Math.max(low, r.bottom);
+    });
+    return act.getBoundingClientRect().top - low;
   }
 
   function placeLine(animate) {

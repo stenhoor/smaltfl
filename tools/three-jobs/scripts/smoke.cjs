@@ -25,7 +25,9 @@
 // Two more on the overview (the page's first round): a past day's panel (Mon Mar 11, Thu Mar 7, Tue Mar 19, Tue Mar 12)
 // at 1440x900 dark holds at most three sentences outside the headline; and no visible text in the calendar's cells or
 // the panel ends in an ellipsis at 1366x768 and 1180x820. Each says whose element holds what is wrong: the page's own
-// fails; another part's alone (the day cell, Why, What waits, the choice) prints "xfail" with its name.
+// fails; another part's alone (the day cell, Why, What waits, the choice) prints "xfail" with its name. Two on the
+// panel's fit: at 1366x768 the paused morning's What waits ends above the pinned foot; at 1410x990 on Thu Mar 7 at most
+// 64 px stand blank above the foot and nothing is under it.
 //
 //   --only overview,pipeline   these cases only: view names, and "panel" and "sheet" for the two that follow the views
 //   --scenario today-empty     one scenario
@@ -350,6 +352,32 @@ const wordsInView = () => {
       }).catch(() => []);
       verdict(`today-empty     ${w}x${hh}-dark nothing in the cells or the panel ends in an ellipsis · ${cut.length}`, cut);
       await ctx.close();
+    }
+    // (3) The panel fits (fitPanel's last levels): at 1366x768 the paused morning's What waits ends above the pinned
+    // foot (its boxes whole, the tight level); at 1410x990 on Thu Mar 7 (a day that went out) no more than 64 px stand
+    // blank above the foot (the roomy form of What went out) and nothing is under it
+    {
+      const fitCase = async (w, hh, day, judge) => {
+        const ctx = await browser.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        if (day) { await page.click(`[data-act=day][data-day="${day}"]`).catch(() => {}); await page.waitForTimeout(900); }
+        const m = await page.evaluate(() => {
+          const pn = document.querySelector('.ov-panel'), inner = pn && pn.querySelector('.ov-panel-in'), face = inner && inner.querySelector(':scope > .ov-face');
+          const act = face && face.querySelector(':scope > .ov-act'), waits = face && face.querySelector(':scope > [data-part="waits"]');
+          if (!act || !waits) return null;
+          let low = 0; [...face.children].forEach((c) => { if (c !== act) { const r = c.getBoundingClientRect(); if (r.height) low = Math.max(low, r.bottom); } });
+          return { actTop: Math.round(act.getBoundingClientRect().top), waitsBottom: Math.round(waits.getBoundingClientRect().bottom), blank: Math.round(act.getBoundingClientRect().top - low),
+            over: inner.scrollHeight - inner.clientHeight, fit: pn.getAttribute('data-fit'), waitsFit: waits.getAttribute('data-fit') };
+        }).catch(() => null);
+        await ctx.close();
+        return judge(m);
+      };
+      const say = (label, bad, m) => { if (!m) { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '  (no panel, foot or What waits found)'); return; }
+        if (!bad) { tally.ok++; console.log('ok    ' + label); } else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + JSON.stringify(m)); } };
+      await fitCase(1366, 768, null, (m) => say(`today-empty     1366x768-dark What waits ends above the foot · ${m ? m.waitsBottom + ' / ' + m.actTop + (m.fit ? ' (' + m.fit + ')' : '') : '?'}`, m && m.waitsBottom > m.actTop, m));
+      await fitCase(1410, 990, '2024-03-07', (m) => say(`today-empty     1410x990-dark Thu Mar 7: at most 64 px blank above the foot · ${m ? m.blank + (m.waitsFit ? ' (' + m.waitsFit + ')' : '') : '?'}`, m && (m.blank > 64 || m.over > 1), m));
     }
   }
 

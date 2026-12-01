@@ -155,6 +155,29 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-one:hover .wd-frac b { color: var(--ink); }
 .wd-mini { display: flex; flex-wrap: wrap; gap: 3px; margin-left: var(--s-1); min-width: 0; }
 
+/* its roomy form (the page sets data-fit="roomy" on the section where the panel has room to spare): the reach of the
+   paused morning in its quiet form, in pale ink, the product's tables named with a bar of their rows on one scale; the
+   day's finding marked with the day's own glyph. Nothing rose: nothing waits */
+.wd-roomy { display: none; min-width: 0; }
+[data-part="waits"][data-fit="roomy"] .wd-out > .wd-one { display: none; }
+[data-part="waits"][data-fit="roomy"] .wd-out > .wd-roomy { display: grid; }
+.wd-quiet .wd-prod { background: var(--wd-ground); box-shadow: inset 0 0 0 1px var(--hair-2); gap: 5px; }
+.wd-quiet .wd-pfrac { display: inline-flex; align-items: center; gap: 4px; }
+.wd-quiet .wd-pfrac b { font-size: var(--t-17); line-height: 18px; color: var(--ink-2); }
+.wd-quiet .wd-pfrac .wd-g { align-self: center; }
+.wd-qprod .wd-nlist { grid-template-columns: 11px minmax(0, max-content) minmax(24px, 1fr); row-gap: 1px; }
+.wd-qrow .wd-nname { color: var(--ink-2); }
+.wd-qrow[data-marked] .wd-nname { color: var(--ink); font-weight: 500; }
+.wd-qrow > .wd-t { justify-self: center; }
+.wd-quiet .wd-nbar { background: var(--lk-data, var(--wd-out)); }
+.wd-rest { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+.wd-rest:empty { display: none; }
+.wd-rest .wd-t { width: 9px; height: 11px; }
+/* the day's own glyph on what its finding was about: in its row, or in place of its tile in a box */
+.wd-rg { display: block; flex: none; color: var(--ink-2); }
+.wd-rg-warn { color: var(--warn); }
+.wd-tmark { display: grid; place-items: center; width: 8px; height: 10px; overflow: visible; }
+
 /* ------------------------------------------------------------------------- the choice, on its line ---- */
 .wd-choice { display: grid; grid-template-columns: auto auto minmax(48px, 1fr) auto; column-gap: var(--s-3); row-gap: 4px; align-items: center; min-width: 0; }
 .wd-pic-days { grid-template-columns: auto auto minmax(48px, 1fr); }

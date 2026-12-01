@@ -20,17 +20,21 @@
 //      chromatic role within 35 degrees of them or of the focus ring's hue (a role under chroma .04, rule.neutral, is
 //      a neutral, has no hue to keep apart and is exempt: Pewter's steel, Walnut's cream and parchment); chromatic
 //      accents in the free arc (190 to 325); the ladder of lightness in order; WCAG 2 for every pair that matters
-//      (text 4.5:1, marks 3:1): the button's label on the button, the button on the panel and on the masthead's rose
-//      band, "where you are" on tile, card, panel, the week band and the rose band, the data ink on every surface it is
+//      (text 4.5:1, marks 3:1): the button's label on the button, the button on the surfaces it is drawn on (the
+//      panel's pinned foot and the decision sheet; never the masthead's rose band, so that ratio is told and not
+//      checked), "where you are" on tile, card, panel, the week band and the rose band, the data ink on every surface it is
 //      drawn on; in high, the days to come and muted text at 7:1; APCA Lc for body text (APCA-W3 0.0.98G-4g, tested
 //      below against its published examples), muted Lc >= 75 in high; data ink and "where you are" at least 15 OKLab
 //      units (x100) from the green of "as usual", in normal vision and simulated deuteranopia and protanopia (Machado,
 //      Oliveira and Fernandes 2009, severity 1.0, in linear sRGB: the matrices as colorspacious 1.1.2 publishes them;
-//      cb.cjs tests the simulation against colorspacious's own output); rose the most saturated thing (every accent's
-//      chroma under the rose's); the status page's three bars ("went out", "decided", the paused day) told apart; the
-//      rose wash's edge on the paper. Each theme is checked twice: with its own accents and with Brand blue (the look's
-//      own over its ground). A failure of the look's own smalt (on Cobalt, or with Brand blue: the button on the rose
-//      band, its chroma beside the rose's) is reported as the look's and not counted: it is the look's to decide;
+//      cb.cjs tests the simulation against colorspacious's own output); rose the most saturated FIELD (each of its
+//      fields, the waiting cell, the masthead's band and the pill, above the week band, the action's wash, "where you
+//      are" as a wash and the amber and green washes; a button is not a field) and the most saturated mark (its ink
+//      above the link, "where you are" and the data ink); the status page's three bars ("went out", "decided", the
+//      paused day) told apart; the rose wash's edge on the paper. Each theme is checked twice: with its own accents and
+//      with Brand blue (the look's own over its ground). A failure of the look's own smalt and cerulean (on Cobalt, or
+//      with Brand blue: the button on the decision sheet, "where you are" beside the rose's chroma) is reported as the
+//      look's and not counted: it is the look's to decide;
 //   4. writes app/looks/night/palettes.css: the switch's swatches (--sw-<theme>-*, Brand blue's under
 //      [data-accent="brand"]); for each theme but the default, its ground under :root[data-look="night"][data-palette=
 //      "<name>"] and its accents under the same with :not([data-accent="brand"]) (light, then dark twice as the look's
@@ -357,10 +361,13 @@ function check(theme, high) {
     const btn = rgb(p.btn), band = over(rgb(p.bandColor || p.hereMark), p.band, g.card), rband = roseBand(s, g.panel, p);
     one(`the button's label (${css(p.onBtn)} on ${hexOf(btn)})`, wcag(rgb(p.onBtn), btn), 4.5, 'button');
     one(`the button (${hexOf(btn)}) on the panel`, wcag(btn, g.panel), 3, 'panel');
-    { // the button against the masthead's rose band: the look's own smalt (Cobalt, Brand blue) is reported, not counted
-      const v = wcag(btn, rband), mine = !theme.default && !theme.brand;
-      if (v < 3) (mine ? fails : lookFails).push(`${theme.name}${theme.brand ? ' brand' : ''}${high ? ' high' : ''} ${s} the button on the rose band ${f(v)}`);
-      tbl.push(`| the button on the masthead's rose band (${hexOf(rband)}) | 3:1 | band: ${f(v)}${v < 3 ? (mine ? ' **FAIL**' : ' (the look\'s own button: reported, not counted)') : ''} |${grounds.slice(1).map(() => '').join(' |')} |`);
+    { // the button on the surfaces it is drawn on: the panel's pinned foot (the panel, above) and the decision sheet
+      // (the floating sheet). It never stands on the masthead's rose band: that ratio is told, not checked
+      // (the look's own smalt, on Cobalt and with Brand blue, is reported and not counted, as everywhere: the look's to decide)
+      const v = wcag(btn, rgb(p.float || p.panel)), mine = !theme.default && !theme.brand;
+      if (v < 3) (mine ? fails : lookFails).push(`${theme.name}${theme.brand ? ' brand' : ''}${high ? ' high' : ''} ${s} the button on the decision sheet ${f(v)}`);
+      tbl.push(`| the button (${hexOf(btn)}) on the decision sheet (${hexOf(rgb(p.float || p.panel))}) | 3:1 | sheet: ${f(v)}${v < 3 ? (mine ? ' **FAIL**' : ' (the look\'s own button: reported, not counted)') : ''} |${grounds.slice(1).map(() => '').join(' |')} |`);
+      tbl.push(`| the button against the masthead's rose band (${hexOf(rband)}), where it is never drawn | | band: ${f(wcag(btn, rband))} (told, not checked) |${grounds.slice(1).map(() => '').join(' |')} |`);
     }
     one('where you are, marks, on the rose band (the masthead\'s echo)', wcag(rgb(p.hereMark), rband), 3, 'band');
     if (high) {
@@ -381,14 +388,25 @@ function check(theme, high) {
     one('status bars: went out vs decided (OKLab x100, 15)', dE(outBar, decided), 0, 'dE');
     if (dE(outBar, decided) < 15) fails.push(`${theme.name}${high ? ' high' : ''} ${s} status bars went-out vs decided only ${f(dE(outBar, decided))} apart`);
     one('status bars: went out vs the paused day (OKLab x100)', dE(outBar, rgb(p.bad)), 0, 'dE');
-    // loudness: the rose against the most chromatic other role
+    // loudness. Rose is the most saturated FIELD: each of its fields (the waiting cell, the masthead's band, the pill)
+    // more saturated than every other field on the page (the week band, the action's wash, "where you are" as a wash,
+    // the amber and green washes). A button is not a field (it is the one action, drawn small) and is not counted. And
+    // rose is the most saturated mark: its ink above the link, "where you are" and the data ink
     const chroma = (x) => lchOf(x)[1];
-    const others = ['btn', 'link', 'hereMark', 'data'].map((k) => [k, chroma(p[k])]).sort((x, y) => y[1] - x[1]);
-    // rose the most saturated thing on a paused morning: every accent of the theme under the rose's chroma (the look's
-    // own smalt, on Cobalt and with Brand blue, is reported, not counted: the look's to decide)
-    const loud = others[0][1] >= chroma(p.bad);
-    if (loud) (!theme.default && !theme.brand ? fails : lookFails).push(`${theme.name}${theme.brand ? ' brand' : ''}${high ? ' high' : ''} ${s} ${others[0][0]} (C ${others[0][1].toFixed(3)}) as saturated as rose (C ${chroma(p.bad).toFixed(3)})`);
-    tbl.push(`| loudness (OKLCH C): rose ${chroma(p.bad).toFixed(3)}, rose field ${chroma(p.roseField).toFixed(3)}; next ${others.map(([k, c]) => k + ' ' + c.toFixed(3)).join(', ')}${loud ? (!theme.default && !theme.brand ? ' **FAIL**' : ' (the look\'s own: reported)') : ''} | | |${grounds.slice(1).map(() => '').join(' |')} |`);
+    // (a field is laid over its ground first: 8-bit sRGB, so its chroma is read from OKLab directly)
+    const chromaOf = (c) => { const [, A, B] = linToOklab(linOf(c)); return Math.hypot(A, B); };
+    const roseFields = [['cell', rgb(p.roseField)], ['band', rband], ['pill', rgb(p.bad)]].map(([k, c]) => [k, chromaOf(c)]);
+    const otherFields = [['week band', band], ['action wash', rgb(p.actionWash)], ['here wash', over(rgb(p.here), D ? 0.12 : 0.1, g.card)],
+      ['amber wash', rgb(p.warnWash)], ['green wash', rgb(p.okWash)]].map(([k, c]) => [k, chromaOf(c)]).sort((x, y) => y[1] - x[1]);
+    const leastRose = roseFields.slice().sort((x, y) => x[1] - y[1])[0];
+    const loudField = otherFields[0][1] >= leastRose[1];
+    const tag = `${theme.name}${theme.brand ? ' brand' : ''}${high ? ' high' : ''} ${s}`;
+    if (loudField) fails.push(`${tag} the field ${otherFields[0][0]} (C ${otherFields[0][1].toFixed(3)}) as saturated as rose's ${leastRose[0]} (C ${leastRose[1].toFixed(3)})`);
+    tbl.push(`| loudness of fields (OKLCH C): rose ${roseFields.map(([k, c]) => k + ' ' + c.toFixed(3)).join(', ')}; next ${otherFields.map(([k, c]) => k + ' ' + c.toFixed(3)).join(', ')}${loudField ? ' **FAIL**' : ''} | | |${grounds.slice(1).map(() => '').join(' |')} |`);
+    const marks = ['link', 'hereMark', 'data'].map((k) => [k, chroma(p[k])]).sort((x, y) => y[1] - x[1]);
+    const loudMark = marks[0][1] >= chroma(p.bad);
+    if (loudMark) (!theme.default && !theme.brand ? fails : lookFails).push(`${tag} the mark ${marks[0][0]} (C ${marks[0][1].toFixed(3)}) as saturated as rose (C ${chroma(p.bad).toFixed(3)})`);
+    tbl.push(`| loudness of marks (OKLCH C): rose ${chroma(p.bad).toFixed(3)}; next ${marks.map(([k, c]) => k + ' ' + c.toFixed(3)).join(', ')}${loudMark ? (!theme.default && !theme.brand ? ' **FAIL**' : ' (the look\'s own: reported)') : ''} | | |${grounds.slice(1).map(() => '').join(' |')} |`);
     let lcs = '';
     if (apcaOk) {
       const lc = (x) => Math.abs(apca(rgb(x), g.panel));

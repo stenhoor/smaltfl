@@ -569,7 +569,7 @@
     overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(var(--ink-rgb) / .18) transparent;
     padding: var(--s-5) var(--lk-pad) 0; border-radius: 0 0 var(--r-3) var(--r-3);
   }
-  :root[data-look="night"] .ov-face { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--s-4); }
+  :root[data-look="night"] .ov-face { --lk-gap: var(--s-4); flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--lk-gap); }
   :root[data-look="night"] .ov-face > * { min-height: 0; }
   :root[data-look="night"] .ov-face:not(:has(> .ov-act)) > :last-child { margin-bottom: var(--lk-pad); }
   /* the foot: the recommendation and the one filled button (on a settled day the quiet link), always in one place */
@@ -594,13 +594,13 @@
      (the same scroll-driven timeline; it never moves of itself) */
   /* a face with no pinned foot (the Month face of a quiet morning) ends on the same fade where its middle scrolls */
   :root[data-look="night"] .ov-face:not(:has(> .ov-act))::after {
-    content: ""; order: 99; position: sticky; bottom: 0; flex: none; height: 40px; margin-top: -40px; pointer-events: none; opacity: 0;
+    content: ""; order: 99; position: sticky; bottom: 0; flex: none; height: 40px; margin-top: calc(-40px - var(--lk-gap, 0px)); pointer-events: none; opacity: 0;
     background: linear-gradient(180deg, rgb(var(--lk-shade-rgb) / 0), var(--raise-bg) 60%, var(--raise-bg));
     animation: lk-fade linear both; animation-timeline: --lk-body;
   }
   /* and its cue, the same chevron, at the panel's foot while there is more below */
   :root[data-look="night"] .ov-face:not(:has(> .ov-act))::before {
-    content: ""; order: 100; position: sticky; bottom: 10px; align-self: center; flex: none; width: 8px; height: 8px; margin: -18px 0 10px;
+    content: ""; order: 100; position: sticky; bottom: 10px; align-self: center; flex: none; width: 8px; height: 8px; margin: calc(-18px - var(--lk-gap, 0px)) 0 10px;
     pointer-events: none; opacity: 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg);
     animation: lk-fade linear both; animation-timeline: --lk-body;
   }
@@ -621,7 +621,7 @@
   :root[data-look="night"] .ov-grid .ov-day > .ov-glyph { top: 9px; right: 7px; }
   :root[data-look="night"] .ov-stage:has(.ov-before) { --ov-row: minmax(64px, 1fr); --ov-row-small: 30px; --ov-row-before: 44px; }
   /* the panel a little closer set, so that the paused morning fits without its middle scrolling */
-  :root[data-look="night"] .ov-face { gap: var(--s-3); }
+  :root[data-look="night"] .ov-face { --lk-gap: var(--s-3); }
   :root[data-look="night"] .ov-panel-in { padding-top: var(--s-4); }
   :root[data-look="night"] .ov-face > .ov-act { padding-top: var(--s-3); }
   :root[data-look="night"] .ov-p-head[data-lk-tight="2"] > .ov-p-state { height: 24px; padding-top: 4px; }
@@ -629,6 +629,29 @@
   /* the headline a step smaller in less room */
   :root[data-look="night"] .ov-headline:not([data-lk-fit]) { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
   :root[data-look="night"] .ov-headline:not([data-lk-fit]) > span { font-size: var(--t-20); line-height: 26px; }
+}
+/* the panel's last level of fit (views/home.js fitPanel sets data-fit="tight" on the panel only where every section is
+   already compact and the middle still runs under the foot: a short laptop). The headline a size down (the look's own
+   smaller pair, as in a narrow container), the gaps between sections a step closer; the parts draw their smallest
+   pictures from the same attribute. Never set at 1440x900 or taller */
+@container ov (min-width: 860px) {
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-headline:not([data-lk-fit]):not([data-size="past"]) { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-headline:not([data-lk-fit]):not([data-size="past"]) > span { margin-top: 2px; font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-headline:is([data-size="past"], [data-lk-fit="1"], [data-lk-fit="2"]) { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-headline:is([data-size="past"], [data-lk-fit="1"], [data-lk-fit="2"]) > span { margin-top: 1px; font-size: var(--t-17); line-height: 22px; letter-spacing: -.01em; }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-panel-in { padding-top: var(--s-4); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face { --lk-gap: var(--s-3); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-score { gap: var(--s-2); padding-top: var(--s-3); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-say { gap: var(--s-1); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-sec { gap: var(--s-1); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face > .ov-act { padding-top: var(--s-3); padding-bottom: var(--s-4); }
+  /* what falls under the foot at this level is the day's time line alone (one line of 24 px): a shorter fade covers it,
+     so What waits, just above, keeps its bottom edge in the picture */
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face > .ov-act::before { height: 20px; background: linear-gradient(180deg, rgb(var(--lk-shade-rgb) / 0), var(--raise-bg) 45%, var(--raise-bg)); }
+}
+@container ov (min-width: 860px) and (max-width: 1039.98px) {
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-panel-in { padding-top: var(--s-3); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face { --lk-gap: var(--s-2); }
 }
 @container ov (max-width: 859.98px) {
   :root[data-look="night"] .ov-stage { gap: var(--s-4); }
