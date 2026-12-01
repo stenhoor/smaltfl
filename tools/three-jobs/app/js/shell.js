@@ -4,7 +4,7 @@
 // the pane's bar, the phone's top bar and tabs, the two states of the view host (not built, could not be drawn), what
 // happens between two views (the cross-fade, the scroll), the frame's own sheets (Keyboard shortcuts, More), the
 // theme, the frame's keys, and the one call of App.start. css/shell.css lays it out; index.html holds its skeleton;
-// its controls are the kit's (js/kit.js, loaded before it) and the rail's strips are Charts.strip where it is there.
+// its controls are the kit's (js/kit.js, loaded before it); the rail's months (a mark a day for each flow) are its own.
 //
 // What a view calls, from its mount (and from its update, where what it said has changed):
 //   Shell.bar({ title, sub, actions })      the pane's bar. title: text (the view's own name where left out). sub: text
@@ -25,10 +25,13 @@
 // A view that has an update keeps what it said while only its params or the data change. With no argument
 // Shell.viewMode() and Shell.panelMode() say what was asked.
 //
-// Also: Shell.theme() says the theme and Shell.theme('light' | 'dark' | 'auto') sets it; Shell.shortcuts() opens the
+// Also: Shell.theme() says the scheme and Shell.theme('light' | 'dark' | 'auto') sets it; Shell.palette() says the
+// colour theme and Shell.palette('cobalt' | 'verdigris' | 'walnut' | 'pewter') sets it; Shell.contrast('standard' |
+// 'high') the contrast (App keys theme, palette, contrast; each kept in the browser); Shell.shortcuts() opens the
 // keys; Shell.views lists the eight views the frame knows ({ name, title, icon }).
 //
-// The frame's commands (App.run): new (N), decide (D, while a day waits), theme (T), shortcuts (?), and go.<view> for
+// The frame's commands (App.run): new (N), decide (D, while a day waits), theme (T), palette.<id> ("Theme: Verdigris"),
+// contrast, shortcuts (?), and go.<view> for
 // overview, pipeline, model, outputs, access, audit, status and new. Its sheets (App.openSheet): shortcuts, more.
 // It keeps hover:flow (App.get, App.watch): the id of the flow pointed at in the rail, or null. It follows hover:day:
 // the day pointed at anywhere on the page stands out in every flow's strip in the rail.
@@ -41,7 +44,8 @@
 //   the bar      status · new
 //   the phone    top-flow-menu · top-ask · top-who-menu · tab-<view> · tab-ask · tab-more · more-<view> ·
 //                more-demo-scenario (a select) · more-demo-next (and the kit's data-seg=light|dark|auto for the theme)
-//   menus        new-flow · act-as-<person> · theme-light · theme-dark · theme-auto · shortcuts · scenario-<id>
+//   menus        new-flow · act-as-<person> · palette-<id> · contrast-standard · contrast-high · theme-light ·
+//                theme-dark · theme-auto · shortcuts · scenario-<id>; in More: more-palette-<id>
 //   the hosts    panel-close and sheet-close (the handles of the bottom sheets) · state-home (a view not built yet) ·
 //                skip (the keyboard's way past the rail); the kit writes retry on "Try again" and close on a sheet's X
 (function () {
@@ -126,6 +130,82 @@
     if (theme !== undefined) App.set('theme', themeOf(theme));
     return App.get('theme');
   };
+
+  // The look's colour theme and the contrast setting (looks/night/palettes.css, written by process/looks/night/
+  // palettes.cjs): data-palette on <html> (none for Cobalt, the default) and data-contrast="high". index.html reads the
+  // same two keys before the first paint, and lets ?palette= and ?contrast= in the address override them for a picture;
+  // a choice made here is kept. Light, dark and auto stay the setting above, beside these.
+  const PALETTE_KEY = 'three-jobs:palette', CONTRAST_KEY = 'three-jobs:contrast';
+  const PALETTES = [{ id: 'cobalt', label: 'Cobalt' }, { id: 'verdigris', label: 'Verdigris' }, { id: 'walnut', label: 'Walnut' }, { id: 'pewter', label: 'Pewter' }];
+  const CONTRASTS = [{ id: 'standard', label: 'Standard' }, { id: 'high', label: 'High' }];
+  const paletteOf = (x) => (PALETTES.some((p) => p.id === x) ? x : 'cobalt');
+  const contrastOf = (x) => (x === 'high' ? 'high' : 'standard');
+  const paletteName = (id) => PALETTES.find((p) => p.id === id).label;
+  // What the page shows now (the address may have asked for it), then the person's choices from here on.
+  const shownPalette = () => paletteOf(page.getAttribute('data-palette'));
+  const shownContrast = () => contrastOf(page.getAttribute('data-contrast'));
+  let paletteChosen = false, contrastChosen = false;
+  function showPalette(id) {
+    if (id === 'cobalt') page.removeAttribute('data-palette'); else page.setAttribute('data-palette', id);
+    if (!paletteChosen) return;                    // the first set is what the page opened with: nothing to keep
+    try { if (id === 'cobalt') window.localStorage.removeItem(PALETTE_KEY); else window.localStorage.setItem(PALETTE_KEY, id); } catch (e) { /* this visit only */ }
+  }
+  function showContrast(id) {
+    if (id === 'high') page.setAttribute('data-contrast', 'high'); else page.removeAttribute('data-contrast');
+    if (!contrastChosen) return;
+    try { if (id === 'high') window.localStorage.setItem(CONTRAST_KEY, 'high'); else window.localStorage.removeItem(CONTRAST_KEY); } catch (e) { /* this visit only */ }
+  }
+  const choosePalette = (id) => { paletteChosen = true; App.set('palette', paletteOf(id)); };
+  const chooseContrast = (id) => { contrastChosen = true; App.set('contrast', contrastOf(id)); };
+  Shell.palette = function (id) { if (id !== undefined) choosePalette(id); return App.get('palette'); };
+  Shell.contrast = function (id) { if (id !== undefined) chooseContrast(id); return App.get('contrast'); };
+
+  /** A theme's swatch: a tiny picture of it, drawn from its own tokens (palettes.css writes --sw-<id>-*): its ground, its
+   * panel, the filled button, "where you are" and the rose. The name beside it says which; the tick says it is chosen. */
+  function swatch(id) {
+    return h('span.sh-sw', { 'data-pal': id, 'aria-hidden': 'true' },
+      h('span.sh-sw-panel'), h('span.sh-sw-here'), h('span.sh-sw-do'), h('span.sh-sw-rose'));
+  }
+  /** The theme rows of a menu: the four as one radio group, named, each with its swatch. */
+  function paletteRows() {
+    const now = App.get('palette');
+    return PALETTES.map((p) => ({ id: 'palette-' + p.id, label: p.label, checked: p.id === now, act: 'palette-' + p.id, onSelect: () => { choosePalette(p.id); return false; } }));
+  }
+  function contrastRows() {
+    const now = App.get('contrast');
+    return CONTRASTS.map((c) => ({ id: 'contrast-' + c.id, label: c.label, checked: c.id === now, act: 'contrast-' + c.id, onSelect: () => { chooseContrast(c.id); return false; } }));
+  }
+  /** After a menu is open: each theme row gets its swatch, and each set of choices becomes a named group. The ticks
+   * follow a choice at once, since the menu stays open on a theme (the page changes behind it: no Apply). */
+  function dressMenu(pop) {
+    if (!pop || !pop.el) return;
+    const el = pop.el;
+    PALETTES.forEach((p) => {
+      const row = el.querySelector('[data-item="palette-' + p.id + '"]');
+      if (row) row.insertBefore(swatch(p.id), row.firstChild);
+    });
+    [['palette-', 'Colour theme'], ['contrast-', 'Contrast'], ['theme-', 'Light or dark']].forEach(function (g) {
+      const rows = Array.prototype.filter.call(el.querySelectorAll('.k-menu-item'), (r) => (r.getAttribute('data-item') || '').indexOf(g[0]) === 0 || (g[0] === 'theme-' && /^theme-/.test(r.getAttribute('data-act') || '')));
+      if (!rows.length) return;
+      const group = h('div.sh-menu-group', { role: 'group', 'aria-label': g[1] });
+      rows[0].before(group);
+      rows.forEach((r) => group.appendChild(r));
+    });
+    const tick = function () {
+      const pal = App.get('palette'), con = App.get('contrast');
+      Array.prototype.forEach.call(el.querySelectorAll('.k-menu-item[data-item]'), function (r) {
+        const it = r.getAttribute('data-item'), m = /^(palette|contrast)-(.+)$/.exec(it);
+        if (!m) return;
+        const on = (m[1] === 'palette' ? pal : con) === m[2];
+        r.setAttribute('aria-checked', String(on));
+        const had = r.querySelector('.k-menu-check');
+        if (on && !had) r.appendChild(Kit.icon('check', { size: 16, cls: 'k-menu-check' }));
+        if (!on && had) had.remove();
+      });
+    };
+    const stops = [App.watch('palette', tick), App.watch('contrast', tick)];
+    new MutationObserver(function (m, ob) { if (!el.isConnected) { stops.forEach((s) => s && s()); ob.disconnect(); } }).observe(doc.body, { childList: true, subtree: true });
+  }
 
   // --------------------------------------------------------------- what the view on screen asked of the frame ----
 
@@ -475,49 +555,111 @@
     }
   }
 
-  /** The flows it reads, each with its state mark and its month as a strip. Drawn again only when one changed. */
+  /** The flows it reads, each with its state mark and its month: one mark a day, so the four read as four rows of the
+   * calendar. Drawn again only when one changed; the day selected and the day pointed at are lit without a redraw. */
   function drawFlows(flows, waits) {
-    const strips = !!(window.Charts && typeof window.Charts.strip === 'function');
-    const sig = JSON.stringify([strips, flows.map((f) => [f.id, f.name, f.state, f.word,
-      (f.strip || []).map((s) => s.state + (s.isToday ? '*' : '')).join(), waits.filter((w) => w.flow === f.id).map((w) => w.d + w.waited)])]);
-    if (rail.flowsSig === sig) return;
+    const sig = JSON.stringify(flows.map((f) => [f.id, f.name, f.state, f.word,
+      (f.strip || []).map((s) => s.d + s.state + (s.tone || '')).join(), waits.filter((w) => w.flow === f.id).map((w) => w.d + w.waited)]));
+    if (rail.flowsSig === sig) { lightSelected(); return; }
     rail.flowsSig = sig;
     rail.strips = [];
-    App.put(rail.flows, flows.map((f) => h('li', null, flowRow(f, waits.filter((w) => w.flow === f.id), strips))));
+    App.put(rail.flows, flows.map((f) => h('li', null, flowRow(f, waits.filter((w) => w.flow === f.id)))));
     lightFlow(App.get('hover:flow'));
     lightDay(App.get('hover:day'));
+    lightSelected();
   }
 
-  function flowRow(flow, holds, strips) {
+  function flowRow(flow, holds) {
     // Rose only while it holds a day that waits now; a hold that was decided is ink.
     const word = holds.length ? 'Holds ' + fmt.list(holds.map((w) => w.label)) + ' · ' + holds[0].waited : (flow.word || 'Normal');
     const mark = holds.length ? Kit.state('held', { thing: true, bare: true, size: 'sm', word: word })
       : Kit.state.thing(flow, { bare: true, size: 'sm', now: false });
     const point = (id) => () => App.set('hover:flow', id);
-    const row = h('button.sh-b.sh-row', {
+    const row = h('button.sh-b.sh-row.sh-flow-row', {
       type: 'button', 'data-act': 'flow', 'data-flow': flow.id, 'aria-label': flow.name + ': ' + word,
       // Its own level of the pipeline; a flow added here has none, and is a card on the estate's own level.
       onclick: () => App.go('pipeline', flow.level ? { level: flow.level } : { focus: 'flow:' + flow.id }),
       onpointerenter: point(flow.id), onpointerleave: point(null), onfocus: point(flow.id), onblur: point(null),
     },
       h('span.sh-flow-mark', null, mark), h('span.sh-row-name', null, flow.name),
-      strips && flow.strip ? h('span.sh-strip', { 'aria-hidden': 'true' }, stripOf(flow)) : null);
+      flow.strip && flow.strip.length ? monthOf(flow) : null);
     if (holds.length || flow.word) Kit.tip(row, word, { placement: 'right' });     // a flow as usual needs no word
     return row;
   }
 
-  /** A flow's month as a strip of ticks, kept so that a day pointed at elsewhere can be lit in it. */
-  function stripOf(flow) {
-    const strip = window.Charts.strip(flow.strip, { height: 12, today: false });
-    rail.strips.push(strip);
-    return strip;
+  // How a flow's day is drawn: quiet where its files and steps were as usual, raised and in the state's colour and
+  // shape where not (never colour alone: a pause is two bars, unusual a triangle, decided a filled square, kept back
+  // an open square, not judged an open ring). A day to come is a faint dot.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const sv = (name, attrs) => { const el = doc.createElementNS(SVG_NS, name); Object.keys(attrs).forEach((k) => el.setAttribute(k, attrs[k])); return el; };
+  function dayKind(e) {
+    const st = e.state;
+    if (st === 'toCome' || st === 'notArrived' || st === 'notBuilt' || st === 'noRun') return 'none';
+    if (st === 'unusual') return 'warn';
+    if (st === 'notJudged') return 'unjudged';
+    if (st === 'kept') return 'kept';
+    if (st === 'held' || st === 'refused' || st === 'waiting') return e.tone === 'bad' ? 'bad' : e.tone === 'muted' ? 'kept' : 'ink';
+    if (st === 'waited') return 'muted';
+    return 'quiet';
+  }
+  const DAY_W = 6, WEEK_GAP = 3, H_STRIP = 12;
+
+  /** A flow's month: a mark a day, in weeks (a little more room before each Monday). */
+  function monthOf(flow) {
+    let x = 0;
+    const cols = flow.strip.map((e, i) => {
+      if (i > 0 && new Date(e.d + 'T12:00:00Z').getUTCDay() === 1) x += WEEK_GAP;
+      const at = x; x += DAY_W;
+      return { e, x: at, kind: dayKind(e) };
+    });
+    const svg = sv('svg', { class: 'sh-month', viewBox: '0 0 ' + x + ' ' + H_STRIP, width: x, height: H_STRIP, 'aria-hidden': 'true', focusable: 'false' });
+    const lit = sv('g', { class: 'sh-month-lit' }), marks = sv('g', {});
+    svg.appendChild(lit); svg.appendChild(marks);
+    cols.forEach(function (c) {
+      const cx = c.x + DAY_W / 2, g = sv('g', { 'data-d': c.e.d, 'data-k': c.kind });
+      const rect = (x0, y0, ww, hh, cls) => g.appendChild(sv('rect', { x: x0, y: y0, width: ww, height: hh, rx: Math.min(1, ww / 2), class: cls }));
+      if (c.kind === 'quiet') rect(cx - 1, H_STRIP - 4, 2, 3, 'sh-m-quiet');
+      else if (c.kind === 'muted') rect(cx - 1, H_STRIP - 7, 2, 6, 'sh-m-muted');
+      else if (c.kind === 'warn') g.appendChild(sv('path', { d: `M${cx - 2.75},${H_STRIP - 1}L${cx},${H_STRIP - 7}L${cx + 2.75},${H_STRIP - 1}Z`, class: 'sh-m-warn' }));
+      else if (c.kind === 'bad') { rect(cx - 2.5, 1, 2, H_STRIP - 2, 'sh-m-bad'); rect(cx + 0.5, 1, 2, H_STRIP - 2, 'sh-m-bad'); }
+      else if (c.kind === 'ink') rect(cx - 2.25, H_STRIP - 6.5, 4.5, 4.5, 'sh-m-ink');
+      else if (c.kind === 'kept') rect(cx - 2, H_STRIP - 6, 4, 4, 'sh-m-kept');
+      else if (c.kind === 'unjudged') g.appendChild(sv('circle', { cx: cx, cy: H_STRIP - 3.5, r: 2, class: 'sh-m-kept' }));
+      else g.appendChild(sv('circle', { cx: cx, cy: H_STRIP - 1.5, r: 0.75, class: 'sh-m-none' }));
+      marks.appendChild(g);
+    });
+    rail.strips.push({ svg, lit, cols });
+    return h('span.sh-strip', { 'aria-hidden': 'true' }, svg);
   }
 
-  /** The day pointed at anywhere on the page (hover:day) stands out in every flow's strip: one column down the rail. */
-  function lightDay(day) {
-    const d = typeof day === 'string' ? day : (day && day.d) || null;
-    (rail.strips || []).forEach(function (strip) { if (typeof strip.focus === 'function') strip.focus(d); });
+  /** Light one day of every flow's month: "where you are" (cerulean) for the day selected, a quiet lift for the day
+   * pointed at. Both are a band behind the day's column, so the mark itself keeps its own colour and shape. */
+  function lightIn(kind, d) {
+    (rail.strips || []).forEach(function (s) {
+      const was = s.lit.querySelector('[data-lit="' + kind + '"]');
+      if (was) was.remove();
+      const c = d && s.cols.find((x) => x.e.d === d);
+      if (!c) return;
+      const band = sv('rect', { x: c.x - 0.5, y: 0, width: DAY_W + 1, height: H_STRIP, rx: 1.5, 'data-lit': kind, class: 'sh-m-' + kind });
+      if (kind === 'sel') s.lit.appendChild(band); else s.lit.insertBefore(band, s.lit.firstChild);
+    });
   }
+  function lightDay(day) { lightIn('hover', typeof day === 'string' ? day : (day && day.d) || null); }
+
+  /** The day the page has selected, where it has one: the overview's (its params, else the day it opens on while a day
+   * waits), or a day a view was opened on. None while the overview shows the month (its cells select none either). */
+  const isDay = (d) => typeof d === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d);
+  function selectedDay() {
+    const r = App.route(), p = r.params || {};
+    if (r.view === HOME) {
+      if (p.side === 'month') return null;
+      if (isDay(p.day)) return p.day;
+      const waits = State.waiting();
+      return waits.length ? waits[0].d : null;
+    }
+    return isDay(p.date) ? p.date : isDay(p.day) ? p.day : null;
+  }
+  function lightSelected() { lightIn('sel', selectedDay()); }
 
   function lightFlow(id) {
     Array.prototype.forEach.call(rail.flows.children, function (li) {
@@ -549,9 +691,10 @@
     const themes = THEMES.map((t) => ({
       id: t.id, label: t.label, icon: t.icon, checked: t.id === theme, act: 'theme-' + t.id, onSelect: after(() => App.set('theme', t.id)),
     }));
-    Kit.menu(anchor, [{ head: 'Act as' }].concat(people, ['-', { head: 'Theme' }], themes, ['-',
+    dressMenu(Kit.menu(anchor, [{ head: 'Act as' }].concat(people, ['-', { head: 'Colour theme' }], paletteRows(),
+      [{ head: 'Contrast' }], contrastRows(), [{ head: 'Light or dark' }], themes, ['-',
       { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'keyboard', keys: '?', act: 'shortcuts', onSelect: after(() => App.openSheet('shortcuts')) }]),
-    { label: 'Person and theme', placement: placement || 'bottom-end' });
+    { label: 'Person and theme', placement: placement || 'bottom-end', class: 'sh-who-pop' }));
   }
 
   function actAs(id) {
@@ -751,9 +894,36 @@
     const rows = VIEWS.filter((v) => !v.tab).map((v) => h('button.sh-b.sh-row', {
       type: 'button', 'data-act': 'more-' + v.name, 'aria-current': v.name === here ? 'page' : null, onclick: () => App.go(v.name),
     }, ico(v.icon, 20), h('span.sh-row-name', null, v.title), ico('chevron-right', 16)));
-    const theme = Kit.segmented({ label: 'Theme', value: App.get('theme'), onChange: (id) => App.set('theme', id),
+    const theme = Kit.segmented({ label: 'Light or dark', value: App.get('theme'), onChange: (id) => App.set('theme', id),
       options: THEMES.map((t) => ({ id: t.id, label: t.label, icon: t.icon })) });
-    return [h('div.sh-more', null, rows), h('div.sh-more-line', null, h('span', null, 'Theme'), theme), sheetDemo(close)];
+    return [h('div.sh-more', null, rows), h('div.sh-more-line', null, h('span', null, 'Light or dark'), theme),
+      paletteSetting(), contrastSetting(), sheetDemo(close)];
+  }
+
+  /** The four themes in a sheet: a radio group of rows, each its swatch and its name, the chosen one ticked. */
+  function paletteSetting() {
+    const now = App.get('palette');
+    const rows = PALETTES.map((p) => h('button.sh-b.sh-pal', { type: 'button', role: 'radio', 'data-act': 'more-palette-' + p.id, 'data-pal': p.id,
+      'aria-checked': String(p.id === now), tabindex: p.id === now ? '0' : '-1' }, swatch(p.id), h('span.sh-pal-name', null, p.label),
+      Kit.icon('check', { size: 16, cls: 'sh-pal-tick' })));
+    const group = h('div.sh-pals', { role: 'radiogroup', 'aria-label': 'Colour theme' }, rows);
+    const pick = (row, focus) => { choosePalette(row.getAttribute('data-pal')); if (focus) row.focus(); };
+    const show = (id) => rows.forEach((r) => { const on = r.getAttribute('data-pal') === id; r.setAttribute('aria-checked', String(on)); r.tabIndex = on ? 0 : -1; });
+    rows.forEach((r) => r.addEventListener('click', () => pick(r)));
+    group.addEventListener('keydown', function (e) {
+      const i = rows.indexOf(e.target.closest('.sh-pal'));
+      const to = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (i < 0 || !to) return;
+      e.preventDefault();
+      pick(rows[(i + to + rows.length) % rows.length], true);
+    });
+    const stop = App.watch('palette', show);
+    new MutationObserver(function (m, ob) { if (!group.isConnected) { if (stop) stop(); ob.disconnect(); } }).observe(doc.body, { childList: true, subtree: true });
+    return h('div.sh-more-block', null, h('div.sh-more-line', null, h('span', null, 'Colour theme')), group);
+  }
+  function contrastSetting() {
+    const seg = Kit.segmented({ label: 'Contrast', value: App.get('contrast'), onChange: (id) => chooseContrast(id), options: CONTRASTS.map((c) => ({ id: c.id, label: c.label })) });
+    return h('div.sh-more-line', null, h('span', null, 'Contrast'), seg);
   }
 
   App.sheet('shortcuts', { render(el, params, close) { App.put(el, Kit.sheet({ title: 'Keyboard shortcuts', size: 'narrow', body: shortcutList(), close: close })); } });
@@ -872,7 +1042,11 @@
       get title() { const w = dayToDecide(); return w ? 'Decide ' + w.label : 'Decide the day that waits'; },
       get hint() { const w = dayToDecide(); return w ? w.human : ''; },
     });
-    App.command({ id: 'theme', title: 'Switch the theme', hint: 'Light or dark', keys: 'T', run: flipTheme });
+    App.command({ id: 'theme', title: 'Switch light and dark', hint: 'Light or dark', keys: 'T', run: flipTheme });
+    PALETTES.forEach((p) => App.command({ id: 'palette.' + p.id, title: 'Theme: ' + p.label, hint: p.id === 'cobalt' ? 'Colour theme · the default' : 'Colour theme',
+      when: () => App.get('palette') !== p.id, run: () => choosePalette(p.id) }));
+    App.command({ id: 'contrast', get title() { return App.get('contrast') === 'high' ? 'Contrast: Standard' : 'Contrast: High'; }, hint: 'Text, lines and marks',
+      run: () => chooseContrast(App.get('contrast') === 'high' ? 'standard' : 'high') });
     App.command({ id: 'shortcuts', title: 'Keyboard shortcuts', keys: '?', run: () => { if (noSheet()) App.openSheet('shortcuts'); } });
     VIEWS.forEach((v) => App.command({ id: 'go.' + v.name, title: v.title, hint: 'Go to', when: () => App.route().view !== v.name, run: () => App.go(v.name) }));
   }
@@ -881,7 +1055,12 @@
 
   /** Everything the frame says from State: after every change of the data, of the scenario and of the route. */
   function drawData() {
-    const today = State.today(), waits = State.waiting(), flows = State.flows(today.d, today.month);
+    // the flows' months follow the month the overview shows, else today's
+    const today = State.today(), waits = State.waiting(), route = App.route(), p = route.params || {};
+    const ym = /^[0-9]{4}-[0-9]{2}$/;
+    const shownMonth = route.view === HOME && ym.test(p.ym || '') ? p.ym : route.view === HOME && ym.test((p.day || '').slice(0, 7)) ? p.day.slice(0, 7) : today.month;
+    let flows;
+    try { flows = State.flows(today.d, shownMonth); } catch (e) { flows = State.flows(today.d, today.month); }
     drawToday(today, flows.find(isOwn) || ownFlow());
     drawCount(waits);
     drawFlows(flows.filter((f) => !isOwn(f)), waits);
@@ -937,6 +1116,8 @@
       App.toasts().forEach(function (toast) { if (toast.undo) App.dismissToast(toast.id); });
     });
     App.watch('theme', showTheme);
+    App.watch('palette', showPalette);
+    App.watch('contrast', showContrast);
     App.watch('hover:flow', lightFlow);
     App.watch('hover:day', lightDay);
     // The Demo's line is cut by measure: again once the fonts are in, and when the rail comes on screen.
@@ -957,6 +1138,8 @@
     listen();
     App.views().forEach(adopt);
     App.set('theme', keptTheme());
+    App.set('palette', shownPalette());
+    App.set('contrast', shownContrast());
     started = true;
     App.start({ view: at.view, panel: at.panel, sheet: at.sheet, toasts: at.toasts, home: HOME });
   }

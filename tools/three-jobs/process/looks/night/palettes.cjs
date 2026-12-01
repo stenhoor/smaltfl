@@ -1,34 +1,37 @@
 #!/usr/bin/env node
-// palettes.cjs: themes of the night look, written by one rule (plain Node, no dependency).
+// palettes.cjs: the night look's themes, written and checked by one rule (plain Node, no dependency, no file outside
+// this folder but the sheet it writes).
 //
 //   node process/looks/night/palettes.cjs [--check] [--table FILE] [--only NAME,NAME]
 //
-// Reads palettes.json beside it: a theme is its name, the ground's hue and chroma for dark and light (and the light
-// behind the rail and the frame), its action hue ("do this") and its "where you are" hue. For each theme it
-//   1. builds every token of the look's two token blocks (look.src.css, light and dark) from a fixed lightness ladder:
-//      grounds, raised surfaces, lines, text and muted text tinted toward the ground; the hairlines, tints, shadows,
-//      the panel's top light and the ground's gradients in the ground's own hue; the data ink, the band, the button,
-//      the link and the cerulean from the theme's two accent hues; rose, amber and green at their fixed hue;
-//   2. converts OKLCH to sRGB, clamping chroma into the gamut along constant lightness and hue (bisection);
-//   3. checks the rule: no chromatic role (C > .06) within 35 degrees of rose 355, amber 80 or green 155; the ground's
-//      chroma under its caps (dark .036, light .02, a warm ground .015, never olive 90-110); the written grounds on the
-//      ladder; WCAG 2 contrast for every role pair that matters, and APCA Lc for body text (APCA-W3 0.0.98G-4g, the
-//      published constants, tested below against the published examples before it is used);
-//   4. simulates protanopia and deuteranopia (Machado, Oliveira and Fernandes 2009, severity 1.0, applied in linear
-//      sRGB) and says how far apart the three states stay on each theme's panel;
-//   5. writes app/tries/pal-<name>/try.css (the tokens, light, then dark twice as the look's builder writes its dark
-//      blocks: under prefers-color-scheme dark with light not forced, and under data-theme="dark") and an empty
-//      try.js, for every theme but the present one ("cobalt", which only gets its table).
-// --check writes nothing. --table FILE also writes the contrast tables as Markdown to FILE.
+// Reads palettes.json beside it: each theme's values for dark and light, set by eye and entered as they are (a colour is
+// [L, C, H] in OKLCH or a '#hex'; in a gradient, ok(L C H / a)). For each theme it
+//   1. expands them into EVERY colour token of the look (look.src.css's two token blocks) and one more,
+//      --lk-shade-rgb (the theme's own near-black for shadows, three numbers);
+//   2. makes the theme's HIGH contrast values by the 'high' ladder (palettes.json): the grounds, lines and text moved
+//      to the ladder's lightness keeping their chroma and hue, the states lifted in lightness at their fixed hue until
+//      4.5:1, the quiet marks and hairlines firmer, the button solved again for its panel;
+//   3. checks the rule: rose, amber and green never move in hue (standard: the look's own values exactly); no
+//      chromatic role (C > .06) within 35 degrees of them; "do this", "where you are" and the data ink in the free arc
+//      (190 to 325); the ladder of lightness in order; WCAG 2 for every pair that matters (text 4.5:1, marks 3:1),
+//      APCA Lc for body text (APCA-W3 0.0.98G-4g, tested below against its published examples), muted Lc >= 75 in
+//      high; data ink and "where you are" at least 15 OKLab units (x100) from the green of "as usual", in normal vision
+//      and simulated deuteranopia and protanopia (Machado, Oliveira and Fernandes 2009, severity 1.0, in linear sRGB:
+//      the matrices as colorspacious 1.1.2 publishes them; cb.cjs tests the simulation against colorspacious's own
+//      output); the status page's three bars ("went out", "decided", the paused day) told apart; the rose wash's edge
+//      on the paper;
+//   4. writes app/looks/night/palettes.css: for each theme but the default, its tokens under
+//      :root[data-look="night"][data-palette="<name>"] (light, then dark twice as the look's builder writes its dark
+//      blocks: under prefers-color-scheme dark with light not forced, and under data-theme="dark"); then, for all four
+//      themes, the tokens the HIGH setting changes under [data-contrast="high"] (the default's under :not([data-palette])),
+//      light and dark each under its own scheme so neither leaks into the other.
+// --check writes nothing. --table FILE writes the tables as Markdown. Exit code 1 on any rule problem or contrast failure.
 'use strict';
 const fs = require('node:fs'), path = require('node:path');
-const here = __dirname, appDir = path.join(here, '../../../app');
-const args = process.argv.slice(2);
-const flag = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
-const tableFile = flag('--table'), only = flag('--only'), checkOnly = args.includes('--check');
+const here = __dirname, sheet = path.join(here, '../../../app/looks/night/palettes.css');
 const spec = JSON.parse(fs.readFileSync(path.join(here, 'palettes.json'), 'utf8'));
 
-// ───────────────────────────────────────────────────────────────────────────────────────── colour maths ────
+// ─────────────────────────────────────────────────────────────────────────────────────────── colour maths ────
 // OKLab (Björn Ottosson, 2020), sRGB (IEC 61966-2-1).
 function oklabToLin(L, a, b) {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
@@ -40,349 +43,368 @@ function linToOklab([r, g, b]) {
 }
 const lchToLin = (L, C, H) => oklabToLin(L, C * Math.cos(H * Math.PI / 180), C * Math.sin(H * Math.PI / 180));
 const inGamut = (lin) => lin.every((v) => v >= -1e-5 && v <= 1 + 1e-5);
-/** Chroma clamped into sRGB along constant L and H. Returns { L, C, H, clamped }. */
 function clampLch(L, C, H) {
-  if (inGamut(lchToLin(L, C, H))) return { L, C, H, clamped: false };
+  if (inGamut(lchToLin(L, C, H))) return [L, C, H];
   let lo = 0, hi = C;
   for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (inGamut(lchToLin(L, m, H))) lo = m; else hi = m; }
-  return { L, C: lo, H, clamped: true };
+  return [L, lo, H];
 }
 const enc = (v) => { v = Math.min(1, Math.max(0, v)); return v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055; };
 const dec = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-/** An OKLCH colour as 8-bit sRGB, after the gamut clamp. */
-function rgbOf(L, C, H) { const k = clampLch(L, C, H); return lchToLin(k.L, k.C, k.H).map((v) => Math.round(enc(v) * 255)); }
-const hexOf = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
 const parseHex = (h) => { h = h.replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
+const hexOf = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
 const linOf = (rgb) => rgb.map((v) => dec(v / 255));
-function lchOfRgb(rgb) { const [L, a, b] = linToOklab(linOf(rgb)); return { L, C: Math.hypot(a, b), H: (Math.atan2(b, a) * 180 / Math.PI + 360) % 360 }; }
+const ofLin = (lin) => lin.map((v) => Math.round(enc(v) * 255));
+/** Any colour of the record ([L, C, H] or '#hex') as 8-bit sRGB, after the gamut clamp. */
+const rgb = (x) => (typeof x === 'string' ? parseHex(x) : ofLin(lchToLin(...clampLch(x[0], x[1], x[2]))));
+function lchOf(x) { const [L, a, b] = linToOklab(linOf(rgb(x))); return [L, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360]; }
 const over = (fg, alpha, bg) => fg.map((v, i) => Math.round(v * alpha + bg[i] * (1 - alpha)));
-// WCAG 2 relative luminance and ratio
-const lum = (rgb) => { const [r, g, b] = linOf(rgb); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const lum = (c) => { const [r, g, b] = linOf(c); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const wcag = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const dE = (a, b) => { const x = linToOklab(linOf(a)), y = linToOklab(linOf(b)); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) * 100; };
+const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 // APCA-W3 0.0.98G-4g (Myndex), the published constants. Lc for text on bg; negative is light text on a dark ground.
 function apca(txt, bg) {
-  const Y = (rgb) => { const [r, g, b] = rgb.map((v) => (v / 255) ** 2.4); let y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b; if (y < 0.022) y += (0.022 - y) ** 1.414; return y; };
+  const Y = (c) => { const [r, g, b] = c.map((v) => (v / 255) ** 2.4); let y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b; if (y < 0.022) y += (0.022 - y) ** 1.414; return y; };
   const yt = Y(txt), yb = Y(bg);
   if (Math.abs(yb - yt) < 0.0005) return 0;
   if (yb > yt) { const s = (yb ** 0.56 - yt ** 0.57) * 1.14; return s < 0.1 ? 0 : (s - 0.027) * 100; }
   const s = (yb ** 0.65 - yt ** 0.62) * 1.14; return s > -0.1 ? 0 : (s + 0.027) * 100;
 }
-// the published examples of apca-w3's README: #888 on #fff 63.056, #fff on #888 -68.541, #000 on #aaa 58.146, #aaa on #000 -56.24
 const APCA_TESTS = [['#888888', '#ffffff', 63.056], ['#ffffff', '#888888', -68.541], ['#000000', '#aaaaaa', 58.146], ['#aaaaaa', '#000000', -56.24]];
 const apcaOk = APCA_TESTS.every(([t, b, want]) => Math.abs(apca(parseHex(t), parseHex(b)) - want) < 0.05);
-// colour vision deficiency: Machado, Oliveira and Fernandes (2009), severity 1.0, on linear sRGB
+// Colour vision deficiency: Machado, Oliveira and Fernandes (2009), severity 1.0, on linear sRGB, as colorspacious 1.1.2
+// (cvd.py, machado_et_al_2009_matrices[...][100]) publishes the matrices and applies them.
 const CVD = {
-  protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
   deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+  protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
 };
-const simulate = (rgb, m) => { const l = linOf(rgb); return m.map((row) => Math.round(enc(row[0] * l[0] + row[1] * l[1] + row[2] * l[2]) * 255)); };
-const dE = (a, b) => { const x = linToOklab(linOf(a)), y = linToOklab(linOf(b)); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) * 100; };
-const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+const simulate = (c, m) => { const l = linOf(c); return ofLin(m.map((row) => row[0] * l[0] + row[1] * l[1] + row[2] * l[2])); };
+const R = spec.rule;
+const VISION = { normal: (c) => c, deuteranopia: (c) => simulate(c, CVD.deuteranopia), protanopia: (c) => simulate(c, CVD.protanopia) };
 
-// ───────────────────────────────────────────────────────────────────────────────────────────── the rule ────
-// The ladder: [lightness, the ground's chroma times this]. Every theme but 'high' uses 'standard'.
-const LADDER = {
-  dark: {
-    standard: { bg: [.155, 1], surface: [.2, 1], well: [.18, .94], card: [.18, .94], sunk: [.27, 1.06], panel: [.25, 1.06], float: [.3, 1.18],
-      tileTop: [.305, 1.12], tile: [.285, 1.06], line: [.45, 1.06], edge: [.68, 1], muted: [.77, .88], ink2: [.885, .59], ink: [.965, .29] },
-    high: { bg: [.115, 1], surface: [.155, 1], well: [.135, .94], card: [.135, .94], sunk: [.235, 1.06], panel: [.205, 1.06], float: [.26, 1.18],
-      tileTop: [.265, 1.12], tile: [.245, 1.06], line: [.55, 1.06], edge: [.78, 1], muted: [.86, .7], ink2: [.935, .45], ink: [.985, .2] },
-  },
-  light: {
-    standard: { bg: [.945, 1], surface: [.968, .65], sunk: [.935, 1], well: [.955, .9], line: [.86, 1.2], edge: [.56, 2], muted: [.49, 2.25], ink2: [.36, 2.5], ink: [.2, 2.5], card: [.988, .25] },
-    high: { bg: [.93, 1], surface: [.958, .65], sunk: [.915, 1], well: [.945, .9], line: [.74, 1.2], edge: [.42, 2], muted: [.37, 2.25], ink2: [.27, 2.5], ink: [.13, 2.5], card: [.992, .25] },
-  },
-};
-// the states: the present look's own values; the hue stays, the lightness moves only where contrast asks
-const STATES = {
-  dark: { rose: '#ff86b5', amber: '#e8b866', green: '#67d391' },
-  light: { rose: '#a3195b', amber: '#8a5a12', green: '#1d6b3a' },
-};
+// ───────────────────────────────────────────────────────────────────────────────────── the tokens of a theme ────
+const css = (x) => (typeof x === 'string' ? x : `oklch(${x[0]} ${x[1]} ${x[2]})`);
+const t3 = (x) => rgb(x).join(' ');
+const a = (x, al) => `rgb(${t3(x)} / ${+al.toFixed(3)})`;
+const gradient = (s) => s.replace(/ok\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\/\s*([\d.]+)\s*\)/g, (m, L, C, H, al) => a([+L, +C, +H], +al));
 
-/** A state at its fixed hue, lightness stepped (up in dark, down in light) until it reads 4.5:1 on every ground. */
-function stateOn(hex, scheme, grounds, lift) {
-  const o = lchOfRgb(parseHex(hex));
-  let L = o.L + lift, rgb = rgbOf(L, o.C, o.H), moved = lift !== 0;
-  const worst = () => Math.min(...grounds.map((g) => wcag(rgb, g)));
-  for (let i = 0; i < 60 && worst() < 4.5; i++) { L += scheme === 'dark' ? 0.005 : -0.005; rgb = rgbOf(L, o.C, o.H); moved = true; }
-  return { rgb, L, C: o.C, H: o.H, moved: moved ? (L - o.L).toFixed(3) : '0' };
+function block(s, p) {
+  const D = s === 'dark', sh = p.shade;
+  return {
+    ...(D ? { 'color-scheme': 'dark' } : {}),
+    '--bg': css(p.bg), '--surface': css(p.surface), '--sunk': css(p.sunk), '--well': css(p.well),
+    '--line': css(p.line), '--edge-control': css(p.edge),
+    '--muted': css(p.muted), '--ink-2': css(p.ink2), '--ink': css(p.ink),
+    '--action': css(p.link), '--action-wash': css(p.actionWash), '--on-action': css(p.onAction), '--on-action-tint': a(p.onAction, D ? 0.14 : 0.16),
+    '--bad': css(p.bad), '--bad-wash': css(p.badWash), '--warn': css(p.warn), '--warn-wash': css(p.warnWash), '--ok': css(p.ok), '--ok-wash': css(p.okWash),
+    '--ink-rgb': t3(p.ink), '--bad-rgb': t3(p.bad), '--warn-rgb': t3(p.warn), '--ok-rgb': t3(p.ok), '--action-rgb': t3(p.link),
+    '--hair': a(p.hairc, p.hair[0]), '--hair-2': a(p.hairc, p.hair[1]),
+    '--tint-1': a(p.hairc, p.tint[0]), '--tint-2': a(p.hairc, p.tint[1]), '--tint-3': a(p.hairc, p.tint[2]),
+    '--raise-bg': css(p.panel), '--float-bg': css(p.float),
+    '--raise': D ? `inset 0 1px 0 ${a(p.lit, 0.07)}, 0 0 0 1px ${a(p.hairc, 0.1)}, 0 1px 2px ${a(sh, 0.4)}, 0 8px 18px -8px ${a(sh, 0.6)}`
+      : `0 0 0 1px ${a(sh, 0.08)}, 0 1px 2px ${a(sh, 0.06)}, 0 6px 16px -6px ${a(sh, 0.16)}`,
+    '--float': D ? `inset 0 1px 0 ${a(p.lit, 0.08)}, 0 0 0 1px ${a(p.hairc, 0.15)}, 0 2px 4px ${a(sh, 0.4)}, 0 20px 48px -8px ${a(sh, 0.75)}`
+      : `0 0 0 1px ${a(sh, 0.09)}, 0 2px 4px ${a(sh, 0.06)}, 0 18px 40px -10px ${a(sh, 0.26)}`,
+    '--btn-shadow': D ? `inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px ${a(sh, 0.5)}` : `inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px ${a(sh, 0.3)}`,
+    '--glass': a(p.surface, 0.86), '--scrim': a(sh, D ? 0.62 : 0.3),
+    '--dim': p.dim || (D ? '.36' : '.46'),
+    '--chart-ink': a(p.chart, D ? 0.84 : 0.78), '--chart-mid': a(p.chart, D ? 0.42 : 0.34), '--chart-soft': a(p.chart, D ? 0.14 : 0.12),
+    '--chart-grid': a(p.hairc, D ? 0.08 : 0.07), '--chart-axis': a(p.hairc, Math.min(1, (D ? 0.2 : 0.16) * (p.firm || 1))), '--chart-label': css(p.muted),
+    '--lk-here': css(p.here), '--lk-here-mark': css(p.hereMark), '--lk-here-rgb': t3(p.hereMark),
+    '--lk-focus': css(p.focus),
+    '--lk-do': css(p.btn), '--lk-do-hi': css(p.btnHi), '--lk-on-do': css(p.onBtn),
+    '--lk-do-shadow': D ? `inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 ${a(sh, 0.3)}, 0 1px 2px ${a(sh, 0.55)}, 0 4px 10px -6px ${a(p.btn, 0.45)}`
+      : `inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px ${a(sh, 0.3)}, 0 8px 18px -8px ${a(p.btn, 0.6)}`,
+    '--lk-data': a(p.data, p.dataA[0]), '--lk-data-strong': a(p.data, p.dataA[1]), '--lk-data-rgb': t3(p.data),
+    '--lk-tile': D ? `linear-gradient(180deg, ${css(p.tileTop)}, ${css(p.tile)} 60%)` : css(p.tile),
+    '--lk-lit': `inset 0 1px 0 ${a(p.lit, D ? 0.09 : 0.9)}`,
+    '--lk-tile-lift': D ? `inset 0 1px 0 ${a(p.lit, 0.1)}, 0 0 0 1px ${a(p.hairc, 0.06)}, 0 1px 2px ${a(sh, 0.4)}, 0 4px 10px -8px ${a(sh, 0.6)}`
+      : `0 0 0 1px ${a(sh, 0.085)}, 0 1px 2px ${a(sh, 0.05)}, 0 4px 10px -8px ${a(sh, 0.16)}`,
+    '--lk-tile-hover': D ? `inset 0 1px 0 ${a(p.lit, 0.14)}, 0 0 0 1px ${a(p.hairc, 0.14)}, 0 2px 4px ${a(sh, 0.45)}, 0 12px 24px -10px ${a(sh, 0.8)}`
+      : `0 0 0 1px ${a(sh, 0.1)}, 0 2px 4px ${a(sh, 0.08)}, 0 12px 24px -10px ${a(sh, 0.3)}`,
+    '--lk-band': a(p.bandColor || p.hereMark, p.band),
+    '--lk-rose': css(p.roseField),
+    '--lk-rose-glow': D ? `radial-gradient(120% 95% at 50% 0%, ${a(p.bad, 0.2)}, ${a(p.bad, 0.04)} 62%, ${a(p.bad, 0)} 90%)`
+      : 'radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 70%)',
+    '--lk-rose-edge': `inset 0 0 0 1.5px ${css(p.bad)}`,
+    '--lk-rose-lift': D ? `0 0 0 1px ${a(p.bad, 0.06)}, 0 10px 26px -10px ${a(p.bad, 0.34)}` : `0 6px 16px -8px ${a(p.bad, 0.35)}`,
+    '--lk-rose-tick': css(p.roseTick),
+    '--lk-tick-glow': D ? `drop-shadow(0 0 3px ${a(p.bad, 0.85)})` : `drop-shadow(0 0 2px ${a(p.bad, 0.45)})`,
+    '--lk-band-rose': D ? 'linear-gradient(180deg, oklch(.47 .15 10 / .6), oklch(.44 .14 10 / .5))' : 'linear-gradient(180deg, oklch(.9 .06 0 / .95), oklch(.93 .045 0 / .85))',
+    '--lk-pill': css(p.bad), '--lk-on-pill': D ? '#2b0716' : '#ffffff',
+    '--lk-card': css(p.card),
+    '--lk-panel-top': D ? `linear-gradient(180deg, ${a(p.panelLight, 0.07)}, ${a(p.panelLight, 0)} 280px)` : 'linear-gradient(180deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0))',
+    '--lk-card-edge': D ? `0 0 0 1px ${a(p.hairc, 0.085 * (p.firm || 1))}, inset 0 1px 0 ${a(p.lit, 0.04)}` : `0 0 0 1px ${a(sh, 0.08 * (p.firm || 1))}`,
+    '--lk-field-light': 'linear-gradient(transparent, transparent)',
+    '--lk-panel-lift': D ? `inset 0 1px 0 ${a(p.lit, 0.09)}, 0 0 0 1px ${a(p.hairc, 0.12 * (p.firm || 1))}, 0 2px 4px ${a(sh, 0.35)}, 0 26px 52px -22px ${a(sh, 0.85)}`
+      : `0 0 0 1px ${a(sh, 0.08 * (p.firm || 1))}, 0 1px 2px ${a(sh, 0.06)}, 0 14px 34px -14px ${a(sh, 0.28)}`,
+    '--lk-beak-shadow': D ? `drop-shadow(-3px 4px 6px ${a(sh, 0.5)})` : `drop-shadow(-2px 3px 4px ${a(sh, 0.14)})`,
+    '--lk-ground': gradient(p.ground),
+    '--lk-rail': gradient(p.rail), '--lk-rail-edge': D ? `inset 0 0 0 1px ${a(p.hairc, 0.07)}, inset 0 1px 0 ${a(p.lit, 0.1)}, 0 20px 44px -22px ${a(sh, 0.7)}` : 'none',
+    '--lk-pane-light': gradient(p.paneLight),
+    '--lk-pane-edge': D ? `0 0 0 1px ${a(p.hairc, 0.09)}, inset 0 1px 0 ${a(p.lit, 0.07)}, 0 30px 60px -30px ${a(sh, 0.8)}`
+      : `0 0 0 1px ${a(sh, 0.08)}, 0 1px 2px ${a(sh, 0.04)}, 0 24px 48px -28px ${a(sh, 0.3)}`,
+    '--lk-wave': css(p.link), '--lk-chip': css(p.hereMark),
+    '--lk-more': a(D ? sh : p.hairc, D ? 0.55 : 0.12),
+    '--lk-shade-rgb': t3(sh),
+  };
 }
-/** The button's lightness: white on it 4.5:1 and it 3:1 on the panel, the most of the smaller of the two. */
-function buttonOn(H, C, panel) {
+
+// ────────────────────────────────────────────────────────────────────────────────── the high contrast ladder ────
+const withL = (x, L) => { const [, C, H] = lchOf(x); return [+L.toFixed(4), +C.toFixed(4), +H.toFixed(2)]; };
+const GROUND_KEYS = ['bg', 'surface', 'card', 'well', 'sunk', 'panel', 'float', 'tile', 'tileTop'];
+/** A state at its fixed hue, lightness stepped (up in dark, down in light) from lift until it reads 4.5:1 on every ground. */
+function stateOn(x, s, grounds, lift) {
+  const [L0, C, H] = lchOf(x);
+  let L = L0 + lift, c = rgb([L, C, H]);
+  for (let i = 0; i < 80 && Math.min(...grounds.map((g) => wcag(c, g))) < 4.5; i++) { L += s === 'dark' ? 0.005 : -0.005; c = rgb([L, C, H]); }
+  return [+L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
+}
+/** The dark button's lightness: white on it 4.5:1 and it 3:1 on the panel, the most of the smaller margin. */
+function buttonOn(x, panel) {
+  const [, C, H] = lchOf(x);
   let best = null;
-  for (let L = 0.40; L <= 0.70; L += 0.0025) {
-    const rgb = rgbOf(L, C, H), a = wcag([255, 255, 255], rgb), b = wcag(rgb, panel);
-    const score = Math.min(a / 4.5, b / 3);
-    if (!best || score > best.score) best = { L, rgb, score, onBtn: a, onPanel: b };
+  for (let L = 0.4; L <= 0.7; L += 0.0025) {
+    const c = rgb([L, C, H]), score = Math.min(wcag([255, 255, 255], c) / 4.5, wcag(c, panel) / 3);
+    if (!best || score > best.score) best = { L, score };
   }
-  return best;
+  return [+best.L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
 }
-
-function build(theme) {
-  const ladderName = theme.ladder || 'standard', high = ladderName === 'high';
-  const T = { dark: {}, light: {} }, R = { dark: {}, light: {} }, problems = [], roles = [];
-  const role = (scheme, name, L, C, H) => { const k = clampLch(L, C, H); const rgb = rgbOf(L, C, H); R[scheme][name] = rgb; roles.push({ scheme, name, L, C: k.C, H, clamped: k.clamped }); return rgb; };
-  const trip = (rgb) => rgb.join(' ');
-  const hx = hexOf;
-  const a = (rgb, al) => 'rgb(' + trip(rgb) + ' / ' + al + ')';
-  const Ha = theme.action.h, Hw = theme.here.h;
-
-  // ── dark ──
-  {
-    const g = theme.dark, Hg = g.h, Cg = g.c, lad = LADDER.dark[ladderName], s = 'dark';
-    for (const [k, [L, f]] of Object.entries(lad)) role(s, k, L, Cg * f, Hg);
-    const D = R.dark;
-    const tint = role(s, 'tint', .82, Math.min(.09, Cg * 2.6), Hg);          // hairlines and washes of the ground
-    const chartT = role(s, 'chartTint', .87, Math.min(.06, Cg * 1.8), Hg);   // the chart's mid and soft ink
-    const chartI = role(s, 'chartInk', .93, Math.min(.035, Cg * 1.05), Hg);  // the chart's ink
-    const hi = role(s, 'hiLight', .925, Math.min(.04, Cg * 1.2), Hg);         // the inset light on a raised edge
-    const shadow = role(s, 'shadow', .11, Math.min(.045, Cg * 1.3), Hg);      // shadows and the scrim
-    const railA = role(s, 'railA', .165, Math.min(.05, Cg * 1.5), Hg), railB = role(s, 'railB', .13, Math.min(.045, Cg * 1.3), Hg);
-    const topL = role(s, 'topLight', .77, Math.min(.12, Cg * 3.5), Hg);       // the panel's top light
-    const roseTick = role(s, 'roseTick', .7, Math.min(.06, Cg * 1.8), Hg);    // a quiet tick on the rose field
-    const glow = role(s, 'glow', .47, g.glow.c, g.glow.h), deep = role(s, 'deep', .27, g.deep.c, g.deep.h);
-    const link = role(s, 'link', high ? .84 : .785, .105, Ha);
-    const wash = role(s, 'actionWash', .33, .085, Ha), onA = role(s, 'onAction', .17, .045, Ha);
-    const btn = buttonOn(Ha, .17, D.panel); R.dark.button = btn.rgb; roles.push({ scheme: s, name: 'button', L: btn.L, C: clampLch(btn.L, .17, Ha).C, H: Ha });
-    const btnHi = role(s, 'buttonHi', btn.L + .008, .17, Ha);
-    const where = role(s, 'here', high ? .82 : .765, theme.here.c || .11, Hw), bandA = theme.here.band || .1;
-    const grounds = [D.bg, D.surface, D.card, D.panel, D.tile];
-    const st = {}; for (const k of ['rose', 'amber', 'green']) { st[k] = stateOn(STATES.dark[k], s, grounds, high ? .04 : 0); R.dark[k] = st[k].rgb; }
-    const roseField = parseHex('#511f31'); R.dark.roseField = roseField;
-    R.dark.band = over(where, bandA, D.card); R.dark.bandRose = over(rgbOf(.47, .15, 10), .6, D.panel);
-    T.dark = {
-      'color-scheme': 'dark',
-      '--bg': hx(D.bg), '--surface': hx(D.surface), '--sunk': hx(D.sunk), '--well': hx(D.well),
-      '--line': hx(D.line), '--edge-control': hx(D.edge),
-      '--muted': hx(D.muted), '--ink-2': hx(D.ink2), '--ink': hx(D.ink),
-      '--action': hx(link), '--action-wash': hx(wash), '--on-action': hx(onA), '--on-action-tint': a(onA, .14),
-      '--bad': hx(st.rose.rgb), '--bad-wash': hx(roseField), '--warn': hx(st.amber.rgb), '--warn-wash': hx(rgbOf(.3, .055, 78)), '--ok': hx(st.green.rgb), '--ok-wash': hx(rgbOf(.29, .055, 155)),
-      '--ink-rgb': trip(D.ink), '--bad-rgb': trip(st.rose.rgb), '--warn-rgb': trip(st.amber.rgb), '--ok-rgb': trip(st.green.rgb), '--action-rgb': trip(link),
-      '--hair': a(tint, .095), '--hair-2': a(tint, .155),
-      '--tint-1': a(tint, .045), '--tint-2': a(tint, .075), '--tint-3': a(tint, .115),
-      '--raise-bg': hx(D.panel), '--float-bg': hx(D.float),
-      '--raise': `inset 0 1px 0 ${a(hi, .07)}, 0 0 0 1px ${a(tint, .1)}, 0 1px 2px ${a(shadow, .4)}, 0 8px 18px -8px ${a(shadow, .6)}`,
-      '--float': `inset 0 1px 0 ${a(hi, .08)}, 0 0 0 1px ${a(tint, .15)}, 0 2px 4px ${a(shadow, .4)}, 0 20px 48px -8px ${a(shadow, .75)}`,
-      '--btn-shadow': `inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px ${a(shadow, .5)}`,
-      '--glass': a(D.surface, .86), '--scrim': a(shadow, .62),
-      '--dim': high ? '.42' : '.36',
-      '--chart-ink': a(chartI, .84), '--chart-mid': a(chartT, .42), '--chart-soft': a(chartT, .14),
-      '--chart-grid': a(tint, .08), '--chart-axis': a(tint, .2), '--chart-label': hx(D.muted),
-      '--lk-here': hx(where), '--lk-here-mark': hx(where), '--lk-here-rgb': trip(where),
-      '--lk-focus': '#ff8a5c',
-      '--lk-do': hx(btn.rgb), '--lk-do-hi': hx(btnHi), '--lk-on-do': '#ffffff',
-      '--lk-do-shadow': `inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 ${a(shadow, .3)}, 0 1px 2px ${a(shadow, .55)}, 0 4px 10px -6px ${a(btn.rgb, .45)}`,
-      '--lk-data': a(link, .55), '--lk-data-strong': a(link, .72), '--lk-data-rgb': trip(link),
-      '--lk-tile': `linear-gradient(180deg, ${hx(D.tileTop)}, ${hx(D.tile)} 60%)`,
-      '--lk-lit': `inset 0 1px 0 ${a(hi, .09)}`,
-      '--lk-tile-lift': `inset 0 1px 0 ${a(hi, .1)}, 0 0 0 1px ${a(tint, .06)}, 0 1px 2px ${a(shadow, .4)}, 0 4px 10px -8px ${a(shadow, .6)}`,
-      '--lk-tile-hover': `inset 0 1px 0 ${a(hi, .14)}, 0 0 0 1px ${a(tint, .14)}, 0 2px 4px ${a(shadow, .45)}, 0 12px 24px -10px ${a(shadow, .8)}`,
-      '--lk-band': a(where, bandA),
-      '--lk-rose': hx(roseField),
-      '--lk-rose-glow': `radial-gradient(120% 95% at 50% 0%, ${a(st.rose.rgb, .2)}, ${a(st.rose.rgb, .04)} 62%, ${a(st.rose.rgb, 0)} 90%)`,
-      '--lk-rose-edge': `inset 0 0 0 1.5px ${hx(st.rose.rgb)}`,
-      '--lk-rose-lift': `0 0 0 1px ${a(st.rose.rgb, .06)}, 0 10px 26px -10px ${a(st.rose.rgb, .34)}`, '--lk-rose-tick': hx(roseTick),
-      '--lk-tick-glow': `drop-shadow(0 0 3px ${a(st.rose.rgb, .85)})`,
-      '--lk-band-rose': 'linear-gradient(180deg, oklch(.47 .15 10 / .6), oklch(.44 .14 10 / .5))',
-      '--lk-pill': hx(st.rose.rgb), '--lk-on-pill': '#2b0716',
-      '--lk-card': hx(D.card),
-      '--lk-panel-top': `linear-gradient(180deg, ${a(topL, .07)}, ${a(topL, 0)} 280px)`,
-      '--lk-card-edge': `0 0 0 1px ${a(tint, .085)}, inset 0 1px 0 ${a(hi, .04)}`,
-      '--lk-field-light': 'linear-gradient(transparent, transparent)',
-      '--lk-panel-lift': `inset 0 1px 0 ${a(hi, .09)}, 0 0 0 1px ${a(tint, .12)}, 0 2px 4px ${a(shadow, .35)}, 0 26px 52px -22px ${a(shadow, .85)}`,
-      '--lk-beak-shadow': `drop-shadow(-3px 4px 6px ${a(shadow, .5)})`,
-      '--lk-ground': `radial-gradient(780px 560px at 0% -8%, ${a(glow, .62)}, transparent 68%),\n               radial-gradient(1100px 760px at 0% 112%, ${a(deep, .9)}, transparent 70%),\n               radial-gradient(1000px 600px at 100% -10%, ${a(glow, .26)}, transparent 70%),\n               radial-gradient(900px 600px at 100% 110%, ${a(deep, .6)}, transparent 70%)`,
-      '--lk-rail': `linear-gradient(180deg, ${a(railA, .42)} 0%, ${a(railB, .62)} 60%, ${a(railB, .56)} 100%)`,
-      '--lk-rail-edge': `inset 0 0 0 1px ${a(tint, .07)}, inset 0 1px 0 ${a(hi, .1)}, 0 20px 44px -22px rgb(0 0 0 / .7)`,
-      '--lk-pane-light': `radial-gradient(900px 400px at 26% -22%, ${a(glow, .22)}, transparent 70%),\n                   radial-gradient(760px 520px at -8% 112%, ${a(deep, .34)}, transparent 70%)`,
-      '--lk-pane-edge': `0 0 0 1px ${a(tint, .09)}, inset 0 1px 0 ${a(hi, .07)}, 0 30px 60px -30px rgb(0 0 0 / .8)`,
-      '--lk-wave': hx(link), '--lk-chip': hx(where),
-      '--lk-more': a(shadow, .55),
-    };
-    R.dark.btnInfo = btn; R.dark.states = st;
-  }
-
-  // ── light ──
-  {
-    const g = theme.light, Hg = g.h, Cg = g.c, lad = LADDER.light[ladderName], s = 'light';
-    for (const [k, [L, f]] of Object.entries(lad)) role(s, k, L, Cg * f, Hg);
-    const P = R.light; P.panel = [255, 255, 255]; P.tile = [255, 255, 255];
-    const deepC = Math.min(.13, Cg * 6.5) * (Math.min(...[355, 80, 155].map((x) => hueGap(Hg, x))) < 35 ? .5 : 1);
-    const deep = role(s, 'deep', .27, deepC, Hg);                                   // hairlines, tints and shadows
-    const glowA = role(s, 'glowA', .78, g.glow.c, g.glow.h), glowB = role(s, 'glowB', .87, g.glow.c * .55, g.glow.h);
-    const glass = role(s, 'glass', .985, Cg * .4, Hg), scrim = role(s, 'scrim', .22, deepC, Hg);
-    const action = role(s, 'action', high ? .3 : .36, .19, Ha), actionHi = role(s, 'actionHi', high ? .33 : .395, .19, Ha);
-    const wash = role(s, 'actionWash', .93, .035, Ha);
-    const where = role(s, 'here', high ? .42 : .5, .1, Hw), whereMark = role(s, 'hereMark', high ? .48 : .57, .11, Hw);
-    const grounds = [P.bg, P.surface, P.card, P.panel];
-    const st = {}; for (const k of ['rose', 'amber', 'green']) { st[k] = stateOn(STATES.light[k], s, grounds, high ? -.05 : 0); R.light[k] = st[k].rgb; }
-    const roseField = parseHex('#ffe4ed'); R.light.roseField = roseField;
-    R.light.band = over(whereMark, .05, P.card); R.light.button = action; R.light.bandRose = over(rgbOf(.9, .06, 0), .95, P.panel);
-    T.light = {
-      '--bg': hx(P.bg), '--surface': hx(P.surface), '--sunk': hx(P.sunk), '--well': hx(P.well),
-      '--line': hx(P.line), '--edge-control': hx(P.edge),
-      '--muted': hx(P.muted), '--ink-2': hx(P.ink2), '--ink': hx(P.ink),
-      '--action': hx(action), '--action-wash': hx(wash), '--on-action': '#ffffff', '--on-action-tint': 'rgb(255 255 255 / .16)',
-      '--bad': hx(st.rose.rgb), '--bad-wash': hx(roseField), '--warn': hx(st.amber.rgb), '--warn-wash': '#f8eedb', '--ok': hx(st.green.rgb), '--ok-wash': '#e2f0e6',
-      '--ink-rgb': trip(P.ink), '--bad-rgb': trip(st.rose.rgb), '--warn-rgb': trip(st.amber.rgb), '--ok-rgb': trip(st.green.rgb), '--action-rgb': trip(action),
-      '--hair': a(deep, high ? .14 : .09), '--hair-2': a(deep, high ? .2 : .145),
-      '--tint-1': a(deep, .035), '--tint-2': a(deep, .06), '--tint-3': a(deep, .095),
-      '--raise-bg': '#ffffff', '--float-bg': '#ffffff',
-      '--raise': `0 0 0 1px ${a(deep, .08)}, 0 1px 2px ${a(deep, .06)}, 0 6px 16px -6px ${a(deep, .16)}`,
-      '--float': `0 0 0 1px ${a(deep, .09)}, 0 2px 4px ${a(deep, .06)}, 0 18px 40px -10px ${a(deep, .26)}`,
-      '--btn-shadow': `inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px ${a(deep, .3)}`,
-      '--glass': a(glass, .86), '--scrim': a(scrim, .3),
-      '--dim': high ? '.56' : '.46',
-      '--chart-ink': a(P.ink, .78), '--chart-mid': a(P.ink, .34), '--chart-soft': a(P.ink, .12),
-      '--chart-grid': a(deep, .07), '--chart-axis': a(deep, high ? .24 : .16), '--chart-label': hx(P.muted),
-      '--lk-here': hx(where), '--lk-here-mark': hx(whereMark), '--lk-here-rgb': trip(whereMark),
-      '--lk-focus': hx(action),
-      '--lk-do': hx(action), '--lk-do-hi': hx(actionHi), '--lk-on-do': '#ffffff',
-      '--lk-do-shadow': `inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px ${a(deep, .3)}, 0 8px 18px -8px ${a(action, .6)}`,
-      '--lk-data': a(action, .55), '--lk-data-strong': a(action, .55), '--lk-data-rgb': trip(action),
-      '--lk-tile': '#ffffff',
-      '--lk-lit': 'inset 0 1px 0 rgb(255 255 255 / .9)',
-      '--lk-tile-lift': `0 0 0 1px ${a(deep, .085)}, 0 1px 2px ${a(deep, .05)}, 0 4px 10px -8px ${a(deep, .16)}`,
-      '--lk-tile-hover': `0 0 0 1px ${a(deep, .1)}, 0 2px 4px ${a(deep, .08)}, 0 12px 24px -10px ${a(deep, .3)}`,
-      '--lk-band': a(whereMark, .05),
-      '--lk-rose': 'oklch(.885 .066 0)', '--lk-rose-glow': 'radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 70%)',
-      '--lk-rose-edge': `inset 0 0 0 1.5px ${hx(st.rose.rgb)}`,
-      '--lk-rose-lift': `0 6px 16px -8px ${a(st.rose.rgb, .35)}`, '--lk-rose-tick': 'rgb(120 30 72 / .75)',
-      '--lk-tick-glow': `drop-shadow(0 0 2px ${a(st.rose.rgb, .45)})`,
-      '--lk-band-rose': 'linear-gradient(180deg, oklch(.9 .06 0 / .95), oklch(.93 .045 0 / .85))',
-      '--lk-pill': hx(st.rose.rgb), '--lk-on-pill': '#ffffff',
-      '--lk-card': hx(P.card),
-      '--lk-panel-top': 'linear-gradient(180deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0))',
-      '--lk-card-edge': `0 0 0 1px ${a(deep, high ? .14 : .08)}`,
-      '--lk-field-light': 'linear-gradient(transparent, transparent)',
-      '--lk-panel-lift': `0 0 0 1px ${a(deep, high ? .14 : .08)}, 0 1px 2px ${a(deep, .06)}, 0 14px 34px -14px ${a(deep, .28)}`,
-      '--lk-beak-shadow': `drop-shadow(-2px 3px 4px ${a(deep, .14)})`,
-      '--lk-ground': `radial-gradient(900px 620px at 0% -10%, ${a(glowA, .5)}, transparent 65%),\n               radial-gradient(1100px 700px at 100% 115%, ${a(glowB, .7)}, transparent 62%)`,
-      '--lk-rail': 'transparent', '--lk-rail-edge': 'none',
-      '--lk-pane-light': `radial-gradient(1000px 420px at 82% -160px, ${a(glowA, .2)}, transparent 70%)`,
-      '--lk-pane-edge': `0 0 0 1px ${a(deep, .08)}, 0 1px 2px ${a(deep, .04)}, 0 24px 48px -28px ${a(deep, .3)}`,
-      '--lk-wave': hx(action), '--lk-chip': hx(whereMark),
-      '--lk-more': a(deep, .12),
-    };
-    R.light.states = st;
-  }
-
-  // ── the rule's checks ──
-  const S = spec.states, caps = spec.caps;
-  for (const r of roles) {
-    if (r.C <= S.chromatic) continue;
-    if (['roseField', 'rose', 'amber', 'green'].includes(r.name)) continue;
-    for (const [nm, h] of [['rose', S.rose], ['amber', S.amber], ['green', S.green]]) {
-      if (hueGap(r.H, h) < S.keepOff) problems.push(`${r.scheme} ${r.name} (C ${r.C.toFixed(3)}, H ${r.H}) within ${S.keepOff} deg of ${nm}`);
-    }
-  }
+function highOf(theme) {
+  const out = { ...theme, dark: { ...theme.dark }, light: { ...theme.light } };
   for (const s of ['dark', 'light']) {
-    const g = theme[s], cap = s === 'dark' ? caps.dark : caps.light;
-    if (g.c > cap) problems.push(`${s} ground chroma ${g.c} over its cap ${cap}`);
-    if (g.h > caps.warmFrom && g.h < caps.warmTo && g.c > caps.warm) problems.push(`${s} warm ground chroma ${g.c} over ${caps.warm}`);
-    if (g.h >= caps.olive[0] && g.h <= caps.olive[1] && g.c > .006) problems.push(`${s} ground hue ${g.h} is olive`);
-    for (const [k, [L]] of Object.entries(LADDER[s][ladderName])) {
-      const got = lchOfRgb(R[s][k]).L;
-      if (Math.abs(got - L) > .006) problems.push(`${s} ${k} written at L ${got.toFixed(3)}, ladder ${L}`);
+    const p = out[s], lad = spec.high[s];
+    for (const k of Object.keys(lad)) if (Array.isArray(p[k]) || (typeof p[k] === 'string' && p[k][0] === '#')) {
+      if (typeof lad[k] === 'number' && !(s === 'light' && GROUND_KEYS.includes(k) && rgb(p[k]).every((v) => v === 255))) p[k] = withL(p[k], lad[k]);
     }
+    const grounds = [p.bg, p.surface, p.card, p.panel, p.tile].map(rgb);
+    for (const k of ['bad', 'warn', 'ok']) p[k] = stateOn(p[k], s, grounds, lad.states);
+    p.dataA = lad.dataA; p.hair = p.hair.map((v) => Math.min(1, v * lad.hair)); p.tint = p.tint.map((v) => Math.min(1, v * lad.hair));
+    p.firm = lad.hair; p.dim = lad.dim;
+    if (lad.dataC) p.data = (([L, C, H]) => [lad.dataL || L, +Math.min(C * lad.dataC, lad.dataCmax || 1).toFixed(4), H])(lchOf(p.data));
+    if (s === 'dark') { p.btn = buttonOn(p.btn, rgb(p.panel)); p.btnHi = withL(p.btn, lchOf(p.btn)[0] + 0.01); }
+    // the ladder moves lightness, which can bring "where you are" and the data ink nearer the green of "as usual":
+    // turn each the fewest degrees toward blue that keeps it 15.5 OKLab units away in every vision
+    const ok = rgb(p.ok);
+    const far = (c) => Object.values(VISION).every((fn) => dE(fn(c), fn(ok)) >= R.awayFromGreen + 0.5);
+    // step its lightness away from the green's (hue and chroma kept), then, if that is not enough, turn it toward blue
+        const turn = (x, ok2) => {
+      let [L, C, H] = lchOf(x); const L0 = L; C = Math.max(C, s === 'light' ? 0.11 : C);
+      for (let i = 1; i <= 16 && !ok2([L, C, H]); i++) for (const d of [-1, 1]) if (!ok2([L, C, H])) { L = L0 + d * i * 0.005; if (ok2([L, C, H])) break; L = L0; }
+      if (!ok2([L, C, H])) L = L0;
+      for (let i = 0; i < 20 && !ok2([L, C, H]); i++) H += 1;
+      return [+L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
+    };
+    for (const k of ['here', 'hereMark']) if (!far(rgb(p[k]))) p[k] = turn(p[k], (c) => far(rgb(c)));
+    if (![p.panel, p.bg].every((gk) => far(over(rgb(p.data), p.dataA[1], rgb(gk))))) p.data = turn(p.data, (c) => [p.panel, p.bg].every((gk) => far(over(rgb(c), p.dataA[1], rgb(gk)))));
   }
-  for (const h of [Ha, Hw]) if (h < 190 || h > 325) problems.push(`accent hue ${h} outside the free arc 190 to 325`);
-  return { T, R, problems, roles, ladderName };
+  return out;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────────────── the tables ────
-function tables(theme, R) {
-  const lines = [], md = [], fails = [];
+// ─────────────────────────────────────────────────────────────────────────────────────── the rule's checks ────
+const LOOK_STATES = spec.themes.find((t) => t.default);
+function check(theme, high) {
+  const problems = [], fails = [], md = [], cv = [];
   const f = (x) => x.toFixed(2);
   for (const s of ['dark', 'light']) {
-    const r = R[s];
-    const grounds = s === 'dark' ? { window: r.bg, pane: r.surface, card: r.card, panel: r.panel } : { window: r.bg, pane: r.surface, card: r.card, panel: r.panel };
-    const btn = r.button;
-    const rows = [
-      ['text (ink)', r.ink, 4.5], ['text (ink-2)', r.ink2, 4.5], ['muted text', r.muted, 4.5],
-      ['link', s === 'dark' ? r.link : r.action, 4.5], ['where you are', r.here, 4.5],
-      ['rose', r.rose, 4.5], ['amber', r.amber, 4.5], ['green', r.green, 4.5],
-    ];
-    md.push(`\n**${theme.name}, ${s}** (window ${hexOf(r.bg)}, pane ${hexOf(r.surface)}, card ${hexOf(r.card)}, panel ${hexOf(r.panel)})\n`);
-    md.push('| role | hex | window | pane | card | panel |'); md.push('|---|---|---|---|---|---|');
-    for (const [name, fg, need] of rows) {
-      const cells = Object.values(grounds).map((g) => { const v = wcag(fg, g); if (v < need) fails.push(`${theme.name} ${s} ${name} ${f(v)}`); return f(v) + (v < need ? ' FAIL' : ''); });
-      md.push(`| ${name} | ${hexOf(fg)} | ${cells.join(' | ')} |`);
+    const p = theme[s], D = s === 'dark';
+    const g = { window: rgb(p.bg), pane: rgb(p.surface), card: rgb(p.card), panel: rgb(p.panel), tile: rgb(p.tile) };
+    if (D) g.tileTop = rgb(p.tileTop);
+    const grounds = Object.keys(g);
+    // states never move in hue; in standard they are the look's own values
+    for (const k of ['bad', 'warn', 'ok']) {
+      const want = LOOK_STATES[s][k];
+      if (!high && hexOf(rgb(p[k])) !== hexOf(rgb(want))) problems.push(`${s} ${k} ${hexOf(rgb(p[k]))} is not the look's ${want}`);
+      if (hueGap(lchOf(p[k])[2], lchOf(want)[2]) > 3) problems.push(`${s} ${k} moved in hue (${lchOf(p[k])[2].toFixed(0)} from ${lchOf(want)[2].toFixed(0)})`);
     }
-    const lab = wcag([255, 255, 255], btn), bp = wcag(btn, r.panel);
-    if (lab < 4.5) fails.push(`${theme.name} ${s} button label ${f(lab)}`); if (bp < 3) fails.push(`${theme.name} ${s} button on panel ${f(bp)}`);
-    md.push(`| the button's label on the button | #ffffff on ${hexOf(btn)} | ${f(lab)} | | | |`);
-    md.push(`| the button on the panel (3:1) | ${hexOf(btn)} | | | | ${f(bp)}${bp < 3 ? ' FAIL' : ''} |`);
-    // marks
-    const mk = s === 'dark' ? r.here : r.hereMark, onBand = wcag(r.muted, r.band), hereBand = wcag(mk, r.band);
-    const rf = wcag(r.rose, r.roseField);
-    md.push(`| muted text on the week band | | | | ${f(onBand)} | |`);
-    md.push(`| cerulean mark on the week band (3:1) | ${hexOf(mk)} | | | ${f(hereBand)} | |`);
-    md.push(`| rose text on the rose field | ${hexOf(r.rose)} on ${hexOf(r.roseField)} | ${f(rf)} | | | |`);
-    if (onBand < 4.5) fails.push(`${theme.name} ${s} muted on band ${f(onBand)}`); if (hereBand < 3) fails.push(`${theme.name} ${s} here mark on band ${f(hereBand)}`); if (rf < 4.5) fails.push(`${theme.name} ${s} rose on rose field ${f(rf)}`);
-    if (s === 'dark') { const rt = wcag(r.roseTick, r.roseField); md.push(`| quiet tick on the rose field (3:1) | ${hexOf(r.roseTick)} | ${f(rt)} | | | |`); if (rt < 3) fails.push(`${theme.name} dark rose tick ${f(rt)}`);
-      const fo = Math.min(...[r.bg, r.surface, r.card, r.panel, r.tile, r.roseField].map((g) => wcag([255, 138, 92], g))); md.push(`| focus ring #ff8a5c, worst ground, the ring drawn outside a control (3:1) | | ${f(fo)} | | | |`); if (fo < 3) fails.push(`${theme.name} dark focus ${f(fo)}`); }
+    // no chromatic role near a state; accents in the free arc
+    for (const k of ['link', 'here', 'hereMark', 'btn', 'btnHi', 'data', 'actionWash', 'chart', 'hairc', 'lit', 'shade', 'roseTick', 'panelLight']) {
+      if (typeof p[k] === 'string' && p[k][0] !== '#') continue;
+      const [, C, H] = lchOf(p[k]);
+      if (C <= R.chromatic) continue;
+      for (const [nm, hh] of [['rose', R.rose], ['amber', R.amber], ['green', R.green]]) if (hueGap(H, hh) < R.keepOff) problems.push(`${s} ${k} (C ${C.toFixed(3)}, H ${H.toFixed(0)}) within ${R.keepOff} deg of ${nm}`);
+      if (['link', 'here', 'hereMark', 'btn', 'data'].includes(k) && (H < R.freeArc[0] || H > R.freeArc[1])) problems.push(`${s} ${k} hue ${H.toFixed(0)} outside the free arc`);
+    }
+    // the ladder
+    const Ls = (ks) => ks.map((k) => lchOf(p[k])[0]);
+    const up = (ks) => Ls(ks).every((v, i, l) => i === 0 || v >= l[i - 1] - 1e-6);
+    const grLadder = D ? ['bg', 'card', 'surface', 'panel', 'tile', 'tileTop'] : ['bg', 'surface', 'card', 'panel'];
+    const txLadder = D ? ['line', 'edge', 'muted', 'ink2', 'ink'] : ['ink', 'ink2', 'muted', 'edge', 'line'];
+    if (!up(grLadder)) problems.push(`${s} grounds out of order: ${grLadder.map((k, i) => k + ' ' + Ls(grLadder)[i].toFixed(3)).join(', ')}`);
+    if (!up(txLadder)) problems.push(`${s} text out of order: ${txLadder.map((k, i) => k + ' ' + Ls(txLadder)[i].toFixed(3)).join(', ')}`);
+
+    // contrast
+    const tbl = [];
+    const row = (label, fg, need, on) => {
+      const cells = grounds.map((k) => {
+        if (on && !on.includes(k)) return '';
+        const v = wcag(fg, g[k]);
+        if (v < need) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${label} on ${k} ${f(v)}`);
+        return f(v) + (v < need ? ' **FAIL**' : '');
+      });
+      tbl.push(`| ${label} | ${need}:1 | ${cells.join(' | ')} |`);
+    };
+    const one = (label, v, need, where) => {
+      if (need && v < need) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${label} ${f(v)}`);
+      tbl.push(`| ${label} | ${need ? need + ':1' : ''} | ${where}: ${f(v)}${need && v < need ? ' **FAIL**' : ''} |${grounds.slice(1).map(() => '').join(' |')} |`);
+    };
+    row('ink', rgb(p.ink), 4.5); row('ink-2', rgb(p.ink2), 4.5); row('muted', rgb(p.muted), 4.5);
+    row('link (smalt)', rgb(p.link), 4.5, ['window', 'pane', 'card', 'panel']);
+    row('where you are, text', rgb(p.here), 4.5, ['card', 'panel']);
+    row('where you are, marks', rgb(p.hereMark), 3, ['card', 'panel', 'tile']);
+    row('rose', rgb(p.bad), 4.5); row('amber', rgb(p.warn), D ? 4.5 : 3); row('green', rgb(p.ok), D ? 4.5 : 3);
+    for (const [nm, al] of [['data ink, quiet', p.dataA[0]], ['data ink, strong', p.dataA[1]]]) {
+      const cells = grounds.map((k) => { const v = wcag(over(rgb(p.data), al, g[k]), g[k]); if (['card', 'tile', 'panel'].includes(k) && v < 3) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${nm} on ${k} ${f(v)}`); return f(v) + (v < 3 && ['card', 'tile', 'panel'].includes(k) ? ' **FAIL**' : ''); });
+      tbl.push(`| ${nm} (${al} of ${hexOf(rgb(p.data))}) | 3:1 | ${cells.join(' | ')} |`);
+    }
+    const btn = rgb(p.btn), band = over(rgb(p.bandColor || p.hereMark), p.band, g.card);
+    one(`the button's label (${css(p.onBtn)} on ${hexOf(btn)})`, wcag(rgb(p.onBtn), btn), 4.5, 'button');
+    one(`the button (${hexOf(btn)}) on the panel`, wcag(btn, g.panel), 3, 'panel');
+    one(`muted text on the week band (${p.band} of where you are)`, wcag(rgb(p.muted), band), 4.5, 'band');
+    one('where you are, marks, on the week band', wcag(rgb(p.hereMark), band), 3, 'band');
+    one('the week band against the card (a lift, OKLab x100)', dE(band, g.card), 0, 'dE');
+    one('rose on the rose field', wcag(rgb(p.bad), rgb(p.roseField)), 4.5, 'field');
+    one(`the rose wash (${hexOf(rgb(p.badWash))}) against the window`, wcag(rgb(p.badWash), g.window), 0, 'ratio');
+    one('the rose wash against the window (OKLab x100)', dE(rgb(p.badWash), g.window), 0, 'dE');
+    if (D) one('focus ring #ff8a5c, worst ground', Math.min(...[...Object.values(g), rgb(p.roseField)].map((x) => wcag(parseHex('#ff8a5c'), x))), 3, 'worst');
+    // the status page's three bars
+    const outBar = over(rgb(p.data), p.dataA[0], g.card), decided = D ? over(rgb(p.ink), 0.62, g.card) : over(rgb(p.chart), 0.78, g.card);
+    one('status bars: went out vs decided (OKLab x100, 15)', dE(outBar, decided), 0, 'dE');
+    if (dE(outBar, decided) < 15) fails.push(`${theme.name}${high ? ' high' : ''} ${s} status bars went-out vs decided only ${f(dE(outBar, decided))} apart`);
+    one('status bars: went out vs the paused day (OKLab x100)', dE(outBar, rgb(p.bad)), 0, 'dE');
+    // loudness: the rose against the most chromatic other role
+    const chroma = (x) => lchOf(x)[1];
+    const others = ['btn', 'link', 'hereMark', 'data'].map((k) => [k, chroma(p[k])]).sort((x, y) => y[1] - x[1]);
+    tbl.push(`| loudness (OKLCH C): rose ${chroma(p.bad).toFixed(3)}, rose field ${chroma(p.roseField).toFixed(3)}; next ${others.map(([k, c]) => k + ' ' + c.toFixed(3)).join(', ')} | | |${grounds.slice(1).map(() => '').join(' |')} |`);
+    let lcs = '';
     if (apcaOk) {
-      const lc = (fg) => Math.abs(apca(fg, r.panel)).toFixed(1);
-      md.push(`| APCA Lc on the panel: ink / ink-2 / muted | | | | | ${lc(r.ink)} / ${lc(r.ink2)} / ${lc(r.muted)} |`);
+      const lc = (x) => Math.abs(apca(rgb(x), g.panel));
+      lcs = `APCA Lc on the panel: ink ${lc(p.ink).toFixed(1)}, ink-2 ${lc(p.ink2).toFixed(1)}, muted ${lc(p.muted).toFixed(1)}`;
+      if (high && lc(p.muted) < 75) fails.push(`${theme.name} high ${s} muted APCA Lc ${lc(p.muted).toFixed(1)} under 75`);
     }
-    // colour vision
-    const cv = ['normal', 'deuteranopia', 'protanopia'].map((k) => {
-      const sim = (x) => (k === 'normal' ? x : simulate(x, CVD[k]));
-      const ro = sim(r.rose), am = sim(r.amber), gr = sim(r.green), pa = sim(r.panel);
-      return `${k}: rose-amber ${dE(ro, am).toFixed(0)}, rose-green ${dE(ro, gr).toFixed(0)}, amber-green ${dE(am, gr).toFixed(0)}; on the panel ${f(wcag(ro, pa))} / ${f(wcag(am, pa))} / ${f(wcag(gr, pa))}`;
-    });
-    md.push(`\nStates apart (OKLab distance x100) and on the panel (rose / amber / green): ${cv.join('. ')}.`);
-    lines.push(md.join('\n'));
+    // colour vision: data ink and where you are against green, on the window and the panel
+    const cvRows = [];
+    for (const [v, fn] of Object.entries(VISION)) {
+      const gr = fn(rgb(p.ok)), cells = [];
+      for (const gk of ['window', 'panel']) {
+        const di = fn(over(rgb(p.data), p.dataA[1], g[gk])), wh = fn(rgb(p.hereMark));
+        const a1 = dE(di, gr), a2 = dE(wh, gr);
+        if (a1 < R.awayFromGreen) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${v}: data ink on ${gk} ${f(a1)} from green`);
+        if (a2 < R.awayFromGreen) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${v}: where you are ${f(a2)} from green`);
+        cells.push(`${a1.toFixed(1)} / ${a2.toFixed(1)}`);
+      }
+      const ro = fn(rgb(p.bad)), am = fn(rgb(p.warn));
+      cvRows.push(`| ${v} | ${cells.join(' | ')} | ${dE(ro, am).toFixed(0)} / ${dE(ro, gr).toFixed(0)} / ${dE(am, gr).toFixed(0)} |`);
+    }
+    cv.push({ s, rows: cvRows });
+    md.push(`\n**${theme.label}${high ? ', high contrast' : ''}, ${s}** (window ${hexOf(g.window)}, pane ${hexOf(g.pane)}, card ${hexOf(g.card)}, panel ${hexOf(g.panel)}, tile ${hexOf(g.tile)}). ${lcs}.\n`);
+    md.push(`| role | needs | ${grounds.join(' | ')} |`); md.push(`|---|---|${grounds.map(() => '---').join('|')}|`);
+    md.push(...tbl);
+    md.push(`\nColour vision (OKLab distance x100; 15 the floor): data ink (strong) / where you are, from the green of "as usual"; and the states apart (rose-amber / rose-green / amber-green, carried by glyphs and words where they are small).\n`);
+    md.push('| vision | on the window | on the panel | states apart |'); md.push('|---|---|---|---|'); md.push(...cvRows);
   }
-  return { md: md.join('\n'), fails };
+  return { problems, fails, md: md.join('\n') };
 }
 
-// ────────────────────────────────────────────────────────────────────────────────────────── write ────
-function cssOf(theme, T) {
-  const sel = `:root[data-look="night"][data-try~="pal-${theme.name}"]`;
-  const block = (o, ind) => Object.entries(o).map(([k, v]) => `${ind}${k}: ${v};`).join('\n');
-  return `/* app/tries/pal-${theme.name}/try.css: the theme "${theme.label}", WRITTEN by process/looks/night/palettes.cjs from
-   palettes.json. Do not edit: change the table and run it again (node process/looks/night/palettes.cjs).
-   ${theme.idea}
-   Ground: dark oklch(L ${theme.dark.c} ${theme.dark.h}), light oklch(L ${theme.light.c} ${theme.light.h}); action hue ${theme.action.h},
-   where you are ${theme.here.h}; ladder ${theme.ladder || 'standard'}. Rose, amber and green keep their hue (355, 80, 155).
-   Every token of the look's two token blocks is set; light first, dark twice (as the look's builder writes it). */
-
+// ─────────────────────────────────────────────────────────────────────────────────────────────── writing ────
+const lines = (o, ind) => Object.entries(o).map(([k, v]) => `${ind}${k}: ${v};`).join('\n');
+function standardCss(theme, T) {
+  const sel = `:root[data-look="night"][data-palette="${theme.name}"]`;
+  return `/* ── ${theme.label}: ${theme.idea} */
 ${sel} {
-${block(T.light, '  ')}
+${lines(T.light, '  ')}
 }
-
 @media (prefers-color-scheme: dark) {
   ${sel}:not([data-theme="light"]) {
-${block(T.dark, '    ')}
+${lines(T.dark, '    ')}
   }
 }
 ${sel}[data-theme="dark"] {
-${block(T.dark, '  ')}
+${lines(T.dark, '  ')}
+}
+`;
+}
+function highCss(theme, T, H) {
+  const sel = theme.default ? ':root[data-look="night"][data-contrast="high"]:not([data-palette])' : `:root[data-look="night"][data-palette="${theme.name}"][data-contrast="high"]`;
+  const diff = (s) => Object.fromEntries(Object.entries(H[s]).filter(([k, v]) => T[s][k] !== v));
+  const L = diff('light'), D = diff('dark');
+  return `/* ── ${theme.label}, high contrast: ${Object.keys(L).length} tokens in light and ${Object.keys(D).length} in dark move by the 'high' ladder */
+@media (prefers-color-scheme: light) {
+  ${sel}:not([data-theme="dark"]) {
+${lines(L, '    ')}
+  }
+}
+${sel}[data-theme="light"] {
+${lines(L, '  ')}
+}
+@media (prefers-color-scheme: dark) {
+  ${sel}:not([data-theme="light"]) {
+${lines(D, '    ')}
+  }
+}
+${sel}[data-theme="dark"] {
+${lines(D, '  ')}
 }
 `;
 }
 
-console.log('APCA-W3 against its published examples:', APCA_TESTS.map(([t, b, w]) => `${t} on ${b} ${apca(parseHex(t), parseHex(b)).toFixed(3)} (published ${w})`).join('; '), apcaOk ? '-> used' : '-> NOT used (WCAG alone)');
-let md = `# Contrast tables of the night look's themes\n\nWritten by process/looks/night/palettes.cjs. WCAG 2 ratios (4.5:1 text, 3:1 marks). APCA ${apcaOk ? 'Lc (APCA-W3 0.0.98G-4g, checked against its published examples) for body text on the panel' : 'not used'}. Colour vision simulated with Machado, Oliveira and Fernandes (2009), severity 1.0, in linear sRGB.\n`;
-let allFails = [], allProblems = [];
-for (const theme of spec.themes) {
-  if (only && !only.split(',').includes(theme.name)) continue;
-  const { T, R, problems } = build(theme);
-  const t = tables(theme, R);
-  md += `\n## ${theme.label} (${theme.name})${theme.present ? ', the look as it is' : ''}\n\n${theme.idea}\n` + t.md + '\n';
-  const st = R.dark.states, sl = R.light.states;
-  console.log(`\n== ${theme.name}  button dark L ${R.dark.btnInfo.L.toFixed(3)} (${hexOf(R.dark.button)}: label ${R.dark.btnInfo.onBtn.toFixed(2)}, on panel ${R.dark.btnInfo.onPanel.toFixed(2)})  states moved dark ${['rose', 'amber', 'green'].map((k) => k + ' ' + st[k].moved).join(' ')} | light ${['rose', 'amber', 'green'].map((k) => k + ' ' + sl[k].moved).join(' ')}`);
-  console.log('   rule:', problems.length ? problems.join('; ') : 'all checks pass', '| contrast:', t.fails.length ? t.fails.join('; ') : 'all pairs pass');
-  allFails = allFails.concat(t.fails); allProblems = allProblems.concat(problems.map((p) => theme.name + ': ' + p));
-  if (!checkOnly && !theme.present) {
-    const dir = path.join(appDir, 'tries', 'pal-' + theme.name);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'try.css'), cssOf(theme, T));
-    fs.writeFileSync(path.join(dir, 'try.js'), `/* app/tries/pal-${theme.name}/try.js: empty on purpose. The theme "${theme.label}" is tokens alone (try.css, written by\n   process/looks/night/palettes.cjs); it replaces no part of the overview. */\n`);
+const tokensOf = (theme) => ({ light: block('light', theme.light), dark: block('dark', theme.dark) });
+
+function main() {
+  const args = process.argv.slice(2);
+  const flag = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
+  const tableFile = flag('--table'), only = flag('--only'), checkOnly = args.includes('--check');
+  console.log('APCA-W3 against its published examples:', APCA_TESTS.map(([t, b, w]) => `${t} on ${b} ${apca(parseHex(t), parseHex(b)).toFixed(3)} (published ${w})`).join('; '), apcaOk ? '-> used' : '-> NOT used');
+  let md = `# Contrast tables of the night look's themes\n\nWritten by process/looks/night/palettes.cjs from palettes.json. WCAG 2 ratios (4.5:1 text, 3:1 marks); APCA Lc (APCA-W3 0.0.98G-4g${apcaOk ? ', checked against its published examples' : ', NOT verified'}); OKLab distances x100; colour vision simulated with Machado, Oliveira and Fernandes (2009), severity 1.0, in linear sRGB (colorspacious 1.1.2's matrices; cb.cjs tests the simulation against colorspacious's output). Cobalt's standard values are the look's own (another file); they are entered in palettes.json as pal-cobalt-soft's, for its high setting and this table.\n`;
+  let std = '', hi = '', allP = [], allF = [];
+  // the switch's swatches (js/shell.js): each theme's ground, panel, button, "where you are" and rose, as tokens that
+  // stand whatever theme is on, in the scheme on screen (and the high setting's, where it is on)
+  const sw = (pre, th) => Object.fromEntries(spec.themes.flatMap((t) => { const x = (th ? highOf(t) : t)[pre]; return [['ground', x.bg], ['panel', x.panel], ['do', x.btn], ['here', x.hereMark], ['rose', x.bad], ['field', x.roseField], ['edge', x.line], ['light', x.swatchLight || x.surface]].map(([k, v]) => [`--sw-${t.name}-${k}`, css(v)]); }));
+  for (const theme of spec.themes) {
+    if (only && !only.split(',').includes(theme.name)) continue;
+    const hTheme = highOf(theme), T = tokensOf(theme), H = tokensOf(hTheme);
+    for (const [th, isHigh] of [[theme, false], [hTheme, true]]) {
+      const c = check(th, isHigh);
+      md += `\n## ${theme.label}${isHigh ? ', high contrast' : ''}${theme.default ? ' (the default)' : ''}\n` + c.md + '\n';
+      const theirs = theme.default && !isHigh;     // the default's standard values are the look's own, held by another file: noted, not failed
+      console.log(`\n== ${theme.name}${isHigh ? ' high' : ''}${theirs ? ' (the look\'s own values: noted for its owner, not written here)' : ''}: rule ${c.problems.length ? c.problems.join('; ') : 'all checks pass'} | contrast ${c.fails.length ? [...new Set(c.fails)].join('; ') : 'all pairs pass'}`);
+      if (theirs) { md += `\nNoted for the look's owner: ${[...new Set(c.fails.concat(c.problems))].join('; ') || 'nothing'}.\n`; continue; }
+      allP = allP.concat(c.problems.map((x) => theme.name + (isHigh ? ' high' : '') + ': ' + x)); allF = allF.concat(c.fails);
+    }
+    if (!theme.default) std += '\n' + standardCss(theme, T);
+    hi += '\n' + highCss(theme, T, H);
+  }
+  if (!checkOnly && !only) {
+    fs.writeFileSync(sheet, `/*
+ * looks/night/palettes.css: the look's themes, WRITTEN by process/looks/night/palettes.cjs from palettes.json. Do not
+ * edit: change the record and run it again. index.html loads it after look.css and sets, before the first paint,
+ * data-palette="verdigris|walnut|pewter" on <html> (none for Cobalt, the default: the look's own tokens) and
+ * data-contrast="high" for the contrast setting; js/shell.js offers both. Each theme sets every colour token of the
+ * look and --lk-shade-rgb (its near-black for shadows); rose, amber and green are the look's own in every theme.
+ */
+
+/* ── the switch's swatches: a tiny picture of each theme, in the scheme on screen */
+:root[data-look="night"] {
+${lines(sw('light'), '  ')}
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="night"]:not([data-theme="light"]) {
+${lines(sw('dark'), '    ')}
   }
 }
-if (tableFile) { fs.writeFileSync(tableFile, md); console.log('\nwrote', tableFile); }
-console.log(`\n${allProblems.length} rule problems, ${allFails.length} contrast failures`);
-process.exitCode = allProblems.length || allFails.length ? 1 : 0;
+:root[data-look="night"][data-theme="dark"] {
+${lines(sw('dark'), '  ')}
+}
+${std}
+/* ═══════════════════════════════════════════════════════════════ the contrast setting: high, over each theme ═══ */
+${hi}`);
+    console.log('\nwrote', path.relative(process.cwd(), sheet));
+  }
+  if (tableFile) { fs.writeFileSync(tableFile, md); console.log('wrote', tableFile); }
+  console.log(`\n${allP.length} rule problems, ${allF.length} contrast failures`);
+  process.exitCode = allP.length || allF.length ? 1 : 0;
+}
+
+module.exports = { spec, rgb, lchOf, hexOf, parseHex, over, wcag, dE, linOf, ofLin, simulate, CVD, VISION, highOf };
+if (require.main === module) main();
