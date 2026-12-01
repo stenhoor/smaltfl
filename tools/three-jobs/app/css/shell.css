@@ -340,7 +340,7 @@
 /* The prototype's own control: quiet, and set apart from the product by a dashed rule that carries its name. */
 .sh-demo { display: grid; gap: 2px; min-width: 0; }
 .sh-demo-h {
-  display: flex; align-items: center; gap: var(--s-2); padding: 0 0 2px var(--s-2);
+  display: flex; align-items: center; gap: var(--s-2); padding: 0 0 2px var(--s-2); white-space: nowrap;
   font-size: var(--t-12); line-height: 16px; color: var(--muted);
 }
 .sh-demo-h::after { content: ""; flex: 1; border-top: 1px dashed var(--hair-2); }
@@ -358,6 +358,18 @@
 /* The way back to the page that presents the prototype: a link dressed as the control's other lines. */
 .sh-demo-back { text-decoration: none; }
 .sh-demo-back:hover { background: var(--tint-2); color: var(--ink-2); }
+/* On a public address, once: what this page is (shell.js, tellOnce). It stands in the toasts' place, as a toast that
+   stays until it is answered; where the room is narrow its three parts wrap. */
+.sh-told {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px var(--s-3);
+  max-width: 100%; box-sizing: border-box; padding: 6px 6px 6px 14px; pointer-events: auto;
+  border-radius: var(--r-2); background: var(--float-bg); color: var(--ink-2); box-shadow: var(--float);
+  font-size: var(--t-13); line-height: 18px;
+}
+.sh-told b { font-weight: 600; color: var(--ink); }
+.sh-told .link { font-size: var(--t-13); }
+.sh-told-ok { height: 28px; padding: 0 var(--s-3); font-size: var(--t-13); font-weight: 500; color: var(--ink); background: var(--tint-2); }
+.sh-told-ok:hover { background: var(--tint-3); }
 /* In the More sheet it has room: the scenario is the kit's select, Next a full line. */
 .sh-demo[data-in="more"] { gap: var(--s-2); margin-top: var(--s-4); }
 .sh-demo[data-in="more"] > .sh-demo-h { padding-left: 0; }

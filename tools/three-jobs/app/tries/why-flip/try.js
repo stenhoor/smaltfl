@@ -20,7 +20,7 @@
 (function (root) {
   'use strict';
   const P = root.OverviewParts = root.OverviewParts || {};
-  const KEY = 'why-flip.view';
+  const KEY = 'three-jobs:try:why-flip.view';
   const SVGNS = 'http://www.w3.org/2000/svg';
 
   // ---------------------------------------------------------------------------------------------- small helpers ----

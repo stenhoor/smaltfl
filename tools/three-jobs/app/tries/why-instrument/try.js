@@ -20,7 +20,7 @@
   const doc = root.document;
   const P = root.OverviewParts = root.OverviewParts || {};
   const NS = 'http://www.w3.org/2000/svg';
-  const VIEW_KEY = 'why-instrument.view';
+  const VIEW_KEY = 'three-jobs:try:why-instrument.view';
   const PREFIX = 'wi';
 
   // ------------------------------------------------------------------------------------------------ helpers ----

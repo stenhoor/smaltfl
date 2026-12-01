@@ -26,7 +26,7 @@
   const P = root.OverviewParts = root.OverviewParts || {};
   const NS = 'http://www.w3.org/2000/svg';
   const X = 'wb';
-  const VIEW_KEY = 'why-board.view';
+  const VIEW_KEY = 'three-jobs:try:why-board.view';
   const picked = {};                                  // the tile drawn large, by day and file, kept across redraws
 
   // ----------------------------------------------------------------------------------------------- helpers ----

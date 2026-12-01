@@ -80,8 +80,11 @@ it); `Shell.shortcuts()` opens the keys; `Shell.views` is the eight views the fr
 - **Below 960 px**: a top bar (the flow, today's date, search, the person) and five tabs (Overview, Pipeline,
   Outputs, Ask, More), Pipeline with a rose dot while a day waits. The bar is a row under the top bar, there only for
   a view the tabs do not name or one that set a sub line or actions; *Status page* and *New* are in *More*.
-- **Demo**, at the rail's foot and in *More*: the prototype's own, not the product's. The scenario, and *Next*, which
-  makes the next thing in the record happen (`State.advance()`) and says it in a toast with Undo. With it the frame
+- **Demo**, at the rail's foot and in *More*: the prototype's own, not the product's, under a dashed rule that says
+  what this is (*Prototype · mock data*). The scenario, and *Next*, which
+  makes the next thing in the record happen (`State.advance()`) and says it in a toast with Undo. On a public address
+  (the project's site, not a file, a local server or a frame) a line over the page says once that this is a design
+  prototype on made-up data, with the way to the working demo, until *Got it* (`tellOnce`, kept as `three-jobs:told`). With it the frame
   shows about 55 words of its own at 1440; `walk.cjs` and `smoke.cjs` count them with the view's.
 
 ## 6. Hooks for the walkthroughs (`data-act`)

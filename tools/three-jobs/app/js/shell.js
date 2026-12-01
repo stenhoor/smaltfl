@@ -832,12 +832,13 @@
    * The way back to the page that presents the prototype, where there is one: that page's copy of index.html sets
    * window.__walkthroughs to its address (scripts/site.cjs writes it). Opened as a file, there is no such link.
    */
+  const WHAT_THIS_IS = 'Prototype · mock data';             // fits the rail's rule on one line, with some of the rule left
   function walkthroughsLink(size) {
     const href = typeof window.__walkthroughs === 'string' ? window.__walkthroughs : '';
     return href ? h('a.sh-b.sh-demo-next.sh-demo-back', { href: href, 'data-act': 'demo-walkthroughs' }, ico('arrow-left', size), h('span', null, 'Walkthroughs')) : null;
   }
 
-  /** In the rail: a dashed rule that says "Demo", the scenario with its menu, and Next. */
+  /** In the rail: a dashed rule that says what this is (a prototype, on made-up data), the scenario with its menu, and Next. */
   function railDemo() {
     const title = h('span');
     const pick = h('button.sh-b.sh-demo-pick', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-act': 'demo-scenario', onclick: () => scenarioMenu(pick) },
@@ -848,7 +849,7 @@
     Kit.tip(pick, () => demo.said, { placement: 'right' });
     Kit.tip(next, () => demo.nextSaid, { placement: 'right' });
     demo.el = h('div.sh-demo', { role: 'group', 'aria-label': 'Demo: the prototype’s own controls' },
-      h('div.sh-demo-h', { 'aria-hidden': 'true' }, 'Demo'), pick, next, walkthroughsLink(12));
+      h('div.sh-demo-h', null, WHAT_THIS_IS), pick, next, walkthroughsLink(12));
     return demo;
   }
 
@@ -889,7 +890,7 @@
       options: State.scenarios().map((s) => ({ value: s.id, label: s.title })) });
     pick.input.setAttribute('data-act', 'more-demo-scenario');
     return h('div.sh-demo', { 'data-in': 'more', role: 'group', 'aria-label': 'Demo: the prototype’s own controls' },
-      h('div.sh-demo-h', { 'aria-hidden': 'true' }, 'Demo'), h('div.sh-demo-field', null, pick),
+      h('div.sh-demo-h', null, WHAT_THIS_IS), h('div.sh-demo-field', null, pick),
       next ? h('button.sh-b.sh-demo-next', { type: 'button', 'data-act': 'more-demo-next', onclick: function () { close(); playNext(); } },
         ico('skip-forward', 14), h('span', null, 'Next: ' + next.said)) : null, walkthroughsLink(14));
   }
@@ -1233,6 +1234,31 @@
     [wide, roomy].forEach((mq) => { if (mq.addEventListener) mq.addEventListener('change', resized); });
   }
 
+  /**
+   * On a public address (the project's site, where the prototype stands beside the working demos), say once what this
+   * page is: a design, on a record of an estate that does not exist. It stands where a toast stands (in the bar's own
+   * free room from 960 px, over the top bar below that), so it is over nothing and moves nothing; it goes when someone
+   * says they have read it, and that is kept (TOLD_KEY). A file, a local server and a frame (the page that presents
+   * the walkthroughs) are not public addresses: there it says nothing.
+   */
+  const TOLD_KEY = 'three-jobs:told';
+  function publicAddress() {
+    return /^https?:$/.test(location.protocol) && !/^(localhost$|127\.|0\.0\.0\.0$|\[::1\]$)/.test(location.hostname) && window.top === window;
+  }
+  function tellOnce() {
+    if (!publicAddress()) return;
+    try { if (localStorage.getItem(TOLD_KEY)) return; } catch (e) { /* no storage here: it is said each time */ }
+    const ok = h('button.sh-b.sh-told-ok', { type: 'button', 'data-act': 'told-ok' }, 'Got it');
+    const told = h('div.sh-told', { role: 'note', 'aria-label': 'What this page is' },
+      h('span.sh-told-t', null, h('b', null, 'Design prototype'), ' · made-up data, a fictional estate'),
+      Kit.link('The working demo', { href: '../app/', act: 'told-demo', arrow: 'out' }), ok);
+    ok.onclick = function () {
+      try { localStorage.setItem(TOLD_KEY, '1'); } catch (e) { /* said again next time */ }
+      told.remove();
+    };
+    at.toasts.appendChild(told);
+  }
+
   let started = false;
   function start() {
     buildRail();
@@ -1250,6 +1276,7 @@
     App.set('accent', shownAccent());
     started = true;
     App.start({ view: at.view, panel: at.panel, sheet: at.sheet, toasts: at.toasts, home: HOME });
+    tellOnce();
   }
 
   window.Shell = Shell;

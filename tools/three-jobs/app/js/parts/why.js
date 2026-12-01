@@ -47,7 +47,7 @@
   const doc = root.document;
   const P = root.OverviewParts = root.OverviewParts || {};
   const NS = 'http://www.w3.org/2000/svg';
-  const VIEW_KEY = 'why-annotated.view';
+  const VIEW_KEY = 'three-jobs:why-view';                    // with the frame's own keys: on the site the prototype shares its origin with the demos
   const X = 'wa';
   const MINUS = '−', DASH = '–', TIMES = '×';
 

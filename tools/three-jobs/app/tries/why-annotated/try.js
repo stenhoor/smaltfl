@@ -31,7 +31,7 @@
   const doc = root.document;
   const P = root.OverviewParts = root.OverviewParts || {};
   const NS = 'http://www.w3.org/2000/svg';
-  const VIEW_KEY = 'why-annotated.view';
+  const VIEW_KEY = 'three-jobs:try:why-annotated.view';
   const X = 'wa';
   const MINUS = '−', DASH = '–';
 

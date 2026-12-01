@@ -21,6 +21,7 @@ detailed, the data is fine, the rule should change). [BRIEF.md](BRIEF.md) has th
 | The foundation | `app/js/kit.js`, `charts.js`, `shell.js` with their stylesheets and [KIT.md](KIT.md), [CHARTS.md](CHARTS.md), [SHELL.md](SHELL.md) | Built, then each reviewed from screenshots by a second designer (19, 18.5 and 18 of 20 on BRIEF §8's rubric) |
 | The screens | `app/js/views/` (landing page, pipeline, outputs, status page, new flow, data model, audit log, access), `app/js/panels/panel.js`, `app/js/sheets/` (decide, accept, compare, rule, share), `app/js/ask.js` | Each built, taken over or reviewed by a second designer (17 or more of 20), then polished from what the walkthroughs found. `node scripts/smoke.cjs`: 252 of 252 |
 | The walkthroughs | `scripts/journeys/a1.cjs` to `c4.cjs` | Each walked by hand first, rehearsed with snapshots, then recorded one at a time. Videos go to `out/`, which git ignores: record again with `node scripts/journeys/<id>.cjs` |
+| On the site | `.github/workflows/docs.yml`, `app/` | The docs deploy copies `app/` as it is to `/three-jobs/` on the project's site ([stenhoor.github.io/smaltfl/three-jobs/](https://stenhoor.github.io/smaltfl/three-jobs/)) whenever it changes on main: linked from no page, not listed by search engines, and saying on screen that it is a prototype on made-up data |
 | The page that presents it | `site/` (`index.html`, `content.json`, `videos.json`), `scripts/captions.cjs`, `scripts/site-shots.cjs`, `scripts/site.cjs` | Published for the owner as a private page with the prototype and the videos beside it. To build it again: record the videos, then run the three scripts in that order; `out/site/` is the result |
 
 ## The owner's walk, a page at a time
@@ -81,6 +82,7 @@ times the pieces were taken over from what was on disk.
   compact form overshoots, month-end at 1024×768 by a pixel, the look's own smalt on the decision sheet) and what
   was left by choice are in process/overview-4.md, "What is left". Checks at the end of the pass:
   `node scripts/smoke.cjs` (288 cases, none expected to fail), `node scripts/state-test.cjs` (45),
+  `node scripts/served.cjs` (the prototype as the site serves it, since it is published),
   `node process/looks/night/palettes.cjs` (0 rule problems, 0 contrast failures, 16 of the look's own reported
   apart).
 - **On the overview**: at month-end the line over the calendar says how today went and offers no way to April (the
