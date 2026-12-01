@@ -56,6 +56,9 @@
   const App = root.App, State = root.State, Kit = root.Kit, Charts = root.Charts;
   if (!App || !State || !Kit || !Charts) return;
   const h = App.h, fmt = App.fmt;
+  // what the overview's file column (js/parts/evidence.js) draws of the panel's own: a written band with its Change, the
+  // rows' table, and the facts and details of About
+  root.Panels = Object.assign(root.Panels || {}, { bandRow: bandRow, bandPicture: bandPicture, checkMore: checkMore, rowsTable: rowsTable, fileData: fileData, fileFacts: fileFacts, fileDetails: fileDetails });
 
   // ------------------------------------------------------------------------------- what the panel remembers ----
 

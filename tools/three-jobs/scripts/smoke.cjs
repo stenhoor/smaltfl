@@ -61,6 +61,14 @@
 // the address, and another mark pressed opens and marks that file; Thu Mar 7 expanded has no column under 40% filled
 // at 1920x1080 and 3440x1270; the rail's card ends within 24 px of its month while the day keeps the view's height.
 //
+// The open file's column (the fifth look's third set, rulings-2; js/parts/evidence.js), in a browser whose scrollbars
+// take room, dark: on the five days the column was judged on (Wed Mar 27 Access reviews, Tue Mar 19 Findings, Mon Mar
+// 11 Backups, Tue Mar 26 Pen tests, Sun Mar 17 CMDB) at 1920x1080 and 3440x1270, the column does not scroll, no run of
+// more than six words stands in it at rest outside the rows' table, every check of State.tests that is not off is on
+// show exactly once (its own button, or in a group button's data-checks), and it comes to rest; on Tue Mar 26 nothing
+// in it is drawn in the warn colour; at 1920x1080 a press opens a check and Escape closes it and leaves the day open;
+// at 390x844 nothing scrolls sideways.
+//
 // It serves the app over http on a free port, as walk.cjs does (the server is the same).
 'use strict';
 const { chromium } = require('playwright');
@@ -941,6 +949,122 @@ const wordsInView = () => {
         const r2 = await page.evaluate(() => ({ open: !!document.querySelector('.ov[data-open]'), view: App.route().view }));
         if (r2.open || r2.view !== 'overview') again.push('Back did not leave the expanded day for the month: ' + JSON.stringify(r2));
         say('today-empty     1920x1080-dark the expanded day survives a reload, and Back leaves it', again);
+        await ctx.close();
+      }
+    } finally { await real.close(); }
+  }
+
+  // The open file's column (rulings-2 of the fifth look; js/parts/evidence.js), scrollbars taking room, dark.
+  if (wanted('overview') && (!oneScenario || oneScenario === 'today-empty')) {
+    const real = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    const say = (label, wrong) => {
+      if (!wrong.length) { tally.ok++; console.log('ok    ' + label); }
+      else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + wrong.join('\n        ')); }
+    };
+    const FILE_DAYS = [['2024-03-27', 'access_reviews'], ['2024-03-19', 'findings'], ['2024-03-11', 'backup_jobs'], ['2024-03-26', 'pentest_schedule'], ['2024-03-17', 'cmdb_apps']];
+    // what the column holds at rest: whether it scrolls, its runs of words outside the rows' table, each check's count
+    const column = ([dd, f]) => {
+      const ev = document.querySelector('[data-part="evidence"][data-file]');
+      if (!ev) return null;
+      const col = ev.closest('.ov-xcol') || ev;
+      const cr = col.getBoundingClientRect();
+      const shown = (e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && q.bottom > Math.max(0, cr.top) && q.top < Math.min(innerHeight, cr.bottom) && getComputedStyle(e).visibility !== 'hidden'; };
+      const words = (t) => t.replace(/\s+/g, ' ').trim().split(' ').filter((w) => /[A-Za-z]{2,}/.test(w)).length;
+      const runs = [...ev.querySelectorAll('p, li, td, th, dd, dt, h3, h4, button, a, span, div, b')]
+        .filter((e) => !e.closest('[data-sec="rows"]') && shown(e) && !e.querySelector('p, li, td, th, dd, dt, h3, h4, button, a, div, svg') && e.textContent.trim())
+        .map((e) => e.textContent.replace(/\s+/g, ' ').trim()).filter((t) => words(t) > 6);
+      const tests = State.tests(f, dd).filter((t) => t.state !== 'off' && t.mode !== 'off');
+      const counts = tests.map((t) => {
+        const own = ev.querySelectorAll('[data-act="check"][data-check="' + t.id + '"]').length;
+        const grouped = [...ev.querySelectorAll('button[data-checks]')].filter((b) => b.getAttribute('data-checks').split(' ').indexOf(t.id) >= 0).length;
+        return [t.id, own + grouped];
+      }).filter((x) => x[1] !== 1);
+      return { file: ev.getAttribute('data-file'), scroll: col.scrollHeight - col.clientHeight, runs, counts };
+    };
+    // anything inside the column drawn in the warn colour
+    const warnIn = () => {
+      const ev = document.querySelector('[data-part="evidence"][data-file]');
+      const probe = document.createElement('i'); probe.style.color = 'var(--warn)'; ev.appendChild(probe);
+      const warn = getComputedStyle(probe).color; probe.remove();
+      const rgb = warn.match(/\d+(\.\d+)?/g).slice(0, 3).join(',');
+      const has = (v) => !!v && (v.match(/rgba?\([^)]*\)/g) || []).some((c) => c.match(/\d+(\.\d+)?/g).slice(0, 3).join(',') === rgb);
+      return [...ev.querySelectorAll('*')].filter((e) => {
+        if (!e.getClientRects().length) return false;
+        const cs = getComputedStyle(e);
+        return (has(cs.color) && e.textContent.trim()) || has(cs.backgroundColor) || (has(cs.borderTopColor) && parseFloat(cs.borderTopWidth) > 0) || has(cs.boxShadow) || has(cs.backgroundImage)
+          || (e.closest('svg') && (has(cs.fill) || has(cs.stroke)));
+      }).slice(0, 4).map((e) => e.tagName.toLowerCase() + '.' + [...e.classList].join('.'));
+    };
+    try {
+      for (const [w, hh] of [[1920, 1080], [3440, 1270]]) {
+        const ctx = await real.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(String(e.message).split('\n')[0]));
+        for (const [d, f] of FILE_DAYS) {
+          const wrong = [];
+          await page.goto('about:blank');
+          await page.goto(base + file + '#today-empty/day/' + d + '/' + f, { waitUntil: 'load' });
+          await page.waitForSelector('[data-part="evidence"][data-file]', { timeout: 5000 }).catch(() => {});
+          await page.waitForTimeout(900);
+          const m = await page.evaluate(column, [d, f]).catch((e) => ({ error: String(e.message).split('\n')[0] }));
+          if (!m) wrong.push('no file column');
+          else if (m.error) wrong.push('the column could not be read: ' + m.error);
+          else {
+            if (m.file !== f) wrong.push('the file open is ' + m.file);
+            if (m.scroll > 0) wrong.push('the column scrolls by ' + m.scroll + ' px');
+            m.runs.slice(0, 3).forEach((t) => wrong.push('a run of more than six words: “' + t.slice(0, 60) + '”'));
+            m.counts.forEach(([id, n]) => wrong.push('the check ' + id + ' is on show ' + n + ' times'));
+          }
+          // at rest: nothing in the column changes in the next 0.6 s
+          const rest = await page.evaluate(() => new Promise((done) => {
+            const ev = document.querySelector('[data-part="evidence"][data-file]');
+            if (!ev) return done(null);
+            let n = 0; const mo = new MutationObserver((ms) => { n += ms.length; });
+            mo.observe(ev, { subtree: true, attributes: true, childList: true, characterData: true });
+            setTimeout(() => { mo.disconnect(); done(n); }, 600);
+          }));
+          if (rest) wrong.push('never at rest: ' + rest + ' changes');
+          if (d === '2024-03-26') (await page.evaluate(warnIn)).forEach((x) => wrong.push('drawn in the warn colour on a calm day: ' + x));
+          [...new Set(errors)].slice(0, 3).forEach((e) => wrong.unshift('page error: ' + e));
+          errors.length = 0;
+          say(`today-empty     ${w}x${hh}-dark the file's column on ${d.slice(5)} (${f}): no scroll, no sentence, every check once, at rest`, wrong);
+        }
+        if (w === 1920) {
+          // a press opens a check; Escape closes it and leaves the day open
+          const wrong = [];
+          await page.goto(base + file + '#today-empty/day/2024-03-11/backup_jobs', { waitUntil: 'load' });
+          await page.waitForSelector('[data-part="evidence"] [data-act="check"]', { timeout: 5000 }).catch(() => {});
+          await page.waitForTimeout(700);
+          const sel = '[data-part="evidence"] button[data-act="check"][data-check="pairs"]';
+          await page.focus(sel).catch(() => wrong.push('no check to press'));
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(250);
+          const on = await page.evaluate((q) => { const b = document.querySelector(q); const id = b && b.getAttribute('aria-controls'); return { exp: b && b.getAttribute('aria-expanded'), detail: !!(id && document.getElementById(id)) }; }, sel);
+          if (on.exp !== 'true' || !on.detail) wrong.push('a press did not open the check: ' + JSON.stringify(on));
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(300);
+          const off = await page.evaluate((q) => { const b = document.querySelector(q); return { exp: b && b.getAttribute('aria-expanded'), details: document.querySelectorAll('[data-part="evidence"] .evx-detail').length, open: !!document.querySelector('.ov[data-open]'), route: App.route().params.open || null, focus: document.activeElement === b }; }, sel);
+          if (off.exp !== 'false' || off.details) wrong.push('Escape did not close the check: ' + JSON.stringify(off));
+          if (!off.open || !off.route) wrong.push('Escape closed the day too: ' + JSON.stringify(off));
+          if (!off.focus) wrong.push('the focus is not back on the check');
+          say('today-empty     1920x1080-dark the file\'s column: a press opens a check, Escape closes it and leaves the day open', wrong);
+        }
+        await ctx.close();
+      }
+      {
+        const ctx = await real.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC', isMobile: true, hasTouch: true });
+        const page = await ctx.newPage();
+        const wrong = [];
+        for (const [d, f] of FILE_DAYS) {
+          await page.goto('about:blank');
+          await page.goto(base + file + '#today-empty/day/' + d + '/' + f, { waitUntil: 'load' });
+          await page.waitForTimeout(900);
+          const x = await page.evaluate(() => { const ev = document.querySelector('[data-part="evidence"][data-file]'); if (ev) ev.scrollIntoView({ block: 'start' }); return { over: document.documentElement.scrollWidth - innerWidth, ev: !!ev }; });
+          if (!x.ev) wrong.push(d.slice(5) + ': no file column');
+          if (x.over > 0) wrong.push(d.slice(5) + ': the page scrolls sideways by ' + x.over + ' px');
+        }
+        say('today-empty     390x844-dark the file\'s column: nothing scrolls sideways on the five days', wrong);
         await ctx.close();
       }
     } finally { await real.close(); }

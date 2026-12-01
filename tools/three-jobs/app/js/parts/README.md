@@ -10,6 +10,7 @@ them). The head of each file says what it draws and why.
 | `why.js` | `why` (and `mini`): a picture that points at the odd thing | `css/parts/why.css` |
 | `waits.js` | `waits`, `choice`: what waits and the choice, as pictures | `css/parts/waits.css` |
 | `calm.js` | `extra`: the day with no finding | `css/parts/calm.css` |
+| `evidence.js` | `evidence`: the open file's column of the expanded day | `css/parts/evidence.css` |
 
 Every part's context carries `expanded` (true while the day is open beside or over the month, views/home.js). In the
 expanded day Why draws no strip of check marks (the open file's column is the strip, larger) and its picture large: about
@@ -67,3 +68,44 @@ The lane's height is fixed for each form, whatever the width, so a scrollbar tha
 swinging; it never grows into the panel's spare height. What a check may read: `.cm[data-form]` (`data-wide`),
 `.cm-mk` (the marks, `data-top` on the closest), `.cm-thresh`, `.cm-closest`, `.cm-none`, `.cm-rank`, and `.cm-spark`,
 which exists only inside the hover card.
+
+## evidence.js: the open file's column (the fifth look's third set of rulings)
+
+`OverviewParts.evidence`, loaded after `calm.js`. It draws the whole inside of `section.ov-ev[data-part=evidence]
+[data-file]` (home.js makes the section) for the file open in the expanded day's second column. It grew from the try
+`ev-lanes`, with what the judges asked for from `ev-tiles` and `ev-profile` (all three kept as made in
+`process/tries/overview-5/`). Pictures first: at rest no sentence, a label is three words at most and a number.
+
+- **Head.** The file's icon, name (`h3#ov-ev-name`), flow and state, the way back to the day's cause where another file
+  is open (`data-act=ev-cause`), then the facts about the file as a whole while they pass, each a check to press with a
+  short label: Columns, Fresh, Scope.
+- **Checks** (`data-sec=checks`). One scale, named once: "usual" at the left, one line where a check speaks, solid
+  ("holds") or dashed ("warns"). What spoke first, each with its own picture (Rows a ring on a track of counts from 0 to
+  the usual; Scope two bars, the list and what is here, the missing part a dashed gap; Shares an arrow a value from its
+  usual to today on 0 to 100%; Pairs expected against today, the pair named). The check Why draws beside it (the file is
+  the day's cause and the check is `State.cell(d).lead.check`: the one picture Why draws) is its glyph, its name, its
+  number and an arrow toward Why, no picture. Then the measured checks that passed (`State.room`), the closest first, as
+  lanes, the figure at the right with what it is held against under it. Then two groups: the checks that passed with no
+  figure as ticks (one tab stop, the arrow keys between them), and the checks with nothing to judge as one button
+  (`data-act=check-group`, `data-checks`) with the reason in three words where they share one.
+- **Columns** (`data-sec=columns`): the coded columns Why does not draw, at most four, each today's shares as one stacked
+  bar on 0 to 100% over the usual's, a bad value hatched, a written band's limit a tick, the checks that judge the column
+  pinned to its line (`data-act=check-pin`, which presses the check itself).
+- **Rows** (`data-sec=rows`), only where the data carries rows: the first rows in the file's own column order, a glyph a
+  column for what it is, the cells a finding is about `td[data-mark=bad]` (weight, a rule and a tint); three rows at the
+  least and up to eight where the column has room, whole rows only; four columns in a narrow column.
+- **Month** (`data-sec=history`): a bar a day as high as the room its closest check used, the line across ("speaks"), a
+  day that spoke with its glyph, days to come hollow, the day on show ringed; one tab stop, the arrow keys between the
+  days, a press opens that day with the same file (`ctx.openDay`).
+- **About** (`data-sec=details`), folded: `Panels.fileFacts` and `Panels.fileDetails`, made when opened.
+
+A check is `button[data-act=check][data-check=<id>][data-state][aria-expanded]`; pressed, it opens in place, one at a
+time: its numbers large with a label under each, its own picture larger with both ends in its unit (not for the check
+Why draws), at most two small lines from the record in the data model's words, why a check that only warns held the day
+(the record's `why`, small), and for a written band the panel's own band with its Change (`Panels.bandRow`: `.pn-band`,
+`[data-rule]`). Escape closes it and leaves the day open (the event goes no further).
+
+It comes to rest at once: laid out by flex and container queries, never by a measuring loop. In a framed column (a
+height of its own) the section takes the height left, and the lanes, the pictures of what spoke, the rows and the month
+grow into it, each to a cap, before any room is left empty. The one measure is the count of rows on show, read again
+only when the rows' box changes size.

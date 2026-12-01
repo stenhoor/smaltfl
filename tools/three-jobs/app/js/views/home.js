@@ -2263,7 +2263,9 @@
     const isCause = !!(day.cause && day.cause.file === id);
     const tried = tryPart('evidence', { day, date: day.d, id, file, cause: isCause,
       toCause: !isCause && day.cause && day.cause.file ? () => show({ open: 'day', tab: null }) : null,
-      openFile: (other) => expand(day.d, 'file:' + other) });
+      openFile: (other) => expand(day.d, 'file:' + other),
+      // another day of the same file, from its month: that day with this file open
+      openDay: (other) => expand(other, 'file:' + id) });
     if (tried) return h('section.ov-ev', { 'aria-labelledby': 'ov-ev-name', 'data-part': 'evidence', 'data-file': id }, tried);
     if (!P || typeof P.fileEvidence !== 'function') return null;
     let col = null;
