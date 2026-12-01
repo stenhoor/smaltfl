@@ -3982,6 +3982,22 @@
     return out.sort((a, b) => b.used - a.used);
   }
 
+  /**
+   * One file's room toward speaking on a day, check by check, on ANY day whose files arrived (State.calm has it for
+   * each file of a day with no finding): `[{ check, short, word, used, numbers }]`, the closest first, over the checks
+   * that have numbers in the record (its rows, each written band, the whole day, told apart; `roomOf` above). `used` is
+   * 0 at the middle and 1 where the check would speak, so a check that spoke stands at 1 or beyond (the rows of a file
+   * that arrived empty: 20). Null for an id there is none of, and for a day whose files have not arrived.
+   */
+  State.room = function (id, d) {
+    need();
+    const f = ix.file[id];
+    if (!f || !fileKnown(f) || !Array.isArray(f.rows)) return null;
+    d = dayArg(d);
+    if (!arrivedOn(d, dayKnown(d))) return null;
+    return roomOf(f, d, dayIx(d)).map((x) => Object.assign({}, x, { numbers: clone(x.numbers) }));
+  };
+
   /** The commonest time days that went out on their own went out at, from the days arrived by now. */
   function usualOutTime() {
     const times = {};

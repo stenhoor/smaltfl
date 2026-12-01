@@ -1070,6 +1070,26 @@ journey('O13', 'month-end', 'a learned finding’s headline from the record’s 
   return `${brief('2024-03-19')}; ${brief('2024-03-17')}`;
 });
 
+journey('O14', 'month-end', 'a file’s room toward speaking on any day: the calm day’s own figures, and a check that spoke at 1 or beyond', () => {
+  // a day with no finding: the same list State.calm gives the file
+  const calm = State.calm('2024-03-26');
+  const pen = State.room('pentest_schedule', '2024-03-26');
+  same(pen, calm.files.find((f) => f.id === 'pentest_schedule').checks, 'Pen tests on Tue Mar 26: as State.calm says it');
+  assert.equal(pen[0].check, 'forest');
+  assert.equal(pen[0].used, calm.closest.used);
+  // a day with a finding: the check that spoke stands at its line or beyond
+  const empty = State.room('access_reviews', '2024-03-27');
+  const rows = empty.find((x) => x.check === 'amount');
+  assert.equal(rows.numbers.rows, 0);
+  assert.ok(rows.used >= 1, 'an empty file’s rows are past where the count speaks');
+  const told = State.room('findings', '2024-03-19').find((x) => x.check === 'classifier');
+  assert.ok(told.used >= 1 && told.numbers.auc >= 0.7, 'Findings told apart on Tue Mar 19: at or past 0.7');
+  // nothing for an unknown file
+  assert.equal(State.room('no_such_file', '2024-03-26'), null);
+  State.start('today-empty');
+  return `Pen tests Mar 26 ${pen[0].short} ${pen[0].used}; Access reviews Mar 27 rows ${rows.used}; Findings Mar 19 told apart ${told.used}`;
+});
+
 // ----------------------------------------------------------------------------------------------------------- run ----
 
 let failed = 0;

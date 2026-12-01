@@ -224,7 +224,7 @@
   }
 
   // ------------------------------------------------------------------------------------- parts that are tried ----
-  // window.OverviewParts = { cell, why, waits, extra, foot, cellsHead, cellsFoot, card, choice }: a try (app/tries/<id>/, opened with
+  // window.OverviewParts = { cell, why, waits, extra, foot, cellsHead, cellsFoot, card, choice, evidence }: a try (app/tries/<id>/, opened with
   // ?try=<id>; app/tries/README.md) may register a function for any of them. It is read at every draw, so a file loaded
   // before the first draw may fill it. A part is called with a context and returns the node that stands INSIDE its
   // wrapper in place of the page's own; null, anything that is not a node, or a throw (logged) leaves the page's own.
@@ -236,7 +236,7 @@
     return parts && typeof parts[name] === 'function' ? parts[name] : null;
   }
   /** What every part's context holds besides its own. */
-  const common = () => ({ h, State, Kit, Charts, App, Icons: root.Icons || root.icon || null });
+  const common = () => ({ h, State, Kit, Charts, App, Icons: root.Icons || root.icon || null, expanded: !!(view && view.p && view.p.open) });
   /** A part's node, or null where none is registered or it gave none. A list is taken as a fragment. */
   function tryPart(name, ctx) {
     const fn = partOf(name);
@@ -2237,11 +2237,18 @@
     return head;
   }
 
-  /** The open file's evidence: its name, flow and state, then its parts (Panels.fileEvidence); null where none is open. */
+  /** The open file's evidence: its name, flow and state, then its parts (Panels.fileEvidence); null where none is open.
+   *  A part may draw the whole column in its place (OverviewParts.evidence, app/tries/README.md). */
   function evidence(day) {
     const id = openFileOf(day), P = root.Panels;
-    if (!id || !P || typeof P.fileEvidence !== 'function') return null;
+    if (!id) return null;
     const file = State.file(id, day.d);
+    const isCause = !!(day.cause && day.cause.file === id);
+    const tried = tryPart('evidence', { day, date: day.d, id, file, cause: isCause,
+      toCause: !isCause && day.cause && day.cause.file ? () => show({ open: 'day', tab: null }) : null,
+      openFile: (other) => expand(day.d, 'file:' + other) });
+    if (tried) return h('section.ov-ev', { 'aria-labelledby': 'ov-ev-name', 'data-part': 'evidence', 'data-file': id }, tried);
+    if (!P || typeof P.fileEvidence !== 'function') return null;
     let col = null;
     try { col = P.fileEvidence({ kind: 'file', id, date: day.d }); } catch (e) { if (root.console) root.console.error('Panels.fileEvidence', e); col = null; }
     if (!col) return null;
