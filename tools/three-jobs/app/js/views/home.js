@@ -1491,9 +1491,12 @@
       if (typeof parts.rest === 'function') parts.rest(face);
       clear();
       await tick();
+      // the steps the person opened themselves are never folded away under them (nor their Compare link): the time
+      // line keeps its full form, the other sections give way, and what is still over scrolls under the fade
+      const keep = view.sofarOpen ? secs[0] : null;
       for (const s of secs) {
         if (!over()) break;
-        if (!s) continue;
+        if (!s || s === keep) continue;
         s.setAttribute('data-fit', 'compact');
         folded = true;
         await tick();
@@ -1501,7 +1504,7 @@
       // the last level (a short laptop): every section compact and the panel still over. On the panel itself: the
       // headline a size down, the gaps a step closer, Why's picture at its smallest honest plot, an ordinary day's
       // files at their smallest; the day's time line is then the one section that may fall under the foot (the fade)
-      if (over() && secs.every((s) => !s || s.getAttribute('data-fit') === 'compact')) {
+      if (over() && secs.every((s) => !s || s === keep || s.getAttribute('data-fit') === 'compact')) {
         pn.setAttribute('data-fit', 'tight');
         await tick();
         // what the tight level gave back may be more than was over: the sections take their full forms again, the last
