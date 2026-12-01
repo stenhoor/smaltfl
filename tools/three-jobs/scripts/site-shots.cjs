@@ -10,7 +10,8 @@
 //         picture an eval step measures, IN THE PAGE, the rectangles the callouts ring (named by selectors, never by
 //         pixels: a selector list's first match that is drawn, or the union of all its matches; a fraction of it; the
 //         band at its foot; the gap between two), then the window is shot and scripts/annotate.cjs cuts it and rings
-//         and numbers each place. A callout whose selector finds nothing is left out, and so is its line of the key:
+//         and numbers each place. A callout whose selector finds nothing FAILS the run (exit 1, each one named at the
+//         end): the page changed under the picture, so its selector in M must be mended, never quietly dropped.
 //         site/shots/overview-4.json says, for each picture, which callouts it carries in the order they are numbered,
 //         and what they measured (the key may quote a measure: "{h}" is the height in the window's pixels).
 //         The pictures of the page as it was are kept in site/before/ (they cannot be taken again) and get their
@@ -36,85 +37,112 @@ const WALKS = [
 // ---------------------------------------------------------------------------------------------------- OV4 ----
 const day = (d) => "click:[data-act=day][data-day='" + d + "']";
 const cell = (d, inner) => `.ov-grid [data-act=day][data-day='${d}']` + (inner ? ' ' + inner : '');
-// Callouts, by what they point at. sel: a selector, or a list tried in order; all: the union of every match; frac:
-// [x0, y0, x1, y1] of the element; band: 'bottom' (from the element's foot to the window's); between: [a, b, y-ref].
+const W = (c) => '[data-part=why] ' + c, A = (c) => '[data-part=waits] ' + c;
+// Callouts, by what they point at, named by the classes app/js/parts/*.js and views/home.js draw (never by pixels).
+// sel: a selector, or a list tried in order; all: the union of every match; frac: [x0, y0, x1, y1] of the element;
+// band: 'bottom' (from the element's foot to the window's); between: [a, b, y-ref]; bracket: a bracket, not a ring.
+// A callout that finds nothing FAILS the run (the page changed under it): see `lost` in ov4().
 const M = {
-  thumb: { sel: [cell('2024-03-18', '.ct-pic'), cell('2024-03-18', 'svg'), cell('2024-03-18')], pad: 0 },
-  thumbToday: { sel: [cell('2024-03-27', '.ct-pic'), cell('2024-03-27', 'svg'), cell('2024-03-27')], pad: 0 },
-  fall: { sel: ['[data-part=why] .wa-odd, [data-part=why] .wa-brk, [data-part=why] .wa-val'], all: true, pad: 6, fallback: { sel: '[data-part=why] svg', frac: [0.78, 0.45, 1, 1] } },
-  checks: { sel: ['[data-part=why] .wa-strip', '[data-act^=why-check-]'], all: true, pad: 5 },
-  product: { sel: ['[data-part=waits] .wd-cell-p', '[data-part=waits] .wd-prod', '[data-part=waits] [data-act=hold-outputs]'], pad: 4 },
-  frac: { sel: ['[data-part=waits] .wd-pfrac'], pad: 3 },
-  strip: { sel: ['[data-part=waits] .wd-strip'], pad: 4 },
-  choice: { sel: ['[data-part=choice]'], pad: 5 },
-  foot: { sel: ['.ov-stage', '.ov'], band: 'bottom', pad: 0 },
-  rows: { sel: ['.ov-grid:not(.ov-bgrid) > [data-row="2"]'], all: true, bracket: true, pad: 2, side: 'r' },
-  name: { sel: [cell('2024-03-19', '.ct-name'), cell('2024-03-19', '.ct-lab')], pad: 2 },
-  late: { sel: [cell('2024-03-21', '.ct-late'), cell('2024-03-21', '.ct-foot')], pad: 3, side: 'r' },
-  held: { sel: ['.ct-held', '[data-ct=held]', '.ct-reach', '.ct-hold', '.ct-count'].map((c) => cell('2024-03-21', c)), pad: 3, side: 'tr' },
-  tick: { sel: [cell('2024-03-20', '.ct-foot'), cell('2024-03-20', '.ov-glyph')], pad: 4 },
-  today: { sel: [cell('2024-03-27')], pad: 3 },
-  band: { sel: ['[data-part=why] .wa-band'], all: true, pad: 3 },
-  switch: { sel: ['[data-part=why] .wa-switch', '[data-act=why-view-time], [data-act=why-view-spread]'], all: true, pad: 4 },
-  apartDay: { sel: ['[data-part=why] .wa-odd', '[data-part=why] .wa-t-bad'], all: true, pad: 6 },
-  hundred: { sel: ['[data-part=why] .wa-sq'], all: true, pad: 5 },
-  bars: { sel: ['[data-part=why] .wa-bar'], all: true, pad: 5 },
-  likeDays: { sel: ['[data-part=why] .wa-cap'], pad: 4 },
-  classifier: { sel: ['[data-act=why-check-classifier]'], pad: 3 },
-  forest: { sel: ['[data-act=why-check-forest]'], pad: 3 },
-  beyond: { sel: ['[data-part=why] .wa-odd, [data-part=why] .wa-val'], all: true, pad: 6 },
-  setsApart: { sel: ['[data-part=why] .wa-lab, [data-part=why] .wa-bar-lead'], all: true, pad: 4, fallback: { sel: '[data-part=why] svg', frac: [0, 0.72, 1, 1] } },
+  // the day cells (parts/cell.js)
+  cell11: { sel: [cell('2024-03-11')], pad: 1 },                                       // a decided day, its foot 47 h
+  found: { sel: [cell('2024-03-17', '.ct-pic')], pad: 2, side: 'l' },
+  late: { sel: [[cell('2024-03-11', '.ct-hrs'), cell('2024-03-11', '.ct-late')].join(', ')], all: true, pad: 3, side: 'bl' },
+  held: { sel: [cell('2024-03-23', '.ct-held')], pad: 3, side: 'r' },
+  tick: { sel: [cell('2024-03-20', '.ct-tick')], pad: 5 },
+  week1: { sel: ['.ov-grid > [data-row="0"]'], all: true, bracket: true, pad: 2, side: 'r' },
+  busy: { sel: ['.ov-grid > [data-row="2"]'], all: true, bracket: true, pad: 2, side: 'r' },
+  key: { sel: ['.ov-cells-foot', '.ct-key'], pad: 4 },
+  more: { sel: ['.ov-grid > [data-row="2"] .ct-more'], pad: 3, side: 'r' },
+  // Why (parts/why.js)
+  band: { sel: [W('.wa-band')], all: true, frac: [0, 0, 0.9, 1], pad: 3 },
+  fall: { sel: [W('.wa-fall') + ', ' + W('.wa-brk') + ', ' + W('.wa-val')], all: true, pad: 3 },
+  switch: { sel: [W('.wa-switch')], pad: 3 },
+  checks: { sel: [W('.wa-strip')], pad: 3 },
+  apartDay: { sel: [W('.wa-odd')], all: true, pad: 6 },
+  hundred: { sel: [W('.wa-sq') + ', ' + W('.wa-big')], all: true, pad: 5 },
+  apart: { sel: [W('.wa-hl') + ', ' + W('.wa-lab') + ', ' + W('.wa-bar')], all: true, pad: 4 },
+  days28: { sel: [[W('.wa-track'), W('.wa-band-edge'), W('.wa-spoke'), W('.wa-jump'), W('.wa-odd'), W('.wa-val')].join(', ')], all: true, pad: 5 },
+  classifier: { sel: ['[data-act=why-check-classifier], [data-part=why] .wa-mk-n'], all: true, pad: 3 },   // the mark and its name
+  rank: { sel: [W('.wa-val') + ', ' + W('.wa-bar-quiet') + ', ' + W('.wa-axis')], all: true, pad: 4 },
+  setsApart: { sel: [W('.wa-hl') + ', ' + W('.wa-lab') + ', ' + W('.wa-bar:not(.wa-bar-quiet)')], all: true, pad: 4 },
+  forest: { sel: ['[data-act=why-check-forest], [data-part=why] .wa-mk-n'], all: true, pad: 3 },
+  // What waits and the choice (parts/waits.js)
+  reach: { sel: [A('.wd-box')], all: true, pad: 3 },
+  product: { sel: [A('.wd-phead')], pad: 3 },
+  named: { sel: [A('.wd-nlist')], pad: 3 },
+  choice: { sel: ['[data-part=choice]'], pad: 4 },
+  lane: { sel: ['[data-part=choice] .wd-lane'], all: true, pad: 4 },
+  // the join (views/home.js and the look)
   brackets: { sel: ['.lk-brackets'], pad: 4 },
   echo: { sel: ['.ov-p-head .lk-date', '.ov-p-head .lk-n'], pad: 4 },
-  bandEnd: { sel: ['.lk-band'], frac: [0.84, 0, 1, 1], pad: 3 },
   gutter: { between: ['.ov-grid', '.ov-panel', '.lk-brackets'], pad: 0 },
+  // the window
+  foot: { sel: ['.ov-stage', '.ov'], band: 'bottom', pad: 0 },
+  // the menu (shell.js)
   themes: { sel: ['[data-act^=palette-]'], all: true, pad: 3, side: 'r' },
   contrast: { sel: ['[data-act^=contrast-]'], all: true, pad: 3, side: 'r' },
+  accent: { sel: ['[data-act^=accent-]'], all: true, pad: 3, side: 'r' },
 };
 const mk = (...ids) => ids.map((id) => Object.assign({ id }, M[id]));
 const WHY = { sel: ['[data-part=why]'], pad: 14 };
 const WAITS = { sel: ['[data-part=waits], [data-part=choice], [data-act=decide]'], all: true, pad: 14 };
-const CELLS = { sel: ['.ov-grid:not(.ov-bgrid) > [data-row="2"], .ov-grid:not(.ov-bgrid) > [data-row="3"]'], all: true, pad: 8 };
+const PANEL = { sel: ['.ov-panel'], pad: 0 };
+const rows = (...n) => ({ sel: [n.map((r) => `.ov-grid:not(.ov-bgrid) > [data-row="${r}"]`).join(', ')], all: true, pad: 24 });
+const CELLS = rows(0, 1, 2, 3), WEEKS34 = rows(2, 3);
+const CAL = { sel: ['.ov-cal'], pad: 10 };
 const JOIN = { sel: ['.lk-brackets, .ov-p-head'], all: true, pad: 18 };
-const MENU = { sel: ['.k-menu', '[role=menu]'], pad: 14 };
+// the menu's three settings alone (its group labels fall in the pad), not the whole menu
+const MENU = { sel: ['.k-menu [data-act^=palette-], .k-menu [data-act^=contrast-], .k-menu [data-act^=accent-]', '.k-menu'], all: true, pad: 26 };
 const OWNER = { scenario: 'today-empty', scheme: 'dark', w: 1410, h: 990, scale: 2 };
 // A walk: one browser; frames in order, each with the steps that lead to it and the pictures cut from its one shot.
 // show: how wide the picture is shown on the page (CSS pixels), so the callouts read the same size on every picture.
 const OV4 = [
   Object.assign({}, OWNER, { frames: [
     { raw: 'paused', outs: [
-      { name: 'ov4-page', show: 760, marks: mk('thumbToday', 'fall', 'checks', 'product', 'choice', 'foot') },
-      { name: 'ov4-window', show: 760, marks: mk('rows', 'foot') },
+      { name: 'ov4-page', show: 760, marks: mk('cell11', 'fall', 'checks', 'named', 'choice', 'key') },
+      { name: 'ov4-window', show: 760, marks: mk('week1', 'busy', 'foot') },
       { name: 'ov4-join', show: 760, crop: JOIN, marks: mk('brackets', 'gutter', 'echo') },
-      { name: 'ov4-cells', show: 760, crop: CELLS, marks: mk('thumb', 'name', 'late', 'held', 'tick') },
-      { name: 'ov4-cells-plain', show: 520, crop: CELLS, marks: [] },
+      { name: 'ov4-cells', show: 760, crop: CELLS, marks: mk('found', 'late', 'held', 'tick', 'week1', 'busy') },
+      { name: 'ov4-weeks34', show: 420, crop: WEEKS34, marks: [] },
       { name: 'ov4-why', show: 520, crop: WHY, marks: mk('band', 'fall', 'switch', 'checks') },
       { name: 'ov4-why-plain', show: 420, crop: WHY, marks: [] },
-      { name: 'ov4-waits', show: 520, crop: WAITS, marks: mk('product', 'frac', 'strip', 'choice') },
+      { name: 'ov4-waits', show: 520, crop: WAITS, marks: mk('reach', 'product', 'named', 'choice') },
       { name: 'ov4-waits-plain', show: 420, crop: WAITS, marks: [] },
+      { name: 'ov4-cal-standard', show: 420, crop: CAL, marks: [] },
     ] },
     { lead: ['click:[data-act=why-view-spread]', 'wait:400'], raw: 'spread', outs: [
       { name: 'ov4-why-spread', show: 520, crop: WHY, marks: mk('apartDay', 'switch') },
     ] },
     { lead: ['click:[data-act=why-view-time]', 'wait:300', day('2024-03-19'), 'wait:600'], raw: 'mar19', outs: [
-      { name: 'ov4-mar19', show: 520, crop: WHY, marks: mk('hundred', 'bars', 'likeDays', 'classifier') },
+      { name: 'ov4-mar19', show: 520, crop: WHY, marks: mk('hundred', 'apart', 'days28', 'classifier') },
     ] },
     { lead: [day('2024-03-17'), 'wait:600'], raw: 'mar17', outs: [
-      { name: 'ov4-mar17', show: 520, crop: WHY, marks: mk('beyond', 'setsApart', 'forest') },
+      { name: 'ov4-mar17', show: 520, crop: WHY, marks: mk('rank', 'setsApart', 'forest') },
     ] },
-    { lead: [day('2024-03-27'), 'wait:500', 'click:[data-act=who-menu]', 'wait:500'], raw: 'menu', outs: [
-      { name: 'ov4-menu', show: 360, crop: MENU, marks: mk('themes', 'contrast') },
+    { lead: [day('2024-03-11'), 'wait:600'], raw: 'mar11', outs: [
+      { name: 'ov4-past-plain', show: 420, crop: PANEL, marks: [] },
     ] },
   ] }),
-  { scenario: 'today-empty', scheme: 'dark', w: 1920, h: 1080, scale: 1, frames: [{ raw: 'w1920', outs: [{ name: 'ov4-w1920', show: 520, marks: mk('rows', 'foot') }] }] },
-  { scenario: 'today-empty', scheme: 'dark', w: 1366, h: 768, scale: 1, frames: [{ raw: 'w1366', outs: [{ name: 'ov4-w1366', show: 520, marks: mk('rows', 'foot') }] }] },
-  { scenario: 'today-empty', scheme: 'dark', w: 1440, h: 900, scale: 1, page: 'index.html?contrast=high', frames: [{ raw: 'high', outs: [{ name: 'ov4-theme-high-dark', show: 520, marks: [] }] }] },
+  { scenario: 'today-rule', scheme: 'dark', w: 1410, h: 990, scale: 2, frames: [{ raw: 'quiet', outs: [{ name: 'ov4-quiet-plain', show: 420, crop: PANEL, marks: [] }] }] },
+  { scenario: 'today-shift', scheme: 'dark', w: 1410, h: 990, scale: 2, frames: [{ raw: 'shift', outs: [{ name: 'ov4-shift', show: 420, crop: WAITS, marks: mk('lane') }] }] },
+  // the stress picture: 2,000 sources, 400 of them off on a day that had something off (State.cell, ?sources&off)
+  Object.assign({}, OWNER, { page: 'index.html?sources=2000&off=400', frames: [{ raw: 'stress', outs: [{ name: 'ov4-stress', show: 420, crop: WEEKS34, marks: mk('more') }] }] }),
+  // the menu on a theme of its own, where every row shows (on Cobalt the Accent row is absent)
+  Object.assign({}, OWNER, { page: 'index.html?palette=verdigris', frames: [{ lead: ['click:[data-act=who-menu]', 'wait:500'], raw: 'menu', outs: [
+    { name: 'ov4-menu', show: 260, crop: MENU, marks: mk('themes', 'contrast', 'accent') },
+  ] }] }),
+  Object.assign({}, OWNER, { page: 'index.html?contrast=high', frames: [{ raw: 'high', outs: [{ name: 'ov4-cal-high', show: 420, crop: CAL, marks: [] }] }] }),
+  // the short and the wide window: re-shot as they are (the compact forms show here once the page sets them)
+  { scenario: 'today-empty', scheme: 'dark', w: 1920, h: 1080, scale: 1, frames: [{ raw: 'w1920', outs: [{ name: 'ov4-w1920', show: 520, marks: [] }] }] },
+  { scenario: 'today-empty', scheme: 'dark', w: 1366, h: 768, scale: 1, frames: [{ raw: 'w1366', outs: [{ name: 'ov4-w1366', show: 520, marks: [] }] }] },
+  { scenario: 'today-empty', scheme: 'dark', w: 1440, h: 900, scale: 1, page: 'index.html?palette=verdigris&accent=brand', frames: [{ raw: 'theme-verdigris-brand', outs: [{ name: 'ov4-theme-verdigris-brand', show: 360, marks: [] }] }] },
 ];
 for (const pal of ['cobalt', 'verdigris', 'walnut', 'pewter']) for (const scheme of ['dark', 'light']) {
   OV4.push({ scenario: 'today-empty', scheme, w: 1440, h: 900, scale: 1, page: pal === 'cobalt' ? 'index.html' : 'index.html?palette=' + pal,
     frames: [{ raw: 'theme-' + pal + '-' + scheme, outs: [{ name: `ov4-theme-${pal}-${scheme}`, show: 360, marks: [] }] }] });
 }
-// The page as it was, from site/before/ (its own pixels; a 1x picture of the owner's window, 2x cut-outs).
+// The page as it was, from site/before/ (its own pixels; a 1x picture of the owner's window, 2x cut-outs). The judges'
+// round's pictures (overview-4-past-panel, -quiet-panel: the panel cut from their 1440x900 set) are befores too.
 const B = (f) => path.join(here, 'site/before', f);
 const BEFORE = [
   { src: B('overview-4-page-dark.png'), name: 'ov4b-page', show: 360, marks: [] },
@@ -127,6 +155,8 @@ const BEFORE = [
   { src: B('overview-4-words-cell-dark.png'), name: 'ov4w-cell', show: 420, marks: [] },
   { src: B('overview-4-words-panel-dark.png'), name: 'ov4w-why', show: 420, crop: [0, 400, 926, 480], marks: [] },
   { src: B('overview-4-words-panel-dark.png'), name: 'ov4w-waits', show: 420, crop: [0, 900, 926, 260], marks: [] },
+  { src: B('overview-4-past-panel-dark.png'), name: 'ov4w-past', show: 420, marks: [] },
+  { src: B('overview-4-quiet-panel-dark.png'), name: 'ov4w-quiet', show: 420, marks: [] },
 ];
 
 // In the page: each picture's cut and the places of its callouts, in the window's pixels.
@@ -163,6 +193,7 @@ function measure(specs) {
 }
 
 async function ov4() {
+  const lost = [];
   const manifest = {}, browser = await require('playwright').chromium.launch();
   const finish = async (o, file, scale, crop, marks) => {
     const { w, h } = pngSize(file);
@@ -170,6 +201,10 @@ async function ov4() {
     const cw = Math.min(c[2], w - Math.max(0, c[0]));
     const ann = marks.map((m, i) => { const n = o.bare ? null : i + 1;
       return m.box ? { n, box: m.box.map((v) => v * scale), bracket: m.bracket, side: m.side } : { n, x: m.x * scale, y: m.y * scale, r: m.r * scale, side: m.side }; });
+    // a callout that falls outside the picture's cut is as lost as one not found
+    const outside = ann.filter((m) => { const b = m.box || [m.x - m.r, m.y - m.r, 2 * m.r, 2 * m.r];
+      return b[0] + b[2] <= c[0] || b[1] + b[3] <= c[1] || b[0] >= c[0] + c[2] || b[1] >= c[1] + c[3]; });
+    if (outside.length) lost.push(o.name + ': outside its cut: ' + outside.map((m) => marks[ann.indexOf(m)].id).join(', '));
     const target = path.join(out, o.name + '.jpg');
     await annotate(file, target, { crop: c, marks: ann, scale: cw / o.show, width: Math.min(cw, Math.round(o.show * 2.4)), quality: 86 }, browser);
     const size = pngSize(file);
@@ -199,14 +234,20 @@ async function ov4() {
           const o = f.outs[j], got = measured[i].outs[j];
           if (o.crop && !got.crop) { console.error(o.name + ': its cut was not found, the whole window is shown'); }
           await finish(o, file, wk.scale, got.crop, got.marks);
-          const lost = o.marks.map((m) => m.id).filter((id) => !got.marks.some((g) => g.id === id));
-          if (lost.length) console.log('   not found, left out: ' + lost.join(', '));
+          const gone = o.marks.map((m) => m.id).filter((id) => !got.marks.some((g) => g.id === id));
+          if (gone.length) { lost.push(o.name + ': ' + gone.join(', ')); console.error('   NOT FOUND: ' + gone.join(', ')); }
+          if (o.crop && !got.crop) lost.push(o.name + ': its cut');
         }
       }
     }
     for (const b of BEFORE) await finish(b, b.src, 1, b.crop, b.marks);
   } finally { await browser.close(); }
   fs.writeFileSync(path.join(out, 'overview-4.json'), JSON.stringify(manifest, null, 1));
+  // A callout that found nothing is a page that changed under the picture: the run fails, loudly, naming each.
+  if (lost.length) {
+    console.error('\nFAILED: ' + lost.length + ' picture(s) lost a callout or a cut; fix the selector in M:\n  ' + lost.join('\n  '));
+    process.exitCode = 1;
+  }
 }
 
 (async () => {

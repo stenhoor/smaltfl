@@ -131,72 +131,105 @@ function keyOf(name, key) {
 }
 const said = (x) => (x.quote ? `<blockquote class="ex-q">${esc(x.quote)}</blockquote>` : x.ask ? `<p class="ex-ask"><svg viewBox="0 0 24 24" aria-label="You asked" role="img"><path d="M5 5h14v10H10l-4 4v-4H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>${esc(x.ask)}</p>` : '');
 
-// The colour wheel, drawn from the themes' record (process/looks/night/palettes.json): the brand's blue, the hues its
-// harmonies land on and the page's states at their real hues, the free arc, and each theme's ground near the centre.
-function wheel(numbers) {
-  const pal = JSON.parse(read('process/looks/night/palettes.json'));
-  const cob = pal.themes.find((t) => t.default) || pal.themes[0];
+// The colour wheel, drawn from the themes' record (process/looks/night/palettes.json, the look's token blocks as built):
+// the three state hues are fixed spokes (rose, amber, green, from the record's own colours), each with the guard the
+// record keeps clear either side (rule.keepOff), shaded as kept for states; the rest of the ring is where a theme's own
+// accents may live. Each theme is two marks joined by a line: its ground (a square) and its action colour (a circle),
+// each at its real hue and as far out as it has colour (chroma, on a square-root scale so the near-neutrals part);
+// an action colour under the record's neutral chroma is a hollow circle: neutral, at whatever hue it leans to.
+function oklchOf(v) {
+  if (Array.isArray(v)) return v;
   const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
-  const hueOf = (v) => {
-    if (Array.isArray(v)) return v[2];
-    const n = parseInt(v.slice(1), 16), r = lin(n >> 16 & 255), g = lin(n >> 8 & 255), b = lin(n & 255);
-    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-    const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
-    return (Math.atan2(B, A) * 180 / Math.PI + 360) % 360;
-  };
+  const n = parseInt(v.slice(1), 16), r = lin(n >> 16 & 255), g = lin(n >> 8 & 255), b = lin(n & 255);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  return [L, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+}
+function wheel(numbers) {
+  const pal = JSON.parse(read('process/looks/night/palettes.json')), rule = pal.rule;
   const css = (v) => (Array.isArray(v) ? `oklch(${v[0]} ${v[1]} ${v[2]})` : v);
-  const d = cob.dark, brand = hueOf(d.btn), free = pal.rule.freeArc;
-  const W = 640, H = 560, cx = 320, cy = 282, R = 196, ring = 26;
-  const pt = (h, r) => [cx + r * Math.cos(h * Math.PI / 180), cy - r * Math.sin(h * Math.PI / 180)];
+  const cob = pal.themes.find((t) => t.default) || pal.themes[0], d = cob.dark;
+  const W = 640, H = 600, cx = 320, cy = 300, R = 214, ring = 24, Rin = R - ring - 8;
   const f = (v) => Math.round(v * 10) / 10;
+  const pt = (h, r) => [cx + r * Math.cos(h * Math.PI / 180), cy - r * Math.sin(h * Math.PI / 180)];
   const arc = (h0, h1, r0, r1) => { const a = pt(h0, r1), b = pt(h1, r1), c = pt(h1, r0), e = pt(h0, r0), big = ((h1 - h0 + 360) % 360) > 180 ? 1 : 0;
     return `M${f(a[0])},${f(a[1])} A${r1},${r1} 0 ${big} 0 ${f(b[0])},${f(b[1])} L${f(c[0])},${f(c[1])} A${r0},${r0} 0 ${big} 1 ${f(e[0])},${f(e[1])}Z`; };
-  const parts = [];
-  // the hue ring, quiet where a theme may not go
-  for (let h = 0; h < 360; h += 5) {
-    const inFree = h >= free[0] && h < free[1];
-    parts.push(`<path d="${arc(h, h + 5.4, R - ring, R)}" style="fill:oklch(.72 .13 ${h + 2.5})" opacity="${inFree ? 1 : 0.5}"/>`);
-  }
-  parts.push(`<path d="${arc(free[0], free[1], R + 6, R + 16)}" class="wh-free"/>`);
-  const FREE_AT = free[1] - 18, [fl0, fl1] = pt(FREE_AT, R + 30);
-  parts.push(`<text x="${f(fl0)}" y="${f(fl1) + 5}" class="wh-l wh-c" text-anchor="start">Free arc</text>`);
-  // the grounds: a circle of low colour, each theme's ground at its hue, as far out as it has colour
-  const G = 82;
-  const [gl0, gl1] = pt(112, G - 24);
-  parts.push(`<circle cx="${cx}" cy="${cy}" r="${G}" class="wh-ground"/><text x="${f(gl0)}" y="${f(gl1) + 4}" class="wh-l wh-m" text-anchor="middle">Grounds</text>`);
-  // the spokes: the brand's blue and its harmonies, each to the state that sits on its hue
+  const wedge = (h0, h1, r1) => { const a = pt(h0, r1), b = pt(h1, r1), big = ((h1 - h0 + 360) % 360) > 180 ? 1 : 0;
+    return `M${cx},${cy} L${f(a[0])},${f(a[1])} A${r1},${r1} 0 ${big} 0 ${f(b[0])},${f(b[1])}Z`; };
+  const CMAX = 0.2, rOf = (c) => 22 + Math.sqrt(Math.min(c, CMAX) / CMAX) * (Rin - 22);
   const states = [
-    { h: hueOf(d.warn), at: brand + 180, step: '+180°', name: 'Unusual', fill: d.warn },
-    { h: hueOf(d.bad), at: brand + 120, step: '+120°', name: 'Waits', fill: d.bad },
-    { h: hueOf(d.ok), at: brand - 120, step: '−120°', name: 'As usual', fill: d.ok },
-    { h: hueOf(d.focus), at: brand + 137.5, step: 'golden', name: 'Focus', fill: d.focus },
-  ];
-  const spoke = (h, cls, r = R - ring - 4) => { const [x, y] = pt(h, G + 6), [x2, y2] = pt(h, r); return `<line x1="${f(x)}" y1="${f(y)}" x2="${f(x2)}" y2="${f(y2)}" class="${cls}"/>`; };
-  parts.push(spoke(brand, 'wh-brand', R + 4));
-  states.forEach((s) => parts.push(spoke(s.at % 360, 'wh-spoke')));
-  const dot = (h, r, fill, rr) => { const [x, y] = pt(h, r); return `<circle cx="${f(x)}" cy="${f(y)}" r="${rr}" style="fill:${css(fill)}" class="wh-dot"/>`; };
-  const label = (h, r, text, cls) => { const [x, y] = pt(h, r); const c = Math.cos(h * Math.PI / 180); return `<text x="${f(x)}" y="${f(y) + 5}" class="wh-l ${cls || ''}" text-anchor="${c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle'}">${esc(text)}</text>`; };
-  states.forEach((s) => { parts.push(dot(s.h, R - ring / 2, s.fill, 9)); parts.push(label(s.h, R + 24, s.name)); const [sx, sy] = pt(s.at % 360, (G + R - ring) / 2 + 8); parts.push(`<text x="${f(sx + 8)}" y="${f(sy) + 4}" class="wh-l wh-m wh-s">${esc(s.step)}</text>`); });
-  parts.push(dot(brand, R - ring / 2, d.btn, 11)); parts.push(label(brand, R + 26, 'Smalt', 'wh-b'));
-  const here = hueOf(d.here); parts.push(dot(here, R - ring / 2, d.here, 8)); parts.push(label(here, R + 24, 'Here'));
-  // the four grounds
-  const maxC = Math.max(...pal.themes.map((t) => t.dark.bg[1]));
-  pal.themes.forEach((t) => {
-    const g = t.dark.bg, r = 16 + (G - 30) * g[1] / maxC;
-    const [x, y] = pt(g[2], r);
-    parts.push(`<circle cx="${f(x)}" cy="${f(y)}" r="9" style="fill:${css(t.dark.swatchLight || g)}" class="wh-dot"/>`);
-    const c = Math.cos(g[2] * Math.PI / 180), right = c >= -0.2;
-    parts.push(`<text x="${f(x + (right ? 14 : -14))}" y="${f(y) + 4}" class="wh-l wh-g" text-anchor="${right ? 'start' : 'end'}">${esc(t.label)}</text>`);
+    { name: 'Waits', v: d.bad, at: rule.rose }, { name: 'Unusual', v: d.warn, at: rule.amber }, { name: 'As usual', v: d.ok, at: rule.green },
+  ].map((s) => Object.assign(s, { h: oklchOf(s.v)[2] }));
+  const keep = rule.keepOff, parts = [];
+  const inGuard = (h) => states.some((s) => Math.abs(((h - s.at + 540) % 360) - 180) < keep);
+  // the guards, shaded from the centre out, under everything
+  states.forEach((s) => parts.push(`<path d="${wedge(s.at - keep, s.at + keep, R)}" class="wh-guard"/>`));
+  // chroma rings: how far out a colour sits
+  [0.04, 0.1, 0.2].forEach((c) => parts.push(`<circle cx="${cx}" cy="${cy}" r="${f(rOf(c))}" class="${c === rule.neutral ? 'wh-neutral' : 'wh-cring'}"/>`));
+  // the hue ring, faint where it is kept for states
+  for (let h = 0; h < 360; h += 5) parts.push(`<path d="${arc(h, h + 5.4, R - ring, R)}" style="fill:oklch(.72 .13 ${h + 2.5})" opacity="${inGuard(h + 2.5) ? 0.28 : 1}"/>`);
+  // the state spokes: fixed, at the record's own colours
+  states.forEach((s) => {
+    const [x1, y1] = pt(s.h, 14), [x2, y2] = pt(s.h, R + 4);
+    parts.push(`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" class="wh-spoke" style="stroke:${css(s.v)}"/>`);
+    const [dx, dy] = pt(s.h, R - ring / 2); parts.push(`<circle cx="${f(dx)}" cy="${f(dy)}" r="9" style="fill:${css(s.v)}" class="wh-dot"/>`);
+    const [lx, ly] = pt(s.h, R + 22), c = Math.cos(s.h * Math.PI / 180);
+    parts.push(`<text x="${f(lx)}" y="${f(ly) + 5}" class="wh-l wh-b" text-anchor="${c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle'}">${esc(s.name)}</text>`);
   });
-  // numbered as the key under it, in the pictures' own callout style
+  // the free arc's name, in the widest stretch between guards
+  const gaps = [];
+  const sorted = states.map((s) => s.at).sort((a, b) => a - b);
+  sorted.forEach((a, i) => { const b = i + 1 < sorted.length ? sorted[i + 1] : sorted[0] + 360; gaps.push([a + keep, b - keep]); });
+  const widest = gaps.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
+  parts.push(`<path d="${arc(widest[0], widest[1], R + 5, R + 11)}" class="wh-free"/>`);
+  const freeMid = ((widest[0] + widest[1]) / 2) % 360, [fx, fy] = pt(freeMid, R + 28);
+  parts.push(`<text x="${f(fx)}" y="${f(fy) + 6}" class="wh-l wh-c" text-anchor="middle">Theme accents</text>`);
+  const [gx, gy] = pt(states[2].at - 12, (R - ring) * 0.74);
+  parts.push(`<text x="${f(gx)}" y="${f(gy)}" class="wh-l wh-m" text-anchor="middle">kept for</text><text x="${f(gx)}" y="${f(gy) + 15}" class="wh-l wh-m" text-anchor="middle">states</text>`);
+  // the themes: ground (square) to action (circle), at their real hues and chroma
+  const themes = pal.themes.map((t) => { const g = oklchOf(t.dark.bg), a = oklchOf(t.dark.btn); return { t, g, a, neutral: a[1] < rule.neutral }; });
+  themes.forEach(({ t, g, a, neutral }) => {
+    const [gx2, gy2] = pt(g[2], rOf(g[1])), [ax, ay] = pt(a[2], rOf(a[1]));
+    parts.push(`<line x1="${f(gx2)}" y1="${f(gy2)}" x2="${f(ax)}" y2="${f(ay)}" class="wh-pair"/>`);
+    parts.push(`<rect x="${f(gx2 - 5)}" y="${f(gy2 - 5)}" width="10" height="10" rx="2" style="fill:${css(t.dark.swatchLight || t.dark.bg)}" class="wh-gmark"/>`);
+    parts.push(neutral ? `<circle cx="${f(ax)}" cy="${f(ay)}" r="7" class="wh-hollow" style="stroke:${css(t.dark.btn)}"/>`
+      : `<circle cx="${f(ax)}" cy="${f(ay)}" r="9" style="fill:${css(t.dark.btn)}" class="wh-dot"/>`);
+  });
+  // names beside the action marks, laid out so that none overlaps another (pushed down in turn)
+  const labels = themes.map(({ t, a, neutral }) => {
+    const [ax, ay] = pt(a[2], rOf(a[1])), right = Math.cos(a[2] * Math.PI / 180) >= -0.15;
+    return { text: t.label, x: ax + (right ? 14 : -14), y: ay + 5, anchor: right ? 'start' : 'end', w: t.label.length * 8 };
+  }).sort((p, q) => p.y - q.y);
+  const box = (l) => [l.anchor === 'start' ? l.x : l.x - l.w, l.y - 13, l.w, 17];
+  labels.forEach((l, i) => { for (let j = 0; j < i; j++) { const a = box(l), b = box(labels[j]); if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]) l.y = b[1] + b[3] + 13 + 2; } });
+  labels.forEach((l) => parts.push(`<text x="${f(l.x)}" y="${f(l.y)}" class="wh-l wh-g" text-anchor="${l.anchor}">${esc(l.text)}</text>`));
+  // numbered as the key beside it, in the pictures' own callout style (the guards and the free arc are named on it)
   const num = (n, x, y) => `<g class="wh-n"><circle cx="${f(x)}" cy="${f(y)}" r="11"/><text x="${f(x)}" y="${f(y) + 4.5}" text-anchor="middle">${n}</text></g>`;
   if (numbers) {
-    const b = pt(brand, R + 26); parts.push(num(1, b[0] - 38, b[1] + 1));
-    const a = pt(states[0].at % 360, G + 22); parts.push(num(2, a[0] - 16, a[1]));
-    parts.push(num(3, fl0 - 16, fl1));
-    parts.push(num(4, gl0 - 44, gl1));
+    const s0 = pt(states[0].h, R + 4); parts.push(num(1, s0[0] + 16, s0[1] - 14));
+    const cobA = themes.find((x) => x.t === cob); const [px, py] = pt(cobA.a[2], rOf(cobA.a[1])); parts.push(num(2, px - 22, py + 2));
+    const neu = themes.find((x) => x.neutral); if (neu) { const [nx, ny] = pt(neu.a[2], rOf(neu.a[1])); parts.push(num(3, nx + (Math.cos(neu.a[2] * Math.PI / 180) >= -0.15 ? -18 : 18), ny - 16)); }
   }
-  return `<svg class="wheel" viewBox="0 0 ${W} ${H}" role="img" aria-label="The OKLCH hue wheel. The brand's blue sits at ${Math.round(brand)} degrees; turned by 180, 120 and the golden 137.5 degrees it lands on amber for unusual, rose for what waits, green for as usual and the kiln orange of the focus ring, so the states are already the blue's harmony. The arc from ${free[0]} to ${free[1]} degrees is free for a theme's own blues. The four themes' grounds sit near the centre, with little colour, at their own hues: so a theme turns the ground, never the accents."><title>Why a theme turns the ground</title>${parts.join('')}</svg>`;
+  const said = themes.map(({ t, g, a, neutral }) => `${t.label}: ground at ${Math.round(g[2])} degrees, action ${neutral ? 'neutral' : 'at ' + Math.round(a[2]) + ' degrees'}`).join('; ');
+  return `<svg class="wheel" viewBox="0 0 ${W} ${H}" role="img" aria-label="The OKLCH hue wheel. The states keep fixed hues: ${states.map((s) => s.name.toLowerCase() + ' at ' + Math.round(s.h)).join(', ')} degrees, each with ${keep} degrees either side kept clear. A theme's own accents live in the rest. ${esc(said)}."><title>What a theme may change, and what it may not</title>${parts.join('')}</svg>`;
+}
+
+// The judges' scores, two rounds on one line a lens: round one a hollow dot, round two a filled one where it is given.
+function judgedChart(j) {
+  const NAMES = { glance: 'By looking', seven: 'At seven', signal: 'Evidence', craft: 'Craft', holds: 'Holds' };
+  const W = 640, row = 34, top = 30, H = top + j.lenses.length * row + 8, x0 = 130, x1 = 610;
+  const X = (v) => x0 + (x1 - x0) * v / 10, f = (v) => Math.round(v * 10) / 10;
+  const p = [];
+  for (let v = 0; v <= 10; v++) p.push(`<line x1="${f(X(v))}" y1="${top - 6}" x2="${f(X(v))}" y2="${H - 8}" class="jd-grid${v % 5 ? '' : ' jd-grid5'}"/>` + (v % 5 ? '' : `<text x="${f(X(v))}" y="${top - 12}" text-anchor="middle" class="jd-ax">${v}</text>`));
+  j.lenses.forEach((id, i) => {
+    const y = top + i * row + row / 2, a = j.round1 && j.round1[i], b = j.round2 && j.round2[i];
+    p.push(`<text x="${x0 - 14}" y="${y + 5}" text-anchor="end" class="jd-l">${esc(NAMES[id] || id)}</text><line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" class="jd-track"/>`);
+    if (a != null && b != null) p.push(`<line x1="${f(X(a))}" y1="${y}" x2="${f(X(b))}" y2="${y}" class="jd-move"/>`);
+    if (a != null) p.push(`<circle cx="${f(X(a))}" cy="${y}" r="7" class="jd-r1"/><text x="${f(X(a))}" y="${y - 12}" text-anchor="middle" class="jd-v">${a}</text>`);
+    if (b != null) p.push(`<circle cx="${f(X(b))}" cy="${y}" r="8" class="jd-r2"/><text x="${f(X(b))}" y="${y - 12}" text-anchor="middle" class="jd-v jd-v2">${b}</text>`);
+  });
+  const said = j.lenses.map((id, i) => `${NAMES[id] || id}: ${j.round1[i]}` + (j.round2 ? ` then ${j.round2[i]}` : '')).join(', ');
+  return `<svg class="judged" viewBox="0 0 ${W} ${H}" role="img" aria-label="The five judges' scores out of ten: ${esc(said)}."><title>Judged out of ten</title>${p.join('')}</svg>`;
 }
 
 function exhibitOf(x, i) {
@@ -207,11 +240,14 @@ function exhibitOf(x, i) {
   const before = x.before ? `<figure class="ex-before"><figcaption><span class="was">${esc(x.before.label || 'Before')}</span></figcaption>${img(x.before.shot, x.before.alt)}${keyOf(x.before.shot, x.before.key)}</figure>` : '';
   const body = main || wh ? `<div class="ex-body">${main}${wh}<div class="ex-side">${key}${before}</div></div>` : '';
   const more = (x.more || []).length ? `<div class="ex-more">${x.more.map((m) => `<figure${m.narrow ? ' class="narrow"' : ''}><figcaption>${esc(m.label)}</figcaption>${img(m.shot, m.alt)}${keyOf(m.shot, m.key)}</figure>`).join('')}</div>` : '';
-  const grid = x.grid ? `<div class="ex-grid">${x.grid.map((g) => `<figure>${img(g.shot, g.label + (g.shot.endsWith('light') ? ', light' : ', dark'))}<figcaption>${esc(g.label)}${g.tag ? ` <span class="chip">${esc(g.tag)}</span>` : ''}</figcaption></figure>`).join('')}</div>` : '';
-  const pairs = x.pairs ? `<div class="ex-pairs"><div class="ex-ph"><span></span><span class="was">${esc(x.pairBefore)}</span><span class="now">${esc(x.pairAfter)}</span></div>${x.pairs.map((p) => `<div class="ex-pair"><b>${esc(p.label)}</b>${img(p.before, p.label + ' in words, as the first round chose')}${img(p.after, p.label + ' in pictures, now')}</div>`).join('')}</div>` : '';
+  // two pictures side by side, each with its own small label (a theme both ways, a setting both ways, a size each)
+  const duos = (x.duos || []).length ? `<div class="ex-duos">${x.duos.map((d) => `<figure class="duo"><figcaption>${esc(d.label)}</figcaption><div class="duo-2">${[d.a, d.b].map((s) => `<div class="duo-1">${img(s.shot, s.alt || d.label + ': ' + s.label)}<span class="duo-l${s.now ? ' now' : ''}">${esc(s.label)}</span></div>`).join('')}</div></figure>`).join('')}</div>` : '';
+  const judged = x.judged ? `<figure class="ex-judged">${judgedChart(x.judged)}<figcaption class="jd-key"><span class="jd-k"><i class="jd-r1"></i>Round 1</span>${x.judged.round2 ? '<span class="jd-k"><i class="jd-r2"></i>Round 2</span>' : ''}</figcaption>${x.line ? `<p class="jd-line">${esc(x.line)}</p>` : ''}</figure>` : '';
+  const grid = x.grid ? `<div class="ex-grid">${x.grid.map((g) => `<figure>${img(g.shot, g.label + (g.shot.endsWith('light') ? ', light' : ', dark'))}${g.bare ? '' : `<figcaption>${esc(g.label)}${g.tag ? ` <span class="chip">${esc(g.tag)}</span>` : ''}</figcaption>`}</figure>`).join('')}</div>` : '';
+  const pairs = x.pairs ? `<div class="ex-pairs"><div class="ex-ph"><span></span><span class="was">${esc(x.pairBefore)}</span><span class="now">${esc(x.pairAfter)}</span></div>${x.pairs.map((p) => `<div class="ex-pair"><b>${esc(p.label)}</b>${img(p.before, p.label + ': ' + x.pairBefore.toLowerCase() + ', before')}${img(p.after, p.label + ': ' + x.pairAfter.toLowerCase() + ', now')}</div>`).join('')}</div>` : '';
   return `<article class="ex" id="ex-${x.id}">
     <header class="ex-h"><span class="ex-l" aria-hidden="true">${letter}</span><h3>${esc(x.title)}</h3>${said(x)}</header>
-    ${body}${more}${grid}${pairs}
+    ${body}${judged}${more}${duos}${grid}${pairs}
   </article>`;
 }
 
