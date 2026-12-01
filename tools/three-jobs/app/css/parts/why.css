@@ -2,7 +2,8 @@
    Tints, each made from the look's tokens, with its one job: */
 :root {
   --wa-band: rgb(var(--lk-data-rgb) / .16);                                       /* the usual range, as each day was judged: a calm field */
-  --wa-band-edge: rgb(var(--lk-data-rgb) / .42);                                  /* its two edges, the record's steps */
+  --wa-band-edge: rgb(var(--lk-data-rgb) / .3);                                   /* its two edges, hairlines: the record's steps */
+  --wa-band-tick: rgb(var(--lk-data-rgb) / .8);                                   /* a usual of one value: one tick */
   --wa-dot: var(--lk-data-strong);                                                /* the days before */
   --wa-quiet: rgb(var(--lk-data-rgb) / .34);                                      /* the many earlier days of a histogram */
   --wa-line: rgb(var(--lk-data-rgb) / .55);                                       /* the thin line through them */
@@ -53,6 +54,7 @@
 .wa-svg { display: block; overflow: visible; }
 .wa-band { fill: var(--wa-band); }
 .wa-band-edge { fill: none; stroke: var(--wa-band-edge); stroke-width: 1; }
+.wa-band-tick { fill: var(--wa-band-tick); }
 .wa-grid { stroke: var(--chart-grid); stroke-width: 1; }
 .wa-axis, .wa-track { stroke: var(--chart-axis); stroke-width: 1; }
 .wa-cut { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 2 3; }
@@ -77,7 +79,7 @@
 .wa-m-hollow { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 1.6 1.6; }
 .wa-bar { fill: var(--wa-dot); }
 .wa-bar-quiet { fill: var(--wa-quiet); }
-.wa-bar-lead { fill: var(--ink-2); }
+.wa-dir { fill: var(--ink-2); }
 .wa-scale { fill: var(--tint-2); }
 .wa-holdline { stroke: var(--ink-2); stroke-width: 1.5; }
 .wa-coin { stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
@@ -142,6 +144,8 @@
 .wa-ax { font-family: var(--mono); font-size: 12px; fill: var(--chart-label); font-variant-numeric: tabular-nums; }
 .wa-ax-strong { fill: var(--ink-2); }
 .wa-cap { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+/* a number inside a label of words: the mono, tabular, as every number inside a picture (ruling 22) */
+.wa-num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .wa-lab { font-family: var(--sans); font-size: 12px; fill: var(--ink-2); }
 .wa-lab-quiet { fill: var(--muted); }
 .wa-val { font-family: var(--mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -192,6 +196,12 @@
   font-family: var(--sans); font-size: var(--t-12); font-weight: 600; line-height: 14px; color: var(--ink);
 }
 .wa-mk-n.wa-mk-n2 { top: calc(100% + 18px); }
+/* the compact form's names (ruling 7): the page's 11 px label, under each mark that held or warned */
+.wa-mk-n.wa-mk-nc {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2);
+}
+.wa-strip-c.wa-named { padding-bottom: 15px; }
+.wa-strip-c.wa-named2 { padding-bottom: 31px; }
 .wa-s-passed { color: var(--muted); }
 .wa-s-unusual { color: var(--warn); }
 .wa-s-held, .wa-s-refused { color: var(--ink); }
