@@ -32,6 +32,7 @@
   const X = 'ct';
   const known = (x) => x !== null && x !== undefined && !Number.isNaN(x);
   const INSET = 9;                                   // where a right-hand mark's centre sits, from the picture's right edge
+  const keyFits = new Set();                         // the keys on the page, fitted again after the cells are
 
   // ------------------------------------------------------------------------------------------------ helpers ----
   function s(tag, attrs, kids) {
@@ -43,7 +44,8 @@
   const r1 = (v) => Math.round(v * 10) / 10;
 
   /** "This day": a ring holding the state's glyph. tone: bad (waits now: the ring round a solid disc with the pause cut
-   *  out of it, the largest mark), warn (unusual: a triangle), ink (decided: the ticked box; kept back: a plain box). */
+   *  out of it, the largest mark), warn (unusual: the solid small triangle, where no "!" can be drawn), ink (decided,
+   *  kept back too: the ticked box). */
   function dayMark(x, y, tone, big, kept) {
     const g = s('g', { class: X + '-mark' });
     if (tone === 'bad') {
@@ -58,9 +60,9 @@
     const r = big ? 4.2 : 3.2;
     g.appendChild(s('circle', { cx: r1(x), cy: r1(y), r: r1(r + 2.6), class: X + '-ring' }));
     if (tone === 'warn') { g.appendChild(s('path', { d: `M${r1(x)} ${r1(y - r * 1.2)}L${r1(x + r * 1.15)} ${r1(y + r * .85)}L${r1(x - r * 1.15)} ${r1(y + r * .85)}Z`, class: X + '-m' })); return g; }
-    // the ticked box, as the calendar's corner draws it (a plain filled box where the day was kept back)
+    // the ticked box, as the calendar's corner draws it, on every decided day whatever was decided (ruling 13: how it
+    // was decided is the small glyph in the cell's foot)
     const a = r * 1.05;
-    if (kept) { g.appendChild(s('rect', { x: r1(x - a), y: r1(y - a), width: r1(a * 2), height: r1(a * 2), rx: .8, class: X + '-m' })); return g; }
     g.appendChild(s('rect', { x: r1(x - a), y: r1(y - a), width: r1(a * 2), height: r1(a * 2), rx: .8, class: X + '-box' }));
     g.appendChild(s('path', { d: `M${r1(x - a * .55)} ${r1(y + a * .05)}L${r1(x - a * .12)} ${r1(y + a * .5)}L${r1(x + a * .6)} ${r1(y - a * .45)}`, class: X + '-box' }));
     return g;
@@ -232,10 +234,12 @@
     let a = x(m.usual[0]), b = x(m.usual[1]);
     if (b - a < 2) { const c = (a + b) / 2; a = c - 1; b = c + 1; }
     const dx = x(m.share);
-    const bh = big ? 12 : Math.max(6, Math.min(10, h * .28));
+    // the usual band is the lane's height, taller than the ring, so it shows above and below the day's mark even where
+    // the mark stands on it (ruling 15: always visible, at least 2 px wide)
+    const bh = Math.min(h - 2, big ? half * 2 + 8 : Math.max(half * 2 + 4, Math.min(h * .6, half * 2 + 8)));
     g.appendChild(s('line', { x1: r1(L), x2: r1(R), y1: cy, y2: cy, class: X + '-track' }));
     [0, .5, 1].forEach((v) => g.appendChild(s('line', { x1: r1(x(v)), x2: r1(x(v)), y1: r1(cy - 3), y2: r1(cy + 3), class: X + '-track' })));
-    g.appendChild(s('rect', { x: r1(a), y: r1(cy - bh / 2), width: r1(b - a), height: r1(bh), rx: 1, class: X + '-band ' + X + '-band-strong' }));
+    g.appendChild(s('rect', { x: r1(a), y: r1(cy - bh / 2), width: r1(b - a), height: r1(bh), rx: 1, class: X + '-band ' + X + '-band-strong ' + X + '-band-lane' }));
     const edge = dx < a ? a : b;
     if (Math.abs(dx - edge) > half + 1) g.appendChild(s('line', { x1: r1(edge), x2: r1(dx + (dx < edge ? half : -half)), y1: cy, y2: cy, class: X + '-jump ' + X + '-t-' + tone }));
     g.appendChild(dayMark(dx, cy, tone, big, kept));
@@ -277,24 +281,25 @@
     return { g, at: { band: gx + size, mark: hit || w / 2 } };
   }
 
-  function drawApart(nb, w, h, tone, big, kept) {
+  /** Rows told apart: the hundred marks the panel draws, small (ruling 15, one grammar): a coin's fifty filled in a quiet
+   *  neutral, the rest up to the day's count in the day's tone, the marks past it empty; filled a row at a time from the
+   *  bottom, ten by ten where the cell is tall enough, else twenty by five. */
+  function drawApart(nb, w, h, tone) {
     const g = s('g');
-    const half = markHalf(tone, big);
-    const L = half, R = w - half;
-    const labels = h >= 34 || big;
-    const th = big ? 10 : 8;
-    const cy = labels ? r1(Math.max(th, h - 20)) : r1(h / 2);
-    const x = (v) => L + (v - .5) / .5 * (R - L);
-    g.appendChild(s('rect', { x: 0, y: r1(cy - th / 2), width: w, height: th, rx: th / 2, class: X + '-scale' }));
-    // what shuffled labels reach on the same rows: the usual, the soft band
-    if (known(nb.floor) && nb.floor > .5) g.appendChild(s('rect', { x: 0, y: r1(cy - th / 2), width: r1(Math.max(th, x(nb.floor))), height: th, rx: th / 2, class: X + '-band ' + X + '-band-strong' }));
-    const dx = x(Math.max(.5, Math.min(1, nb.auc)));
-    g.appendChild(dayMark(dx, cy, tone, big, kept));
-    if (labels) {
-      g.appendChild(s('text', { x: 0, y: r1(cy + th / 2 + 13), class: X + '-ax' }, ['50']));
-      g.appendChild(s('text', { x: w, y: r1(cy + th / 2 + 13), class: X + '-ax', 'text-anchor': 'end' }, ['100']));
+    const k = Math.round(Math.max(0, Math.min(1, nb.auc)) * 100);
+    const fit = (c, r) => Math.floor(Math.min((h - 1) / r, (w - 1) / c) * 2) / 2;
+    // whichever of the two shapes gives the larger mark
+    let cols = 10, rows = 10, cl = fit(10, 10);
+    if (fit(20, 5) > cl) { cols = 20; rows = 5; cl = fit(20, 5); }
+    cl = Math.max(1.5, Math.min(cl, 11));
+    const sz = cl >= 5 ? cl - 1.2 : cl >= 3 ? cl - .9 : cl - .6, pad = (cl - sz) / 2;
+    const y0 = h - rows * cl;
+    for (let i = 0; i < 100; i++) {
+      const n = i + 1, px = (i % cols) * cl, py = y0 + (rows - 1 - Math.floor(i / cols)) * cl;
+      const cls = n <= 50 && n <= k ? X + '-sq-coin' : n <= k ? X + '-sq-on' : X + '-sq-empty';
+      g.appendChild(s('rect', { x: r1(px + pad), y: r1(py + pad), width: r1(sz), height: r1(sz), rx: cl >= 5 ? .8 : .3, class: X + '-sq ' + cls }));
     }
-    return { g, at: { band: x(known(nb.floor) ? nb.floor : .5) / 2, mark: dx } };
+    return { g, at: { band: cols * cl * .25, mark: ((k - 1) % cols + .5) * cl } };
   }
 
   function drawWhole(nb, w, h, tone, big, kept) {
@@ -439,14 +444,19 @@
 
   // The decision's glyph before the bar: kept, filled, sent again, as is, a new level (the page's own where it has one).
   function howGlyph(Kit, how, sent) {
-    if (how === 'fill' || how === 'complete') return Kit.icon('s-filled', { size: 12, cls: X + '-how' });
-    if (how === 'kept') return Kit.icon('s-kept', { size: 12, cls: X + '-how' });
-    if (how === 'corrected' && sent) return Kit.icon('rotate-cw', { size: 12, cls: X + '-how' });
-    if (how === 'restated') return Kit.icon('refresh-cw', { size: 12, cls: X + '-how' });
-    const svg = s('svg', { width: 12, height: 12, viewBox: '0 0 24 24', class: 'ico ' + X + '-how', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-    // as is: straight through a gate; a new level: a step up that stays
-    svg.innerHTML = how === 'accepted' ? '<path d="M3 17h7V8h11"/>' : how === 'asis' ? '<path d="M3 12h18M8 6v12"/><path d="m16 8 4 4-4 4"/>' : '<rect x="4" y="4" width="16" height="16" rx="3"/>';
-    return svg;
+    const k = howKey(how, sent);
+    let g = null;
+    if (k === 'fill') g = Kit.icon('s-filled', { size: 12, cls: X + '-how' });
+    else if (k === 'kept') g = Kit.icon('s-kept', { size: 12, cls: X + '-how' });
+    else if (k === 'sent') g = Kit.icon('rotate-cw', { size: 12, cls: X + '-how' });
+    else if (k === 'restated') g = Kit.icon('refresh-cw', { size: 12, cls: X + '-how' });
+    else {
+      g = s('svg', { width: 12, height: 12, viewBox: '0 0 24 24', class: 'ico ' + X + '-how', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      // as is: straight through a gate; a new level: a step up that stays
+      g.innerHTML = k === 'accepted' ? '<path d="M3 17h7V8h11"/>' : k === 'asis' ? '<path d="M3 12h18M8 6v12"/><path d="m16 8 4 4-4 4"/>' : '<rect x="4" y="4" width="16" height="16" rx="3"/>';
+    }
+    g.setAttribute('data-how', k);
+    return g;
   }
   const HOW_WORD = { asis: 'published as is', fill: 'filled', complete: 'part only', accepted: 'a new level accepted', corrected: 'corrected', kept: 'kept back', restated: 'restated' };
   const howKey = (how, sent) => (how === 'fill' || how === 'complete' ? 'fill' : how === 'corrected' && sent ? 'sent' : how);
@@ -464,7 +474,10 @@
     if (now) { try { mins = minutesBetween(day.since, State.now()); } catch (e) { mins = 0; } }
     const hb = cell && cell.heldBack;
     const held = hb && hb.state && hb.n > 0 ? hb.n : 0;
-    return { now, mins, late: now || (mins && mins > 0), held, how: day.outcome === 'kept' ? 'kept' : day.how, sent: !!(cell && cell.sentAgain > 0), went: !!(cell && cell.wentOut) };
+    // own: the day's own rows reached readers (false where it was filled and its own rows never went out: the bar is
+    // then an outline, ruling 15)
+    const own = !(cell && cell.wentOut && cell.wentOut.lateOwn === false);
+    return { now, mins, late: now || (mins && mins > 0), held, own, how: day.outcome === 'kept' ? 'kept' : day.how, sent: !!(cell && cell.sentAgain > 0), went: !!(cell && cell.wentOut) };
   }
   const hoursOf = (App, mins) => (App.fmt.spanShort ? App.fmt.spanShort(mins) : Math.round(mins / 60) + ' h');
 
@@ -472,8 +485,8 @@
   function lateBar(h, App, f, max) {
     const share = max > 0 ? Math.max(0, Math.min(1, f.mins / max)) : 0;
     const span = App.fmt.span ? App.fmt.span(f.mins) : Math.round(f.mins) + ' min';
-    const what = f.now ? `Waiting ${span} so far` : `Its own data reached readers ${span} after its files came` + (f.how ? ', ' + (f.how === 'corrected' && f.sent ? 'sent again' : HOW_WORD[f.how] || f.how) : '');
-    return h('span.' + X + '-late' + (f.now ? '.' + X + '-late-now' : ''), { role: 'img', 'aria-label': what + '; the whole width is the month’s latest, or a day', style: { '--ct-late': share.toFixed(4) } },
+    const what = f.now ? `Waiting ${span} so far` : !f.own ? `Filled ${span} after its files came; its own rows never reached readers` : `Its own data reached readers ${span} after its files came` + (f.how ? ', ' + (f.how === 'corrected' && f.sent ? 'sent again' : HOW_WORD[f.how] || f.how) : '');
+    return h('span.' + X + '-late' + (f.now ? '.' + X + '-late-now' : !f.own ? '.' + X + '-late-hollow' : ''), { role: 'img', 'aria-label': what + '; the whole width is the month’s latest, or a day', style: { '--ct-late': share.toFixed(4) } },
       h('i.' + X + '-late-bar'));
   }
   function lateNum(h, App, f) {
@@ -492,11 +505,19 @@
     return new Set((ticks || []).filter(OFF).map((x) => x.id).filter((id) => !(t.about && id === t.about.id) && !(day.cause && (id === day.cause.file || id === day.cause.id)))).size;
   }
 
+  /** The corner's glyph: the page's own, but the ticked box on a day kept back too (decided, whatever was decided). */
+  function cornerOf(Kit, day, pieces) {
+    if (day.outcome !== 'kept' || !pieces.glyph) return pieces.glyph;
+    const g = Kit.icon('s-decided', { size: 14, cls: 'ov-glyph' });
+    g.setAttribute('data-tone', 'ink');
+    return g;
+  }
+
   P.cell = function (ctx) {
     const { h, day, pieces, State, Kit, App } = ctx;
-    if (ctx.small) return [pieces.top, pieces.glyph];
+    if (ctx.small) return [pieces.top, cornerOf(Kit, day, pieces)];
     const ticks = ctx.ticks || [];
-    if (!ticks.length && !day.isToday) return [pieces.top, pieces.glyph];          // a day to come: its numeral alone
+    if (!ticks.length && !day.isToday) return [pieces.top, cornerOf(Kit, day, pieces)];          // a day to come: its numeral alone
     const cell = cellOf(State, day.d);
     const tone = TONE(day);
     const body = h('span.' + X + '-body', { 'data-tone': tone });
@@ -505,11 +526,14 @@
     if (LOOKED[day.outcome]) t = thumbOf(State, day, cell);
     if (t) {
       body.append(thumbEl(h, t, tone, App));
-      // the name, whole; the other files off that day as +N, on the same row
+      // the name, whole; the other files off that day as +N, always at the right end of the name's line (ruling 22)
       const others = othersOf(cell, ticks, t, day);
       const name = h('span.' + X + '-name', { 'aria-hidden': 'true' }, t.name);
       const more = others ? h('span.' + X + '-more.num', { 'aria-hidden': 'true' }, '+' + App.fmt.n(others)) : null;
-      body.append(h('span.' + X + '-lab', null, name, more ? ' ' : null, more));
+      body.append(h('span.' + X + '-lab', null, name, more));
+      // where the week row is too short for a name under the picture, the short name stands on the numeral's row
+      // instead, after the day's number (and its flag), before the corner's glyph; shown only where it fits (rows())
+      if (pieces.top) { const tn = h('span.' + X + '-topname', { 'aria-hidden': 'true' }, t.name); tn.hidden = true; pieces.top.append(tn); }
     } else if (day.outcome === 'unjudged') {
       body.append(h('span.' + X + '-pic.' + X + '-unjudged', { role: 'img', 'aria-label': 'Not judged: nothing yet to judge the day against' }, Kit.icon('s-notjudged', { size: 16 })));
     }
@@ -524,14 +548,21 @@
       foot.setAttribute('data-late', '');
       // how late, as a bar the cell's whole width under the foot: it never takes a number's room
       bar = lateBar(h, App, f, lateScale(State, ctx.month));
+    } else if (f.how && (day.outcome === 'decided' || day.outcome === 'kept')) {
+      // decided and nothing went late (kept back, say): how it was decided is still the foot's glyph (ruling 13)
+      foot.append(howGlyph(Kit, f.how, f.sent));
+      if (f.held) foot.append(heldMark(h, Kit, App, f.held, false));
     } else if (f.went) {
       foot.append(Kit.icon('check', { size: 12, cls: X + '-tick' }));
     }
     if (foot.childNodes.length) body.append(foot);
     if (bar) body.append(bar);
     fit(body);
+    // decided is the ticked box in the corner on every decided day, whatever was decided (ruling 13): a day kept back
+    // too; how it was decided is the foot's glyph
+    const corner = cornerOf(Kit, day, pieces);
     // today on a quiet morning still says it is today
-    return [pieces.top, pieces.glyph, !t && day.isToday ? pieces.today : null, body];
+    return [pieces.top, corner, !t && day.isToday ? pieces.today : null, body];
   };
 
   // --------------------------------------------------------------------------------------------- the fitting ----
@@ -555,7 +586,7 @@
     if (!lab) return null;
     const name = lab.querySelector('.' + X + '-name'), pic = body.querySelector('.' + X + '-pic');
     lab.hidden = false; name.hidden = false; lab.removeAttribute('data-two'); lab.removeAttribute('data-only');
-    const fits = () => lab.scrollWidth <= lab.clientWidth + 1 && name.scrollWidth <= name.clientWidth + 1 && lab.scrollHeight <= lab.clientHeight + 2;
+    const fits = () => lab.scrollWidth <= lab.clientWidth + 1 && name.scrollWidth <= name.clientWidth + 1 && name.scrollHeight <= name.clientHeight + 2;
     const room = () => !pic || pic.clientHeight >= PIC_MIN;
     if (fits() && room()) return true;
     if (pic && pic.clientHeight >= PIC_MIN + 16) {
@@ -575,6 +606,20 @@
     const pic = body.querySelector('.' + X + '-pic');
     if (more && pic && pic.clientHeight < PIC_MIN) lab.hidden = true;
   }
+  /** The short name on the numeral's row: after the number and its flag, before the corner's glyph, at 12 px, never
+   *  touching either (2 px clear at least). True where it is shown. */
+  function topName(body, on) {
+    const day = body.closest('.ov-day'), tn = day && day.querySelector('.' + X + '-topname');
+    if (!tn) return false;
+    tn.hidden = true;
+    if (!on || !body.clientWidth) return false;
+    tn.hidden = false;
+    const g = day.querySelector(':scope > .ov-glyph');
+    const r = tn.getBoundingClientRect(), right = g ? g.getBoundingClientRect().left - 2 : day.getBoundingClientRect().right - 6;
+    const ok = tn.scrollWidth <= tn.clientWidth + 1 && r.right <= right + .5 && r.width > 0;
+    if (!ok) tn.hidden = true;
+    return ok;
+  }
   let rowPass = 0;
   function rows() {
     rowPass = 0;
@@ -587,11 +632,15 @@
       if (!g.has(r)) g.set(r, []);
       g.get(r).push(b);
     });
+    // one rule a week row: every raised cell names its file under its picture, or none does; then the names go to the
+    // numeral's row, each where it fits there (a name is dropped only where it fits nowhere)
     groups.forEach((g) => g.forEach((list) => {
+      list.forEach((b) => topName(b, false));
       const ok = list.map((b) => canName(b));
-      if (ok.some((x) => x === false)) list.forEach(nameless);
+      if (ok.some((x) => x === false)) { list.forEach(nameless); list.forEach((b) => topName(b, true)); }
       list.forEach((b) => fitFoot(b.querySelector('.' + X + '-foot')));
     }));
+    keyFits.forEach((f) => f());
   }
   const soon = () => { if (!rowPass) rowPass = root.requestAnimationFrame(rows); };
   function fit(body) {
@@ -608,12 +657,15 @@
   }
 
   // ------------------------------------------------------------------------------------------------ the key ----
-  // At the calendar's foot, on one line: one real day of the month drawn larger (today where it waits, else the latest
-  // day that held something back, else the latest that needed a look), its parts named in a word or two each; then
-  // every small sign the month draws, the most telling first, dropped from the right where the line runs out.
+  // The month's key (ruling 14), at the calendar's foot on one line: the month's most telling held day drawn larger (the
+  // decided day whose own data reached readers latest; it does not follow the selected day and stays when a decision is
+  // made), its parts named in a word or two each; then an entry for every glyph the grid draws; then "All marks", which
+  // opens the whole key. Where the line has no room, the specimen tightens, then an entry goes (the "how" glyphs, the
+  // rarest first, then the flag) and the grid stops drawing that glyph at that width (data-ct-drop on .ov-slot).
   function sign(Kit, id) {
     if (id === 'unusual') return Kit.icon('s-unusual', { size: 12, cls: X + '-key-g ' + X + '-key-warn' });
     if (id === 'decided') return Kit.icon('s-decided', { size: 12, cls: X + '-key-g' });
+    if (id === 'waits') return Kit.icon('s-paused', { size: 12, cls: X + '-key-g ' + X + '-key-bad' });
     if (id === 'flag') return Kit.icon('flag', { size: 12, cls: X + '-key-g' });
     if (id === 'unjudged') return Kit.icon('s-notjudged', { size: 12, cls: X + '-key-g' });
     if (id === 'normal') return Kit.icon('check', { size: 12, cls: X + '-key-g ' + X + '-tick' });
@@ -621,64 +673,190 @@
     g.classList.add(X + '-key-g');
     return g;
   }
-  const SIGN_WORD = { unusual: 'Unusual', decided: 'Decided', flag: 'Rule change', sent: 'Sent again', fill: 'Filled', asis: 'As is', accepted: 'New level', kept: 'Kept back', restated: 'Restated', unjudged: 'Not judged', normal: 'As usual' };
-  const SIGN_SAID = { unusual: 'a triangle, went out unusual', decided: 'a ticked box, decided', flag: 'a flag, a rule changed that day', sent: 'a turning arrow, the file was sent again', fill: 'a half-filled box, filled from another day', asis: 'an arrow through a gate, published as is', accepted: 'a step, a new level accepted', kept: 'kept back', restated: 'restated', unjudged: 'a dotted circle, not judged', normal: 'a tick, went out as usual' };
-  const SIGN_ORDER = ['unusual', 'decided', 'flag', 'sent', 'fill', 'asis', 'accepted', 'kept', 'restated', 'unjudged', 'normal'];
+  const SIGN_WORD = { unusual: 'Unusual', decided: 'Decided', waits: 'Waits', flag: 'Rule change', sent: 'Sent again', fill: 'Filled', asis: 'As is', accepted: 'New level', kept: 'Kept back', restated: 'Restated', unjudged: 'Not judged', normal: 'As usual' };
+  const SIGN_SAID = { unusual: 'a triangle with a mark, went out unusual', decided: 'a ticked box, decided', waits: 'the pause bars, waits now', flag: 'a flag, a rule changed that day', sent: 'a turning arrow, decided: the file was sent again', fill: 'a half-filled box, decided: filled from another day', asis: 'an arrow through a gate, decided: published as is', accepted: 'a step, decided: a new level accepted', kept: 'a hatched box, decided: kept back', restated: 'two arrows, restated', unjudged: 'a dotted circle, not judged', normal: 'a tick, went out as usual' };
+  const CORE = ['unusual', 'decided', 'waits', 'unjudged', 'normal'];
+  const HOWS = ['sent', 'fill', 'asis', 'accepted', 'kept', 'restated'];
+  const SIGN_ORDER = CORE.concat(['flag'], HOWS);
+  const DROPS = HOWS.slice().reverse().concat(['flag']);       // what gives way first: the rarest "how", the flag last
 
-  P.cellsFoot = function (ctx) {
-    if (ctx.mode !== 'calendar' || ctx.small) return null;
-    const { h, State, Kit, App, month } = ctx;
-    const days = (month.days || []).filter((d) => LOOKED[d.outcome]);
-    if (!days.length) return null;
-    const facts = days.map((d) => { const c = cellOf(State, d.d); return { d, c, t: thumbOf(State, d, c), f: footFacts(State, d, c) }; }).filter((x) => x.t);
-    if (!facts.length) return null;
-    const pick = facts.find((x) => x.d.outcome === 'waiting' && x.d.isToday) || facts.find((x) => x.d.outcome === 'waiting') || facts.filter((x) => x.f.held).pop() || facts[facts.length - 1];
-    const tone = TONE(pick.d);
-
-    // the day, larger: its picture with two labels under it, then its foot's two parts, each with its word
-    const lbl = (word, cls) => h('span.' + X + '-key-l' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true' }, word);
-    const usual = lbl('Usual'), found = lbl('Found');
-    const pic = thumbEl(h, pick.t, tone, App, { onDraw: (at, w) => {
-      const place = (el, x) => { el.style.left = Math.max(0, Math.min(w - el.offsetWidth, x - el.offsetWidth / 2)) + 'px'; };
-      place(usual, at.band); place(found, at.mark);
-      if (found.offsetLeft < usual.offsetLeft + usual.offsetWidth + 4) usual.style.visibility = 'hidden'; else usual.style.visibility = '';
-    } });
-    const parts = [h('span.' + X + '-key-part.' + X + '-key-pic', null, h('span.' + X + '-key-n.num', { 'aria-hidden': 'true' }, String(pick.d.dom)), pic, h('span.' + X + '-key-ls', null, usual, found))];
-    if (pick.f.late) {
-      const bar = lateBar(h, App, pick.f, lateScale(State, month));
-      parts.push(h('span.' + X + '-key-part.' + X + '-key-wait', null, h('span.' + X + '-foot', null, lateNum(h, App, pick.f)), bar, lbl('Late by')));
-      if (pick.f.held) parts.push(h('span.' + X + '-key-part', null, h('span.' + X + '-foot', null, heldMark(h, Kit, App, pick.f.held, pick.f.now)), lbl('Held back')));
-    }
-    const said = `Key, drawn from ${pick.d.label}: the usual band and what was found` + (pick.f.late ? ', how late its own data reached readers (the whole width is the month’s latest, or a day)' + (pick.f.held ? ', how many outputs it held back' : '') : '') + '.';
-    const specimen = h('div.' + X + '-key-day', { 'data-tone': tone, role: 'img', 'aria-label': said }, parts);
-
-    // every small sign the month draws, a glyph and a word or two each, the most telling first
+  /** Which glyphs the month's grid draws (before any gives way). */
+  function signsOf(State, month, facts) {
     const have = new Set();
     (month.days || []).forEach((d) => {
       if (d.outcome === 'unusual') have.add('unusual');
-      if (d.outcome === 'decided') have.add('decided');
-      if (d.outcome === 'kept') have.add('kept');
+      if (d.outcome === 'decided' || d.outcome === 'kept') have.add('decided');
+      if (d.outcome === 'waiting') have.add('waits');
       if (d.outcome === 'unjudged') have.add('unjudged');
+      if (d.outcome === 'normal') have.add('normal');
       if ((d.changes || []).some((c) => c.role === 'from')) have.add('flag');
     });
-    facts.forEach((x) => { if (x.f.late && !x.f.now && x.f.how) have.add(howKey(x.f.how, x.f.sent)); });
-    if ((month.days || []).some((d) => d.outcome === 'normal')) have.add('normal');
-    const list = SIGN_ORDER.filter((k) => have.has(k) && SIGN_WORD[k]);
-    const items = list.map((k) => h('span.' + X + '-key-i', { 'data-sign': k }, sign(Kit, k), lbl(SIGN_WORD[k])));
-    const signs = h('div.' + X + '-key-kinds', { role: 'note', 'aria-label': 'Signs: ' + list.map((k) => SIGN_SAID[k]).join('; ') + '.' }, items);
-    const wrap = h('div.' + X + '-key', null, specimen, signs);
+    facts.forEach((x) => { if (x.f.how && !x.f.now && (x.f.late || x.d.outcome === 'decided' || x.d.outcome === 'kept')) have.add(howKey(x.f.how, x.f.sent)); });
+    return SIGN_ORDER.filter((k) => have.has(k));
+  }
+  /** The month's specimen: the decided day whose own data reached readers latest (a solid bar, a held count), else any
+   *  day that went out late, else the day that waits, else the last day that needed a look. Never the selection. */
+  function specimenOf(facts) {
+    const late = (x) => x.f.late && !x.f.now;
+    const longest = (list) => list.reduce((a, x) => (!a || x.f.mins > a.f.mins ? x : a), null);
+    return longest(facts.filter((x) => late(x) && x.f.held && x.f.own)) || longest(facts.filter(late)) ||
+      facts.find((x) => x.d.outcome === 'waiting') || facts[facts.length - 1];
+  }
+
+  P.cellsFoot = function (ctx) {
+    if (ctx.mode !== 'calendar') return null;
+    const { h, State, Kit, App, month } = ctx;
+    const looked = (month.days || []).filter((d) => LOOKED[d.outcome]);
+    const facts = looked.map((d) => { const c = cellOf(State, d.d); return { d, c, t: thumbOf(State, d, c), f: footFacts(State, d, c) }; });
+    const list = signsOf(State, month, facts);
+    if (!list.length) return null;
+    const lbl = (word, cls) => h('span.' + X + '-key-l' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true' }, word);
+    const drawn = facts.filter((x) => x.t);
+    const pick = ctx.small || !drawn.length ? null : specimenOf(drawn);
+
+    // the day, larger: its picture with two labels under it, then its foot's two parts, each with its word
+    let specimen = null;
+    if (pick) {
+      const tone = TONE(pick.d);
+      const usual = lbl('Usual'), found = lbl('Found');
+      const pic = thumbEl(h, pick.t, tone, App, { onDraw: (at, w) => {
+        const place = (el, x) => { el.style.left = Math.max(0, Math.min(w - el.offsetWidth, x - el.offsetWidth / 2)) + 'px'; };
+        place(usual, at.band); place(found, at.mark);
+        usual.style.visibility = found.offsetLeft < usual.offsetLeft + usual.offsetWidth + 4 ? 'hidden' : '';
+      } });
+      const parts = [h('span.' + X + '-key-part.' + X + '-key-pic', null, h('span.' + X + '-key-n.num', { 'aria-hidden': 'true' }, String(pick.d.dom)), pic, h('span.' + X + '-key-ls', null, usual, found))];
+      if (pick.f.late) {
+        const bar = lateBar(h, App, pick.f, lateScale(State, month));
+        parts.push(h('span.' + X + '-key-part.' + X + '-key-wait', null, h('span.' + X + '-foot', null, lateNum(h, App, pick.f)), bar, lbl('Late by')));
+      }
+      if (pick.f.held) parts.push(h('span.' + X + '-key-part', null, h('span.' + X + '-foot', null, heldMark(h, Kit, App, pick.f.held, pick.f.now)), lbl('Held back')));
+      const said = `Key, drawn from ${pick.d.label}: the usual band and what was found` + (pick.f.late ? ', how late its own data reached readers (the whole width is the month’s latest, or a day)' : '') + (pick.f.held ? ', how many outputs it held back' : '') + '.';
+      specimen = h('div.' + X + '-key-day', { 'data-tone': tone, role: 'img', 'aria-label': said }, parts);
+    }
+
+    // an entry for every glyph the grid draws, a glyph over a word, the most telling first
+    const byKey = {};
+    // (an entry for each glyph the page may draw: the month's own, and those of the month before where a young month shows
+    // its small grid too, found when the key is fitted)
+    const items = SIGN_ORDER.map((k) => (byKey[k] = h('span.' + X + '-key-i', { 'data-sign': k, title: SIGN_SAID[k] }, sign(Kit, k), h('span.' + X + '-key-l', null, SIGN_WORD[k]))));
+    // "All marks", at the line's end (after the last entry, on the entries' second line): the whole key on demand
+    const all = h('button.link.' + X + '-key-all', { type: 'button', 'data-act': 'cells-key', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, 'All marks');
+    const signs = h('div.' + X + '-key-kinds', { role: 'group', 'aria-label': 'Signs' }, items, all);
+    all.addEventListener('click', () => {
+      Kit.popover(all, () => allMarks(ctx, facts), { title: 'All marks', label: 'All marks: every mark the calendar draws', placement: 'top-end', class: X + '-am-pop' });
+    });
+    const wrap = h('div.' + X + '-key', { 'data-small': ctx.small ? '' : null }, specimen, signs);
+
+    let seen = false;
     const fitKey = () => {
-      items.forEach((el) => { el.hidden = false; });
-      for (let i = items.length - 1; i >= 0 && (signs.scrollWidth > signs.clientWidth + 1 || signs.scrollHeight > signs.clientHeight + 2); i--) items[i].hidden = true;
+      if (!wrap.isConnected) { if (seen) keyFits.delete(fitKey); return; }
+      seen = true;
+      // over where any entry shown stands outside the band (the lines grow upwards from its foot, so test each one)
+      const over = () => {
+        const b = signs.getBoundingClientRect();
+        return items.concat([all]).some((el) => { if (el.hidden) return false; const r = el.getBoundingClientRect(); return r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1; });
+      };
+      wrap.removeAttribute('data-tight'); wrap.removeAttribute('data-wrap');
+      const want = new Set(list);
+      const slotEl = wrap.closest('.ov-slot') || wrap.parentNode;
+      if (slotEl) slotEl.querySelectorAll('.ov-bgrid .ov-day').forEach((d) => {
+        const o = d.getAttribute('data-out');
+        if (o === 'unusual') want.add('unusual'); else if (o === 'decided' || o === 'kept') want.add('decided'); else if (o === 'waiting') want.add('waits'); else if (o === 'unjudged') want.add('unjudged');
+        if (d.querySelector('.ov-day-flag')) want.add('flag');
+      });
+      items.forEach((el) => { el.hidden = !want.has(el.getAttribute('data-sign')); });
+      if (over()) wrap.setAttribute('data-tight', '');
+      const gone = [];
+      for (const k of DROPS) { if (!over()) break; if (want.has(k)) { byKey[k].hidden = true; gone.push(k); } }
+      if (over()) wrap.setAttribute('data-wrap', '');                 // the glyphs that never give way take a second line
+      // the grid draws no glyph its key does not name at this width
+      const slot = wrap.closest('.ov-slot') || wrap.parentNode;
+      if (slot) { if (gone.length) slot.setAttribute('data-ct-drop', gone.join(' ')); else slot.removeAttribute('data-ct-drop'); }
     };
+    keyFits.add(fitKey);
     if (root.ResizeObserver) { const ro = new root.ResizeObserver(() => root.requestAnimationFrame(fitKey)); root.requestAnimationFrame(() => { ro.observe(wrap); fitKey(); }); }
+    else root.requestAnimationFrame(fitKey);
     return wrap;
   };
+
+  // ----------------------------------------------------------------------------------------------- all marks ----
+  // The whole key on demand: every glyph with its word, the cell's foot, and the kinds of thumbnail, each drawn small from
+  // a real day that had one (this month first, then the months before), with its name and its day.
+  const KINDS = [['amount', 'Value off band'], ['share', 'Share off range'], ['count', 'Counts compared'], ['apart', 'Rows told apart'], ['whole', 'Whole day'], ['pair', 'A pair'], ['rule', 'Written rule']];
+  const KIND_SAID = { amount: 'a value off its band: the last days’ rows, the usual a soft band, the day ringed', share: 'a share off its range, on one lane from 0 to 100%', count: 'counts side by side: the usual against the day’s rows', apart: 'rows told apart: a hundred marks, a coin’s fifty quiet, the rest to the day’s count', whole: 'the day as a whole: earlier days’ scores, the day ringed', pair: 'a pair: two values seen together', rule: 'a written rule held' };
+  function kindDays(State, month) {
+    const found = {};
+    const months = [month];
+    try {
+      let ym = month.month;
+      for (let i = 0; i < 3; i++) {
+        const [y, m] = ym.split('-').map(Number);
+        ym = m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0');
+        const mm = State.month(ym);
+        if (mm && mm.days) months.push(mm);
+      }
+    } catch (e) { /* the month alone */ }
+    months.forEach((mm) => (mm.days || []).forEach((d) => {
+      if (!LOOKED[d.outcome]) return;
+      let t = null;
+      try { t = thumbOf(State, d); } catch (e) { t = null; }
+      if (t && !found[t.kind]) found[t.kind] = { d, t };
+    }));
+    return found;
+  }
+  function allMarks(ctx, facts) {
+    const { h, Kit, App, State, month } = ctx;
+    const word = (w, said) => h('span.' + X + '-am-w', said ? { title: said } : null, w);
+    const item = (g, w, said) => h('div.' + X + '-am-i', null, h('span.' + X + '-am-g', { 'aria-hidden': 'true' }, g), word(w, said));
+    const head = (t) => h('div.' + X + '-am-h', null, t);
+    const sec = (t, kids, cls) => h('div.' + X + '-am-sec' + (cls ? '.' + cls : ''), null, head(t), h('div.' + X + '-am-list', null, kids));
+
+    // rose only on what waits now: where no day of the month waits, the pause is drawn in a quiet ink
+    const waitsNow = facts.some((x) => x.f.now);
+    const days = CORE.concat(['flag']).map((k) => item(sign(Kit, k), SIGN_WORD[k], SIGN_SAID[k]));
+    const hows = HOWS.map((k) => item(sign(Kit, k), SIGN_WORD[k], SIGN_SAID[k]));
+    // the foot: the bar on the month's scale, solid where the day's own data went out, an outline where it was filled
+    // and its own rows never did, rose and running while it waits; the held count; "+N". Each from a real day.
+    const scale = lateScale(State, month);
+    const real = (test) => facts.find((x) => x.f.late && test(x));
+    const barOf = (x) => h('span.' + X + '-am-bar', null, lateBar(h, App, x.f, scale));
+    const solid = real((x) => !x.f.now && x.f.own), hollow = real((x) => !x.f.now && !x.f.own), now = real((x) => x.f.now);
+    const held = facts.find((x) => x.f.held);
+    const more = facts.find((x) => x.t && othersOf(x.c, null, x.t, x.d) > 0);
+    const foot = [
+      solid ? item(barOf(solid), 'Late by', 'How late the day’s own data reached readers; the whole width is the month’s latest, or a day') : null,
+      hollow ? item(barOf(hollow), 'Filled in', 'Filled from another day: its own rows never reached readers (an outline, not a solid bar)') : null,
+      now ? item(barOf(now), 'Waiting now', 'Still waiting: the bar runs on until it is decided') : null,
+      held ? item(heldMark(h, Kit, App, held.f.held, false), 'Held back', 'How many outputs the day held back') : null,
+      more ? item(h('span.' + X + '-more.num', null, '+' + App.fmt.n(othersOf(more.c, null, more.t, more.d))), 'More files', 'How many other files were off that day') : null,
+    ];
+    // the kinds of thumbnail, each a real day's, drawn small
+    const found = kindDays(State, month);
+    const pics = KINDS.filter((k) => found[k[0]]).map((k) => {
+      const x = found[k[0]], tone = TONE(x.d);
+      return h('div.' + X + '-am-k', { title: KIND_SAID[k[0]] + ' (' + x.d.label + ')' },
+        h('span.' + X + '-am-pic', null, thumbEl(h, x.t, tone, App)), h('span.' + X + '-am-kw', null, k[1]), h('span.' + X + '-am-kd.num', null, x.d.label.replace(/^[A-Z][a-z]{2} /, '')));
+    });
+    // "this day" on every picture: a ring holding the state's glyph
+    const ring = (tone) => { const svg = s('svg', { width: 24, height: 24, viewBox: '0 0 24 24', class: X + '-svg ' + X + '-t-' + tone, 'aria-hidden': 'true' }); svg.appendChild(dayMark(12, 12, tone, false)); return svg; };
+    const rings = [item(ring('bad'), 'Waits'), item(ring('warn'), 'Unusual'), item(ring('ink'), 'Decided')];
+    const out = [
+      sec('Days', days),
+      sec('How decided', hows),
+      sec('The foot', foot.filter(Boolean), X + '-am-foot'),
+      pics.length ? sec('Pictures', pics, X + '-am-pics') : null,
+      sec('The day, ringed', rings),
+    ];
+    if (!waitsNow) out.forEach((el) => { if (el) el.classList.add(X + '-am-quiet'); });
+    return out;
+  }
 
   // ------------------------------------------------------------------------------------------ the hover card ----
   // The inside of a day's hover card (home.js dayCard, ctx.cell is State.cell(d)): the day and its one word; the
   // short name and the one number in plain form, with what it was set against; the same thumbnail, larger; how late it
-  // reached readers and what it held back. A day with nothing to draw keeps the page's own card.
+  // reached readers and what it held back. A day with nothing to draw keeps the page's own card. The card is as wide as
+  // its picture needs and no wider (ruling 16): the hundred marks about 120 px square with their two numbers beside
+  // them, a lane 200 px; the cells it only partly covers fade while it is open, so no text shows past its edge.
   P.card = function (ctx) {
     const { h, day, State, Kit, App } = ctx;
     const cell = ctx.cell;
@@ -687,7 +865,7 @@
     if (!t) return null;
     const tone = TONE(day);
     const states = (root.icon && root.icon.state) || {};
-    const g = Kit.icon(states[day.outcome] || 'circle', { size: 14, cls: 'ov-glyph' });
+    const g = Kit.icon(day.outcome === 'kept' ? 's-decided' : states[day.outcome] || 'circle', { size: 14, cls: 'ov-glyph' });
     g.setAttribute('data-tone', tone);
     const top = h('div.k-hc-top.ov-hc-top', null, h('span.num', null, day.label), h('span.ov-hc-word', { 'data-tone': tone }, g, h('b', null, (cell && cell.say) || day.word)));
     const num = numberOf(t, App);
@@ -695,21 +873,54 @@
     const head = h('div.' + X + '-hc-head', { title: t.said || '' }, Kit.icon(icon, { size: 14 }), h('b.' + X + '-hc-name', null, t.name),
       ((n) => (n ? h('span.' + X + '-more.num', { title: n + ' more file' + (n === 1 ? '' : 's') + ' off that day' }, '+' + App.fmt.n(n)) : null))(othersOf(cell, null, t, day)));
     const figs = h('div.' + X + '-hc-figs', null, num[0] ? h('span.' + X + '-hc-num.num.' + X + '-t-' + tone, null, num[0]) : null, num[1] ? h('span.' + X + '-hc-usual.num', null, num[1]) : null);
-    // the told-apart test is drawn as the panel draws it (ruling 22, one grammar): the hundred marks in their three
-    // states, by why.js's own small form; every other kind is the cell's thumbnail, larger
-    let big = null;
+    // the told-apart test is drawn as the panel draws it (one grammar): the hundred marks in their three states, by
+    // why.js's own small form, about 120 px square, its two numbers beside it; every other kind is the cell's
+    // thumbnail, larger, 200 px wide
+    let big = null, body = null;
     if (t.kind === 'apart' && P.mini) {
       let m = null;
-      try { m = P.mini({ day, date: day.d, cell, width: 200, height: 64 }); } catch (e) { m = null; }
-      if (m) big = h('span.' + X + '-pic.' + X + '-pic-big.' + X + '-pic-mini', { 'data-kind': t.kind, 'data-tone': tone }, m);
+      try { m = P.mini({ day, date: day.d, cell, width: 124, height: 124 }); } catch (e) { m = null; }
+      if (m) {
+        big = h('span.' + X + '-pic.' + X + '-pic-big.' + X + '-pic-mini', { 'data-kind': t.kind, 'data-tone': tone }, m);
+        body = h('div.' + X + '-hc-side', null, big, figs);
+      }
     }
-    if (!big) big = thumbEl(h, t, tone, App, { big: true });
+    if (!big) { big = thumbEl(h, t, tone, App, { big: true }); body = [figs, big]; }
     const f = footFacts(State, day, cell);
     let foot = null;
-    if (f.late) {
+    if (f.late || (f.how && (day.outcome === 'decided' || day.outcome === 'kept'))) {
       foot = h('div.' + X + '-hc-late', null, h('div.' + X + '-foot', { 'data-late': '' }, f.how && !f.now ? howGlyph(Kit, f.how, f.sent) : null,
-        lateNum(h, App, f), f.held ? heldMark(h, Kit, App, f.held, f.now) : null), lateBar(h, App, f, lateScale(State, State.month(day.d.slice(0, 7)))));
+        f.late ? lateNum(h, App, f) : null, f.held ? heldMark(h, Kit, App, f.held, f.now) : null),
+        f.late ? lateBar(h, App, f, lateScale(State, State.month(day.d.slice(0, 7)))) : null);
     }
-    return [top, h('div.' + X + '-hc', { 'data-tone': tone }, head, figs, big, foot)];
+    // the card is as wide as what is in it: the kit set its width before asking for the inside, and measures after
+    const host = doc.getElementById('k-hovercard');
+    if (host) host.style.width = '';
+    watchCard();
+    return [top, h('div.' + X + '-hc', { 'data-tone': tone, 'data-kind': t.kind }, head, body, foot)];
   };
+
+  // While a day's card is open over the calendar, the cells it covers only in part fade, so that no word of theirs
+  // shows past the card's edge (ruling 16). Cleared as soon as the card closes or moves.
+  let cardWatch = null;
+  function underCard() {
+    const card = doc.getElementById('k-hovercard');
+    const open = card && card.hasAttribute('data-open') && card.querySelector('.' + X + '-hc');
+    const r = open ? card.getBoundingClientRect() : null;
+    doc.querySelectorAll('.ov-grid .ov-day').forEach((el) => {
+      let part = false;
+      if (r) {
+        const c = el.getBoundingClientRect();
+        const ix = Math.min(r.right, c.right) - Math.max(r.left, c.left), iy = Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top);
+        part = ix > -6 && iy > -6 && !(c.left >= r.left && c.right <= r.right && c.top >= r.top && c.bottom <= r.bottom);
+      }
+      if (part) el.setAttribute('data-ct-under', ''); else el.removeAttribute('data-ct-under');
+    });
+  }
+  function watchCard() {
+    const card = doc.getElementById('k-hovercard');
+    if (!card || cardWatch === card || !root.MutationObserver) return;
+    cardWatch = card;
+    new root.MutationObserver(() => root.requestAnimationFrame(underCard)).observe(card, { attributes: true, attributeFilter: ['data-open', 'style'] });
+  }
 })(window);

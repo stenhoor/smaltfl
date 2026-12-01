@@ -31,23 +31,31 @@
 .ct-pic > svg { position: absolute; inset: 0; overflow: visible; display: block; }
 .ct-unjudged { display: grid; place-items: center; color: var(--muted); }
 
-/* the name, whole: one line, or two at the spaces; "+N" on the same row, the same size, one ink for every name */
+/* the name, whole: one line, or two at the spaces; "+N" always at the right end of the name's line, the same size, one
+   ink for every name (ruling 22: it keeps one place) */
 .ct-lab {
   flex: none; display: flex; align-items: flex-end; gap: 4px; min-width: 0;
   font-size: var(--t-12); line-height: 15px; max-height: 15px; overflow: hidden;
 }
 .ct-name {
   flex: 1 1 auto; min-width: 0; color: var(--ink-2); white-space: nowrap; overflow: hidden; font-weight: 500;
-  overflow-wrap: normal; word-break: keep-all;
+  overflow-wrap: normal; word-break: keep-all; max-height: 15px;
 }
-.ct-more { flex: none; margin-left: auto; color: var(--ink-2); font-family: var(--mono); font-size: var(--t-12); font-weight: 500; line-height: 15px; white-space: nowrap; }
+.ct-more { flex: none; margin-left: auto; color: var(--ink-2); font-family: var(--mono); font-size: var(--t-12); font-weight: 500; line-height: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ct-lab[hidden] { display: none; }
-/* on two lines the name and "+N" run on as words, broken only at the spaces */
-.ct-lab[data-two] { display: block; max-height: 31px; }
-.ct-lab[data-two] .ct-name { display: inline; white-space: normal; }
-.ct-lab[data-two] .ct-more { display: inline-block; margin-left: 0; }
-/* a week row whose names do not all fit: none is shown; "+N" keeps its place */
-.ct-lab[data-only] .ct-name { visibility: hidden; flex: 0 1 0; }
+/* on two lines the name breaks at its spaces; "+N" stays at the right end of the label's last line (beside the name's
+   last word, or under a name that takes the whole width) */
+.ct-lab[data-two] { flex-wrap: wrap; max-height: 30px; row-gap: 0; }
+.ct-lab[data-two] .ct-name { white-space: normal; max-height: 30px; min-width: min-content; }
+/* a week row whose names do not all fit under the pictures: none is shown there; "+N" keeps its place */
+.ct-lab[data-only] .ct-name { visibility: hidden; flex: 1 1 0; }
+/* the short name on the numeral's row, where a short week has no room under the picture (rows() shows it where it fits
+   whole, 4 px clear of the corner's glyph) */
+.ct-topname {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; margin-left: -2px;
+  font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--ink-2);
+}
+.ct-topname[hidden] { display: none; }
 
 /* the foot: the same place in every cell; as it narrows the glyph goes, then the bar, then the hours. The held count
    is never clipped: nothing here hides what overflows */
@@ -64,6 +72,8 @@
   position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px;
   width: max(3px, calc(var(--ct-late) * 100%)); background: var(--ct-ink);
 }
+/* a day filled from another day, whose own rows never reached readers: the bar an outline, not a solid bar */
+.ct-late-hollow .ct-late-bar { background: transparent; box-shadow: inset 0 0 0 1px var(--ct-ink); }
 /* today: the wait so far, rose on a rose track, ending in an open arrowhead (it is still running) */
 .ct-late-now { background: color-mix(in srgb, var(--bad) 26%, transparent); margin-right: 6px; }
 .ct-late-now .ct-late-bar { width: max(8px, calc(var(--ct-late) * 100%)); background: var(--bad); border-radius: 2px 0 0 2px; }
@@ -72,7 +82,7 @@
   border-top: 1.5px solid var(--bad); border-right: 1.5px solid var(--bad);
   transform: translateY(-50%) rotate(45deg); transform-origin: center;
 }
-.ct-hrs { flex: none; font-size: var(--t-12); font-weight: 500; line-height: 12px; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.ct-hrs { flex: none; font-family: var(--mono); font-size: var(--t-12); font-weight: 500; line-height: 12px; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
 .ct-hrs-now { color: var(--ink); }
 
 /* what a held day held back: an hourglass and a number, its full width always */
@@ -91,6 +101,13 @@
 .ct-t-ink { color: var(--ct-ink); }
 .ct-band { fill: var(--ct-band); }
 .ct-band-strong { fill: var(--ct-band-strong); }
+/* a share's usual band on its lane: the lane's height, with hairline edges, so it reads as a band even 2 px wide */
+.ct-band-lane { stroke: var(--ct-data-strong); stroke-width: .75; stroke-opacity: .7; }
+/* the hundred marks, three states (as the panel draws them): a coin's fifty quiet, the day's in its tone, the rest empty */
+.ct-sq-coin { fill: color-mix(in srgb, var(--ink) 30%, transparent); }
+.ct-sq-on { fill: currentColor; }
+.ct-sq-empty { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: .75; }
+.ct-svg.ct-t-ink .ct-sq-on { fill: var(--ink-2); }
 .ct-line { fill: none; stroke: var(--ct-data-strong); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .ct-jump { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 1.5 2.5; fill: none; }
 .ct-track, .ct-axis { stroke: var(--ct-track); stroke-width: 1; }
@@ -134,8 +151,11 @@
 .ct-svg.ct-t-warn .ct-pile { fill: var(--ct-data); }
 
 /* -------------------------------------------------------------------------------------------------- the key ---- */
+/* the month's key: its specimen (a real day drawn larger, its parts named), an entry for every glyph the grid draws, and
+   "All marks" at the line's end. One line: where it runs out the specimen tightens, then an entry gives way and the grid
+   stops drawing that glyph (data-ct-drop on the slot) */
 .ct-key {
-  display: flex; align-items: flex-end; gap: var(--s-2) var(--s-5); min-width: 0; padding-top: var(--s-1);
+  display: flex; align-items: flex-end; gap: var(--s-2) var(--s-4); min-width: 0; padding-top: var(--s-1);
   color: var(--muted);
 }
 .ct-key-day { flex: none; display: flex; align-items: flex-end; gap: var(--s-4); }
@@ -152,33 +172,98 @@
   line-height: 13px; color: var(--muted); white-space: nowrap;
 }
 .ct-key .ct-foot { margin-top: 0; }
-/* the small signs, each a glyph over its word as the day's parts are named: one line, dropped from the right where it
-   runs out (never a second line) */
+/* tighter where the line is short: the specimen's picture and bar narrower, the gaps smaller */
+.ct-key[data-tight] { column-gap: 14px; }
+.ct-key[data-tight] .ct-key-day { gap: 14px; }
+.ct-key[data-tight] .ct-key-pic { grid-template-columns: auto 56px; }
+.ct-key[data-tight] .ct-key-wait { width: 52px; }
+.ct-key[data-tight] .ct-key-kinds { column-gap: 10px; }
+/* the entries, each a glyph and its word, in two short lines beside the specimen (the key's band keeps its height) */
 .ct-key-kinds {
-  flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 4px 14px;
-  height: 31px; overflow: hidden; color: var(--muted);
+  flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; align-content: flex-end;
+  gap: 3px 12px; height: 35px; overflow: hidden; color: var(--muted);
 }
-.ct-key-i { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; white-space: nowrap; }
+.ct-key[data-wrap] .ct-key-kinds { height: auto; overflow: visible; }
+.ct-key-i { display: inline-flex; align-items: center; gap: 5px; height: 16px; white-space: nowrap; }
 .ct-key-i[hidden] { display: none; }
 .ct-key-g { flex: none; color: var(--ink-2); }
 .ct-key-warn { color: var(--warn); }
+.ct-key-bad { color: var(--bad); }
+.ct-key-all { flex: none; font-size: var(--t-12); line-height: 16px; height: 16px; margin-left: 2px; }
+/* a phone's key: no specimen (its cells draw no pictures), the entries from the left */
+.ct-key[data-small] .ct-key-kinds { justify-content: flex-start; }
+/* where the calendar is too narrow for the cells' pictures, the key keeps only what those cells draw */
+@container ov (max-width: 559px) {
+  .ct-key-day, .ct-key-i[data-sign="normal"], .ct-key-i[data-sign="sent"], .ct-key-i[data-sign="fill"], .ct-key-i[data-sign="asis"],
+  .ct-key-i[data-sign="accepted"], .ct-key-i[data-sign="kept"], .ct-key-i[data-sign="restated"] { display: none; }
+  .ct-key-kinds { justify-content: flex-start; }
+}
+
+/* the grid draws no glyph its key does not name at this width (the key's entry gave way) */
+.ov-slot[data-ct-drop~="flag"] .ov-grid .ov-day-flag,
+.ov-slot[data-ct-drop~="sent"] .ov-grid .ct-how[data-how="sent"],
+.ov-slot[data-ct-drop~="fill"] .ov-grid .ct-how[data-how="fill"],
+.ov-slot[data-ct-drop~="asis"] .ov-grid .ct-how[data-how="asis"],
+.ov-slot[data-ct-drop~="accepted"] .ov-grid .ct-how[data-how="accepted"],
+.ov-slot[data-ct-drop~="kept"] .ov-grid .ct-how[data-how="kept"],
+.ov-slot[data-ct-drop~="restated"] .ov-grid .ct-how[data-how="restated"] { display: none; }
+
+/* ---------------------------------------------------------------------------------------------- all marks ---- */
+.k-popover.ct-am-pop { width: 392px; max-width: calc(100vw - 16px); max-height: calc(100vh - 24px); overflow: auto; }
+.ct-am-sec { display: flex; flex-direction: column; gap: var(--s-2); }
+.ct-am-pop > .k-popover-title + .ct-am-sec { margin-top: var(--s-3); }
+.ct-am-sec + .ct-am-sec { margin-top: var(--s-4); }
+.ct-am-h {
+  font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  line-height: 13px; color: var(--muted);
+}
+.ct-am-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2) var(--s-3); }
+.ct-am-i { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.ct-am-g { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; color: var(--ink-2); }
+.ct-am-g > svg { display: block; }
+.ct-am-w { font-size: var(--t-12); line-height: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.ct-am-bar { display: flex; width: 28px; }
+/* where no day of the month waits, the pause is drawn in a quiet ink (rose only on what waits now) */
+.ct-am-quiet .ct-key-bad { color: var(--muted); }
+.ct-am-quiet .ct-ring-bad { stroke: var(--muted); }
+.ct-am-quiet .ct-disc { fill: var(--muted); }
+.ct-am-bar > .ct-late { flex: 1 1 auto; }
+.ct-am-pics .ct-am-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.ct-am-foot .ct-am-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ct-am-k { display: grid; grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--s-2); align-items: center; min-width: 0; }
+.ct-am-pic { grid-row: 1 / span 2; display: flex; width: 72px; height: 34px; }
+.ct-am-pic > .ct-pic { flex: 1 1 auto; }
+.ct-am-kw { font-size: var(--t-12); line-height: 16px; color: var(--ink); font-weight: 500; }
+.ct-am-kd { font-family: var(--mono); font-size: var(--t-12); line-height: 15px; color: var(--muted); }
 
 /* ----------------------------------------------------------------------------------------- the hover card ---- */
+/* as wide as its picture needs and no wider (ruling 16): the kit's width is set aside for a day's card */
+#k-hovercard.k-hc:has(> .ct-hc) { width: max-content; max-width: calc(100vw - 16px); }
 .ct-hc { display: flex; flex-direction: column; gap: var(--s-1); margin: 2px 0 0; }
 .ct-hc-head { display: flex; align-items: center; gap: var(--s-1); min-width: 0; color: var(--muted); }
 .ct-hc-name { font-size: var(--t-13); font-weight: 600; color: var(--ink); white-space: nowrap; min-width: 0; }
 .ct-hc-head .ct-more { margin-left: var(--s-1); }
 .ct-hc-figs { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; flex-wrap: wrap; }
-.ct-hc-num { font-family: var(--mono); font-size: var(--t-15); font-weight: 600; }
+.ct-hc-num { font-family: var(--mono); font-size: var(--t-15); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ct-hc-num.ct-t-ink { color: var(--ink); }
-.ct-hc-usual { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.ct-pic-big { flex: none; height: 64px; margin-top: var(--s-1); }
-/* the told-apart test in the hover card: why.js's own small form (the hundred marks in three states) in the same frame */
-.ct-pic-mini { display: flex; align-items: center; justify-content: flex-start; }
-.ct-pic-mini > svg { display: block; max-height: 100%; }
-.ct-hc-late { display: flex; flex-direction: column; gap: 4px; margin-top: var(--s-1); }
+.ct-hc-usual { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ct-pic-big { flex: none; width: 200px; height: 64px; margin-top: var(--s-1); }
+.ct-hc[data-kind="share"] .ct-pic-big { height: 40px; }
+.ct-hc[data-kind="count"] .ct-pic-big { height: 48px; }
+.ct-hc[data-kind="pair"] .ct-pic-big { width: 132px; height: 96px; }
+.ct-hc[data-kind="rule"] .ct-pic-big { width: 64px; height: 48px; }
+/* the told-apart test: why.js's own small form (the hundred marks in three states), about 120 px square, its two
+   numbers beside it, stacked, so nothing is empty beside the picture */
+.ct-hc-side { display: flex; align-items: flex-end; gap: var(--s-3); margin-top: var(--s-1); }
+.ct-hc-side > .ct-pic-mini { width: auto; height: auto; margin-top: 0; display: block; }
+.ct-pic-mini > svg { display: block; position: static; }
+.ct-hc-side > .ct-hc-figs { flex-direction: column; align-items: flex-start; gap: 2px; padding-bottom: 2px; }
+.ct-hc-late { display: flex; flex-direction: column; gap: 4px; margin-top: var(--s-1); width: 200px; max-width: 100%; }
+.ct-hc[data-kind="apart"] .ct-hc-late, .ct-hc[data-kind="pair"] .ct-hc-late, .ct-hc[data-kind="rule"] .ct-hc-late { width: auto; }
 .ct-hc-late .ct-foot { margin-top: 0; }
+/* the cells a card only partly covers fade while it is open: no word of theirs shows past its edge */
+.ov-grid .ov-day[data-ct-under] > * { opacity: .12; transition: opacity var(--d-1) var(--ease); }
 
 @media (prefers-reduced-motion: reduce) {
-  .ct-late-bar { transition: none; }
+  .ct-late-bar, .ov-grid .ov-day[data-ct-under] > * { transition: none; }
 }
