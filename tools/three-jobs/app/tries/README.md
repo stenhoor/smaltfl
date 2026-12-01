@@ -69,7 +69,10 @@ Every part: `h` (the page's element helper: `h('div.my-x', { 'data-x': 1 }, chil
   the day's cause), `toCause` (a function back to the cause's file, or null), `openFile(id)` (another file's evidence
   in its place). Every check of the file: `State.tests(id, date)`; the room each used toward speaking: `State.room(id,
   date)`; its learned tests' numbers: `State.learned(id, date)`.
-- Every part's context also has **`expanded`** (true while the day is expanded): a part may draw larger there.
+- Every part's context also has **`expanded`** (true while the day is expanded, and always where the view's room holds
+  the month whole and the day in two columns, 1,960 px or more: there the page has no other form): a part may draw
+  larger there. And **`openFile`**: the id of the file open in the expanded day's second column (on a day with no
+  finding, the closest call's), or null; the page also marks it `aria-current="true"` on `[data-act=calm-file]`.
 - `foot`: `day` (the selected day), `date`, `month`, `face` (`day` or `month`), `mode`, `stacked` (one column).
 - `cellsHead`: `month`, `mode` (`calendar` or `timeline`), `small` (a phone's room).
 - `cellsFoot`: `month`, `mode` (always `calendar`: it is not asked in the timeline), `small` (a phone's room; the page's

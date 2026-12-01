@@ -52,6 +52,15 @@
 // and Back leaving the expanded day. The case "panel on a file, from overview" now judges the expanded day (the
 // overview claims a file, core.js), and is kept under its name.
 //
+// The fifth look's second set (rulings A, B, D, E): where the room holds the month whole and the day in two columns
+// (3440x1270, 2560x1440) the day is open always, so the cases above that press days there judge the open day (it comes
+// to rest; a drill inside it; Escape leaves it alone, no way back to a month). Then: at 3440x1270 and 2560x1440
+// "#today-empty" is open from the first frame that has the overview (no collapsed form first), in two columns, one
+// Decide in view, the address as typed, and the month does not move when a day or a file's name is pressed; at
+// 1920x1080 Tue Mar 26 expanded has the closest call's file open (Pen tests), marked aria-current on the lane, not in
+// the address, and another mark pressed opens and marks that file; Thu Mar 7 expanded has no column under 40% filled
+// at 1920x1080 and 3440x1270; the rail's card ends within 24 px of its month while the day keeps the view's height.
+//
 // It serves the app over http on a free port, as walk.cjs does (the server is the same).
 'use strict';
 const { chromium } = require('playwright');
@@ -506,10 +515,12 @@ const wordsInView = () => {
           const hit = await page.click(`.ov-grid:not(.ov-bgrid) [data-act=day][data-day="${d}"]`, { timeout: 3000 }).then(() => true, () => false);
           if (!hit) continue;
           await page.waitForTimeout(1100);
+          // where the room holds the day open always (3440), the expanded day is what comes to rest: its columns' sizes
           const seen = await page.evaluate(() => new Promise((done) => {
-            const pn = document.querySelector('.ov-panel'), sc = pn && pn.querySelector('.ov-panel-in');
+            const pn = document.querySelector('.ov-panel') || document.querySelector('.ov[data-open="whole"] .ov-xday'), sc = pn && pn.querySelector('.ov-panel-in');
             if (!pn) return done(null);
-            const size = () => (sc ? sc.scrollHeight + '/' + sc.clientHeight + '/' + sc.clientWidth : '');
+            const cols = () => [...pn.querySelectorAll('.ov-xcol')].map((c) => c.scrollHeight + '/' + c.clientHeight + '/' + c.clientWidth).join(' ');
+            const size = () => (sc ? sc.scrollHeight + '/' + sc.clientHeight + '/' + sc.clientWidth : cols());
             let changes = 0; const first = size();
             const mo = new MutationObserver((ms) => { changes += ms.length; });
             mo.observe(pn, { subtree: true, attributes: true, childList: true });
@@ -517,7 +528,7 @@ const wordsInView = () => {
           }));
           if (!seen || seen.changes || seen.first !== seen.last) restless.push(d.slice(5) + (seen ? ' (' + seen.changes + ' changes, ' + seen.first + ' then ' + seen.last + ')' : ' (no panel)'));
         }
-        const label = `today-empty     ${w}x${hh}-dark the panel comes to rest, scrollbars taking room · ${days.length} days`;
+        const label = `today-empty     ${w}x${hh}-dark ${w >= 2560 ? 'the day, open always,' : 'the panel'} comes to rest, scrollbars taking room · ${days.length} days`;
         if (!restless.length) { tally.ok++; console.log('ok    ' + label); }
         else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        never at rest on: ' + restless.join(', ')); }
         await ctx.close();
@@ -726,16 +737,20 @@ const wordsInView = () => {
           await page.waitForTimeout(600);
           await page.evaluate((dd) => App.go('overview', { day: dd }), d);
           await page.waitForTimeout(500);
-          // the drill: Why's file name, else (a day with no finding) the first file's small picture
-          const opener = await page.evaluate(() => {
-            const el = document.querySelector('.ov-panel [data-part="why"] [data-act="hold-cause"]') || document.querySelector('.ov-panel .cm-mk[data-act="calm-file"][data-top]') || document.querySelector('.ov-panel [data-act="calm-file"]');
+          // where the room holds it (3440) the day is open already (rulings A of the second set): the drill there is a
+          // press inside the open day, and Escape leaves it alone
+          const whole = await page.evaluate(() => !!document.querySelector('.ov[data-open="whole"]'));
+          const from = whole ? '.ov-xday' : '.ov-panel';
+          // the drill: Why's file name, else (a day with no finding) the closest file's mark on the lane
+          const opener = await page.evaluate((from) => {
+            const el = document.querySelector(from + ' [data-part="why"] [data-act="hold-cause"]') || document.querySelector(from + ' .cm-mk[data-act="calm-file"][data-top]') || document.querySelector(from + ' [data-act="calm-file"]');
             if (!el) return null;
             el.scrollIntoView({ block: 'center' });
             return { act: el.getAttribute('data-act'), file: el.getAttribute('data-file') };
-          });
+          }, from);
           if (!opener) wrong.push('no way in: neither Why\'s file name nor a file\'s mark on the lane');
           else {
-            const sel = '.ov-panel [data-act="' + opener.act + '"]' + (opener.file ? '[data-file="' + opener.file + '"]' : '');
+            const sel = from + ' [data-act="' + opener.act + '"]' + (opener.file ? '[data-file="' + opener.file + '"]' : '');
             await page.focus(sel).catch(() => {});
             await page.keyboard.press('Enter');
           }
@@ -765,7 +780,21 @@ const wordsInView = () => {
             setTimeout(() => { mo.disconnect(); done({ changes, first, last: size() }); }, 400);
           }));
           if (!rest || rest.changes || rest.first !== rest.last) wrong.push('never at rest' + (rest ? ' (' + rest.changes + ' changes, ' + rest.first + ' then ' + rest.last + ')' : ''));
-          // Escape: the month again, the same day picked, the focus on what opened it
+          // Escape: the month again, the same day picked, the focus on what opened it; where the day is open always, the
+          // day left as it was
+          if (whole) {
+            const hashWas = seen.hash;
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(300);
+            const still = await page.evaluate(() => ({ open: (document.querySelector('.ov') || { getAttribute: () => null }).getAttribute('data-open'), day: App.route().params.day, hash: location.hash, month: !!document.querySelector('[data-act="day-collapse"], [data-act="month-collapse"]') }));
+            if (still.open !== 'whole') wrong.push('Escape closed the day where it is open always');
+            if (still.day !== d || still.hash !== hashWas) wrong.push('Escape moved the day or the address: ' + still.day + ' ' + still.hash);
+            if (still.month) wrong.push('a way back to the month stands where the day is open always');
+            [...new Set(errors)].slice(0, 3).forEach((e) => wrong.unshift('page error: ' + e));
+            errors.length = 0;
+            say(`today-empty     ${w}x${hh}-dark the day open always on ${d.slice(5)}: a drill inside it, Escape leaves it, scrollbars taking room`, wrong);
+            continue;
+          }
           await page.keyboard.press('Escape');
           // the focus comes back once the month's parts are drawn: waited for, up to two seconds, never a fixed time
           await page.waitForFunction((o) => { const a = document.activeElement; return !document.querySelector('.ov[data-open]') && (!o || (a && a.getAttribute('data-act') === o.act && (!o.file || a.getAttribute('data-file') === o.file))); }, opener, { timeout: 2000 }).catch(() => {});
@@ -782,6 +811,106 @@ const wordsInView = () => {
           errors.length = 0;
           say(`today-empty     ${w}x${hh}-dark the expanded day on ${d.slice(5)}, scrollbars taking room`, wrong);
         }
+        await ctx.close();
+      }
+      // The day open always where the room holds it (the fifth look's second set, rulings A, B, D, E): at 3440x1270 and
+      // 2560x1440 "#today-empty" is open from its first frame (no collapsed form drawn first), in two columns, one Decide
+      // in view, and the month does not move when a day or a file's name is pressed; at 1920x1080 a day with no finding
+      // has its closest file open and marked on the lane; Thu Mar 7 expanded has no mostly empty column; the rail's card
+      // ends within 24 px of its month.
+      for (const [w, hh] of [[3440, 1270], [2560, 1440]]) {
+        const ctx = await real.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        // every batch of changes to the page, from its first: was the overview there, and in which form
+        await ctx.addInitScript(() => {
+          window.__ovForms = [];
+          new MutationObserver(() => {
+            const ov = document.querySelector('.ov');
+            if (!ov || !ov.firstChild) return;
+            const f = (ov.getAttribute('data-open') || 'none') + (document.querySelector('.ov-panel') ? '+panel' : '');
+            if (window.__ovForms[window.__ovForms.length - 1] !== f) window.__ovForms.push(f);
+          }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-open'] });
+        });
+        const page = await ctx.newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(String(e.message).split('\n')[0]));
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(1200);
+        const wrong = [];
+        const m = await page.evaluate(() => {
+          const H = innerHeight;
+          const decides = [...document.querySelectorAll('[data-act="decide"]')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.bottom <= H && getComputedStyle(b).visibility !== 'hidden'; }).length;
+          const day = document.querySelector('.ov-xday');
+          return { forms: window.__ovForms, cols: day && day.getAttribute('data-cols'), decides, hash: location.hash, month: !!document.querySelector('[data-act="day-collapse"], [data-act="month-collapse"]') };
+        });
+        if (m.forms[0] !== 'whole' || m.forms.some((f) => f !== 'whole')) wrong.push('the first frames were ' + m.forms.join(' → ') + ', not the open form alone');
+        if (m.cols !== '2') wrong.push('the day stands in ' + m.cols + ' columns, not two');
+        if (m.decides !== 1) wrong.push(m.decides + ' Decide in view, not one');
+        if (m.hash !== '#today-empty') wrong.push('the address was rewritten: ' + m.hash);
+        if (m.month) wrong.push('a way back to the month stands where the day is open always');
+        // the month stays where it is when a day, then a file's name, is pressed
+        const monthAt = () => page.evaluate(() => { const r = document.querySelector('.ov-xmonth').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(','); });
+        const at0 = await monthAt();
+        await page.click('.ov-grid:not(.ov-bgrid) [data-act=day][data-day="2024-03-19"]', { timeout: 3000 }).catch(() => wrong.push('no day to press'));
+        await page.waitForTimeout(700);
+        const at1 = await monthAt();
+        const d1 = await page.evaluate(() => ({ day: App.route().params.day, open: document.querySelector('.ov').getAttribute('data-open'), hash: location.hash }));
+        await page.click('.ov-xday [data-part="why"] [data-act="hold-cause"]', { timeout: 3000 }).catch(() => wrong.push('no file name to press in Why'));
+        await page.waitForTimeout(700);
+        const at2 = await monthAt();
+        if (d1.day !== '2024-03-19' || d1.open !== 'whole' || /\/day\//.test(d1.hash)) wrong.push('a day pressed: ' + JSON.stringify(d1));
+        if (at1 !== at0 || at2 !== at0) wrong.push('the month moved: ' + [at0, at1, at2].join(' → '));
+        [...new Set(errors)].slice(0, 3).forEach((e) => wrong.unshift('page error: ' + e));
+        say(`today-empty     ${w}x${hh}-dark open at load, no flash, two columns, one Decide in view, the month still · ${m.forms.join(' → ')}`, wrong);
+        await ctx.close();
+      }
+      {
+        const ctx = await real.newContext({ viewport: { width: 1920, height: 1080 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        // a day with no finding: its closest call's file open and marked on the lane, not put in the address
+        await page.goto(base + file + '#today-empty/day/2024-03-26', { waitUntil: 'load' });
+        await page.waitForTimeout(1300);
+        const q = await page.evaluate(() => {
+          const ev = document.querySelector('[data-part="evidence"]');
+          const marked = [...document.querySelectorAll('.ov-xday [data-act="calm-file"][aria-current="true"]')];
+          return { file: ev && ev.getAttribute('data-file'), marked: marked.map((b) => b.getAttribute('data-file')), onLane: marked.some((b) => b.classList.contains('cm-mk')), hash: location.hash,
+            other: (document.querySelector('.ov-xday .cm-mk[data-act="calm-file"]:not([aria-current])') || { getAttribute: () => null }).getAttribute('data-file') };
+        });
+        const wrong = [];
+        if (q.file !== 'pentest_schedule') wrong.push('the file open is ' + q.file + ', not the closest call (Pen tests)');
+        if (!q.onLane || q.marked.some((f) => f !== 'pentest_schedule')) wrong.push('marked on the lane: ' + q.marked.join(', '));
+        if (q.hash !== '#today-empty/day/2024-03-26') wrong.push('the closest file was put in the address: ' + q.hash);
+        if (q.other) {
+          await page.click('.ov-xday .cm-mk[data-act="calm-file"][data-file="' + q.other + '"]', { timeout: 3000 }).catch(() => {});
+          await page.waitForTimeout(900);
+          const r = await page.evaluate(() => ({ file: (document.querySelector('[data-part="evidence"]') || { getAttribute: () => null }).getAttribute('data-file'),
+            marked: [...document.querySelectorAll('.ov-xday [data-act="calm-file"][aria-current="true"]')].map((b) => b.getAttribute('data-file')) }));
+          if (r.file !== q.other || !r.marked.length || r.marked.some((f) => f !== q.other)) wrong.push('another mark pressed (' + q.other + '): ' + JSON.stringify(r));
+        }
+        say(`today-empty     1920x1080-dark Tue Mar 26 expanded: the closest call's file open and marked on the lane · ${q.file}`, wrong);
+        // Thu Mar 7 (its cause a published table): no column that is mostly empty
+        for (const [w, hh] of [[1920, 1080], [3440, 1270]]) {
+          await page.setViewportSize({ width: w, height: hh });
+          await page.goto(base + file + '#today-empty/day/2024-03-07', { waitUntil: 'load' });
+          await page.waitForTimeout(1300);
+          const c = await page.evaluate(() => {
+            const cols = [...document.querySelectorAll('.ov-xday .ov-xcol')];
+            return cols.map((col) => { const top = col.getBoundingClientRect().top; const kids = [...col.children].filter((k) => k.getClientRects().length); const end = kids.length ? Math.max(...kids.map((k) => k.getBoundingClientRect().bottom)) - top + col.scrollTop : 0;
+              return { col: col.getAttribute('data-col'), w: Math.round(col.clientWidth), filled: Math.round(Math.min(end, col.clientHeight) / col.clientHeight * 100) }; });
+          });
+          const empty = c.length > 1 ? c.filter((x) => x.filled < 40) : [];
+          say(`today-empty     ${w}x${hh}-dark Thu Mar 7 expanded: no mostly empty column · ${c.map((x) => x.col + ' ' + x.w + ' px ' + x.filled + '%').join(', ')}`, empty.map((x) => 'the ' + x.col + ' column is ' + x.filled + '% filled'));
+        }
+        // the rail's card as tall as its month
+        await page.setViewportSize({ width: 1920, height: 1080 });
+        await page.goto(base + file + '#today-empty/day/2024-03-27', { waitUntil: 'load' });
+        await page.waitForTimeout(1000);
+        const rail = await page.evaluate(() => {
+          const card = document.querySelector('.ov-xmonth[data-form="rail"]'), cal = card && card.querySelector('.ov-cal, .ov-slot');
+          const day = document.querySelector('.ov-xday');
+          return card && cal ? { gap: Math.round(card.getBoundingClientRect().bottom - cal.getBoundingClientRect().bottom), dayH: Math.round(day.getBoundingClientRect().height), view: innerHeight } : null;
+        });
+        say(`today-empty     1920x1080-dark the rail's card ends within 24 px of its month${rail ? ' · ' + rail.gap + ' px, the day ' + rail.dayH + ' px tall' : ''}`,
+          !rail ? ['no rail'] : [rail.gap > 24 ? 'the card runs ' + rail.gap + ' px past its month' : null, rail.dayH < rail.view * 0.8 ? 'the day is ' + rail.dayH + ' px tall, not the view\'s height' : null].filter(Boolean));
         await ctx.close();
       }
       // Pipeline keeps the docked panel; the expanded day in the address survives a reload, and Back leaves it

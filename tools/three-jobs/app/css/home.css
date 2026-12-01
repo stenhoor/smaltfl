@@ -714,7 +714,8 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 :root:not([data-look="night"]) .ov-xmonth[data-form="whole"] { padding: var(--s-4); }
 /* the rail: its own room is a phone's, so the calendar takes its narrow form there (numerals and marks), the day picked
    still ringed and pressable */
-.ov-xmonth[data-form="rail"] { container: ov / inline-size; --ov-row: 44px; --ov-row-small: 28px; --ov-row-before: 34px; --lk-row-quiet: 44px; gap: var(--s-2); padding: var(--s-4) var(--s-3) var(--s-3); }
+/* its card as tall as what it holds (rulings E); the day beside it keeps the view's height */
+.ov-xmonth[data-form="rail"] { align-self: start; max-height: 100%; container: ov / inline-size; --ov-row: 44px; --ov-row-small: 28px; --ov-row-before: 34px; --lk-row-quiet: 44px; gap: var(--s-2); padding: var(--s-4) var(--s-3) var(--s-3); }
 .ov-xrail-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-1); min-height: 32px; }
 .ov-xrail-head .ov-mname { font-size: var(--t-17); line-height: 24px; }
 .ov-xmonth[data-form="rail"] .ov-cal { margin-top: 0; }
@@ -740,8 +741,11 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 .ov-xhead > .ov-p-state { position: static; margin-left: auto; }
 .ov-xbody { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
 .ov[data-framed] .ov-xbody { grid-template-rows: minmax(0, 1fr); }
-.ov-xday[data-cols="2"] .ov-xbody { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.ov-xday[data-cols="3"] .ov-xbody { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr) minmax(360px, .8fr); }
+/* two columns, never three (rulings B of the second set): about half and half on a wide day; where the day's width
+   allows two columns of 560 px, the story is wide enough that Why's own width reaches 760 (its two pictures side by
+   side: 760, the column's padding, its scrollbar's room) while the file's column keeps its 560 */
+.ov-xday[data-cols="2"] .ov-xbody { --ov-story-min: calc(760px + 2 * var(--s-5) + 16px);
+  grid-template-columns: minmax(min(var(--ov-story-min), max(50% - 12px, 100% - 560px)), 1fr) minmax(min(560px, 50%), 1fr); }
 .ov-xcol { position: relative; display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; padding: var(--s-5) var(--s-5) 0; }
 .ov-xcol::after { content: ""; flex: none; height: var(--s-3); }
 .ov-xcol + .ov-xcol { box-shadow: inset 1px 0 0 var(--hair); }
@@ -749,10 +753,10 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 /* text blocks stay a readable width; pictures and tables take the column's */
 .ov-xcol .ov-say, .ov-xcol .ov-note-line, .ov-xcol .ov-sq-said, .ov-xcol .pn-said, .ov-xcol .pn-done, .ov-xcol .k-facts, .ov-xcol .k-defs { max-width: 70ch; }
 .ov-xcol > .ov-sec, .ov-xcol > .ov-act, .ov-xcol > .ov-ev { flex: none; }
-/* the choice and its one Decide: in its own column (three) it leads; else it stays in view at the column's foot while
-   the column scrolls; on a phone, and in one column, at the window's foot over the tabs */
+/* the choice and its one Decide, straight after Why: it stays in view at the story column's foot while the column
+   scrolls, so what waits and the day's line go under the fold, never the choice; on a phone at the window's foot */
 .ov-xcol > .ov-act { order: 0; padding-top: 0; box-shadow: none; }
-.ov[data-framed] .ov-xday:not([data-cols="3"]) .ov-xcol[data-col="story"] > .ov-act,
+.ov[data-framed] .ov-xcol[data-col="story"] > .ov-act,
 .ov:not([data-framed]) .ov-xcol > .ov-act {
   position: sticky; bottom: 0; z-index: 2; margin: 0 calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5) var(--s-4);
   background: var(--raise-bg); box-shadow: inset 0 1px 0 var(--hair);
@@ -768,8 +772,8 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 .ov-ev-name { font-size: var(--t-17); font-weight: 600; line-height: 24px; color: var(--ink); }
 .ov-ev-flow { font-size: var(--t-13); color: var(--muted); }
 .ov-ev-head > .link { margin-left: auto; }
-/* the file open, where the day's files are drawn (a day with no finding: Why's small pictures) */
-.ov-xday [data-act="why-file"][aria-current="true"] { border-radius: var(--r-1); background: rgb(var(--lk-here-rgb, var(--ink-rgb)) / .1); box-shadow: 0 0 0 1.5px rgb(var(--lk-here-rgb, var(--ink-rgb)) / .8); }
+/* the file open is marked on the calm lane and its list (aria-current on [data-act="calm-file"], home.js markOpenFile):
+   the calm part draws the mark */
 @media (prefers-reduced-motion: reduce) { .ov-mname-btn { transition: none; } }
 
 /* The stress picture's tag (?sources=N, index.html): a corner note that the cells show N files, not the record's. */
