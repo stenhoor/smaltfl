@@ -54,42 +54,44 @@ const M = {
   tick: { sel: [cell('2024-03-20', '.ct-tick')], pad: 5 },
   week1: { sel: ['.ov-grid > [data-row="0"]'], all: true, bracket: true, pad: 2, side: 'r' },
   busy: { sel: ['.ov-grid > [data-row="2"]'], all: true, bracket: true, pad: 2, side: 'r' },
-  key: { sel: ['.ov-cells-foot', '.ct-key'], pad: 4, side: 'l' },
+  key: { sel: ['.ov-cells-foot', '.ct-key'], pad: 4, side: 'l', out: 1.05 },                 // the disc clear of the key's own first numeral
   keyDay: { sel: ['.ct-key-day'], all: true, pad: 3, side: 't' },                        // the key's specimen: the month's own held day
   keyAll: { sel: ['[data-act=cells-key]'], pad: 3, side: 'b' },                          // All marks, at the key's end
-  amHow: { sel: ['.ct-am-pop .ct-am-list:has(.ct-how)', '.ct-am-pop .ct-how'], all: true, pad: 3, side: 'r' },                 // the whole key: how a day was decided
-  amPics: { sel: ['.ct-am-pop .ct-am-pics'], pad: 3, side: 'r' },                        // the whole key: the kinds of thumbnail
+  amHow: { sel: ['.ct-am-pop .ct-am-list:has(.ct-how)', '.ct-am-pop .ct-how'], all: true, pad: 3, side: 'tr' },                // the whole key: how a day was decided
+  amPics: { sel: ['.ct-am-pop .ct-am-pics'], pad: 3, side: 'tr' },                        // the whole key: the kinds of thumbnail
   topname: { sel: [cell('2024-03-21', '.ct-topname'), '.ov-grid .ct-topname'], pad: 3, side: 't' },             // a short week: the name on the numeral's row
   more: { sel: ['.ov-grid > [data-row="2"] .ct-more'], pad: 3, side: 'r' },
   // the Timeline view (views/home.js): a file's days by shape
   tlShapes: { sel: ['.ov-tl-marks[aria-label^="TLS:"]'], pad: 3, side: 'l' },
   // Why (parts/why.js)
-  band: { sel: [W('.wa-band')], all: true, frac: [0, 0, 0.9, 1], pad: 3 },
+  band: { sel: [W('.wa-band')], all: true, frac: [0, 0, 0.9, 1], pad: 3, grow: [19, 0, 0, 0] },   // the band with its label above it ("usual 1,433–1,441")
   fall: { sel: [W('.wa-fall') + ', ' + W('.wa-brk') + ', ' + W('.wa-val')], all: true, pad: 3 },
   switch: { sel: [W('.wa-switch')], pad: 3 },
-  checks: { sel: [W('.wa-strip')], pad: 3 },
-  holdNames: { sel: [W('.wa-mk-n')], all: true, pad: 3 },                                // the names under the marks that spoke
-  compactNames: { sel: [W('.wa-mk-nc'), W('.wa-mk-n')], all: true, pad: 3 },            // ... kept in the compact strip
+  checks: { sel: [W('.wa-strip')], pad: 3, side: 'l', out: 1.05 },
+  holdNames: { sel: [W('.wa-mk-n')], all: true, pad: 3, side: 'l' },                                // the names under the marks that spoke
+  compactNames: { sel: [W('.wa-mk-nc'), W('.wa-mk-n')], all: true, pad: 3, side: 'l' },            // ... kept in the compact strip
   apartDay: { sel: [W('.wa-odd')], all: true, pad: 6 },
-  hundred: { sel: [W('.wa-sq') + ', ' + W('.wa-big')], all: true, pad: 5 },
-  track: { sel: [W('rect.wa-scale[height="9"]')], all: true, pad: 4, side: 'bl' },           // share of difference: one fixed 0-100% track
+  hundred: { sel: [W('.wa-sq')], all: true, pad: 5, side: 'tr' },                         // the hundred marks; the number beside them stays readable
+  track: { sel: [W('rect.wa-scale[height="9"]')], all: true, pad: 4, grow: [16, 0, 0, 0], side: 'bl' },   // share of difference: one fixed 0-100% track, each with its name above it
+  trackPair: { sel: [W('rect.wa-scale[height="9"]')], all: true, pad: 4, side: 'b' },         // ... the same track where the names stand at its left (pairs)
   far: { sel: [W('.wa-far')], all: true, thin: true, pad: 9, side: 'r' },                          // a day far off, beyond a drawn break, with its number
-  ring: { sel: [W('.wa-odd')], all: true, pad: 4, side: 'r' },                          // the one ring: this day
+  ring: { sel: [W('.wa-odd')], all: true, pad: 4, side: 'l' },                          // the one ring: this day (its number stands at its right)
   dir: { sel: [W('.wa-dir')], all: true, pad: 4, side: 'r' },                           // a pair seen less (or more) often than usual
-  classifier: { sel: ['[data-act=why-check-classifier], [data-part=why] .wa-mk-n'], all: true, pad: 3 },   // the mark and its name
+  classifier: { sel: ['[data-act=why-check-classifier]'], pad: 1, grow: [0, 0, -3, 0], side: 't' },   // the test that spoke: its mark (the ring ends above its name)
   rank: { sel: [W('.wa-val') + ', ' + W('.wa-bar-quiet') + ', ' + W('.wa-axis')], all: true, pad: 4 },
-  forest: { sel: ['[data-act=why-check-forest], [data-part=why] .wa-mk-n'], all: true, pad: 3 },
+  forest: { sel: ['[data-act=why-check-forest]'], pad: 1, grow: [0, 0, -3, 0], side: 'tr' },
   // What waits and the choice (parts/waits.js)
   reach: { sel: [A('.wd-box')], all: true, pad: 3, side: 'tl' },                        // every section drawn: the tiles add to 40
-  sum: { sel: [A('.wd-sum')], pad: 3, side: 'l' },                                      // the tiles' key with its totals: 11 wait, 29 went out
+  sum: { sel: [A('.wd-sum')], pad: 3, side: 'l', out: 1.05 },                                      // the tiles' key with its totals: 11 wait, 29 went out
   looks: { sel: [W('.wa-look')], all: true, pad: 5, side: 't' },                          // the file's own earlier days that needed a look, under the time axis
   nhead: { sel: [A('.wd-nhead')], pad: 1, side: 'r' },                                  // whose rows: "Tue 26 · rows"
-  dg: { sel: [A('.wd-dg')], nth: 1, pad: 3, side: 'r' },                                 // the first table the dashboard reads: its screen glyph                             // the dashboard reads these tables
-  dash: { sel: [A('.wd-dash')], pad: 4, side: 'b' },                                   // what the dashboard shows meanwhile
+  dg: { sel: [A('.wd-dg')], nth: 2, pad: 2, side: 'r', dot: true },                    // a table the dashboard reads: its screen glyph (the number alone: the rows are too close for a ring)
+  dash: { sel: [A('.wd-dash')], pad: 4, grow: [-3, 0, 0, 0], side: 'b' },                                   // what the dashboard shows meanwhile
   went: { sel: [A('.wd-went')], frac: [0, -0.02, 0.7, 0.88], pad: 0, side: 'l' },                                    // the tables that went out, on their own line
   safe: { sel: [A('.wd-safe')], pad: 3, side: 'r' },                                    // the count at the reach's end
   product: { sel: [A('.wd-phead')], pad: 3 },
-  named: { sel: [A('.wd-nrow')], all: true, pad: 0 },
+  named: { sel: [A('.wd-named')], pad: 1, grow: [0, 0, -3, 0], side: 'r' },             // the held tables by name, under the day readers have (the ring ends above the line of what went out)
+  prod: { sel: [A('.wd-prod')], pad: 2, side: 'r' },                                    // ... on the whole page's picture, where a ring is coarse: the product with them
   choice: { sel: ['[data-part=choice]'], pad: 4 },
   lane: { sel: ['[data-part=choice] .wd-lane'], all: true, pad: 4 },
   decide: { sel: ['[data-act=decide]'], pad: 3, side: 'l' },
@@ -129,7 +131,7 @@ const OWNER = { scenario: 'today-empty', scheme: 'dark', w: 1410, h: 990, scale:
 const OV4 = [
   Object.assign({}, OWNER, { frames: [
     { raw: 'paused', outs: [
-      { name: 'ov4-page', show: 760, marks: mk('cell11', 'fall', 'checks', 'named', 'choice', 'key') },
+      { name: 'ov4-page', show: 760, marks: mk('cell11', 'fall', 'checks', 'prod', 'choice', 'key') },
       { name: 'ov4-window', show: 760, marks: mk('week1', 'busy', 'foot') },
       { name: 'ov4-join', show: 760, crop: JOIN, marks: mk('brackets', 'gutter', 'echo') },
       { name: 'ov4-cells', show: 760, crop: CELLS, marks: mk('hundred19', 'corner', 'late', 'hollow', 'tick') },
@@ -151,7 +153,7 @@ const OV4 = [
       { name: 'ov4-mar19', show: 520, crop: WHY, marks: mk('hundred', 'track', 'far', 'ring', 'classifier') },
     ] },
     { lead: [day('2024-03-17'), 'wait:600'], raw: 'mar17', outs: [
-      { name: 'ov4-mar17', show: 520, crop: WHY, marks: mk('rank', 'track', 'dir', 'forest') },
+      { name: 'ov4-mar17', show: 520, crop: WHY, marks: mk('rank', 'trackPair', 'dir', 'forest') },
     ] },
     { lead: [day('2024-03-11'), 'wait:600'], raw: 'mar11', outs: [
       { name: 'ov4-past-plain', show: 420, crop: PANEL, marks: [] },
@@ -237,7 +239,7 @@ function measure(specs) {
   };
   return { __measured: true, w: innerWidth, h: innerHeight, outs: specs.map((o) => ({
     crop: o.crop ? place(o.crop) : null,
-    marks: o.marks.map((m) => { const b = place(m); return b && { id: m.id, box: b, bracket: !!m.bracket, side: m.side, h: Math.round(b[3] - 2 * (m.pad || 0)) }; }).filter(Boolean),
+    marks: o.marks.map((m) => { const b = place(m); return b && { id: m.id, box: b, bracket: !!m.bracket, side: m.side, out: m.out, dot: !!m.dot, h: Math.round(b[3] - 2 * (m.pad || 0)) }; }).filter(Boolean),
   })) };
 }
 
@@ -251,7 +253,7 @@ async function ov4() {
     const ann = marks.map((m, i) => { const n = o.bare ? null : i + 1;
       // a measured place carries its own pad (in M, in the window's pixels): the ring then sits 1 px out from it, so that
       // it rings its thing and not the words beside it; a place given by hand (a before) keeps annotate's own pad
-      return m.box ? { n, box: m.box.map((v) => v * scale), bracket: m.bracket, side: m.side, pad: o.src ? undefined : 1 } : { n, x: m.x * scale, y: m.y * scale, r: m.r * scale, side: m.side }; });
+      return m.box ? { n, box: m.box.map((v) => v * scale), bracket: m.bracket, side: m.side, out: m.out, dot: m.dot, pad: o.src ? undefined : 1 } : { n, x: m.x * scale, y: m.y * scale, r: m.r * scale, side: m.side }; });
     // a callout that falls outside the picture's cut is as lost as one not found
     const outside = ann.filter((m) => { const b = m.box || [m.x - m.r, m.y - m.r, 2 * m.r, 2 * m.r];
       return b[0] + b[2] <= c[0] || b[1] + b[3] <= c[1] || b[0] >= c[0] + c[2] || b[1] >= c[1] + c[3]; });

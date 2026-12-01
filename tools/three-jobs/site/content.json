@@ -20,7 +20,7 @@
        "cell11": "A day's cell",
        "fall": "Fall to 0",
        "checks": "Holds, named",
-       "named": "Held tables, named",
+       "prod": "Held tables, named",
        "choice": "The choice",
        "key": "The month's key"
       }
@@ -147,7 +147,7 @@
        "track": "One 0\u2013100% track",
        "far": "Far day, past break",
        "ring": "One ring: today",
-       "classifier": "Test named"
+       "classifier": "Test that spoke"
       }
      },
      "before": {
@@ -162,7 +162,7 @@
        "alt": "Sun Mar 17: the earlier days as a histogram from usual to odd, the day tying the highest; what sets it apart, two pairs on the same fixed track, both short, each marked as seen less often than usual; its 28 days.",
        "key": {
         "rank": "Ties the highest",
-        "track": "Same track: short",
+        "trackPair": "Same track: short",
         "dir": "\u2193 Less often",
         "forest": "Whole-day test"
        }

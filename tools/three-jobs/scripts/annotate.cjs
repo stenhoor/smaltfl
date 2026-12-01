@@ -11,6 +11,10 @@
 //                                       first corner where the disc stays in the picture and clear of the others)
 //   { n: 4, box: [...], bracket: true } a bracket on the box's right side instead of a ring (a span, not a thing)
 //   { n: null, ... }                    a ring alone, with no number (a picture with no key)
+//   { n: 5, box: [...], out: 1.05 }     how far out of the ring the disc sits, in discs (0.55 unless said: the disc
+//                                       straddles the ring; 1.05 clears it, for a ring whose own edge is a glyph)
+//   { n: 6, box: [...], dot: true }     the number alone, beside the box and clear of it, with no ring: for a glyph
+//                                       among rows too close for a ring to stand between them
 // crop cuts the input first (its marks are moved with it); width shrinks the result to that many pixels wide (the
 // marks shrink with it); scale is how many of the input's pixels make one pixel where the picture is SHOWN (a picture
 // 2820 px wide shown 1080 px wide: 2.6), so that the ring is about 2 px and the disc 22 px as the reader sees them,
@@ -38,7 +42,7 @@ function page(spec, src, W, H) {
   const onBox = (c, own) => boxes.some((b, j) => j !== own && c.x + disc > b[0] && c.x - disc < b[0] + b[2] && c.y + disc > b[1] && c.y - disc < b[1] + b[3]);
   spec.marks.forEach((m, i) => {
     const b = boxes[i], rad = m.box ? Math.min(10 * s, b[2] / 2, b[3] / 2) : b[2] / 2;
-    const o = disc * 0.55;                                                   // the disc sits on the ring's corner, pushed out a little
+    const o = disc * (m.out === undefined ? (m.dot ? 1.2 : 0.55) : m.out);   // the disc sits on the ring's corner, pushed out a little
     const cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
     // A ring's places sit on its circle at 45 degrees; a box's at its corners, pulled in by its rounding.
     const diag = m.box ? rad * (1 - Math.SQRT1_2) : b[2] / 2 * (1 - Math.SQRT1_2);
@@ -57,6 +61,8 @@ function page(spec, src, W, H) {
       const x = b[0] + b[2], t = 8 * s;
       const p = `M${x - t},${b[1]} h${t} v${b[3]} h${-t}`;
       out.push(`<path d="${p}" fill="none" stroke="${EDGE}" stroke-width="${ring + 2 * edge}" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/><path d="${p}" fill="none" stroke="${INK}" stroke-width="${ring}" stroke-linejoin="round" stroke-linecap="round"/>`);
+    } else if (m.dot) {
+      // the number alone
     } else if (m.box) {
       const r = `x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" rx="${rad}"`;
       out.push(`<rect ${r} fill="none" stroke="${EDGE}" stroke-width="${ring + 2 * edge}" opacity=".85"/><rect ${r} fill="none" stroke="${INK}" stroke-width="${ring}"/>`);

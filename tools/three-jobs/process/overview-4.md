@@ -812,6 +812,13 @@ three rounds; this record. There was no fourth look: the designer went through t
 page, the checks (`smoke.cjs` 288 cases, `state-test.cjs` 45, the generator's rules, the repository's own tests) and
 a rehearsal of all eleven walkthroughs before recording them.
 
+**The pictures' own callouts, looked at last.** Read one by one, a dozen rings and number discs of the presenting
+page stood on the labels they pointed at ("71 in 100", "Status", "Tue 26", the "W" of "Written rules", the day's own
+number beside its ring). They were moved, never the page: a ring takes its thing's label in (the usual band with
+"usual 1,433–1,441", a track with its name) or ends short of the next line (`grow` may be negative); a disc may sit
+clear of its ring (`out`) or stand alone beside a glyph among rows too close for a ring (`dot`, `scripts/annotate.cjs`);
+on the whole page's picture, where a ring is nine of the page's pixels wide, the product is ringed and not its rows.
+
 ## As built
 
 The page part by part, as the second fix round left it (`28b467a`). The integration pass and the last fixes after the
