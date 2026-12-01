@@ -27,11 +27,12 @@
 //
 // Also: Shell.theme() says the scheme and Shell.theme('light' | 'dark' | 'auto') sets it; Shell.palette() says the
 // colour theme and Shell.palette('cobalt' | 'verdigris' | 'walnut' | 'pewter') sets it; Shell.contrast('standard' |
-// 'high') the contrast (App keys theme, palette, contrast; each kept in the browser); Shell.shortcuts() opens the
+// 'high') the contrast; Shell.accent('own' | 'brand') the accent, a theme's own or the brand's (App keys theme, palette,
+// contrast, accent; each kept in the browser; the accent is offered only on a theme other than Cobalt); Shell.shortcuts() opens the
 // keys; Shell.views lists the eight views the frame knows ({ name, title, icon }).
 //
 // The frame's commands (App.run): new (N), decide (D, while a day waits), theme (T), palette.<id> ("Theme: Verdigris"),
-// contrast, shortcuts (?), and go.<view> for
+// contrast, accent (on a theme but Cobalt), shortcuts (?), and go.<view> for
 // overview, pipeline, model, outputs, access, audit, status and new. Its sheets (App.openSheet): shortcuts, more.
 // It keeps hover:flow (App.get, App.watch): the id of the flow pointed at in the rail, or null. It follows hover:day:
 // the day pointed at anywhere on the page stands out in every flow's strip in the rail.
@@ -45,7 +46,8 @@
 //   the phone    top-flow-menu · top-ask · top-who-menu · tab-<view> · tab-ask · tab-more · more-<view> ·
 //                more-demo-scenario (a select) · more-demo-next (and the kit's data-seg=light|dark|auto for the theme)
 //   menus        new-flow · act-as-<person> · palette-<id> · contrast-standard · contrast-high · theme-light ·
-//                theme-dark · theme-auto · shortcuts · scenario-<id>; in More: more-palette-<id>
+//                accent-own · accent-brand · theme-dark · theme-auto · shortcuts · scenario-<id>; in More: more-palette-<id>,
+//                the accent line .sh-more-accent (its kit segments data-seg=own|brand)
 //   the hosts    panel-close and sheet-close (the handles of the bottom sheets) · state-home (a view not built yet) ·
 //                skip (the keyboard's way past the rail); the kit writes retry on "Try again" and close on a sheet's X
 (function () {
@@ -160,6 +162,24 @@
   Shell.palette = function (id) { if (id !== undefined) choosePalette(id); return App.get('palette'); };
   Shell.contrast = function (id) { if (id !== undefined) chooseContrast(id); return App.get('contrast'); };
 
+  // The accent (ruling 9): each theme has its own action, "where you are" and data ink; Brand blue puts the look's smalt
+  // and cerulean back over the theme's ground (data-accent="brand", which palettes.css answers by leaving the theme's
+  // accents out), so the two can be compared on one's own screen. Cobalt's own accents are the brand's: there the
+  // setting is not offered (it is kept, and comes back with another theme).
+  const ACCENT_KEY = 'three-jobs:accent';
+  const ACCENTS = [{ id: 'own', label: 'Theme’s own' }, { id: 'brand', label: 'Brand blue' }];
+  const accentOf = (x) => (x === 'brand' ? 'brand' : 'own');
+  const shownAccent = () => accentOf(page.getAttribute('data-accent'));
+  let accentChosen = false;
+  function showAccent(id) {
+    if (id === 'brand') page.setAttribute('data-accent', 'brand'); else page.removeAttribute('data-accent');
+    if (!accentChosen) return;
+    try { if (id === 'brand') window.localStorage.setItem(ACCENT_KEY, 'brand'); else window.localStorage.removeItem(ACCENT_KEY); } catch (e) { /* this visit only */ }
+  }
+  const chooseAccent = (id) => { accentChosen = true; App.set('accent', accentOf(id)); };
+  const accentOffered = () => App.get('palette') !== 'cobalt';
+  Shell.accent = function (id) { if (id !== undefined) chooseAccent(id); return App.get('accent'); };
+
   /** A theme's swatch: a tiny picture of it, drawn from its own tokens (palettes.css writes --sw-<id>-*): its ground, its
    * panel, the filled button, "where you are" and the rose. The name beside it says which; the tick says it is chosen. */
   function swatch(id) {
@@ -178,6 +198,10 @@
     const now = App.get('contrast');
     return CONTRASTS.map((c) => ({ id: 'contrast-' + c.id, label: c.label, checked: c.id === now, act: 'contrast-' + c.id, onSelect: () => { chooseContrast(c.id); return false; } }));
   }
+  function accentRows() {
+    const now = App.get('accent');
+    return [{ head: 'Accent', id: 'accent-head' }].concat(ACCENTS.map((c) => ({ id: 'accent-' + c.id, label: c.label, checked: c.id === now, act: 'accent-' + c.id, onSelect: () => { chooseAccent(c.id); return false; } })));
+  }
   /** After a menu is open: each theme row gets its swatch, and each set of choices becomes a named group. The ticks
    * follow a choice at once, since the menu stays open on a theme (the page changes behind it: no Apply). */
   function dressMenu(pop) {
@@ -187,26 +211,32 @@
       const row = el.querySelector('[data-item="palette-' + p.id + '"]');
       if (row) row.insertBefore(swatch(p.id), row.firstChild);
     });
-    [['palette-', 'Colour theme'], ['contrast-', 'Contrast'], ['theme-', 'Light or dark']].forEach(function (g) {
+    [['palette-', 'Colour theme'], ['contrast-', 'Contrast'], ['accent-', 'Accent'], ['theme-', 'Light or dark']].forEach(function (g) {
       const rows = Array.prototype.filter.call(el.querySelectorAll('.k-menu-item'), (r) => (r.getAttribute('data-item') || '').indexOf(g[0]) === 0 || (g[0] === 'theme-' && /^theme-/.test(r.getAttribute('data-act') || '')));
       if (!rows.length) return;
       const group = h('div.sh-menu-group', { role: 'group', 'aria-label': g[1] });
       rows[0].before(group);
       rows.forEach((r) => group.appendChild(r));
     });
+    // the Accent rows stand only where a theme other than Cobalt is on (the menu stays open on a theme: they come and go)
+    const accentGroup = el.querySelector('.sh-menu-group[aria-label="Accent"]');
+    const accentHead = accentGroup && accentGroup.previousElementSibling && accentGroup.previousElementSibling.classList.contains('k-menu-head') ? accentGroup.previousElementSibling : null;
     const tick = function () {
-      const pal = App.get('palette'), con = App.get('contrast');
+      const pal = App.get('palette'), con = App.get('contrast'), acc = App.get('accent'), offered = accentOffered();
+      [accentGroup, accentHead].forEach((x) => { if (x) x.hidden = !offered; });
+      if (accentGroup) Array.prototype.forEach.call(accentGroup.querySelectorAll('.k-menu-item'), (r) => r.setAttribute('aria-disabled', offered ? 'false' : 'true'));
       Array.prototype.forEach.call(el.querySelectorAll('.k-menu-item[data-item]'), function (r) {
-        const it = r.getAttribute('data-item'), m = /^(palette|contrast)-(.+)$/.exec(it);
+        const it = r.getAttribute('data-item'), m = /^(palette|contrast|accent)-(.+)$/.exec(it);
         if (!m) return;
-        const on = (m[1] === 'palette' ? pal : con) === m[2];
+        const on = (m[1] === 'palette' ? pal : m[1] === 'contrast' ? con : acc) === m[2];
         r.setAttribute('aria-checked', String(on));
         const had = r.querySelector('.k-menu-check');
         if (on && !had) r.appendChild(Kit.icon('check', { size: 16, cls: 'k-menu-check' }));
         if (!on && had) had.remove();
       });
     };
-    const stops = [App.watch('palette', tick), App.watch('contrast', tick)];
+    tick();
+    const stops = [App.watch('palette', tick), App.watch('contrast', tick), App.watch('accent', tick)];
     new MutationObserver(function (m, ob) { if (!el.isConnected) { stops.forEach((s) => s && s()); ob.disconnect(); } }).observe(doc.body, { childList: true, subtree: true });
   }
 
@@ -440,6 +470,24 @@
     if (tight !== bar.tight) { bar.tight = tight; drawOwn(); }
     flag(at.bar, 'data-tight', tight);
     flag(at.bar, 'data-cut', bar.sub.scrollWidth > bar.sub.clientWidth + 1 || bar.actions.scrollWidth > bar.actions.clientWidth + 1);
+    placeToasts();
+  }
+
+  /** Where a toast stands from 960 px (ruling 21): in the bar's own free room, between its title and its actions, where
+   * nothing is under it, never over the view's foot (the calendar's key, the panel's foot). The room is the bar's
+   * spacer, measured; with less than TOAST_ROOM of it the toasts keep their place at the foot. */
+  const TOAST_ROOM = 240;
+  function placeToasts() {
+    const r = wide.matches && bar.space ? bar.space.getBoundingClientRect() : null;
+    const fits = !!r && r.width - 16 >= TOAST_ROOM;
+    flag(at.toasts, 'data-in-bar', fits);
+    if (fits) {
+      page.style.setProperty('--sh-toast-l', Math.round(r.left + 8) + 'px');
+      page.style.setProperty('--sh-toast-w', Math.round(r.width - 16) + 'px');
+    } else {
+      page.style.removeProperty('--sh-toast-l');
+      page.style.removeProperty('--sh-toast-w');
+    }
   }
 
   const sameList = (a, b) => !!a && a.length === b.length && a.every((x, i) => x === b[i]);
@@ -716,7 +764,7 @@
       id: t.id, label: t.label, icon: t.icon, checked: t.id === theme, act: 'theme-' + t.id, onSelect: after(() => App.set('theme', t.id)),
     }));
     dressMenu(Kit.menu(anchor, [{ head: 'Act as' }].concat(people, ['-', { head: 'Colour theme' }], paletteRows(),
-      [{ head: 'Contrast' }], contrastRows(), [{ head: 'Light or dark' }], themes, ['-',
+      [{ head: 'Contrast' }], contrastRows(), accentRows(), [{ head: 'Light or dark' }], themes, ['-',
       { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'keyboard', keys: '?', act: 'shortcuts', onSelect: after(() => App.openSheet('shortcuts')) }]),
     { label: 'Person and theme', placement: placement || 'bottom-end', class: 'sh-who-pop' }));
   }
@@ -921,7 +969,7 @@
     const theme = Kit.segmented({ label: 'Light or dark', value: App.get('theme'), onChange: (id) => App.set('theme', id),
       options: THEMES.map((t) => ({ id: t.id, label: t.label, icon: t.icon })) });
     return [h('div.sh-more', null, rows), h('div.sh-more-line', null, h('span', null, 'Light or dark'), theme),
-      paletteSetting(), contrastSetting(), sheetDemo(close)];
+      paletteSetting(), contrastSetting(), accentSetting(), sheetDemo(close)];
   }
 
   /** The four themes in a sheet: a radio group of rows, each its swatch and its name, the chosen one ticked. */
@@ -948,6 +996,16 @@
   function contrastSetting() {
     const seg = Kit.segmented({ label: 'Contrast', value: App.get('contrast'), onChange: (id) => chooseContrast(id), options: CONTRASTS.map((c) => ({ id: c.id, label: c.label })) });
     return h('div.sh-more-line', null, h('span', null, 'Contrast'), seg);
+  }
+  /** The accent beside the contrast, where a theme other than Cobalt is on (it comes and goes with the theme). */
+  function accentSetting() {
+    const seg = Kit.segmented({ label: 'Accent', value: App.get('accent'), onChange: (id) => chooseAccent(id), options: ACCENTS.map((c) => ({ id: c.id, label: c.label })) });
+    const line = h('div.sh-more-line.sh-more-accent', null, h('span', null, 'Accent'), seg);
+    const show = () => { line.hidden = !accentOffered(); };
+    show();
+    const stop = App.watch('palette', show);
+    new MutationObserver(function (m, ob) { if (!line.isConnected) { if (stop) stop(); ob.disconnect(); } }).observe(doc.body, { childList: true, subtree: true });
+    return line;
   }
 
   App.sheet('shortcuts', { render(el, params, close) { App.put(el, Kit.sheet({ title: 'Keyboard shortcuts', size: 'narrow', body: shortcutList(), close: close })); } });
@@ -1073,6 +1131,9 @@
       run: () => choosePalette(p.id) }));
     App.command({ id: 'contrast', get title() { return App.get('contrast') === 'high' ? 'Contrast: Standard' : 'Contrast: High'; }, hint: 'Text, lines and marks',
       run: () => chooseContrast(App.get('contrast') === 'high' ? 'standard' : 'high') });
+    App.command({ id: 'accent', when: accentOffered, get title() { return App.get('accent') === 'brand' ? 'Accent: Theme’s own' : 'Accent: Brand blue'; },
+      get hint() { return App.get('accent') === 'brand' ? 'The theme’s own button and marks' : 'The brand’s smalt and cerulean'; },
+      run: () => chooseAccent(App.get('accent') === 'brand' ? 'own' : 'brand') });
     App.command({ id: 'shortcuts', title: 'Keyboard shortcuts', keys: '?', run: () => { if (noSheet()) App.openSheet('shortcuts'); } });
     VIEWS.forEach((v) => App.command({ id: 'go.' + v.name, title: v.title, hint: 'Go to', when: () => App.route().view !== v.name, run: () => App.go(v.name) }));
   }
@@ -1144,11 +1205,14 @@
     App.watch('theme', showTheme);
     App.watch('palette', showPalette);
     App.watch('contrast', showContrast);
+    App.watch('accent', showAccent);
     App.watch('hover:flow', lightFlow);
     App.watch('hover:day', lightDay);
     // The Demo's line is cut by measure: again once the fonts are in, and when the rail comes on screen.
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { if (started) { drawDemo(); fitBar(); } });
-    const resized = () => { drawPanelMode(); fitBar(); if (started) drawDemo(); };
+    const resized = () => { drawPanelMode(); fitBar(); placeToasts(); if (started) drawDemo(); };
+    // a toast is placed as it arrives (the bar may have changed since it was last measured)
+    new MutationObserver(placeToasts).observe(at.toasts, { childList: true });
     [wide, roomy].forEach((mq) => { if (mq.addEventListener) mq.addEventListener('change', resized); });
   }
 
@@ -1166,6 +1230,7 @@
     App.set('theme', keptTheme());
     App.set('palette', shownPalette());
     App.set('contrast', shownContrast());
+    App.set('accent', shownAccent());
     started = true;
     App.start({ view: at.view, panel: at.panel, sheet: at.sheet, toasts: at.toasts, home: HOME });
   }

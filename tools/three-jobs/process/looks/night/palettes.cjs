@@ -2,30 +2,46 @@
 // palettes.cjs: the night look's themes, written and checked by one rule (plain Node, no dependency, no file outside
 // this folder but the sheet it writes).
 //
-//   node process/looks/night/palettes.cjs [--check] [--table FILE] [--only NAME,NAME]
+//   node process/looks/night/palettes.cjs [--check] [--table FILE] [--only NAME,NAME] [--tried]
 //
 // Reads palettes.json beside it: each theme's values for dark and light, set by eye and entered as they are (a colour is
-// [L, C, H] in OKLCH or a '#hex'; in a gradient, ok(L C H / a)). For each theme it
+// [L, C, H] in OKLCH or a '#hex'; in a gradient, ok(L C H / a)). A theme is its ground AND its own accents (ruling 9 of
+// the page's first round: "a theme changes the blue"): ONE action colour (the button: btn, btnHi, onBtn; links: link,
+// actionWash, onAction), ONE "where you are" (here, hereMark, band, bandColor) and ONE data ink (data, dataA); the
+// focus ring is the look's own by night ('look': no token is written) and a theme's ink by day. For each theme it
 //   1. expands them into EVERY colour token of the look (look.src.css's two token blocks) and one more,
 //      --lk-shade-rgb (the theme's own near-black for shadows, three numbers);
 //   2. makes the theme's HIGH contrast values by the 'high' ladder (palettes.json): the grounds, lines and text moved
-//      to the ladder's lightness keeping their chroma and hue, the states lifted in lightness at their fixed hue until
-//      4.5:1, the quiet marks and hairlines firmer, the button solved again for its panel;
+//      to the ladder's lightness keeping their chroma and hue (but the keys a theme's highKeep names), the states lifted
+//      in lightness at their fixed hue until 4.5:1, hairlines, tints and the tiles' rings firmer (x hair), the days to
+//      come and every dimmed label at 7:1 (dimFor), the button solved again for its panel and, with a dark label, for the
+//      masthead's rose band;
 //   3. checks the rule: rose, amber and green never move in hue (standard: the look's own values exactly); no
-//      chromatic role (C > .06) within 35 degrees of them; "do this", "where you are" and the data ink in the free arc
-//      (190 to 325); the ladder of lightness in order; WCAG 2 for every pair that matters (text 4.5:1, marks 3:1),
-//      APCA Lc for body text (APCA-W3 0.0.98G-4g, tested below against its published examples), muted Lc >= 75 in
-//      high; data ink and "where you are" at least 15 OKLab units (x100) from the green of "as usual", in normal vision
-//      and simulated deuteranopia and protanopia (Machado, Oliveira and Fernandes 2009, severity 1.0, in linear sRGB:
-//      the matrices as colorspacious 1.1.2 publishes them; cb.cjs tests the simulation against colorspacious's own
-//      output); the status page's three bars ("went out", "decided", the paused day) told apart; the rose wash's edge
-//      on the paper;
-//   4. writes app/looks/night/palettes.css: for each theme but the default, its tokens under
-//      :root[data-look="night"][data-palette="<name>"] (light, then dark twice as the look's builder writes its dark
-//      blocks: under prefers-color-scheme dark with light not forced, and under data-theme="dark"); then, for all four
-//      themes, the tokens the HIGH setting changes under [data-contrast="high"] (the default's under :not([data-palette])),
-//      light and dark each under its own scheme so neither leaks into the other.
-// --check writes nothing. --table FILE writes the tables as Markdown. Exit code 1 on any rule problem or contrast failure.
+//      chromatic role within 35 degrees of them or of the focus ring's hue (a role under chroma .04, rule.neutral, is
+//      a neutral, has no hue to keep apart and is exempt: Pewter's steel, Walnut's cream and parchment); chromatic
+//      accents in the free arc (190 to 325); the ladder of lightness in order; WCAG 2 for every pair that matters
+//      (text 4.5:1, marks 3:1): the button's label on the button, the button on the panel and on the masthead's rose
+//      band, "where you are" on tile, card, panel, the week band and the rose band, the data ink on every surface it is
+//      drawn on; in high, the days to come and muted text at 7:1; APCA Lc for body text (APCA-W3 0.0.98G-4g, tested
+//      below against its published examples), muted Lc >= 75 in high; data ink and "where you are" at least 15 OKLab
+//      units (x100) from the green of "as usual", in normal vision and simulated deuteranopia and protanopia (Machado,
+//      Oliveira and Fernandes 2009, severity 1.0, in linear sRGB: the matrices as colorspacious 1.1.2 publishes them;
+//      cb.cjs tests the simulation against colorspacious's own output); rose the most saturated thing (every accent's
+//      chroma under the rose's); the status page's three bars ("went out", "decided", the paused day) told apart; the
+//      rose wash's edge on the paper. Each theme is checked twice: with its own accents and with Brand blue (the look's
+//      own over its ground). A failure of the look's own smalt (on Cobalt, or with Brand blue: the button on the rose
+//      band, its chroma beside the rose's) is reported as the look's and not counted: it is the look's to decide;
+//   4. writes app/looks/night/palettes.css: the switch's swatches (--sw-<theme>-*, Brand blue's under
+//      [data-accent="brand"]); for each theme but the default, its ground under :root[data-look="night"][data-palette=
+//      "<name>"] and its accents under the same with :not([data-accent="brand"]) (light, then dark twice as the look's
+//      builder writes its dark blocks: under prefers-color-scheme dark with light not forced, and under
+//      data-theme="dark"), so that Brand blue simply leaves the look's own accents; then, for all four themes, the
+//      tokens the HIGH setting changes under [data-contrast="high"] (the default's under :not([data-palette]); a
+//      theme's accents again apart, and Brand blue's high accents, Cobalt's, under [data-accent="brand"]), light and
+//      dark each under its own scheme so neither leaks into the other.
+// --check writes nothing. --table FILE writes the tables as Markdown. --tried also writes and checks the candidates that
+// lost (palettes.json "tried", each its base theme with other accents), for a picture: never for the sheet that ships.
+// Exit code 1 on any rule problem or contrast failure of the themes (the look's own are reported apart).
 'use strict';
 const fs = require('node:fs'), path = require('node:path');
 const here = __dirname, sheet = path.join(here, '../../../app/looks/night/palettes.css');
@@ -134,8 +150,8 @@ function block(s, p) {
     '--hair': a(p.hairc, p.hair[0]), '--hair-2': a(p.hairc, p.hair[1]),
     '--tint-1': a(p.hairc, p.tint[0]), '--tint-2': a(p.hairc, p.tint[1]), '--tint-3': a(p.hairc, p.tint[2]),
     '--raise-bg': css(p.panel), '--float-bg': css(p.float),
-    '--raise': D ? `inset 0 1px 0 ${a(p.lit, 0.07)}, 0 0 0 1px ${a(p.hairc, 0.1)}, 0 1px 2px ${a(sh, 0.4)}, 0 8px 18px -8px ${a(sh, 0.6)}`
-      : `0 0 0 1px ${a(sh, 0.08)}, 0 1px 2px ${a(sh, 0.06)}, 0 6px 16px -6px ${a(sh, 0.16)}`,
+    '--raise': D ? `inset 0 1px 0 ${a(p.lit, 0.07)}, 0 0 0 1px ${a(p.hairc, Math.min(1, 0.1 * (p.firm || 1)))}, 0 1px 2px ${a(sh, 0.4)}, 0 8px 18px -8px ${a(sh, 0.6)}`
+      : `0 0 0 1px ${a(sh, Math.min(1, 0.08 * (p.firm || 1)))}, 0 1px 2px ${a(sh, 0.06)}, 0 6px 16px -6px ${a(sh, 0.16)}`,
     '--float': D ? `inset 0 1px 0 ${a(p.lit, 0.08)}, 0 0 0 1px ${a(p.hairc, 0.15)}, 0 2px 4px ${a(sh, 0.4)}, 0 20px 48px -8px ${a(sh, 0.75)}`
       : `0 0 0 1px ${a(sh, 0.09)}, 0 2px 4px ${a(sh, 0.06)}, 0 18px 40px -10px ${a(sh, 0.26)}`,
     '--btn-shadow': D ? `inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px ${a(sh, 0.5)}` : `inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px ${a(sh, 0.3)}`,
@@ -151,9 +167,9 @@ function block(s, p) {
     '--lk-data': a(p.data, p.dataA[0]), '--lk-data-strong': a(p.data, p.dataA[1]), '--lk-data-rgb': t3(p.data),
     '--lk-tile': D ? `linear-gradient(180deg, ${css(p.tileTop)}, ${css(p.tile)} 60%)` : css(p.tile),
     '--lk-lit': `inset 0 1px 0 ${a(p.lit, D ? 0.09 : 0.9)}`,
-    '--lk-tile-lift': D ? `inset 0 1px 0 ${a(p.lit, 0.1)}, 0 0 0 1px ${a(p.hairc, 0.06)}, 0 1px 2px ${a(sh, 0.4)}, 0 4px 10px -8px ${a(sh, 0.6)}`
-      : `0 0 0 1px ${a(sh, 0.085)}, 0 1px 2px ${a(sh, 0.05)}, 0 4px 10px -8px ${a(sh, 0.16)}`,
-    '--lk-tile-hover': D ? `inset 0 1px 0 ${a(p.lit, 0.14)}, 0 0 0 1px ${a(p.hairc, 0.14)}, 0 2px 4px ${a(sh, 0.45)}, 0 12px 24px -10px ${a(sh, 0.8)}`
+    '--lk-tile-lift': D ? `inset 0 1px 0 ${a(p.lit, 0.1)}, 0 0 0 1px ${a(p.hairc, Math.min(1, 0.06 * (p.firm || 1) * (p.firm ? 1.6 : 1)))}, 0 1px 2px ${a(sh, 0.4)}, 0 4px 10px -8px ${a(sh, 0.6)}`
+      : `0 0 0 1px ${a(sh, Math.min(1, 0.085 * (p.firm || 1)))}, 0 1px 2px ${a(sh, 0.05)}, 0 4px 10px -8px ${a(sh, 0.16)}`,
+    '--lk-tile-hover': D ? `inset 0 1px 0 ${a(p.lit, 0.14)}, 0 0 0 1px ${a(p.hairc, Math.min(1, 0.14 * (p.firm || 1)))}, 0 2px 4px ${a(sh, 0.45)}, 0 12px 24px -10px ${a(sh, 0.8)}`
       : `0 0 0 1px ${a(sh, 0.1)}, 0 2px 4px ${a(sh, 0.08)}, 0 12px 24px -10px ${a(sh, 0.3)}`,
     '--lk-band': a(p.bandColor || p.hereMark, p.band),
     '--lk-rose': css(p.roseField),
@@ -175,12 +191,26 @@ function block(s, p) {
     '--lk-ground': gradient(p.ground),
     '--lk-rail': gradient(p.rail), '--lk-rail-edge': D ? `inset 0 0 0 1px ${a(p.hairc, 0.07)}, inset 0 1px 0 ${a(p.lit, 0.1)}, 0 20px 44px -22px ${a(sh, 0.7)}` : 'none',
     '--lk-pane-light': gradient(p.paneLight),
-    '--lk-pane-edge': D ? `0 0 0 1px ${a(p.hairc, 0.09)}, inset 0 1px 0 ${a(p.lit, 0.07)}, 0 30px 60px -30px ${a(sh, 0.8)}`
+    '--lk-pane-edge': D ? `0 0 0 1px ${a(p.hairc, Math.min(1, 0.09 * (p.firm || 1)))}, inset 0 1px 0 ${a(p.lit, 0.07)}, 0 30px 60px -30px ${a(sh, 0.8)}`
       : `0 0 0 1px ${a(sh, 0.08)}, 0 1px 2px ${a(sh, 0.04)}, 0 24px 48px -28px ${a(sh, 0.3)}`,
     '--lk-wave': css(p.link), '--lk-chip': css(p.hereMark),
     '--lk-more': a(D ? sh : p.hairc, D ? 0.55 : 0.12),
     '--lk-shade-rgb': t3(sh),
   };
+}
+
+/** A theme's accents (ruling 9): its ONE action colour (the button and links), its ONE "where you are" and its ONE data
+ * ink, with the focus ring and the mark's two colours. Everything else is its ground. */
+const ACCENT = new Set(['--action', '--action-wash', '--on-action', '--on-action-tint', '--action-rgb',
+  '--lk-here', '--lk-here-mark', '--lk-here-rgb', '--lk-band', '--lk-focus',
+  '--lk-do', '--lk-do-hi', '--lk-on-do', '--lk-do-shadow', '--lk-data', '--lk-data-strong', '--lk-data-rgb', '--lk-wave', '--lk-chip']);
+/** The accent keys of the record (what Brand blue takes from the look's own values). */
+const ACCENT_KEYS = ['link', 'actionWash', 'onAction', 'here', 'hereMark', 'band', 'bandColor', 'focus', 'btn', 'btnHi', 'onBtn', 'data', 'dataA'];
+/** A theme with Brand blue: its ground, the look's own accents (Cobalt's, standard or high). */
+function branded(theme, cobalt) {
+  const out = { ...theme, name: theme.name, label: theme.label + ' with Brand blue', brand: true, dark: { ...theme.dark }, light: { ...theme.light } };
+  for (const s of ['dark', 'light']) { for (const k of ACCENT_KEYS) delete out[s][k]; for (const k of ACCENT_KEYS) if (cobalt[s][k] !== undefined) out[s][k] = cobalt[s][k]; }
+  return out;
 }
 
 // ────────────────────────────────────────────────────────────────────────────────── the high contrast ladder ────
@@ -193,36 +223,47 @@ function stateOn(x, s, grounds, lift) {
   for (let i = 0; i < 80 && Math.min(...grounds.map((g) => wcag(c, g))) < 4.5; i++) { L += s === 'dark' ? 0.005 : -0.005; c = rgb([L, C, H]); }
   return [+L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
 }
-/** The dark button's lightness: white on it 4.5:1 and it 3:1 on the panel, the most of the smaller margin. */
-function buttonOn(x, panel) {
-  const [, C, H] = lchOf(x);
+/** The dark button's lightness: its label on it 4.5:1 and it 3:1 on the panel and on the masthead's rose band, the
+ * most of the smallest margin. A white label looks below; a dark label (a pale button) looks above. */
+function buttonOn(x, label, panel, band) {
+  const [L0, C, H] = lchOf(x), lab = rgb(label), dark = lum(lab) < 0.2;
   let best = null;
-  for (let L = 0.4; L <= 0.7; L += 0.0025) {
-    const c = rgb([L, C, H]), score = Math.min(wcag([255, 255, 255], c) / 4.5, wcag(c, panel) / 3);
+  for (let L = dark ? Math.max(0.55, L0 - 0.1) : 0.4; L <= (dark ? 0.98 : 0.7); L += 0.0025) {
+    const c = rgb([L, C, H]), score = Math.min(wcag(lab, c) / 4.5, wcag(c, panel) / 3, dark ? wcag(c, band) / 3 : 9);
     if (!best || score > best.score) best = { L, score };
   }
   return [+best.L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
 }
+/** The masthead's rose band (--lk-band-rose) laid over the panel: its top, the strongest. */
+const roseBand = (s, panel) => (s === 'dark' ? over(rgb([0.47, 0.15, 10]), 0.6, panel) : over(rgb([0.9, 0.06, 0]), 0.95, panel));
 function highOf(theme) {
   const out = { ...theme, dark: { ...theme.dark }, light: { ...theme.light } };
   for (const s of ['dark', 'light']) {
     const p = out[s], lad = spec.high[s];
-    for (const k of Object.keys(lad)) if (Array.isArray(p[k]) || (typeof p[k] === 'string' && p[k][0] === '#')) {
+    for (const k of Object.keys(lad)) if (!((theme.highKeep || {})[s] || []).includes(k) && (Array.isArray(p[k]) || (typeof p[k] === 'string' && p[k][0] === '#')) ) {
       if (typeof lad[k] === 'number' && !(s === 'light' && GROUND_KEYS.includes(k) && rgb(p[k]).every((v) => v === 255))) p[k] = withL(p[k], lad[k]);
     }
     const grounds = [p.bg, p.surface, p.card, p.panel, p.tile].map(rgb);
     for (const k of ['bad', 'warn', 'ok']) p[k] = stateOn(p[k], s, grounds, lad.states);
     p.dataA = lad.dataA; p.hair = p.hair.map((v) => Math.min(1, v * lad.hair)); p.tint = p.tint.map((v) => Math.min(1, v * lad.hair));
     p.firm = lad.hair; p.dim = lad.dim;
-    if (lad.dataC) p.data = (([L, C, H]) => [lad.dataL || L, +Math.min(C * lad.dataC, lad.dataCmax || 1).toFixed(4), H])(lchOf(p.data));
-    if (s === 'dark') { p.btn = buttonOn(p.btn, rgb(p.panel)); p.btnHi = withL(p.btn, lchOf(p.btn)[0] + 0.01); }
+    // the days to come and every dimmed label: the least opacity that keeps ink-2 at 7:1 on the card and the window
+    if (lad.dimFor) {
+      const ink2 = rgb(p.ink2), on = [p.card, p.bg].map(rgb);
+      let d = 0.3;
+      while (d < 1 && Math.min(...on.map((g) => wcag(over(ink2, d, g), g))) < lad.dimFor) d += 0.01;
+      p.dim = (Math.ceil(d * 100) / 100).toFixed(2).replace(/^0/, '');
+    }
+    // the data ink is made firmer; a neutral one (Pewter's) stays a neutral
+    if (lad.dataC) p.data = (([L, C, H]) => [lad.dataL || L, +(C < R.neutral ? C : Math.min(C * lad.dataC, lad.dataCmax || 1)).toFixed(4), H])(lchOf(p.data));
+    if (s === 'dark') { p.btn = buttonOn(p.btn, p.onBtn, rgb(p.panel), roseBand(s, rgb(p.panel))); p.btnHi = withL(p.btn, lchOf(p.btn)[0] + (lum(rgb(p.onBtn)) < 0.2 ? -0.02 : 0.01)); }
     // the ladder moves lightness, which can bring "where you are" and the data ink nearer the green of "as usual":
     // turn each the fewest degrees toward blue that keeps it 15.5 OKLab units away in every vision
     const ok = rgb(p.ok);
     const far = (c) => Object.values(VISION).every((fn) => dE(fn(c), fn(ok)) >= R.awayFromGreen + 0.5);
     // step its lightness away from the green's (hue and chroma kept), then, if that is not enough, turn it toward blue
         const turn = (x, ok2) => {
-      let [L, C, H] = lchOf(x); const L0 = L; C = Math.max(C, s === 'light' ? 0.11 : C);
+      let [L, C, H] = lchOf(x); const L0 = L; if (C > R.neutral) C = Math.max(C, s === 'light' ? 0.11 : C);   // a neutral stays one
       for (let i = 1; i <= 16 && !ok2([L, C, H]); i++) for (const d of [-1, 1]) if (!ok2([L, C, H])) { L = L0 + d * i * 0.005; if (ok2([L, C, H])) break; L = L0; }
       if (!ok2([L, C, H])) L = L0;
       for (let i = 0; i < 20 && !ok2([L, C, H]); i++) H += 1;
@@ -247,7 +288,7 @@ function highOf(theme) {
 // ─────────────────────────────────────────────────────────────────────────────────────── the rule's checks ────
 const LOOK_STATES = spec.themes.find((t) => t.default);
 function check(theme, high) {
-  const problems = [], fails = [], md = [], cv = [];
+  const problems = [], fails = [], lookFails = [], md = [], cv = [];
   const f = (x) => x.toFixed(2);
   for (const s of ['dark', 'light']) {
     const p = theme[s], D = s === 'dark';
@@ -260,12 +301,19 @@ function check(theme, high) {
       if (!high && hexOf(rgb(p[k])) !== hexOf(rgb(want))) problems.push(`${s} ${k} ${hexOf(rgb(p[k]))} is not the look's ${want}`);
       if (hueGap(lchOf(p[k])[2], lchOf(want)[2]) > 3) problems.push(`${s} ${k} moved in hue (${lchOf(p[k])[2].toFixed(0)} from ${lchOf(want)[2].toFixed(0)})`);
     }
-    // no chromatic role near a state; accents in the free arc
+    // no chromatic role near a state or the focus ring's hue; chromatic accents in the free arc. A role under chroma
+    // R.neutral (.04) is a neutral (Pewter's steel, Walnut's cream and parchment): it has no hue to keep apart, and is
+    // exempt. The focus ring is the look's own in dark ('look': kiln, or whatever the look sets) and the theme's own
+    // action in light (as the kit has it: the ring is the action's colour), so it is held apart only from the others.
+    const focus = p.focus === 'look' ? LOOK_STATES[s].focus : p.focus;
+    const [fC, fH] = lchOf(focus).slice(1), focusIsDo = hexOf(rgb(focus)) === hexOf(rgb(p.btn));
     for (const k of ['link', 'here', 'hereMark', 'btn', 'btnHi', 'data', 'actionWash', 'chart', 'hairc', 'lit', 'shade', 'roseTick', 'panelLight']) {
       if (typeof p[k] === 'string' && p[k][0] !== '#') continue;
       const [, C, H] = lchOf(p[k]);
-      if (C <= R.chromatic) continue;
+      if (C <= R.neutral) continue;
       for (const [nm, hh] of [['rose', R.rose], ['amber', R.amber], ['green', R.green]]) if (hueGap(H, hh) < R.keepOff) problems.push(`${s} ${k} (C ${C.toFixed(3)}, H ${H.toFixed(0)}) within ${R.keepOff} deg of ${nm}`);
+      if (fC > R.neutral && !(focusIsDo && ['btn', 'btnHi', 'link'].includes(k)) && ['link', 'here', 'hereMark', 'btn', 'data'].includes(k) && hueGap(H, fH) < R.keepOff && !theme.brand && !theme.default)
+        problems.push(`${s} ${k} (H ${H.toFixed(0)}) within ${R.keepOff} deg of the focus ring (H ${fH.toFixed(0)})`);
       if (['link', 'here', 'hereMark', 'btn', 'data'].includes(k) && (H < R.freeArc[0] || H > R.freeArc[1])) problems.push(`${s} ${k} hue ${H.toFixed(0)} outside the free arc`);
     }
     // the ladder
@@ -303,9 +351,21 @@ function check(theme, high) {
       const cells = grounds.map((k) => { const v = wcag(over(rgb(p.data), al, g[k]), g[k]); if (DRAWN.includes(k) && v < 3) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${nm} on ${k} ${f(v)}`); return f(v) + (v < 3 && DRAWN.includes(k) ? ' **FAIL**' : ''); });
       tbl.push(`| ${nm} (${al} of ${hexOf(rgb(p.data))}) | 3:1 | ${cells.join(' | ')} |`);
     }
-    const btn = rgb(p.btn), band = over(rgb(p.bandColor || p.hereMark), p.band, g.card);
+    const btn = rgb(p.btn), band = over(rgb(p.bandColor || p.hereMark), p.band, g.card), rband = roseBand(s, g.panel);
     one(`the button's label (${css(p.onBtn)} on ${hexOf(btn)})`, wcag(rgb(p.onBtn), btn), 4.5, 'button');
     one(`the button (${hexOf(btn)}) on the panel`, wcag(btn, g.panel), 3, 'panel');
+    { // the button against the masthead's rose band: the look's own smalt (Cobalt, Brand blue) is reported, not counted
+      const v = wcag(btn, rband), mine = !theme.default && !theme.brand;
+      if (v < 3) (mine ? fails : lookFails).push(`${theme.name}${theme.brand ? ' brand' : ''}${high ? ' high' : ''} ${s} the button on the rose band ${f(v)}`);
+      tbl.push(`| the button on the masthead's rose band (${hexOf(rband)}) | 3:1 | band: ${f(v)}${v < 3 ? (mine ? ' **FAIL**' : ' (the look\'s own button: reported, not counted)') : ''} |${grounds.slice(1).map(() => '').join(' |')} |`);
+    }
+    one('where you are, marks, on the rose band (the masthead\'s echo)', wcag(rgb(p.hereMark), rband), 3, 'band');
+    if (high) {
+      // High: every dim label and the days to come at 7:1, muted text at 7:1
+      const dimmed = Math.min(...[g.card, g.window].map((x) => wcag(over(rgb(p.ink2), +p.dim, x), x)));
+      one(`the days to come (ink-2 at ${p.dim}), worst of card and window`, dimmed, 7, 'worst');
+      one('muted text on the panel and the card, the worse', Math.min(wcag(rgb(p.muted), g.panel), wcag(rgb(p.muted), g.card)), 7, 'worst');
+    }
     one(`muted text on the week band (${p.band} of where you are)`, wcag(rgb(p.muted), band), 4.5, 'band');
     one('where you are, marks, on the week band', wcag(rgb(p.hereMark), band), 3, 'band');
     one('the week band against the card (a lift, OKLab x100)', dE(band, g.card), 0, 'dE');
@@ -321,7 +381,11 @@ function check(theme, high) {
     // loudness: the rose against the most chromatic other role
     const chroma = (x) => lchOf(x)[1];
     const others = ['btn', 'link', 'hereMark', 'data'].map((k) => [k, chroma(p[k])]).sort((x, y) => y[1] - x[1]);
-    tbl.push(`| loudness (OKLCH C): rose ${chroma(p.bad).toFixed(3)}, rose field ${chroma(p.roseField).toFixed(3)}; next ${others.map(([k, c]) => k + ' ' + c.toFixed(3)).join(', ')} | | |${grounds.slice(1).map(() => '').join(' |')} |`);
+    // rose the most saturated thing on a paused morning: every accent of the theme under the rose's chroma (the look's
+    // own smalt, on Cobalt and with Brand blue, is reported, not counted: the look's to decide)
+    const loud = others[0][1] >= chroma(p.bad);
+    if (loud) (!theme.default && !theme.brand ? fails : lookFails).push(`${theme.name}${theme.brand ? ' brand' : ''}${high ? ' high' : ''} ${s} ${others[0][0]} (C ${others[0][1].toFixed(3)}) as saturated as rose (C ${chroma(p.bad).toFixed(3)})`);
+    tbl.push(`| loudness (OKLCH C): rose ${chroma(p.bad).toFixed(3)}, rose field ${chroma(p.roseField).toFixed(3)}; next ${others.map(([k, c]) => k + ' ' + c.toFixed(3)).join(', ')}${loud ? (!theme.default && !theme.brand ? ' **FAIL**' : ' (the look\'s own: reported)') : ''} | | |${grounds.slice(1).map(() => '').join(' |')} |`);
     let lcs = '';
     if (apcaOk) {
       const lc = (x) => Math.abs(apca(rgb(x), g.panel));
@@ -349,104 +413,107 @@ function check(theme, high) {
     md.push(`\nColour vision (OKLab distance x100; 15 the floor): data ink (strong) / where you are, from the green of "as usual"; and the states apart (rose-amber / rose-green / amber-green, carried by glyphs and words where they are small).\n`);
     md.push('| vision | on the window | on the panel | states apart |'); md.push('|---|---|---|---|'); md.push(...cvRows);
   }
-  return { problems, fails, md: md.join('\n') };
+  return { problems, fails, lookFails, md: md.join('\n') };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────── writing ────
 const lines = (o, ind) => Object.entries(o).map(([k, v]) => `${ind}${k}: ${v};`).join('\n');
+/** One set of tokens for light and one for dark, under a selector, each scheme in its own place (the look builder's
+ * way). lightOnly: the light set stands under no query (dark, below it, wins where it applies); else each scheme is
+ * under its own query and its own data-theme, so that neither leaks into the other. */
+function schemes(sel, L, D, lightOnly) {
+  const out = [];
+  if (Object.keys(L).length) out.push(lightOnly ? `${sel} {\n${lines(L, '  ')}\n}` : `@media (prefers-color-scheme: light) {\n  ${sel}:not([data-theme="dark"]) {\n${lines(L, '    ')}\n  }\n}\n${sel}[data-theme="light"] {\n${lines(L, '  ')}\n}`);
+  if (Object.keys(D).length) out.push(`@media (prefers-color-scheme: dark) {\n  ${sel}:not([data-theme="light"]) {\n${lines(D, '    ')}\n  }\n}\n${sel}[data-theme="dark"] {\n${lines(D, '  ')}\n}`);
+  return out.join('\n') + '\n';
+}
+const ACC = ':not([data-accent="brand"])';
 function standardCss(theme, T) {
   const sel = `:root[data-look="night"][data-palette="${theme.name}"]`;
-  return `/* ── ${theme.label}: ${theme.idea} */
-${sel} {
-${lines(T.light, '  ')}
+  const [gl, al] = split(T.light), [gd, ad] = split(T.dark);
+  // the ground first; the accents under :not([data-accent="brand"]), so Brand blue simply leaves them to the look
+  return `/* ── ${theme.label}: ${theme.idea} */\n` + schemes(sel, gl, gd, true)
+    + `/* ${theme.label}'s own accents: ${theme.accents || ''} */\n` + schemes(sel + ACC, al, ad, true);
 }
-@media (prefers-color-scheme: dark) {
-  ${sel}:not([data-theme="light"]) {
-${lines(T.dark, '    ')}
-  }
-}
-${sel}[data-theme="dark"] {
-${lines(T.dark, '  ')}
-}
-`;
-}
-function highCss(theme, T, H) {
+function highCss(theme, T, H, brandH) {
   const sel = theme.default ? ':root[data-look="night"][data-contrast="high"]:not([data-palette])' : `:root[data-look="night"][data-palette="${theme.name}"][data-contrast="high"]`;
   const diff = (s) => Object.fromEntries(Object.entries(H[s]).filter(([k, v]) => T[s][k] !== v));
   const L = diff('light'), D = diff('dark');
-  return `/* ── ${theme.label}, high contrast: ${Object.keys(L).length} tokens in light and ${Object.keys(D).length} in dark move by the 'high' ladder */
-@media (prefers-color-scheme: light) {
-  ${sel}:not([data-theme="dark"]) {
-${lines(L, '    ')}
-  }
-}
-${sel}[data-theme="light"] {
-${lines(L, '  ')}
-}
-@media (prefers-color-scheme: dark) {
-  ${sel}:not([data-theme="light"]) {
-${lines(D, '    ')}
-  }
-}
-${sel}[data-theme="dark"] {
-${lines(D, '  ')}
-}
-`;
+  const head = `/* ── ${theme.label}, high contrast: ${Object.keys(L).length} tokens in light and ${Object.keys(D).length} in dark move by the 'high' ladder */\n`;
+  if (theme.default) return head + schemes(sel, L, D);
+  const [gl, al] = split(L), [gd, ad] = split(D);
+  let out = head + schemes(sel, gl, gd) + schemes(sel + ACC, al, ad);
+  // Brand blue on this theme, high: the look's accents as the high setting makes them for Cobalt
+  if (brandH) out += `/* ${theme.label} with Brand blue, high contrast: Cobalt's high accents */\n` + schemes(sel + '[data-accent="brand"]', brandH.light, brandH.dark);
+  return out;
 }
 
-const tokensOf = (theme) => ({ light: block('light', theme.light), dark: block('dark', theme.dark) });
+/** A theme's tokens, light and dark. A value of 'look' (the dark focus ring) writes no token: the look's own shows. */
+const dropLook = (o, p) => { if (p.focus === 'look') delete o['--lk-focus']; return o; };
+const tokensOf = (theme) => ({ light: dropLook(block('light', theme.light), theme.light), dark: dropLook(block('dark', theme.dark), theme.dark) });
+/** Split a block into its ground and its accents (ACCENT): the accents are written apart, so that Brand blue
+ * (data-accent="brand") leaves them out and the look's own smalt and cerulean show over the theme's ground. */
+const split = (o) => [Object.fromEntries(Object.entries(o).filter(([k]) => !ACCENT.has(k))), Object.fromEntries(Object.entries(o).filter(([k]) => ACCENT.has(k)))];
 
 function main() {
   const args = process.argv.slice(2);
   const flag = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
   const tableFile = flag('--table'), only = flag('--only'), checkOnly = args.includes('--check');
   console.log('APCA-W3 against its published examples:', APCA_TESTS.map(([t, b, w]) => `${t} on ${b} ${apca(parseHex(t), parseHex(b)).toFixed(3)} (published ${w})`).join('; '), apcaOk ? '-> used' : '-> NOT used');
-  let md = `# Contrast tables of the night look's themes\n\nWritten by process/looks/night/palettes.cjs from palettes.json. WCAG 2 ratios (4.5:1 text, 3:1 marks); APCA Lc (APCA-W3 0.0.98G-4g${apcaOk ? ', checked against its published examples' : ', NOT verified'}); OKLab distances x100; colour vision simulated with Machado, Oliveira and Fernandes (2009), severity 1.0, in linear sRGB (colorspacious 1.1.2's matrices; cb.cjs tests the simulation against colorspacious's output). Cobalt's standard values are the look's own, read from look.src.css's token blocks (palettes.json keeps only its gradients).\n`;
-  let std = '', hi = '', allP = [], allF = [];
+  let md = `# Contrast tables of the night look's themes\n\nWritten by process/looks/night/palettes.cjs from palettes.json. WCAG 2 ratios (4.5:1 text, 3:1 marks); APCA Lc (APCA-W3 0.0.98G-4g${apcaOk ? ', checked against its published examples' : ', NOT verified'}); OKLab distances x100; colour vision simulated with Machado, Oliveira and Fernandes (2009), severity 1.0, in linear sRGB (colorspacious 1.1.2's matrices; cb.cjs tests the simulation against colorspacious's output). Cobalt's standard values are the look's own, read from look.src.css's token blocks (palettes.json keeps only its gradients). Each theme is checked with its own accents and with Brand blue (the look's own accents over its ground); a failure of the look's own smalt (on Cobalt, or with Brand blue) is reported as the look's and not counted.\n`;
+  let std = '', hi = '', allP = [], allF = [], allL = [];
+  const summary = [];
+  const cobalt = spec.themes.find((t) => t.default), cobaltH = highOf(cobalt);
+  const Tc = tokensOf(cobalt), Hc = tokensOf(cobaltH);
+  const accentDiff = (s) => Object.fromEntries(Object.entries(split(Hc[s])[1]).filter(([k, v]) => Tc[s][k] !== v));
+  const brandHigh = { light: accentDiff('light'), dark: accentDiff('dark') };
   // the switch's swatches (js/shell.js): each theme's ground, panel, button, "where you are" and rose, as tokens that
-  // stand whatever theme is on, in the scheme on screen (and the high setting's, where it is on)
-  const sw = (pre, th) => Object.fromEntries(spec.themes.flatMap((t) => { const x = (th ? highOf(t) : t)[pre]; return [['ground', x.bg], ['panel', x.panel], ['do', x.btn], ['here', x.hereMark], ['rose', x.bad], ['field', x.roseField], ['edge', x.line], ['light', x.swatchLight || x.surface]].map(([k, v]) => [`--sw-${t.name}-${k}`, css(v)]); }));
-  for (const theme of spec.themes) {
+  // stand whatever theme is on, in the scheme on screen; with Brand blue, every theme's button and "where you are" are
+  // the look's own
+  const swOf = (t, pre) => [['ground', t[pre].bg], ['panel', t[pre].panel], ['do', t[pre].btn], ['on', t[pre].onBtn], ['here', t[pre].hereMark], ['rose', t[pre].bad], ['field', t[pre].roseField], ['edge', t[pre].line], ['light', t[pre].swatchLight || t[pre].surface]];
+  const sw = (pre) => Object.fromEntries(spec.themes.flatMap((t) => swOf(t, pre).map(([k, v]) => [`--sw-${t.name}-${k}`, css(v)])));
+  const swBrand = (pre) => Object.fromEntries(spec.themes.flatMap((t) => [['do', cobalt[pre].btn], ['on', cobalt[pre].onBtn], ['here', cobalt[pre].hereMark]].map(([k, v]) => [`--sw-${t.name}-${k}`, css(v)])));
+  // the candidates that lost (palettes.json "tried": each its base theme with other accents) are written only with --tried, for a picture
+  const baseOf = (t) => spec.themes.find((b) => b.name === t.base) || {};
+  const tried = args.includes("--tried") ? (spec.tried || []).map((t) => ({ ...baseOf(t), ...t, label: t.label || t.name, default: false, dark: { ...baseOf(t).dark, ...t.dark }, light: { ...baseOf(t).light, ...t.light } })) : [];
+  for (const theme of spec.themes.concat(tried)) {
     if (only && !only.split(',').includes(theme.name)) continue;
     const hTheme = highOf(theme), T = tokensOf(theme), H = tokensOf(hTheme);
-    for (const [th, isHigh] of [[theme, false], [hTheme, true]]) {
+    const runs = [[theme, false], [hTheme, true]];
+    if (!theme.default) runs.push([branded(theme, cobalt), false], [branded(hTheme, cobaltH), true]);
+    for (const [th, isHigh] of runs) {
       const c = check(th, isHigh);
-      md += `\n## ${theme.label}${isHigh ? ', high contrast' : ''}${theme.default ? ' (the default)' : ''}\n` + c.md + '\n';
-      // the default's standard values are the look's own (read from look.src.css above): checked and failed like any other
-      console.log(`\n== ${theme.name}${isHigh ? ' high' : ''}${theme.default && !isHigh ? ' (the look\'s own tokens)' : ''}: rule ${c.problems.length ? c.problems.join('; ') : 'all checks pass'} | contrast ${c.fails.length ? [...new Set(c.fails)].join('; ') : 'all pairs pass'}`);
-      allP = allP.concat(c.problems.map((x) => theme.name + (isHigh ? ' high' : '') + ': ' + x)); allF = allF.concat(c.fails);
+      const name = `${theme.label}${th.brand ? ' with Brand blue' : ''}${isHigh ? ', high contrast' : ''}`;
+      md += `\n## ${name}${theme.default ? ' (the default)' : ''}\n` + c.md + '\n';
+      console.log(`\n== ${theme.name}${th.brand ? ' brand' : ''}${isHigh ? ' high' : ''}${theme.default && !isHigh ? ' (the look\'s own tokens)' : ''}: rule ${c.problems.length ? c.problems.join('; ') : 'all checks pass'} | contrast ${c.fails.length ? [...new Set(c.fails)].join('; ') : 'all pairs pass'}${c.lookFails.length ? ' | the look\'s own (not counted): ' + [...new Set(c.lookFails)].join('; ') : ''}`);
+      summary.push(`| ${name} | ${c.problems.length} | ${new Set(c.fails).size} | ${c.lookFails.length ? [...new Set(c.lookFails)].join('; ') : ''} |`);
+      allP = allP.concat(c.problems.map((x) => theme.name + (th.brand ? ' brand' : '') + (isHigh ? ' high' : '') + ': ' + x)); allF = allF.concat(c.fails); allL = allL.concat(c.lookFails);
     }
     if (!theme.default) std += '\n' + standardCss(theme, T);
-    hi += '\n' + highCss(theme, T, H);
+    hi += '\n' + highCss(theme, T, H, theme.default ? null : brandHigh);
   }
+  md = md.replace('\n', `\n\n| theme | rule problems | contrast failures | the look's own (reported, not counted) |\n|---|---|---|---|\n${summary.join('\n')}\n\n`);
   if (!checkOnly && !only) {
     fs.writeFileSync(sheet, `/*
  * looks/night/palettes.css: the look's themes, WRITTEN by process/looks/night/palettes.cjs from palettes.json. Do not
  * edit: change the record and run it again. index.html loads it after look.css and sets, before the first paint,
- * data-palette="verdigris|walnut|pewter" on <html> (none for Cobalt, the default: the look's own tokens) and
- * data-contrast="high" for the contrast setting; js/shell.js offers both. Each theme sets every colour token of the
- * look and --lk-shade-rgb (its near-black for shadows); rose, amber and green are the look's own in every theme.
+ * data-palette="verdigris|walnut|pewter" on <html> (none for Cobalt, the default: the look's own tokens),
+ * data-contrast="high" for the contrast setting and data-accent="brand" for Brand blue; js/shell.js offers all three.
+ * Each theme sets every colour token of the look and --lk-shade-rgb (its near-black for shadows); its accents (the
+ * one action, "where you are", the data ink, the focus ring by day, the mark) stand in a block of their own under
+ * :not([data-accent="brand"]), so that Brand blue leaves the look's own smalt and cerulean over the theme's ground.
+ * Rose, amber and green are the look's own in every theme. The dark focus ring is the look's own (no token here).
  */
 
 /* ── the switch's swatches: a tiny picture of each theme, in the scheme on screen */
-:root[data-look="night"] {
-${lines(sw('light'), '  ')}
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-look="night"]:not([data-theme="light"]) {
-${lines(sw('dark'), '    ')}
-  }
-}
-:root[data-look="night"][data-theme="dark"] {
-${lines(sw('dark'), '  ')}
-}
-${std}
+${schemes(':root[data-look="night"]', sw('light'), sw('dark'), true)}/* with Brand blue: every theme's button and "where you are" are the look's own */
+${schemes(':root[data-look="night"][data-accent="brand"]', swBrand('light'), swBrand('dark'), true)}${std}
 /* ═══════════════════════════════════════════════════════════════ the contrast setting: high, over each theme ═══ */
 ${hi}`);
     console.log('\nwrote', path.relative(process.cwd(), sheet));
   }
   if (tableFile) { fs.writeFileSync(tableFile, md); console.log('wrote', tableFile); }
-  console.log(`\n${allP.length} rule problems, ${allF.length} contrast failures`);
+  console.log(`\n${allP.length} rule problems, ${allF.length} contrast failures${allL.length ? `; the look's own, reported and not counted: ${[...new Set(allL)].length}` : ''}`);
   process.exitCode = allP.length || allF.length ? 1 : 0;
 }
 

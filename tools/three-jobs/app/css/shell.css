@@ -227,16 +227,15 @@
 
 /* ---------------------------------------------------------------------------------------------- the toasts ---- */
 
-/* Bottom centre, above the tabs and above what the view keeps along its own foot. The newest lands on top of the
-   stack, so nothing already there moves. */
+/* Below 960 px a toast stands over the top bar, where no content is under it (ruling 21): never over the page's
+   sections, the panel's foot or a sheet's, nor over the tabs one presses next. The bar's name and its two buttons are
+   back when it goes (6 to 8 s); a newer toast stands under the last. From 960 px it stands in the bar (below). */
 .sh-toasts {
-  position: fixed; left: 0; right: 0; bottom: calc(var(--sh-tabs) + var(--sh-foot) + var(--s-3)); z-index: var(--z-toast);
-  display: flex; flex-direction: column-reverse; align-items: center; gap: var(--s-2); padding: 0 var(--s-3);
+  position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 6px); bottom: auto; z-index: var(--z-toast);
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: 0 var(--s-2);
   pointer-events: none;
 }
-
-/* While the panel is a sheet from the bottom, a toast goes to the top: it must not cover the panel's own foot. */
-.sh-app:has(.sh-panel[data-open]) ~ .sh-toasts { top: calc(var(--sh-top) + var(--s-2)); bottom: auto; flex-direction: column; }
+.sh-toasts > .toast { max-width: 100%; }
 
 @keyframes sh-fade { from { opacity: 0; } }
 @keyframes sh-fade-out { to { opacity: 0; } }
@@ -319,6 +318,8 @@
 .sh-sw[data-pal="pewter"] { --sw-g: var(--sw-pewter-ground); --sw-p: var(--sw-pewter-panel); --sw-d: var(--sw-pewter-do); --sw-h: var(--sw-pewter-here); --sw-r: var(--sw-pewter-rose); --sw-f: var(--sw-pewter-field); --sw-e: var(--sw-pewter-edge); --sw-l: var(--sw-pewter-light); }
 .k-menu-item > .sh-sw { margin-left: -2px; }
 .sh-menu-group { display: grid; }
+/* the Accent rows and line stand only on a theme other than Cobalt (shell.js sets hidden) */
+.sh-menu-group[hidden], .k-menu-head[hidden], .sh-more-line[hidden] { display: none; }
 .sh-who-pop { max-height: calc(100vh - 2 * var(--s-3)); overflow-y: auto; }
 
 /* The themes in the More sheet: one radio group, a row a theme, its swatch, its name, the tick on the chosen one. */
@@ -478,11 +479,19 @@
     border-radius: var(--r-3); transform: translateX(12px);
   }
 
-  .sh-toasts { left: var(--sh-rail); right: var(--s-2); bottom: calc(var(--s-5) + var(--sh-foot)); }
+  .sh-toasts { top: auto; left: var(--sh-rail); right: var(--s-2); bottom: calc(var(--s-5) + var(--sh-foot)); flex-direction: column-reverse; }
   /* Clear of an open panel, so a toast stands over the view it speaks of. */
   .sh-app:has(.sh-panel[data-open]) ~ .sh-toasts {
     top: auto; right: calc(var(--s-2) + var(--sh-panel)); bottom: calc(var(--s-5) + var(--sh-foot)); flex-direction: column-reverse;
   }
+  /* Where the bar has the room (shell.js measures its spacer: --sh-toast-l, --sh-toast-w), a toast stands in the bar,
+     between its title and its actions, where nothing is under it: never over the calendar's key or the panel's foot
+     (ruling 21). It is centred in the bar's 48 px; a second line runs into the view's top padding, still empty. */
+  .sh-toasts[data-in-bar], .sh-app:has(.sh-panel[data-open]) ~ .sh-toasts[data-in-bar] {
+    top: calc(var(--s-2) + (var(--sh-bar) - 40px) / 2); bottom: auto; left: var(--sh-toast-l); right: auto; width: var(--sh-toast-w);
+    padding: 0; flex-direction: column; align-items: center;
+  }
+  .sh-toasts[data-in-bar] > .toast { max-width: 100%; }
 
   .sh-more .sh-row { height: 36px; font-size: var(--t-13); }
   .sh-more-line { min-height: 36px; font-size: var(--t-13); }
