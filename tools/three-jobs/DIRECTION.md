@@ -49,7 +49,10 @@ waits a small diagram of the reach with the published product ringed. Cover the 
 Where the items below put words in a cell or a sentence under a picture, that file is the later word. After the whole
 page was judged: a past day and the quiet morning are pictures too (no sentence but the headline), and the panel fits
 every window: its sections take a compact form in turn (the day's time line, then Why, then What waits) before the
-middle scrolls, and the foot never covers anything.
+middle scrolls, and the foot never covers anything. After the second look (7 to 7.5 of 10, no blocker): What waits
+says the impact as the rows readers still have in each held table, as numbers, and who notices as the record names it
+(the dashboard and the score it shows meanwhile); every output the count names is drawn; the way back to the day
+that waits is a pill in the masthead; one column is the phone's order with no sticky foot.
 
 1. **The month's head**, over the calendar: its name with ‹ › and *Calendar | Timeline* beside them; one line of
    counts in body type that also filters, the one that waits first and naming its day ("‖ Wed Mar 27 waits · 21 of 27
@@ -160,7 +163,10 @@ Fourth pass, 2026-12-01 ([process/overview-4.md](process/overview-4.md)): a file
 day is drawn by its finding (a thumbnail), and words are labels of at most three words and numbers (BUILD.md §4,
 rule 2). The colours keep their jobs in every theme: a theme turns the ground and its own accents (one action, one
 "where you are", one data ink), never rose, amber or green. "Usual" is one soft band and "this day" one ring holding
-the state's glyph, on every picture.
+the state's glyph, on every picture. After the second look: one glyph a state at every size (unusual the outlined
+triangle with "!", decided the ticked box, how it was decided a small glyph in the foot); the ring holds the state of
+the picture's own check; ranked bars on one 0–100% track; and the calendar's key is the month's, the grid drawing no
+glyph the key cannot name at that width, "All marks" a press away.
 
 | Thing | Drawn as |
 |---|---|
@@ -198,7 +204,9 @@ Fourth pass, 2026-12-01 ([process/overview-4.md](process/overview-4.md), "As bui
 one "where you are" and one data ink (after the whole page was judged, ruling 9: "a theme changes the blue").
 **Accent: Brand blue** (`?accent=brand`) puts smalt and cerulean back over any theme's ground; **Contrast: High**
 (`?contrast=high`) works over each. Rose, amber and green never move. Values in `process/looks/night/palettes.json`;
-smalt as the one action colour (ADR 0028) is the maintainers' to hold (Q-375).
+smalt as the one action colour (ADR 0028) is the maintainers' to hold (Q-375). After the second look Walnut's data
+ink is a warm neutral and Pewter's a steel grey, told from "as usual" and "decided" by lightness and shape (the
+generator's rule), and High contrast changes structure: an edge on every card, firm hairlines, a flat ground.
 
 Lift a-quiet's base (`D/a-quiet/src/base.css`) and keep to BRIEF §2. Radii 6, 10 and 14. Hairlines are ink at 8
 to 10% alpha. Two shadows only: raised (a tile, a card on the pane) and floating (a panel, a popover, the command

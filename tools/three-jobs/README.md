@@ -32,7 +32,9 @@ action colour, selection and data ink; `?accent=brand` puts the brand's smalt an
 in the browser. `?try=<id>[,<id>]` opens a version of one part of the overview that was tried (`app/tries/`, its
 README; the ones chosen or dropped are in `process/tries/overview-4/`), and `?sources=N&off=K` is the stress picture:
 every calendar cell as N files, K of them off on a day that had something off. In a short window the panel's sections
-take a compact form in turn (the day's time line, then Why, then What waits) before its middle scrolls.
+take a compact form in turn (the day's time line, then Why, then What waits), then the panel a tight form, before its
+middle scrolls. After the second look, What waits shows the rows readers still have in each held table as numbers and
+the dashboard's score meanwhile, and *All marks* at the end of the calendar's key opens every mark the page draws.
 
 Decisions change what the pages show from then on, with Undo. *Demo* at the foot of the rail switches the scenario and
 moves time on to the next thing the record holds. `Ctrl K` searches or asks; `D` decides the day that waits; `N`

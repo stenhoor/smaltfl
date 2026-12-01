@@ -6,8 +6,9 @@ panels chose. The owner then saw the first choices on the page and steered the r
 Three parts were built again picture-first and three more judges chose. This is what they said, what the study found
 and got wrong, what was built to compare, what the panels said and what was decided. [DIRECTION.md](../DIRECTION.md)
 §2, §5 and §6 point here; where they and this file differ on the overview, this file is the later word. Then the
-whole page was judged, ruled on and fixed: from "Judged as a whole" on. What it asks of the maintainers is Q-369 to
-Q-382 in [docs/OPEN_QUESTIONS.md](../../../docs/OPEN_QUESTIONS.md).
+whole page was judged, ruled on and fixed, then judged again by the same five lenses, ruled on and fixed a second
+time: from "Judged as a whole" on. What it asks of the maintainers is Q-369 to Q-386 in
+[docs/OPEN_QUESTIONS.md](../../../docs/OPEN_QUESTIONS.md).
 
 ## What the owner said
 
@@ -539,154 +540,351 @@ any judge's suggested fix. In short, by what they are about:
 
 Six engineers, each with a group of files in a worktree of their own (the cell; Why; What waits and the choice; the
 page and State; the look; the themes and the shell), then one with every file for the fit rule and what crossed files,
-one for the walkthrough scripts and one for the presenting page (`process/workflows/overview-4-fix.js`). A last
-engineer works on seven things the designer found on the merged page; that work is not in what this file records.
-Each engineer pictured their work in at least three rounds and ran the smoke and State tests before committing.
+one for the walkthrough scripts and one for the presenting page (`process/workflows/overview-4-fix.js`). Each engineer
+pictured their work in at least three rounds and ran the smoke and State tests before committing.
+
+Then one more engineer made seven last things the designer found on the merged page (`f8370c6`):
+
+1. **The short laptop.** The fit rule gained a last level: with every section compact and the panel still over, the
+   panel itself takes `data-fit="tight"` (the headline a size down, the gaps a step closer, Why's picture at its
+   smallest honest plot); then the sections take their full forms back where they fit. At 1366×768 What waits is whole
+   above the foot on all four paused mornings.
+2. **The quiet morning fits** (`fitMonth`): the score's chart starts at 84 px, the gaps give way, then the thumbnails,
+   then the chart grows into what is left, up to 300 px. It no longer scrolls at any of the five sizes.
+3. **A day that went out, with room**: What went out takes a roomy form (`data-fit="roomy"`), the product's tables
+   named. Thu Mar 7 at 1410×990 went from 125 px blank above the foot to 30.
+4. **The masthead before today's files arrive**: the Day tab says today's date with "· Today", not the latest day in.
+5. **Ranked bars**: each number 8 px after its bar's end, measured at six widths.
+6. **A false alarm in the generator**: the button is checked on the surfaces it is drawn on (the panel and the
+   decision sheet); rose's loudness is checked as a field and as a mark. No colour changed.
+7. **Two smoke cases** (1366×768 What waits above the foot; Thu Mar 7's blank at most 64 px): 277 cases.
+
+A small commit after it (`363c9bd`): the steps a person opened are not folded away by the fit rule (walkthrough B2
+pressed Compare versions inside them). The second look judged the page as these left it.
+
+## The second look
+
+The same five lenses, alone, from the same kinds of pictures, on the page after the fix round and the seven last
+things (`process/workflows/overview-4-page.js`; the pictures in the session's scratch space, `page5/`). Their
+verdict: **show it after the majors.** No blocker was found.
+
+| Lens | Round 1 | Round 2 | What they would do before the owner sees it |
+|---|---|---|---|
+| The hand test (*glance*) | 6 | 7.5 | Fix the held tables' bars (three of five looked empty); drop the past day's sentence bar and the quiet morning's text lines |
+| The engineer at seven (*seven*) | 7 | 7.5 | Mar 19's Feb 20 ring and spike, the false hold title; then numbers on the held tables and the eight that went out apart |
+| The evidence (*signal*) | 6 | 7 | Each picture's bars on their own scale (Mar 17's 6.5% drawn as a winner), the zoomed 28-day share lanes, the Timeline told by colour alone |
+| The craft (*craft*) | 6 | 7 | 1024×768, the three drawings of "usual", the two glyphs for unusual, the key that forgets marks, the share morning's headline |
+| Whether it holds everywhere (*holds*) | 5 | 7 | The holds' names back in the compact strip; the key matching the glyphs drawn; Walnut's and Pewter's blue data ink |
+
+How well the page answered each ask, round 2 (round 1 in brackets), out of 10:
+
+| Ask | glance | seven | signal | craft | holds |
+|---|---|---|---|---|---|
+| 1 Themes | 8 (3) | 8 (7) | 7 (6) | 8 (4) | 6 (4) |
+| 2 The beak | 9 (10) | 9 (9) | 9 (9) | 9 (9) | 9 (9) |
+| 3 The day cells | 7 (6) | 7 (6) | 7 (5) | 7 (6) | 8 (6) |
+| 4 Why | 8 (6) | 8 (7) | 7 (6) | 7 (6) | 8 (6) |
+| 5 What waits | 6 (7) | 6 (6) | 6 (6) | 7 (7) | 7 (6) |
+| 6 The empty band | 7 (6) | 8 (6) | 6 (7) | 7 (6) | 8 (5) |
+| The steer, pictures first | 7 (5) | 8 (7) | 7 (7) | 7 (5) | 7 (6) |
+
+What waits is the one ask that did not rise: through the hand test it fell from 7 to 6, the bars of the held tables
+reading as "readers have nothing". The empty band fell through the evidence (7 to 6), for the quiet morning's band
+that filled its whole plot.
+
+**What became of round one's.** Each judge said what became of the blockers and majors its own lens had raised (38:
+9 blockers, 29 majors). **26 ended, 12 partly, none not.** Of the 9 blockers 8 ended; the craft judge marked one
+partly, the quiet morning's other design: its Month face had joined the design, and its score part was still text
+lines (a major of round two, below). Of the 29 majors 18 ended and 11 partly:
+
+| Lens | Ended | Partly | Partly, in the judge's words |
+|---|---|---|---|
+| holds | 8 | 1 | Themes only re-tint the ground (the data ink stayed blue in Walnut and Pewter) |
+| craft | 4 | 5 | The quiet morning; past days' room and the first week; the stress pictures; "usual" drawn five ways; past days' sentences |
+| signal | 5 | 2 | Rose under deuteranopia; the stress pictures |
+| glance | 6 | 1 | Past days fall back to sentences |
+| seven | 3 | 3 | The quiet first week; the wait bar's '⌛11' the same on every held day; the held tables as unnamed boxes |
+
+**58 problems:** no blocker, 21 majors, 37 minors.
+
+| File | Problems | Majors | Minors |
+|---|---|---|---|
+| The page's own (`home`) | 19 | 8 | 11 |
+| Why (`parts/why`) | 14 | 7 | 7 |
+| The cell (`parts/cell`) | 10 | 0 | 10 |
+| What waits (`parts/waits`) | 9 | 4 | 5 |
+| The look | 4 | 1 | 3 |
+| The themes | 2 | 1 | 1 |
+
+The majors, a line each (the lens in brackets):
+
+- *home.* The key leaves out glyphs the cells draw (holds). At 1024×768 What waits sits under the sticky foot, with no
+  cue (craft). The key follows the selected day, not the month, and loses LATE BY and HELD BACK after a decision
+  (craft). A share morning's headline runs to three lines and four numbers (craft). The Timeline tells a file's day by
+  colour alone (signal). Every past day opens with a 40 px bar, "Wed Mar 27 still waits · Back to it" (glance). The
+  quiet morning's score is text lines over a band that fills the whole plot (glance). The paused morning's hold mark
+  has a false title ("about as many rows as usual" on a file with none) and an unexplained "2" (seven).
+- *look.* Two glyphs for unusual (the outlined ⚠ and the solid ▲) and two for decided (craft).
+- *What waits.* 33 outputs drawn under "11 of 40" and "✓ 29": the 7 of the other sections missing (signal). The held
+  tables' bars on one linear scale: three hairlines and a stub that read as "readers have nothing" (glance, and seven
+  twice over). The eight tables that went out stand on the "Tue 26" line and read as Tue 26's (seven).
+- *Why.* The compact strip loses the holds' names (holds, and signal for the compact forms as a whole). "Usual" drawn
+  three ways, and as the whole plot where the band fills it (craft). Thu Mar 7's rows, as usual, wear the ringed
+  triangle (craft). The bars of what tells days apart each on its own scale: Mar 17's 6.5% longer than Mar 19's 61%
+  (signal). The 28-day share lanes each zoomed with no axis or break, their number the 28 days' high (signal). Mar
+  19's 28 days open on Feb 20 at 100, ringed as if it were the day, and crush the rest (seven).
+- *themes.* Walnut and Pewter keep a blue or violet data ink (holds).
+
+**What they said to keep**, where several agreed: the paused morning's chain of pictures (the rose masthead, the
+two-line headline, the fall to a ringed 0 with "−1,438" bracketed from the day before, the strip with the two holds
+named, the reach to the ringed "5 / 13", Keep and As is as two bars, one filled *Decide*); the hundred marks in three
+states that count to 71 with only "50" and "71"; the whole-day histogram with "ties the highest" and its ends "usual"
+and "odd"; the Spread view's round bins; dotted rings where an empty file left nothing to judge; Mon Mar 11's lanes
+with "+32 pt" and "−30 pt" and its time line with initials, the break, "+3 h" and "+47 h"; the wait bar on one month
+scale; the quiet morning's row of the cells' thumbnails; no beak, the brackets on the day and on the panel's numeral,
+the week's band; the cards ending with the sidebar; the ordered folding at 1366×768; the toast in the top bar; each
+theme's own action colour, Brand blue as a switch and swatches that are true pictures; the Timeline tab; the counts
+in the month's head, each day in one class.
+
+## The second rulings
+
+The designer ruled on the second round: twenty-three rulings, which won over a judge's suggested fix; the first
+round's still held unless one said otherwise. The first is the answer to the owner's fifth ask, in full:
+
+1. **What waits answers "what is the real impact".** Four judges found the held tables' bars misleading. They were on
+   one linear scale of table size, so fact_control_status (19,332 rows) was long and org_posture (246),
+   failing_by_unit and remediation_queue (1,183 each) were hairlines and app_scorecard (2,381) a stub: they read as
+   "readers have almost nothing here", when readers have all of Tue 26 in every one. A bar said how big a table is,
+   not what is lost. So there are **no bars**. Each held table is a row: its pause tile, its name, and the rows
+   readers still have as a number (12 px, tabular, right-aligned), under a tag that says whose rows they are ("Tue 26
+   · rows"). The eight tables that went out stand on their own line under the rose band, with their tick and "✓ 8",
+   never on the tag's line. Then **who notices, from the record only** (`State.impact(d)`): a held table the posture
+   dashboard reads carries a small screen glyph after its name, and one line under the list says what the dashboard
+   shows meanwhile, its score and its day ("Dashboard 93.6 · Tue 26"). The record names readers, not people: it names
+   the dashboard and the pages and flows that read an output, and it counts nobody. So "who notices" is only what the
+   record names, and nothing is said of readers it does not. A day that went out, in its roomy form, has names and
+   numbers too, no bars.
+
+The other twenty-two, grouped:
+
+**What waits and the panel's words.**
+
+| # | Ruling |
+|---|---|
+| 2 | Every output the count names is drawn: a box for every section that has outputs, in the flow's order, so the tiles add up to the 40 and the went-out ones to the 29; in the compact form a quiet section may be a fraction ("7/7"), never left out |
+| 3 | The way back to the day that waits is a small rose pill in the masthead's row ("⏸ 27"), not a 40 px bar; nothing between the masthead and the headline |
+| 4 | Under a paused headline "Readers see Tue Mar 26 · 11 of 40 wait" stays; an event going on is a chip of at most four words |
+| 5 | A headline's second half: at most six words and one number ("Backups: Completed down 30 points."), two lines on every paused morning |
+| 6 | The time line says what is true, once: the hold mark's title from the record's holds, no "2" badge, a one-step day never opens by itself, no time printed twice, the compact line's first and last times at its ends |
+
+**Why.**
+
+| # | Ruling |
+|---|---|
+| 7 | A compact strip of checks keeps an 11 px name under each mark that held or warned; the group heads go first |
+| 8 | The ring is this day only: Feb 20 on Mar 19's 28 days is a plain dot; one day far off stands beyond a drawn break with its own number |
+| 9 | A ringed day wears the state of the picture's own check: rows as usual are a plain dot, never the triangle (ends the clash of rulings 8 and 22 of round one) |
+| 10 | Ranked bars on one fixed 0–100% track in every picture, all in the data ink, ▲ or ▼ where the record says more or less often, a pair at its usual odds not listed |
+| 11 | A share's 28 days on the lane's honest scale, or zoomed with both ends labelled and a break; the number at the right the day's own; each label on its series |
+| 12 | "Usual" a band you can see: a plot reaches a fifth of the band's height beyond it either side; one style, a soft fill with hairline edges; a single-value usual drawn and printed as one value |
+
+**The cell, the key and the glyphs.**
+
+| # | Ruling |
+|---|---|
+| 13 | One glyph a state: unusual the outlined triangle with "!" from 12 px up (the counts too), the solid triangle only in a ring and the 6 px strip; decided the ticked box in the corner on every decided day, how it was decided the small glyph in the foot; the sidebar the same |
+| 14 | The key is the month's: its specimen the month's most telling held day, kept after a decision; every glyph the grid draws has its entry, and where there is no room for an entry the grid does not draw that glyph; "All marks" opens the whole key, the kinds of thumbnail drawn small |
+| 15 | Thumbnails one grammar with the panel: the told-apart test as the hundred marks small; a share's band always visible; a filled day whose own rows never went out an outlined bar; in a short week the name on the numeral's row |
+| 16 | The hover card as wide as its picture; nothing of the cell beside it shows past its edge |
+
+**The quiet morning, the Timeline, one column, the keyboard.**
+
+| # | Ruling |
+|---|---|
+| 17 | The quiet morning's score is a picture with three labels ("Control Posture", the score, an arrow with its change); the chart within 16 px of the score; a day outside the band ringed; the rest in titles |
+| 18 | The Timeline tells a file's day by shape as well as colour, the month strip's four shapes |
+| 19 | One column (the tablet, 1024×768, the phone) is the phone's order: masthead, week, headline, Why, the choice and *Decide*, What waits, the time line; no sticky foot; *Decide* in the first view at 1024×768 |
+| 20 | The Tab order follows what is drawn; What waits at most seven stops (one for the tables that went out, arrows inside); focusing a choice shows no tooltip |
+
+**Themes, small things, and what stays.**
+
+| # | Ruling |
+|---|---|
+| 21 | Walnut's data ink a warm neutral, Pewter's a steel grey (chroma at most .02), told from "decided" by lightness and shape, the generator's rule saying so; Contrast: High plain at a glance (every tile and card a 3:1 edge, dim text 7:1, firm hairlines) |
+| 22 | The break glyph never touches its number; one face (the mono, tabular) for numbers in a picture; the masthead one row at 1180 px; a cell's "+N" in one place |
+| 23 | Kept as they are: the month's strip of day marks and the sidebar's months; the held count on every held day; the quiet first week at its 84 px floor; the stress picture's same "+N" on every flagged day |
+
+## The second fix round
+
+Five engineers, one a group of files, each in a worktree of their own: the cell; Why; What waits and the choice; the
+page and State; the look, the themes and the shell (`process/workflows/overview-4-fix.js`, its second round). Each
+pictured their work in at least three rounds, ran the smoke and State tests and committed; their five commits are on
+the branch (`579aaae` to `d024f6c`). Then one engineer with every file holds the page together: the masthead as one
+rule, the tip on the choice taken out of the page's own code, the key at two lines at most, the walkthrough scripts.
+That pass is not in what this file records; the designer adds its commit.
 
 ## As built
 
-The page as it stands at `ae11d3c`, part by part.
+The page as it stands at `28b467a`, after the second fix round, part by part. **A last integration pass follows** (the
+masthead as one rule, the tip on the choice taken out of the page's own code, the key at two lines at most, the
+walkthrough scripts); it is not described here.
 
 **The day cell** (`app/js/parts/cell.js`, `app/css/parts/cell.css`). A day that needed a look shows a thumbnail of
-its lead finding, from `State.cell(d).lead`, the same facts Why and the hover card read. Three kinds of picture: a
-value off its band (the row count as a straight line between real counts over each day's own judged range as a soft
-step, an empty file in its own lane under a dotted break; the told-apart scale from a coin to every time); a share off
-its range, on **one lane from 0 to 100%** for every cell of the month (a small slip sits on its band's edge and is told
-by its mark's shape; a share that surged or vanished, and a reconciliation, drawn as counts: the usual a soft bar, the
-day's rows a bar, the gap outlined); a shape (a pair's grid; the whole-day histogram with the usual up to the
-recorded cut as the soft band). "This day" is a ring holding the state's glyph. Under the picture: the lead's short
-name and "+N", one rule a week row (every raised cell shows its name or none does). **The foot**: a dim tick where the
-day went out on its own; else the decision's glyph, a 4 px bar the cell's full width of how late the day's own data
-reached readers (`wentOut.lateMinutes`, one scale for the month: Mon Mar 11 is 47 h, the longest), its hours where
-they fit ("47 h"), and the hourglass with the outputs it held back. As the cell narrows the glyph goes first, then the
-hours, then the hourglass; the count is never clipped. **The key** under the calendar, one line: a real day drawn
-larger with its parts named USUAL, FOUND, LATE BY, HELD BACK, then every small sign the month draws, most telling
-first, dropped from the right where it does not fit (at 1410 Unusual, Decided and Rule change fit). **The hover card**:
-the same thumbnail larger, the short name and one number with what it is set against ("64% usual 94–97%", "71 in 100
-chance 50", "ties the highest"); the told-apart test drawn as the panel's hundred marks; no raw score.
+its lead finding, from `State.cell(d).lead`, the same facts Why and the hover card read: a value off its band (the row
+count as a line over each day's own judged range, an empty file in its own lane under a dotted break); a share off
+its range, on **one lane from 0 to 100%** for every cell of the month, its usual band the lane's full height and at
+least 2 px wide so it shows round the day's mark; counts side by side; **the told-apart test as the hundred marks
+drawn small in three states**, as in the panel (10×10 or 20×5, whichever gives the larger mark); the whole-day
+histogram; a pair's grid. "This day" is a ring holding the state's glyph. Under the picture the lead's short name and
+"+N", the "+N" always at the end of the label's last line; in a short week row (1366×768, the tablet) the short name
+moves to the numeral's row, and is dropped only where it fits nowhere. **One glyph a state**: unusual the outlined
+triangle with "!" in the corner; decided the ticked box in the corner on every decided day, a day kept back too; how
+it was decided (kept back, as is, new level, sent again, filled, restated) the small glyph in the foot. **The foot**:
+a dim tick where the day went out on its own; else a 4 px bar the cell's width of how late the day's own data reached
+readers (one scale for the month: Mon Mar 11 is 47 h, the longest), **an outline, not a solid bar, where the day was
+filled and its own rows never went out** (Sat Mar 23, `wentOut.lateOwn` false), its hours where they fit, and the
+hourglass with what it held back; the numbers in the mono, tabular. **The key is the month's** (`cellsFoot`): its
+specimen is the decided day whose own data reached readers latest (Mon Mar 11: 47 h, 11 held back), the same on every
+day selected and after a decision; beside it an entry for every glyph the month draws (Unusual, Decided, Waits, As
+usual, Rule change, then Sent again, Filled, As is, New level, Kept back, Restated where the month has them) in two
+short lines. Where the line runs out the specimen tightens, then an entry gives way (the "how" glyphs, rarest first,
+then the flag) **and the grid stops drawing that glyph at that width** (`data-ct-drop` on `.ov-slot`): nothing is
+drawn that the key does not name, checked at nine widths on four scenarios. At 1180×820 the four entries that never
+give way wrap to a third line. **All marks**, a link at the line's end (`data-act="cells-key"`), opens the whole key
+in a popover (Esc or a press outside closes it, focus goes back): every glyph with its word, the foot's bars (late by,
+filled in, waiting now), the held count, "+N", and each kind of thumbnail drawn small from a real day with its date.
+**The hover card** is as wide as its picture (the hundred marks about 120 px square with "71 in 100 / chance 50"
+beside them; lanes 200 px), and the cells it partly covers fade while it is open.
 
 **Why** (`app/js/parts/why.js`, `app/css/parts/why.css`). One picture for the check that spoke; a press on the strip
-draws any other. *Amount*: the 28 days on the band each was judged by; a day far off has the 28 days in the top part
-and **the fall measured from the day before** ("−1,438") through the rest of the height to a labelled 0, the tallest
-stroke in the panel; *Over time | Spread* flips to a histogram on round bins. *Share*: a lane a value, both ends
-labelled, the gap bracketed in points from unrounded values ("−1.2 pt" on Thu Mar 7), the number beside the ring where
-a bracket would be under 14 px. *Told apart*: **the hundred marks in three states** (50 quiet, the rest to the count in
-the day's tone, the remainder empty), what tells the rows apart as bars each with its number, and with room the test's
-28 days, each day by its recorded state (a hollow ring where the record says it spoke and held nothing). *Whole day*:
-the histogram, the ends "usual" and "odd", the day in its true place, **its rank** at two decimal places ("ties the
-highest" on Sun Mar 17, where it read "past all 201"), bars with numbers. **"Nothing to judge"**: a check with
-`empty` from State, or a learned test that could not run, is the dotted ring, said once as NOT JUDGED. **One band for
-usual** and **one ring for the day** on every picture. **Past days' room** goes first to the same finding over time,
-then the main picture grows (a past day's cap 420 px, the paused morning's 120). **An ordinary day** (Tue Mar 12) shows
-its twenty files as small pictures of their last 28 days of rows, grouped by flow, each a press to its file. **The
-strip** is one tab stop (`role=toolbar`, roving focus, arrows, Home and End). Compact: the picture at its base size and
-the strip on one line, about 222 px on the paused morning.
+draws any other. *Amount*: the 28 days on the band each was judged by; a day far off has them in the top part and the
+fall measured from the day before ("−1,438") to a labelled 0, the tallest stroke in the panel, the break glyph at
+least 4 px clear of the number; *Over time | Spread* flips to a histogram on round bins. *Share*: a lane a value, both
+ends labelled, the gap in points from unrounded values; **a usual narrower than 0.2 pt is drawn as one tick and
+printed as one number** (log-east 33.2% on the shift morning), the exact range in its title. **A share's 28 days**: all
+lanes on one span of points, each window centred on its band, both ends numbered with a hairline and a break where it
+does not start at 0, the day's own value at the right with the lane's name under it, the lanes 10 px apart. *Told
+apart*: the hundred marks in three states (50 quiet, the day's count in its tone, the rest empty); **its 28 days with
+one ring, on the day itself**: a past day is a plain mark in its recorded state, and a day far from the rest (Feb 20
+at 100) stands in a row at the plot's top beyond a dashed cut and a drawn break with its own number, the axis covering
+the rest (50 to 73 on Mar 19). *Whole day*: the histogram, the ends "usual" and "odd", the day in its true place, its
+rank ("ties the highest" on Sun Mar 17). **Ranked bars** ("Tells apart", "Share of difference"): each bar its share on
+a fixed 0–100% track of 140 px, the same in every picture, all in the data ink on a faint track, ▲ or ▼ after the
+number where the record says a pair was seen more or less often than usual, a pair at its usual odds left out (Mar
+17 shows two short bars, not three; Mar 19's Status at 61% is about 120 times Found by at 0.5%). **The ring wears the
+state of the picture's own check**: a plain dot where it passed (a step's rows over time on Thu Mar 7, with an axis
+break, since it does not start at 0), the triangle where it was unusual, the day's glyph where it held. **One usual**:
+a soft fill with hairline edges everywhere, stepped where the record steps, and every plot reaches at least a fifth of
+the band's height beyond it either side (`padBand`). Numbers inside a picture are the mono, tabular ("usual
+1,433–1,441", "holds at 25%"). **The strip** is one tab stop with arrows; **in the compact and tight forms it keeps an
+11 px name under each mark that held or warned** (ROWS and SCOPE on the paused morning at 1366×768), the group heads
+and the NOT JUDGED key gone. An ordinary day (Tue Mar 12) shows its twenty files as small pictures of their last 28
+days of rows, grouped by flow.
 
-**What waits and the choice** (`app/js/parts/waits.js`, `app/css/parts/waits.css`). One mark an output everywhere: an
-upright tile with the state's glyph. The reach left to right: a box a section the hold reaches, the published product
-ringed in rose with its name whole (it wraps) and "5 / 13"; what went out is the row's last mark, a tick and "29".
-**The held tables named**, where the window is 940 px tall or more: fact_control_status, app_scorecard, org_posture,
-failing_by_unit and remediation_queue, each with a bar of the rows readers still see (one scale; the counts in each
-row's title), under the readers' day ("Tue 26"); each a press to that table in Outputs. Below 940 px, tiles on a rose
-band. A decided day: the same reach in pale ink, the tiles ticked, never named. **The choice**, on the foot's
-Recommended line: two bars where the rows differ (1,438 apps against a hairline at 0); where a share held the day, each
-choice's share on one lane from 0 to 100% against its usual band (Keep a dot inside it, As is a rose ring outside:
-"33% log-east" against "53%" on Tue Mar 5), from `State.day(d).choices[i].share` alone; else the two days as two marks
-on a line. Compact: three boxes in a row, about 63 px.
+**What waits and the choice** (`app/js/parts/waits.js`, `app/css/parts/waits.css`). One mark an output: an upright
+tile with the state's glyph. **The reach draws every section that has outputs**, in the record's order: Org 0/4,
+Bronze 1/15, Apps 0/3, Posture 5/5, then the product ringed in rose with its name whole and "5 / 13", then "✓ 29/40":
+40 tiles, 11 held, 29 hollow, as `State.impact` counts them. **The held tables named, with numbers, no bars** (from
+940 px of window height): each a row with its pause tile, its name and the rows readers still have, 12 px tabular on
+the right (fact_control_status 19,332, app_scorecard 2,381, org_posture 246, failing_by_unit 1,183, remediation_queue
+1,183), under the tag "Tue 26 · rows"; **the eight that went out on their own line** under the rose band, "✓ 8". **Who
+notices, from the record only**: a screen glyph after each held table the posture dashboard reads (app_scorecard,
+org_posture, remediation_queue: `State.impact(d).outputs[].dashboard`), and one line, "Dashboard 93.6 · Tue 26", the
+score readers see meanwhile and its day (`State.impact(d).score.last`; where later days went out since, that day's:
+month-end says 93.8 · Sun 31), a press to the Status page; shown only while the day waits or is kept back. Below
+940 px the band is one line, the tag and five tiles, the went-out line under it. A day that went out with room (Thu
+Mar 7 at 1410×990) is the roomy form: the tables named with their rows that day as numbers under "Thu 7 · rows", the
+pipeline two by two, the finding's output (platform_impact in Posture) marked with the day's glyph. After a decision
+that keeps the day back: the same rows in pale ink with the kept glyph and nothing rose. **The keyboard**: at most
+seven stops in the section (each held table, one stop for the tables that went out with arrows inside, the count).
+**The choice**, on the foot's Recommended line: two bars where the rows differ (1,438 apps against a hairline at 0);
+where a share held the day, each choice's share on one lane against its usual band; else the two days as two marks on
+a line. It shows no tooltip and is no tab stop (its reason is behind See why): waits.js stops the pointer and focus
+events that reach the page's tip, since the page's own code still sets one (the integration pass takes that out).
+Compact: every section a fraction, two by two, about 50 px.
 
-**The page's own pieces** (`app/js/views/home.js`, `app/css/home.css`). The month's head: the rose pill for the day
-that waits, the strip of day marks, and counts in which each day is in exactly one class ("▮16 ▲5 ☑5"; month-end
-18, 6, 6 and one waiting, 31 with the days to come); the sum in their accessible names. The masthead: one pill shape on
-every day (filled rose while the day waits, else an outline in the state's colour with its glyph and one word). **A
-decided day without sentences**: the readers' sentence, the "decided by" line and the quoted reason are gone; a chip
-says the day readers had ("◧ Sun 10 filled"), the decider's initials sit on the time line's decision mark with name,
-time, "+47 h" and reason in its title. **The quiet morning** (Fri Mar 22): the month's days that needed a look as a
-row of the cells' own thumbnails (each a press to its day; a rule change on a day with no tile a flag tile), the score
-with February's range as the soft band and the day ringed, "Checks failing" with a spark and "With evidence" with a
-meter, today ringed in the calendar. **The day's time line** (`.ov-sofar`) folds to one 24 px line when compact (52 px
-full on the paused morning, 90 px on Mon Mar 11); the hold's mark shows how many checks held. At 1024×768 the stacked
-page pins the foot, so *Decide* is in the first view.
+**The page's own pieces** (`app/js/views/home.js`, `app/css/home.css`, `app/js/state.js`). The month's head: the rose
+pill for the day that waits, the strip of day marks, and the counts, each day in one class, **the unusual count with
+the outlined triangle**; a day kept back counts, draws and reads as decided (the ticked box) in the strip, the counts,
+the masthead and the cell. **The way back** on a past day is a small rose pill in the masthead's row ("⏸ 27", named
+"Wed Mar 27 still waits: back to it"); nothing stands between the masthead and the headline. **Headlines**: the
+second half is the cause's short form (`cause.brief`, at most six words and one number: "Backups: Completed down 30
+points", "Logging: Log pipeline, east up 20 points"), two lines on every paused morning, past days too. Under a paused
+headline, "Readers see Tue Mar 26 · 11 of 40 wait", and an event as a chip ("Logging migration", `events[].short`).
+**The day's time line**: the hold mark's title from the record's holds ("05:25 · 20 files arrived · Held by Access
+reviews: Rows, Scope"), no badge; a day with one step is no button and never opens; where the steps are open no time
+is printed twice; compact, it is one 24 px line with its first and last times at its ends. **The quiet morning**
+(Fri Mar 22): the row of the cells' thumbnails, then the score as three labels ("Control Posture", a link; the score;
+an arrow with "+0.2"), the chart about 12 px under the score, the plot reaching three tenths of the band's height
+beyond February's band either side, a day outside the band ringed (none in March). **The Timeline** (files by days):
+each file's day by the month strip's shapes at 9 px (a dim tick, the triangle, the ticked box, the pause bars, a
+square for a file that only waited on another's hold, a dotted ring). **One column** (below 860 px: the tablet,
+1024×768, the phone) is the phone's order, with no sticky foot: headline, Why, the choice and *Decide*, What waits,
+the time line; at 1024×768 *Decide* ends at 727 of 768 on the paused morning. **The Tab order** in two columns follows
+what is drawn: the time line before the foot. **At 1180 px** the masthead keeps one row: the Month tab its glyph, a past
+day's pill its glyph beside the way back (a width rule in home.css and the look's measured levels, two rules for now).
 
-**State's additions** ([STATE.md](../STATE.md)). `State.tests(id, d)[i].empty`: true on every check that judges rows
-and passed on a file whose recorded rows are 0 (arithmetic on the recorded count). `State.cell(d).wentOut.lateMinutes`
-and `lateOwn`: minutes from the day's first hold to its own data going out (Mon Mar 11 2,825; Sat Mar 23 1,610, a fill
-only). **Plain words**: at `State.load` a learned test's sentences become "Rows look unlike earlier days" and "The day
-as a whole looks unlike earlier days", the record's kept as `app`. **Each choice's share**: `State.day(d).choices[i]
-.share` (`{ value, share, usual, within, … }`, null where no share held the day). **The stress through State**:
-`?sources=N&off=K` grows `off.files`, `more` and `heldBack.n` in proportion, and `stress` says both numbers.
-`state-test.cjs` has 44 checks.
+**State's additions** ([STATE.md](../STATE.md)), the second round's: `cause.brief` and `verdict.brief` (a cause's
+short form), `tests[].short` (a check's name: Rows, Scope, Shares), `events[].short`. `node scripts/state-test.cjs`:
+45 journeys, the new O8 holding every cause's brief to six words. The first round's still stand: `tests[].empty`,
+`wentOut.lateMinutes` and `lateOwn`, the plain words, `choices[i].share`, the stress through State.
 
-**The look** (`process/looks/night/look.src.css`, `look.src.js`, built into `app/looks/night/`). **Quiet weeks**: a
-week with no raised day takes `minmax(84px, .7fr)` (1410×990: 98 px against 140); where the 156 px cap applies, the
-quiet week takes the room back so the card still ends on the sidebar's line. **Rose by lightness**: the dark rose
-field `#511f31` became `#822d4b`, the band a solid gradient at L .45, `--bad` `#ffa5c8`; the waits count a filled pill;
-under simulated deuteranopia the waiting cell, the band and the pill are the lightest fields. **The focus ring** is the
-ink (`#f1f3f7` dark, `#101623` light) with a line of the ground inside it, and goes inside the tile on the selected
-day, never meeting the brackets. **The fade and cue**: above the pinned foot a 40 px fade, solid for its last 16 px, and
-a chevron on the foot's edge, both only while there is more below. The Month tab a tab of its own face; today ringed
-on a quiet morning.
+**The look** (`process/looks/night/look.src.css`, `look.src.js`, built into `app/looks/night/`). Quiet weeks at
+`minmax(84px, .7fr)`; rose by lightness, **the dark masthead band lifted from L .45 to .49** (as far as it goes: the
+cerulean on it is then 3.14:1, ink-2 4.74:1); the ink focus ring inside the selected tile; the fade and cue above the
+foot. **The tight level** under `[data-fit=tight]` on the panel (the headline a size down, the gaps a step closer, a
+20 px fade). **The masthead's levels** (`tighten`): four, the Month tab a 38 px glyph at level 2, the minutes folded
+into the pill's title at 3, the head stacked only at 4. **One column**: the foot is a plain block with a hairline
+above it, never sticky, never a band. **Selection one way**: today, where nothing else marks it, is "TODAY" with a
+6 px dot, no ring; the Timeline's day column carries the cell's corner brackets over the week's tint. **The status
+page**: a quiet day's bar drawn at 58% height, so decided differs from quiet by shape as well as lightness. **Contrast:
+High** now changes structure: a flat ground, a 1 px edge on every card, the panel, the rail and each raised tile,
+firm calendar hairlines, quiet marks lifted; standard against high, 83 to 89% of pixels change in dark (0.9% before),
+33 to 37% in light.
 
-**The themes and the three settings** (`process/looks/night/palettes.json`, written by `palettes.cjs` into
-`app/looks/night/palettes.css`). Each theme is its ground and its own accents. Cobalt's are the look's own tokens.
+**The themes** (`process/looks/night/palettes.json`, written by `palettes.cjs` into `app/looks/night/palettes.css`).
+As in the first round's table, but for the data ink of two:
 
-| Theme | Dark: ground (OKLCH) | Dark: button, where you are, data ink | Light: button, where you are | What it is |
-|---|---|---|---|---|
-| **Cobalt** (default) | .155 .019 264 | `#3a68d8`; `#5bbcec`; `#98b8fd` | `#003399`; `#006e8d` | The brand's smalt, cerulean and grinds |
-| **Verdigris** | .158 .028 192 | .71 .11 200 (dark label); .92 .075 208; .78 .075 236 | .42 .085 205; .32 .07 212 | A patina teal-cyan action, a pale aqua by night, a cornflower data ink |
-| **Walnut** | .158 .014 52 | .93 .03 86 (walnut label); .975 .032 90; .76 .06 248 | .27 .028 50; .30 .035 66 | An ink button (cream by night, walnut by day), parchment, a dusty slate ink |
-| **Pewter** | .19 .011 256 | .86 .022 250 (dark label); .955 .028 248; .74 .10 290 | .37 .03 256; .31 .035 248 | Near-neutral steel; its one quiet hue a lilac-grey data ink |
+| Theme | Data ink, dark | Data ink, light | Sampled on a cell's bar |
+|---|---|---|---|
+| **Walnut** | a parchment grey, .76 .022 80 | .575 .028 70 | C .021 to .025, hue 67 to 75: a warm grey |
+| **Pewter** | a steel grey, .75 .016 240 | .56 .015 241 | C .014, hue 237 to 244: steel; the states are the only colour |
 
-The candidates that lost are kept under `tried` (`verdigris-lit`: neon beside the rose; `walnut-petrol`: a blue
-again; `pewter-blue`: read as a pale smalt). **Theme** (four), **Accent** (Theme's own | Brand blue: `data-accent=
-"brand"`, `?accent=brand`, in the user menu, the phone's More sheet and `Ctrl K`, hidden on Cobalt) and **Contrast**
-(Standard | High: dimmed labels and days to come at 7:1, hairlines and tints 2.2 times firmer). The swatches are small
-pictures of each theme's ground, button and "where you are". The three themes use the look's rose, raised by its own
-lightness step. **What the generator checks**, in dark and light, standard and high, own accent and Brand blue: the
-button's label 4.5:1; the button 3:1 on the panel and on the rose band; "where you are" 3:1 on tile, card, panel, the
-week band and the rose band; data ink 3:1 on every surface and 15 OKLab from green in normal vision, deuteranopia and
-protanopia; no chromatic role (chroma .04 or more) within 35° of rose, amber, green or the focus ring; rose the most
-saturated thing; state hues unchanged. At `ae11d3c`: 0 rule problems and 0 contrast failures; 16 items reported apart
-as the look's own (Cobalt's and Brand blue's smalt button, 1.58 to 1.87:1 on the dark rose band, and its chroma .179
-above rose's .114). With each theme's own accent a pixel scan found no smalt on 33 screens.
+**The generator's rule for a neutral data ink** (`rule.neutralStep` 10, `rule.decidedStep` 12): a data ink under the
+neutral limit (chroma .04) has no hue to keep it from the green of "as usual" or the ink of "decided", so it is told
+from them by lightness and by shape: from the green 15 OKLab in normal vision and at least 10 units of OKLab lightness
+in each simulated vision (the green is always the tick glyph; the data ink bars, dots and bands); from the status
+page's decided bar at least 12 units of lightness (and the quiet bar drawn lower). A chromatic data ink keeps the 15
+OKLab rule. At `28b467a`: 0 rule problems, 0 contrast failures; 16 items reported apart as the look's own (the smalt
+button on the decision sheet at 2.59 to 3.00:1, and cerulean's chroma equal to rose's), the button on the dark rose
+band now told in the table and not checked. The sidebar's months draw decided as an outlined square with its tick.
 
 **The fit rule** (`fitPanel` in `app/js/views/home.js`). In order:
 
-1. It runs after every draw, face swap and resize, at most once a frame (`fitSoon`, asked by `placeLine`), and again
-   when a part draws itself anew (the bubbling `ov-part-drawn` event), never while a fit is running.
+1. It runs after every draw, face swap and resize, at most once a frame, and again when a part draws itself anew,
+   never while a fit is running.
 2. Day steps that the fit opened earlier (`data-auto`) are folded again, to measure.
-3. It acts only where the panel is a card of its own height: two columns, the Day face, the panel's middle a scroller.
-   In one column or on the Month face it clears every `data-fit` and stops.
-4. It rests every picture at its base size (`OverviewParts.rest`) and clears `data-fit` from the three sections.
-5. While the panel's middle overflows, it sets `data-fit="compact"` on the next section of three, in this order: the
-   day's time line (`.ov-sofar`); Why (`[data-part=why]`, or an ordinary day's `[data-part=extra]`); What waits
-   (`[data-part=waits]`). It waits a microtask after each, so the part's observer redraws before the next measure:
-   the decision is taken in one frame, before paint.
-6. The pictures grow into the room left (`OverviewParts.grow`).
-7. On a day that fit with no section compact, where the steps are folded and the person has not folded them by hand,
-   it opens the day's steps into the room, and folds them again if they overflow.
-8. What still does not fit scrolls, ending on the look's fade and cue.
+3. It acts only where the panel is a card of its own height (two columns, the Day face, the middle a scroller). In
+   one column it clears every `data-fit` and stops; the Month face of a panel of its own height has its own fit,
+   `fitMonth` (the chart from 84 px, the gaps, then the thumbnails at their smallest, then the chart grows to 300 px).
+4. It rests every picture at its base size (`OverviewParts.rest`) and clears `data-fit`.
+5. While the panel's middle overflows, it sets `data-fit="compact"` on the next section, in order: the day's time line
+   (`.ov-sofar`), Why (`[data-part=why]`, or an ordinary day's `[data-part=extra]`), What waits (`[data-part=waits]`).
+   **The time line keeps its full form while the person has its steps open**; the others give way.
+6. **The last level**: every section compact and still over, the panel takes `data-fit="tight"`; then What waits and
+   Why take their full forms back, in that order, as far as the panel still fits.
+7. The pictures grow into the room left (`OverviewParts.grow`).
+8. On a day that fit with no section compact, the day's steps open into the room unless the person folded them.
+9. **Then, on a day that went out with 110 px or more to spare**, What went out takes `data-fit="roomy"` (and
+   `data-room`), shedding named rows into tiles until it fits; never on a day that waits.
+10. What still does not fit scrolls, ending on the look's fade and cue.
 
-Outside the rule: the named tables appear from 940 px tall by a media query in `waits.css`; a young month's panel is
-sticky with a height cap (the look); the Month face's score chart takes from 84 to 300 px (`scoreRoom` in the look).
-
-**The scripts.** `node scripts/smoke.cjs`: **275 cases, none marked as expected to fail**; new are a case on every
-scenario at 1440×900 that the calendar's cells hold at most 45 words to read, light and dark, four that a past day
-(Mar 11, 7, 19, 12) has at most three sentences outside the headline, and two that nothing ends in an ellipsis at
-1366×768 and 1180×820. `scripts/walk.cjs` reports `cellWords` (every token in the month's cells) and `cellNames` (the
-words to read: tokens of two letters or more); on the paused morning at 1440×900, 14 names of 66 tokens. BUILD.md §4
-counts the 45 in names. `scripts/try-shots.cjs` takes `--palette ID`, `--sources N --off K` and `--only NAME,…`.
-`scripts/site-shots.cjs` finds every callout by the classes the page draws today and **fails** (naming each) when a
-callout finds nothing, its cut is not found, or it falls outside its cut. `scripts/site.cjs` draws the colour wheel
-from `palettes.json` (the state spokes with their 35° kept off, each theme's ground joined to its button) and two new
-exhibit forms, pictures side by side and the judged chart. The tries that were chosen or dropped (`fill*`, `join-*`,
-`pal-*`) moved to `process/tries/overview-4/`.
-
-**The walkthroughs** (`scripts/journeys/`). B1 walks the paused morning as the pictures now show it: the headline, the
-fall, the *Spread* flip, the strip, the named tables, the choice, then *Decide* and the decision as the initialled
-mark on the time line; it is recorded at 1410×990, since the tables are named only from 940 px. A1 adds a hover card
-and Tue Mar 19's hundred marks; C1 picks Verdigris in the user menu and goes back to Cobalt; B2, B3, B4 and C2's
-captions say what is on the screen now. Rehearsed in light and dark: 11 of 11, no page errors. The videos are not
-recorded again.
+**The scripts.** `node scripts/smoke.cjs`: **283 cases, none marked as expected to fail**. New since `ae11d3c`:
+1366×768 What waits above the foot, Thu Mar 7's blank at 1410×990, four past days with nothing between the masthead
+and the headline and the way back in it, *Decide* in the first view at 1024×768 with nothing sticky, and no title on
+the paused morning that says a file with no rows had "as many rows as usual". `walk.cjs`, `try-shots.cjs`,
+`site-shots.cjs` and `site.cjs` as the first round left them. The walkthroughs (`scripts/journeys/`) were rehearsed
+on the first round's page; the integration pass brings them to this one.
 
 **The commits.**
 
@@ -708,68 +906,88 @@ recorded again.
 | `50275eb` | The walkthroughs follow the page: B1 walks the new pictures, captions say what is now on the screen |
 | `5ec327b` | The presenting page shows the page as it now is: callouts by today's classes, a wheel that says what is true |
 | `ae11d3c` | The panel fits every window: one rule that makes sections compact in turn, and what crossed files |
+| `35b5b59` | Record the whole page's judging, the rulings and the fix round |
+| `6819fe3` | The workflows of the fix round and of the whole page's second judging |
+| `f8370c6` | Seven last things: the short laptop shows What waits whole, the quiet morning fits, a past day's room is used |
+| `363c9bd` | The steps a person opened are not folded away under them |
+| `579aaae` | The day cell after the second look: a key for the whole month, one grammar with the panel |
+| `75b88d2` | Why after the second look: honest scales, and the names kept where the strip is compact |
+| `90a497b` | What waits says what the impact is: the rows readers still have as numbers, who notices, every output drawn |
+| `7233f9c` | Themes and the look after the second look: no blue left in Walnut and Pewter, a High contrast that shows |
+| `d024f6c` | The page after the second look: the way back to today as a mark, true titles, short headlines, shapes in the Timeline |
+| `28b467a` | The second fix round's briefs, and the judges' brief for the page as it stands |
 
 ## What is left
 
-What the engineers did not do or asked of others, kept where it is still true at `ae11d3c`.
+What the engineers of the second round (and of the seven last things) did not do or asked of others, kept where it
+is still true at `28b467a`.
+
+**Taken up by the integration pass** (so true at this commit, and not to be done twice):
+
+- Two rules keep the masthead to one row at 1180 px (a width rule in `home.css`, the look's measured levels).
+- The page's own code still gives the recommendation's line a tip and a tab stop (`act()` in `home.js`); `waits.js`
+  works round it by stopping the events.
+- At 1180×820 the key wraps to a third line.
+- `why.js` keeps its own map of check names beside `State.tests()[].short`.
+- The walkthroughs were last rehearsed on the first round's page.
+- Found by that pass's own table at this commit: on Mon Mar 11 at 1410×990 Why's share lanes overran the panel by
+  about 65 px; What waits' boxes lose their edge under Contrast: High; the quiet morning's band is about 62% of its
+  plot. Not checked here.
+
+**Not done, by ruling or by choice.**
+
+- Some "how" glyphs are not drawn in the cells where the key has no room for them (Filled, As is, New level at 1410
+  and 1440; Sent again too at 1366; the flag at 1180): ruling 14 asks for that. They stay in the hover card and in All
+  marks. After a kept-back decision, the cell's kept glyph is one of those at 1410.
+- At scale nothing pictures how many sources were off (no proportion bar), and the held count is not dimmed on past
+  days: ruling 23 keeps both as they are.
+- At 1024×768 the calendar is below the first view: ruling 19 puts *Decide* there first. On month-end and the shift
+  morning *Decide* only just clears the window's foot (about 767 of 768); only the paused morning is held by a case.
+- Who notices names the dashboard only. The record also names the Evidence feeds page (it reads
+  access_reviews_checked) and, on Mar 21, the Certificates catalogue flow; both read a Bronze output, not a product
+  table, and are not on the screen.
+- The count "✓ 29/40" still stands outside the product box behind a hairline.
+- Nothing in Why marks which like day the told-apart test spoke on (only each point's title). The whole-day
+  histogram's usual runs from the plot's left edge to the cut, since the record's usual there has no lower end. The
+  told-apart test's 28 days keep their per-day steps from 50 to the shuffled-rows floor.
+- Under simulated deuteranopia *Decide* is still the most chromatic thing in the panel; the band cannot be lighter
+  without the cerulean on it falling under 3:1.
+- Under Contrast: High about 3% of pixels change a lot (against 0.9% before); the change is structure (edges, flat
+  grounds), not wholesale recolouring.
+- The status page's quiet bar is shortened by a CSS transform in the look; if `charts.js` ever draws quiet bars short
+  itself, that rule goes.
 
 **Not held.**
 
-- **Ruling 13 on Thu Mar 7.** At 1410×990, 125 px stay blank above the foot (215 px at 1920×1080). The step's rows are
-  held to about 140 px, and the share's own 28 days, which were to take the rest, cannot be drawn: the record keeps no
-  daily share for a step. Mar 19, 12 and 11 hold.
-- **1366×768 overflows with every section compact**: the paused morning by 59 px, month-end 65, today-shift 96, Mar 12
-  86. They scroll and end on the fade and its cue, which ruling 11 allows.
-- **The quiet morning's Month face** has no compact form: it scrolls 3 px at 1440×900 (so a small cue shows) and 37 px
-  at 1366×768.
-- **Cobalt's smalt button on the rose band**: 1.58:1 in dark (3:1 asked), and more saturated than rose. The look's
-  and the owner's call; the generator reports it and does not count it.
+- Month-end at 1180×820 overflows 25 px under tight: What waits' foot sits inside the top of the 20 px fade.
+- A compact form is fixed in size, so the step can overshoot: 1366×768 Mon Mar 11 about 54 px blank above the foot,
+  Tue Mar 19 about 78; at 1180×820 and 1366×768 a past day can show 50 to 66 px while its time line is compact.
+- The roomy form's boxes are the two largest sections before the product, plus the finding's: the record names no
+  "feeds the product", so it is a rule of thumb, said in the code.
+- The look's own smalt (Cobalt, and Brand blue on every theme): on the decision sheet 2.59 to 3.00:1, and cerulean as
+  saturated as rose (the 16 items reported apart); on the dark rose band 1.58:1 when the band was at L .45, now told
+  in the generator's table and not checked, not measured again here since the band was lifted. The look's and the
+  owner's call.
 
 **Standing limits.**
 
-- A share's band can hide behind its mark on the one lane where the band is narrow (Thu Mar 7 and Mon Mar 18: 2.5 and
-  3.8 points), as ruled; the band is not seen on those days.
-- The key drops signs from the right in a narrow window: at 1410 Sent again, Filled, As is and New level go.
-- In the stress picture (`&off=K`) every day that had something off shows the same "+N" (K less the lead file), so
-  the days look alike; only the held count differs from day to day.
-- In the choice, a usual band far thinner than a mark (log-east 33.2 to 33.3%) is drawn at least 4 px wide so that
-  "inside" can be seen; the exact range is in the title.
-- The named tables show bars, not their row counts; the counts are in each row's title and accessible name.
-- By day, Verdigris's aqua, Walnut's parchment and Pewter's steel "where you are" are dark (L .30 to .32), not pale:
-  a mark of middle lightness cannot be 3:1 on the light rose band and 15 OKLab from green for a deuteranope.
-- Pewter's data ink is a lilac grey, not neutral: a neutral could not be told from the status page's decided bar and
-  still hold 3:1 on a tile.
-- On the quiet morning at 1410×990 and 1920×1080 the quiet first week stays at 156 px, as the busy ones, where the
-  cap applies. Month-end at 1366×768 ends 31 px below the sidebar's line; the young month ends below it at 1366×768
-  and 1180×820.
-- The time line's hold mark carries a small count of the checks that held ("2"); on the presenting page's crop it can
-  read like a numbered callout.
+- In the choice, a usual band far thinner than a mark is drawn at least 4 px wide; the exact range is in the title.
+- By day, Verdigris's aqua, Walnut's parchment and Pewter's steel "where you are" are dark (L .30 to .32), not pale.
+- The stress picture's "+N" is the same on every flagged day (ruling 23: it proves the form, not a month).
+- On the quiet morning at 1410×990 and 1920×1080 the quiet first week stays at the cap where it applies (not
+  checked again at this commit).
 
-**Not checked at `ae11d3c`** (reported by one engineer, after another's commit):
+**Not looked into.** Tue Feb 20 on the told-apart test's 28 days is the record's 100 with the test speaking and
+holding nothing; it is drawn as the record says, beyond a break. On month-end Wed Mar 27's headline says "Readers see
+Sun Mar 31" where the choice says "Keep Tue 26"; both may be true.
 
-- On the Spread view, whether the first TELLS APART bar still runs into its "61%" (the presenting page's engineer).
-- Feb 20 on the told-apart test's 28 days stands at 100, the record's AUC of 1.0 with the test speaking and
-  passing; whether that is how the record should read was not looked into.
-- In B2 after `State.advance`, the Month face's head on Wed Mar 13 says "Today's files have not arrived yet"; on
-  month-end Wed Mar 27's headline says "Readers see Sun Mar 31" where the choice says "Keep Tue 26" (both may be true).
+**Still to do.** The walkthrough videos recorded again, and `site/shots/` (git ignores it) taken again after the
+merge: `node scripts/site-shots.cjs`, then `node scripts/site.cjs`. The owner's look.
 
-**Still to do.**
-
-- The walkthrough videos are not recorded again, and `site/shots/` (git ignores it) is to be taken again after the
-  merge: `node scripts/site-shots.cjs`, then `node scripts/site.cjs`.
-- The last engineer's seven things on the merged page, and the second look.
-- Walkthroughs that ring named tables (`.wd-nrow`) need a window 940 px tall or more; the fit rule may make Why and
-  What waits compact under about 900 px and may open the day's steps by itself.
-
-**The maintainers' questions** (docs/OPEN_QUESTIONS.md): Q-369 to Q-377 amended where the fix round changed them, and
-new: Q-378 (a check on a file with no rows recorded as passed), Q-379 (how late a day's own data reached readers, as a
-figure the product keeps), Q-380 (the Accent setting), Q-381 (where the told-apart test speaks, as a number in the
-record), Q-382 (a rank at the record's precision). Q-375, a theme's own action colour against ADR 0028's "smalt is
-the one action colour", is the one that decides the most.
-
-## The second look
-
-Written when the round is in: the same five lenses on the page after the fix round.
+**The maintainers' questions** (docs/OPEN_QUESTIONS.md): Q-369 to Q-382, eight of them amended after the second look
+(Q-369 to Q-374, Q-376, Q-379), and new: Q-383 (what the product shows as the impact of a held day), Q-384 (whether
+the record names readers), Q-385 (one glyph a state and the month's key as a rule of the product), Q-386 (a cause's
+short form in the record). Q-375 still decides the most; Q-383 and Q-384 answer the owner's fifth ask.
 
 ## Sources
 
