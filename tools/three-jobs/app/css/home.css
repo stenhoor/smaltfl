@@ -41,6 +41,9 @@
 .ov-panel { order: 2; }
 .ov-mhead { order: 3; margin-top: var(--s-4); }
 .ov-slot { order: 4; min-width: 0; }
+/* parts only a try draws (app/tries/README.md): under both cards, and over the weekday names; absent by default */
+.ov-foot { order: 5; min-width: 0; }
+.ov-cells-head { min-width: 0; }
 
 /* ── the month's head ── */
 
@@ -439,6 +442,7 @@
   .ov-slot { grid-column: 1; grid-row: 2; }
   /* the panel stands from the month's head down, so that its head, the day's tab, is level with the month's name */
   .ov-panel { grid-column: 2; grid-row: 1 / span 2; }
+  .ov-foot { grid-column: 1 / -1; grid-row: 3; }
   /* under a young month the month before follows the calendar; the panel keeps to its own height beside them */
   .ov-stage:has(.ov-before) > .ov-panel { align-self: start; }
   .ov-cal { margin-top: 0; }
@@ -456,4 +460,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ov-day, .ov-day::before, .ov-note, .ov-go, .ov-tl-day, .ov-tl-band, .ov-tl-flow > .ico, .ov-wire, .ov-wk-day, .ov-count, .ov-sq, .ov-where { transition: none; }
+}
+
+/* The stress picture's tag (?sources=N, index.html): a corner note that the cells show N files, not the record's. */
+.tj-stress {
+  position: fixed; right: var(--s-2); bottom: var(--s-2); z-index: var(--z-pop); pointer-events: none;
+  padding: 2px var(--s-2); border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--float);
+  font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--ink);
 }

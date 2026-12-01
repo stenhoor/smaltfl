@@ -1,0 +1,3 @@
+/* join-none: no beak; the week's band ends with the week (try.js) and is rounded at both ends. */
+[data-try~="join-none"] .lk-beak { display: none; }
+[data-try~="join-none"] .lk-band { border-radius: var(--r-2); }

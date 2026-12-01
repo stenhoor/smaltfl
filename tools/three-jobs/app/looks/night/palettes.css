@@ -1,0 +1,6 @@
+/*
+ * looks/night/palettes.css: the palettes of the look in force, which can be swapped between as themes. index.html
+ * loads it after look.css (and turns it off with the look under ?look=<id>); ?palette=<id> sets data-palette="<id>" on
+ * <html>, so each palette is a block of the look's tokens under :root[data-look="night"][data-palette="<id>"], dark and
+ * light both. Empty until the palettes are chosen: with no palette asked for, nothing here applies.
+ */

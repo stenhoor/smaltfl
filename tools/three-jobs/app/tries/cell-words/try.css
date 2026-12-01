@@ -1,0 +1,86 @@
+/* cell-words: the day in words (try.js). The strip of ticks is gone; under the numeral and the glyph, a body that is
+   its own container, so that what it shows follows the cell's own height: anchored to the top (the word, the names)
+   and to the bottom (the foot), never to a middle. Tokens only. */
+
+[data-try~="cell-words"] .cw-body {
+  container: cw / size;
+  flex: 1 1 auto; align-self: stretch; min-height: 0; min-width: 0;
+  display: none; margin-top: 3px;
+}
+@container ov (min-width: 560px) {
+  [data-try~="cell-words"] .cw-body { display: block; }
+}
+
+/* every line is 16 px high, 12 px text; at the cell's widths about ten characters fit a line */
+[data-try~="cell-words"] .cw-word,
+[data-try~="cell-words"] .cw-names,
+[data-try~="cell-words"] .cw-count,
+[data-try~="cell-words"] .cw-foot { display: none; font-size: var(--t-12); line-height: 16px; min-width: 0; }
+
+/* the outcome: ink, weight 500, the glyph above carries the state's colour */
+[data-try~="cell-words"] .cw-word { font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* something planned on a quiet day: no tile, so a quieter ink */
+[data-try~="cell-words"] .cw-word.cw-plan { font-weight: 400; color: var(--ink-2); white-space: normal; overflow-wrap: break-word; hyphens: auto; }
+/* what was off: the file or the step, wrapping, two lines at most */
+[data-try~="cell-words"] .cw-names {
+  color: var(--ink-2); overflow: hidden; overflow-wrap: break-word; hyphens: auto;
+  display: none; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+[data-try~="cell-words"] .cw-more { color: var(--muted); }
+/* the same in one line's room: the first name, cut with an ellipsis if it must be, and "+N" kept whole */
+[data-try~="cell-words"] .cw-name1 { display: none; gap: 3px; color: var(--ink-2); white-space: nowrap; font-size: var(--t-12); line-height: 16px; min-width: 0; }
+[data-try~="cell-words"] .cw-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+[data-try~="cell-words"] .cw-name1 .cw-more { flex: none; }
+/* how many files were off, of how many came: "1 of 20 files", wrapping between words (never inside a number) */
+[data-try~="cell-words"] .cw-count { color: var(--muted); overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+/* the foot: at the bottom of every day that went out, the same place in every cell */
+[data-try~="cell-words"] .cw-foot {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  align-items: center; gap: 4px; color: var(--muted); white-space: nowrap; overflow: hidden;
+}
+[data-try~="cell-words"] .cw-body { position: relative; }
+[data-try~="cell-words"] .cw-ico { flex: none; }
+[data-try~="cell-words"] .cw-time { display: none; font-family: var(--mono); }
+/* went out later than its files came: the time is the cost of the pause, said wherever the foot is */
+[data-try~="cell-words"] .cw-late .cw-time { display: inline; color: var(--ink-2); }
+/* what waits now: the hourglass in rose, the count in ink (rose text on the rose tile reads too faintly) */
+[data-try~="cell-words"] .cw-wait { color: var(--ink); }
+[data-try~="cell-words"] .cw-wait .cw-ico { color: var(--bad); }
+
+/* the cell says more as it grows: one word from 30 px of body; the foot from 46; a line of names from 50, two from
+   64 (the 118 px cell of a 1440x900 window); every day's time from 100 (a cell of about 138 px); how many files were
+   off from 120 (about 158 px); three lines of names from 130 (about 168 px) */
+@container cw (min-height: 30px) {
+  [data-try~="cell-words"] .cw-word { display: block; }
+}
+@container cw (min-height: 46px) {
+  [data-try~="cell-words"] .cw-foot { display: flex; }
+}
+@container cw (min-height: 50px) {
+  [data-try~="cell-words"] .cw-name1 { display: flex; }
+}
+@container cw (min-height: 64px) {
+  [data-try~="cell-words"] .cw-name1 { display: none; }
+  [data-try~="cell-words"] .cw-names { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; }
+}
+@container cw (min-height: 100px) {
+  [data-try~="cell-words"] .cw-time { display: inline; }
+}
+@container cw (min-height: 120px) {
+  [data-try~="cell-words"] .cw-count { display: -webkit-box; margin-top: 2px; }
+}
+@container cw (min-height: 130px) {
+  [data-try~="cell-words"] .cw-names { -webkit-line-clamp: 3; line-clamp: 3; }
+}
+
+/* a narrow cell (about 64 px wide, 1180 px windows): the outcome may take two lines, the names give way (the hover card
+   and the panel name them), and the foot keeps what it says, the time or the count, without its glyph */
+@container cw (max-width: 57px) {
+  [data-try~="cell-words"] .cw-word { white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  [data-try~="cell-words"] .cw-names, [data-try~="cell-words"] .cw-name1, [data-try~="cell-words"] .cw-count { display: none; }
+  [data-try~="cell-words"] .cw-late .cw-ico, [data-try~="cell-words"] .cw-wait .cw-ico { display: none; }
+}
+@container cw (max-width: 57px) and (max-height: 29px) {
+  [data-try~="cell-words"] .cw-word { display: none; }
+}

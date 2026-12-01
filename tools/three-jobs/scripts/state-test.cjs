@@ -691,6 +691,163 @@ defect('R26', 'month-end', 'the day a selector takes where none is named, said a
   return `${atEnd}; where B2 ends day() is ${State.day().label}, the page’s day ${e.shown.label}`;
 });
 
+// ---------------------------------------------------------------- the overview's parts: every day, every file ----
+
+const daily = () => DATA.files.filter((f) => Array.isArray(f.rows));
+const sumOf = (o) => Object.keys(o).filter((k) => o[k] !== null).reduce((t, k) => t + o[k], 0);
+const CELL_KEYS = ['d', 'dom', 'wd', 'label', 'short', 'named', 'holiday', 'outcome', 'how', 'word', 'mark', 'tone', 'said', 'when', 'isToday', 'toCome', 'noData', 'needs', 'holds', 'out',
+  'files', 'outputs', 'wentOut', 'score', 'cause', 'decided', 'sentAgain', 'events', 'changes'];
+
+defect('O1', 'month-end', 'State.cell on all 60 days: its files, flows and outputs add up', () => {
+  let paused = 0;
+  DATA.meta.days.forEach((d) => {
+    const c = State.cell(d);
+    same(Object.keys(c), CELL_KEYS, `every field on ${d}`);
+    const m = State.month(d.slice(0, 7)).days.find((x) => x.d === d);
+    same([c.outcome, c.how, c.word, c.mark, c.tone], [m.outcome, m.how, m.word, m.mark, m.tone], `the calendar's outcome on ${d}`);
+    assert.equal(c.noData, false, `${d} has arrived`);
+    assert.equal(c.files.expected, 20); assert.equal(c.files.arrived, 20);
+    assert.equal(sumOf(c.files.states), 20, `the files' states add up to 20 on ${d}`);
+    assert.equal(c.files.byFlow.reduce((t, f) => t + f.n, 0), 20, `the flows' files add up on ${d}`);
+    Object.keys(c.files.states).forEach((k) => { if (k !== 'late') assert.equal(c.files.byFlow.reduce((t, f) => t + f.states[k], 0), c.files.states[k], `${k} by flow on ${d}`); });
+    assert.equal(c.files.states.late, null, 'the record has no late file');
+    assert.equal(c.outputs.out + c.outputs.waiting + c.outputs.kept, c.outputs.of, `outputs add up on ${d}`);
+    assert.equal(c.score.published, c.score.value !== null);
+    if (c.score.value !== null) assert.equal(c.score.value, m.score, 'the calendar’s score');
+    if (c.outcome === 'normal' || c.outcome === 'unusual') assert.ok(c.wentOut && c.decided === null && c.outputs.waiting === 0, `${d} went out on its own`);
+    if (c.outcome === 'decided') assert.ok(c.decided && c.decided.by && c.files.states.held === 0, `${d} says who decided`);
+    if (c.outcome === 'waiting') { paused += 1; assert.ok(c.files.states.held >= 1 && c.wentOut === null, `${d} waits`); }
+    c.changes.forEach((x) => assert.equal(DATA.changes.find((y) => y.id === x.id).from, d, 'a change takes effect that day'));
+  });
+  const w = State.cell('2024-03-27');
+  same([w.outputs.waiting, w.outputs.out, w.cause.human, w.files.byFlow.find((f) => f.flow === 'feeds').worst], [11, 29, 'Access reviews arrived empty', 'held']);
+  const m11 = State.cell('2024-03-11');
+  same([m11.decided.by.name, m11.sentAgain, m11.wentOut.time, m11.files.states.decided], ['Sloane Marsden', 1, '08:30', 1], 'Mon Mar 11: decided, the file sent again, out at 08:30');
+  State.start('today-empty');
+  const t = State.cell('2024-03-28');
+  same([t.toCome, t.noData, t.when, t.files.arrived, t.files.states, t.outputs.out], [true, true, 'toCome', 0, null, null], 'a day to come');
+  same([State.cell('2024-03-27').when, State.cell('2024-03-27').outputs.waiting], ['today', 11]);
+  return `60 days; ${paused} waits; Wed Mar 27: ${w.outputs.waiting} of ${w.outputs.of} outputs wait, Evidence feeds held; Mon Mar 11 out at ${m11.wentOut.time}, decided by ${m11.decided.by.name}`;
+});
+
+const LEARNED_IDS = ['shares', 'shape', 'hours', 'pairs', 'classifier', 'forest'];
+defect('O2', 'month-end', 'State.learned and State.tests on 20 files and 60 days: their numbers where a learned test spoke', () => {
+  let spoke = 0, withNumbers = 0, cells = 0;
+  daily().forEach((f) => {
+    const firstTests = State.tests(f.id, DATA.meta.days[0]);
+    DATA.meta.days.forEach((d) => {
+      const l = State.learned(f.id, d);
+      same(l.map((x) => x.id), LEARNED_IDS, 'six learned tests, in order');
+      l.forEach((x) => {
+        assert.ok(['passed', 'held', 'unusual', 'off', 'notJudged'].indexOf(x.state) >= 0, `${f.id} ${d} ${x.id}: ${x.state}`);
+        assert.equal(x.kind, 'learned');
+        if (x.state === 'held' || x.state === 'unusual') {
+          spoke += 1;
+          const n = x.numbers;
+          assert.ok(n && (n.found || n.columns || n.scores), `${f.id} ${d} ${x.id}: its numbers`);
+          withNumbers += 1;
+        }
+        const n = x.numbers;
+        if (n && x.id === 'classifier') { assert.ok(n.auc >= 0 && n.auc <= 1 && n.floor >= 0.5 && n.days >= 1 && n.n >= 30); if (n.like) assert.equal(n.like.length, n.days); }
+        if (n && x.id === 'forest') { assert.equal(n.speaks, n.score > n.cut); assert.ok(n.higher <= n.days); if (n.scores) assert.equal(n.scores.length, n.days); }
+        if (x.id === 'hours') assert.equal(x.numbers, null, 'no file has a time of day');
+      });
+      const t = State.tests(f.id, d);
+      same(t.map((x) => x.id), Object.keys(DATA.checks), 'all the checks, in DATA.checks’ order');
+      t.forEach((x, k) => {
+        cells += 1;
+        assert.equal(x.of, 60); assert.ok(x.spoke >= 0 && x.spoke <= x.of);
+        assert.equal(x.spoke, firstTests[k].spoke, 'counted over the days known, whatever the day');
+        assert.equal(x.mode === 'off', x.state === 'off');
+        assert.equal(x.kind, DATA.checks[x.id].learned ? 'learned' : 'written');
+        const fc = State.file(f.id, d).checks.find((c) => c.id === x.id);
+        if (fc) assert.equal(x.state, fc.state, `${f.id} ${d} ${x.id}: the same state as State.file`);
+      });
+    });
+  });
+  const auc = State.learned('findings', '2024-03-19').find((x) => x.id === 'classifier');
+  same([auc.state, auc.said, auc.numbers.auc.toFixed(2), auc.numbers.speaks], ['unusual', 'Rows unlike earlier days: AUC 0.71', '0.71', true], 'Findings, Tue Mar 19: the classifier’s AUC is the record’s');
+  const forest = State.learned('cmdb_apps', '2024-03-17').find((x) => x.id === 'forest');
+  same([forest.state, forest.numbers.speaks, forest.numbers.higher], ['unusual', true, 0], 'CMDB, Sun Mar 17: the forest scores it past every day it learned from');
+  const pair = State.learned('backup_jobs', '2024-03-11').find((x) => x.id === 'pairs').numbers.found.find((p) => p.kind === 'pair');
+  same([pair.cells[0], pair.rows, pair.neverIn], [['pass', 'PARTIAL'], 469, 223], 'Backups, Mon Mar 11: a new pair');
+  const gone = State.learned('findings', '2024-02-20').find((x) => x.id === 'shares').numbers.found;
+  assert.ok(gone.length && gone.every((g) => g.kind === 'gone' || g.kind === 'share'), 'Findings, Tue Feb 20: shares gone');
+  const pi = State.learned('platform_impact', '2024-03-07').find((x) => x.id === 'shares').numbers.found[0];
+  same([pi.value, (pi.share * 100).toFixed(1), pi.n, pi.of], ['log-dc', '9.1', 129, Math.round(pi.n / pi.share)], 'Platform impact, Thu Mar 7: a share out of its range');
+  assert.equal(State.tests('platform_impact', '2024-03-07'), null, 'State.tests is a file’s');
+  return `${spoke} learned verdicts that spoke, ${withNumbers} with numbers; ${cells} test cells; Findings Mar 19 AUC ${auc.numbers.auc} over ${auc.numbers.days} like days; CMDB Mar 17 forest ${forest.numbers.score} past ${forest.numbers.cut}`;
+});
+
+defect('O3', 'month-end', 'State.file’s past: each of the 28 days with its state, likeness and ranges', () => {
+  let likes = 0;
+  daily().forEach((f) => DATA.meta.days.forEach((d) => {
+    const p = State.file(f.id, d).past;
+    assert.equal(p.list.length, p.n); same(p.list.map((x) => x.rows), p.rows); same(p.list.map((x) => x.d), p.days);
+    p.list.forEach((x) => {
+      assert.ok(x.like === true || x.like === false, `${f.id} ${d}: like is said`);
+      if (x.like) likes += 1;
+      if (x.judged) assert.ok(x.judged[0] <= x.judged[1]);
+      if (x.usual) assert.ok(x.usual[0] <= x.usual[1]);
+      assert.ok(x.state && x.word !== undefined);
+    });
+    assert.ok(['weekly', 'monthly', 'none'].indexOf(p.pattern) >= 0);
+  }));
+  const p = State.file('access_reviews', '2024-03-27').past;
+  same([p.judged, p.list.find((x) => x.d === '2024-03-23').like, p.list.find((x) => x.d === '2024-03-22').like], [DATA.days.find((x) => x.d === '2024-03-27').held[0].numbers.rows.usual.map(Math.round), false, true],
+    'Access reviews on Wed Mar 27: the judge’s range; Sat Mar 23, held and filled, is left out of the days like it');
+  const b = State.file('backup_jobs', '2024-03-13').past.list.find((x) => x.d === '2024-03-11');
+  same([b.state, b.word], ['decided', 'Decided'], 'Backups on Mon Mar 11, as Wed Mar 13 reads it: held, and decided');
+  return `${likes} like days counted; Access reviews on Wed Mar 27 judged by ${p.judged.join('–')}`;
+});
+
+defect('O4', 'month-end', 'State.impact on all 60 days: its groups add up to what waits', () => {
+  let held = 0;
+  DATA.meta.days.forEach((d) => {
+    const im = State.impact(d);
+    const c = State.cell(d);
+    assert.equal(im.of, c.outputs.of);
+    if (!im.n) { assert.equal(im.out, im.of, `${d}: nothing kept back`); return; }
+    held += 1;
+    assert.equal(im.bySection.reduce((t, g) => t + g.n, 0), im.n, `${d}: sections add up`);
+    assert.equal(im.byLayer.reduce((t, g) => t + g.n, 0), im.n, `${d}: layers add up`);
+    im.bySection.concat(im.byLayer).forEach((g) => { assert.ok(g.n <= g.of); assert.equal(g.names.length, g.n); assert.ok(g.contracts <= g.n); });
+    assert.equal(im.product.n + im.pipeline.n, im.n);
+    assert.equal(im.product.of + im.pipeline.of, DATA.outputs.length);
+    same(im.outputs.map((o) => o.id).sort(), DATA.days.find((x) => x.d === d).waited.names.slice().sort());
+    if (im.state === 'waiting') assert.equal(im.out + im.n, im.of);
+    if (im.path) { assert.ok(im.path.from.every((x) => im.path.nodes.indexOf(x) >= 0)); im.path.edges.forEach(([a, b]) => assert.ok(im.path.nodes.indexOf(a) >= 0 && im.path.nodes.indexOf(b) >= 0)); }
+    im.reads.forEach((r) => assert.ok(r.waiting.length && r.waiting.every((x) => im.outputs.some((o) => o.id === x)) && r.source));
+  });
+  const w = State.impact('2024-03-27');
+  same([w.n, w.out, w.product.n, w.pipeline.n, w.readers.label, w.score.out, w.score.last.label], [11, 29, 5, 6, 'Tue Mar 26', false, 'Tue Mar 26'], 'Wed Mar 27');
+  assert.ok(w.path.to.every((x) => w.path.nodes.indexOf(x) >= 0), 'every output that waits is on the way from Access reviews');
+  same(w.reads.map((r) => r.kind), ['dashboard', 'page']);
+  same(w.choices.map((c) => [c.choice, c.releases]).slice(0, 2), [['keep', 0], ['fill', 11]]);
+  return `${held} days held something back; Wed Mar 27: ${w.product.n} product tables and ${w.pipeline.n} pipeline steps wait, ${w.out} went out; readers named: ${w.reads.map((r) => r.name).join(', ')}`;
+});
+
+defect('O5', 'today-empty', 'State.coming on all 60 days, at the clock', () => {
+  DATA.meta.days.forEach((d) => {
+    const c = State.coming(d);
+    const k = State.cell(d);
+    assert.equal(c.files.length, k.noData ? 20 : 0, `${d}: the files still to arrive`);
+    c.changes.forEach((x) => assert.ok(x.from > d && x.inDays > 0));
+    c.events.forEach((x) => assert.ok(x.from > d));
+    assert.ok(c.named && c.named.d > d, `${d}: the next named day`);
+    assert.equal(c.arrival.time, '05:25');
+  });
+  const t = State.coming('2024-03-28');
+  assert.ok(t.files.every((f) => /^\d\d:\d\d$/.test(f.exported)), 'each file’s export time');
+  same(t.changes.map((x) => x.id), [], 'the SBOM declaration is not known at 05:40 on Wed Mar 27');
+  State.start('today-rule');
+  same(State.coming().changes, [], 'at 16:00 on Fri Mar 22 the WAF band is not written down yet (16:30)');
+  State.start('month-end');
+  const ahead = State.coming('2024-03-22').changes.map((x) => [x.id, x.from, x.inDays]);
+  same(ahead, [['waf-band-tenth', '2024-03-25', 3], ['sbom-declared', '2024-03-28', 6]], 'at the record’s end, both changes after Fri Mar 22');
+  return `Thu Mar 28 at 05:40 on Wed Mar 27: ${t.files.length} files to come, the next named day ${t.named.label} (${t.named.name}); after Fri Mar 22, as known at the end: ${ahead.map((x) => `${x[0]} from ${x[1]}`).join(', ')}`;
+});
+
 // ----------------------------------------------------------------------------------------------------------- run ----
 
 let failed = 0;

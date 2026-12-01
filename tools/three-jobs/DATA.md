@@ -8,10 +8,14 @@ it means and where it comes from, then what it does not hold.
 
 - **Nothing is invented or estimated.** A field is the record's own value, the app's own answer (its functions,
   bundled and called), or arithmetic on recorded counts that this page spells out.
-- **The same folder gives the same bytes.** No clock, no network. 407,076 bytes from the build of 2026-11-29 (the limit is
-  450,000; the script stops over it and says which part grew).
-- **It takes half a minute**, most of it four runs of the flow in the engine for `published` (below). `--no-engine`
-  leaves that part out and takes three seconds. It needs what `npm ci && npm run deps` installs (esbuild, and the
+- **The same folder gives the same bytes.** No clock, no network. 518,132 bytes from the build of 2026-11-29 (the limit is
+  520,000; the script stops over it and says which part grew). It was 407,076 under a limit of 450,000 until 2026-12-01,
+  when the overview's new parts added 111,056 bytes: `learned` 107,484, `graph` 3,347, `flow.namedAhead` 141 and
+  `flow.pages` 37 (with their keys and commas). No field that was there before changed: every old key compares deeply
+  equal (31,539 values).
+- **It takes two minutes**: a minute and a half of it telling 1,680 verdicts again for `learned` (each learned check's
+  numbers, the classifier on 1,200 file-days), most of the rest four runs of the flow in the engine for `published`
+  (below). `--no-engine` leaves `published` out. It needs what `npm ci && npm run deps` installs (esbuild, and the
   engine for `published`), and writes nothing but the data file.
 
 ## 1. Where the answers come from
@@ -19,7 +23,7 @@ it means and where it comes from, then what it does not hold.
 | Kind | What it is | In this page |
 |---|---|---|
 | **Record** | A value copied from the folder: `month.json` (the 91 record entries, each run's manifest, the score marks), `loads.json` (the data list), `flow.json` (the flow as kept, with its dated change sets), the CSV files in `loads/`. Names, times (UTC) and reasons are verbatim. | *record* |
-| **App** | The app's own function, bundled from `src/core` as the script starts and called: `monthOf`, `outcomeOf`, `summaryOf`, `headlineOf`, `againstSaid`, `findingsOf`, `healthOf`, `flowRows`, `scoreRead`, `moversOf` (month.ts, overview.ts, tiers.ts), `pausesOf`, `dayState`, `latestGot`, `flowStory`, `claimRanges` (hold.ts), `toldOf` (told.ts), `dataModelOf`, `usualOf` (datamodel.ts), `ontologyPage` (ontologypage.ts), `levelDoc` (levels.ts), `gateChecksOf` (gates.ts), `donorChoices`, `offersOf` (fill.ts), `fixOf` (brief.ts), `postureTree` (posture.ts). | *app* |
+| **App** | The app's own function, bundled from `src/core` as the script starts and called: `forestEvidence` (combos.ts), `apartEvidence`, `likeDays`, `keepSample` (apart.ts), `comboPlaces`, `comboTable`, `comboPredicted` (history.ts), `judgeOf`, `flowNames` (news.ts), `monthOf`, `outcomeOf`, `summaryOf`, `headlineOf`, `againstSaid`, `findingsOf`, `healthOf`, `flowRows`, `scoreRead`, `moversOf` (month.ts, overview.ts, tiers.ts), `pausesOf`, `dayState`, `latestGot`, `flowStory`, `claimRanges` (hold.ts), `toldOf` (told.ts), `dataModelOf`, `usualOf` (datamodel.ts), `ontologyPage` (ontologypage.ts), `levelDoc` (levels.ts), `gateChecksOf` (gates.ts), `donorChoices`, `offersOf` (fill.ts), `fixOf` (brief.ts), `postureTree` (posture.ts). | *app* |
 | **Page** | What the page works out in `src/app/main.ts`, which is no module to call: a day as the calendar says it (`calendarDayOf`), a day's findings and timeline (`dayFindings`, `dayTimeline`), its versions (`versionFacts`, `wentWith`). Written again in the script on the core's functions, each under the name it follows. | *page* |
 | **Run again** | A table only a run makes. The script runs the day again in the engine on the folder's own files, and takes a table only where its content hash equals the recorded run's. | *run again* |
 | **Counted** | Arithmetic on recorded counts or on the folder's CSV files, said where it is used. | *counted* |
@@ -78,6 +82,8 @@ where its own verdict does.
 | `hold`, `reach` | What pauses the flow (`checks`, `wrong`) and how far a hold reaches (`downstream`) | record |
 | `counts` | Flows read, files, daily files, steps, outputs, watched datasets, days, record entries | counted |
 | `named[]` | The days the flow's calendar names: `d`, `name`, `holiday` | app (`namedOf`) |
+| `namedAhead[]` | The same for the 61 days after the record's last (Tue Apr 9, Tue May 14, Mon May 27): what the calendar knows ahead of a day | app (`namedOf`) |
+| `pages[]` | The other pages of the site that show a flow this one reads: `flow`, `href` (`feeds`, `../feeds/`: Evidence feeds' own page) | record (`loads.json` `pages`) |
 
 ### `words`, `checks`: the app's vocabulary
 
@@ -280,6 +286,70 @@ applications' list on `model.day` and the last day. An empty file has `total` 0.
 `onlyFirst`, `onlySecond`, `changed` (keys whose row differs), `byColumn`, `examples[]` (the first 8: `key`,
 `column`, `was`, `now`). Counted from the two files.
 
+### `graph`: what each step reads
+
+`graph[step]`: the datasets a step reads (`inputs`), as the flow writes them, for all 73 steps (an output is a step too).
+The canvases draw a read flow as one card (`flow:feeds`), so the way from a held file to what waits on it is read here.
+Record (`flow.json`).
+
+### `learned`: what the learned checks counted
+
+`learned[dataset]`, for each of the 28 watched datasets (the 20 daily files and 8 watched steps), holds the numbers
+behind the six learned checks (`shares`, `shape`, `hours`, `pairs`, `classifier`, `forest`) day by day, and what a
+trend of a file's rows needs. For each day, the day's verdict is told again as the recorder told it (the run that
+`dayFindings` names, its history, the tail it names by root, its own measures, the days it leaves out, its levels and
+excuses: `retoldOf`), now with the classifier's inputs for a file (below), and taken only where it says what the record
+says (state and head). 1,664 of the 1,680 verdicts are; the 16 that are not are two watched steps' (`untold`). Then the
+app's own functions give the numbers, as the app's Models tab and `newsOf` call them.
+
+**The classifier's kept rows, made again.** The classifier compares a day's kept rows with the kept rows of like days.
+The recorder kept them in the engine (`src/plugin/sample.ts` `sampleTable`: every k-th row of the file's table as read,
+k = ceil(rows / 800), the fill's mark left out, then `keepSample`, stratified by the history's counted columns) and
+appended each day's first run's to the source's sample; the folder keeps the sample only as it stood before Feb 1.
+`make-data.mjs` makes the same rows again from each run's own file (found by its sha256 among the day's loads and the
+files sent again), read with its binding's declared types, and grows the sample as the recorder did, moment by moment.
+Held to the engine: on Thu Feb 1 the rows made here give, for all 20 daily files, the very inputs (sha256 of today's
+rows, each like day's rows, the columns and the options) of the classifier's first-day answers the build shipped
+(`ranges.<source>.json` `apart`); the script stops taking the classifier's numbers if any file does not. And every
+verdict told again with them says what the record says, the classifier's own findings ("Rows unlike earlier days: AUC
+0.71") among them.
+
+| Field | Meaning | From |
+|---|---|---|
+| `file` | A daily file (true) or a watched step (false) | |
+| `pattern` | Which days the judge takes as like a day: `weekly`, `monthly`, `none` (every day of the four weeks before). Findings is `monthly`; every other dataset `none` | app (`judgeOf`) |
+| `untold[]` | Day places whose verdict can't be told again: no numbers those days. `posture_wide` 13 days, `failing_by_unit` 3: a watched step's claim was told in the engine with the classifier on the step's own table | |
+| `rows.low[]`, `rows.high[]` | A file's: the judge's own range for the day's rows, rounded (what a finding's `numbers.rows.usual` is; `files[].usual` is the map's). Null where the day has none (Findings on Presidents' Day) | app (`claimRanges` → the `trips` metric) |
+| `like` | A file's: the days like each day among the 28 before it, one code a day joined by commas, each a base-36 number whose bit k−1 is set where the day k days before is like it (`likeDays` with the pattern, leaving out the days the history doesn't learn from: a held day not published as is). Empty where the day has no verdict | app (`likeDays`, `learnsFrom`) |
+| `forest.score[]`, `.cut[]`, `.days[]`, `.higher[]` | A file's, every day: the isolation forest's score for the day (0 to 1), the cut it must pass to speak (0.5, or the highest learned day's score), how many earlier days it learned from, and how many of those scored as high or higher. It speaks where `score > cut` | app (`forestEvidence`) |
+| `forest.why` | A file's: why it couldn't judge, by its words, with the day places (`too few numbers to read: no counted column`: Cloud assets, every day; `the day has no rows`: the three days a file arrived empty) | app |
+| `classifier.auc[]`, `.floor[]`, `.speaks[]`, `.days[]`, `.n` | A file's, every day: the held-out AUC (0.5 chance, 1 told apart every time), the highest AUC random labels reached on the same rows, 1 where it speaks (an AUC of 0.7, four standard errors over chance and 0.05 over the floor: `apartSpeaks`), how many like days it compared with; `n` the rows a side, by day place only where it isn't 200 | app (`apartEvidence`) |
+| `classifier.why` | Why it couldn't judge, by its words, with the day places (`too few rows a side to learn from`: the control catalogue, every day, and the three days a file arrived empty) | app |
+| `spoke[place]` | The days a learned check spoke (a warning or worse, as the told story has it): 24, below | app |
+
+**`spoke[place]`**, the days a learned check spoke, each with what is known of every learned check that day:
+
+| Field | Meaning |
+|---|---|
+| `forest` | `score`, `cut`, `speaks`, `from` and `to` (the first and last day learned from), `scores[]` (every learned day's own score, scored by the trees it was not grown on, in day order, rounded to two places: the strip of ticks the app draws), `top[]` (what set the day apart most: `name`, `columns`, `said` (the app's words, today against the usual), `credit` (the share of the day's companions its splits cut away)) |
+| `classifier` | `auc`, `z` (standard errors over chance), `floor`, `n`, `speaks`, `like[]` (the like days it compared with), `columns[]` (what tells the day's rows apart: `column`, `share` of the AUC lost when its values are shuffled, the largest first) |
+| `shares[]` | Each finding: `kind` (`share`, `gone`), `said`, `severity`, `was`, `column`, `value`, `share` (0 to 1), `usual` `[low, high]` and `expected` (the judge's), `n` (rows with the value), `of` (the day's rows), `moved` (rows between today's count and the count at its usual share) |
+| `pairs[]` | A new pair (`kind` `pair`): `columns`, `cells` (the values together), `rows`, `predicted` 0, `neverIn` (the days of history it was never seen in, as the finding's sentence names them), `said`, `detail`. A pair beyond what its columns predict (`combo`): `columns`, `cells`, `rows` (together), `predicted` (what the columns' own counts and the usual odds predict), `within` (the rows the judge's range allows), `first` and `second` (rows with each value), `of` (the day's rows) |
+| `shape[]`, `hours[]` | `column`, `quantile`, `value`, `usual`, `expected`; the hours' `got`, `usual`, `from`, `to`, `fall`. Neither spoke on any day |
+
+The 24 days: CMDB Sun Mar 17 (the forest), Findings Tue Feb 20 (shares gone; the classifier, AUC 1; the forest) and Tue
+Mar 19 (the classifier, AUC 0.711 against Sun 18 to Tue 20 Feb), TLS Mon Mar 18, WAF Mon Feb 12, Encryption Tue Mar 19,
+Key rotation Mon Mar 18, Backups Mon Mar 11 (shares, a new pair and a pair beyond what its columns predict), Access
+reviews Sun Mar 10, Logging Tue Mar 5 and Wed Mar 6, Exceptions Mon Mar 11; and the steps App owners Fri Feb 16,
+Effective Mon Feb 26, Sat Mar 23, Wed Mar 27 and Thu Mar 28, Posture wide Sat Mar 23 and Wed Mar 27, Platform impact Mon
+Feb 26, Thu Mar 7 and Mon Mar 18, Dim app Fri Feb 16, Failing by unit Fri Feb 16.
+
+**A share every day.** `files[].values` already has each coded value's count each day, and so its share
+(§4); `State.file(id, d).values` its usual range. `spoke[].shares` adds the judge's own range on the days a share spoke.
+
+**Which usual.** Three now: `files[].usual` (the map's: the middle of the 28 days before), `learned[].rows` (the judge's
+range for a day like it, every day) and a finding's `numbers.rows.usual` (the same judge's range, on a finding).
+
 ### `catalogue[]`, `scenes[]`
 
 `catalogue[]`: the flows made already: `id`, `name`, `about`, `reads[]`, `gives[]` (`id`, `about`), `files`,
@@ -355,6 +425,23 @@ What the prototype may want and the folder does not hold. Leave it out, or label
 - **Rows that differ between two versions of an output.** `compared` is of the files, by key.
 - **Anything after Sun Mar 31.** Nothing arrived on Mon Apr 1, the record's now.
 - **Whether a day met a contract's time** ("available by 07:00 UTC" is written; nothing judges it).
+
+What the learned checks' numbers do not hold, and why:
+
+- **The classifier on a watched step** (`apps`, `effective`, `posture_wide`…). Its kept rows are rows of a run's table
+  (the step's), which only the engine makes: sixty runs of the flow, about eight minutes, not made. The forest, the
+  shares and the pairs of a step are there.
+- **The forest's learned days' scores, the classifier's like days, its columns and `z` on a day nothing learned spoke.**
+  Left out for size (the day's score, cut, count and AUC, floor, verdict and count are there every day). Any of them is
+  the same function called again on the same inputs.
+- **The hours.** No file has a time of day (each history's `time` is null): the hours check has nothing to judge.
+- **The shape on a day it was quiet.** A measure's quantiles against a like day's range (`quantile` metrics) are in the
+  histories and could be told every day; no shape finding spoke in the two months, and they are left out for size.
+- **Two watched steps' 16 verdicts** (`untold`): told in the engine with the step's own classifier, they can't be told
+  again here, so nothing of theirs is given those days.
+- **A file late.** Every file of a day arrived at the day's one arrival time; nothing records one as late.
+- **The like days the row count was judged by.** The row judge's range is a model of the days before (its guesses by
+  weeks and by month), not a list of days. `like` is the days the pattern takes as like a day: the classifier's.
 
 Carried by the folder and left out for size: file sizes and hashes; each run's manifest; due-date counts; pairs of
 values; quantiles; the watched steps' own daily counts (`effective`, `posture_wide`, `dim_app`…); the kept samples of

@@ -1,0 +1,56 @@
+/* tries/fill/try.css: the cards fill the window (try.js says how). Every rule is scoped to this try; the prefix
+   :root[data-look][data-try~="fill"] outranks the look's own :root[data-look="night"] rules where it must. */
+
+:root[data-try~="fill"] {
+  /* the leading days' tile: the quiet tile of the field, a step under a raised day's */
+  --fill-lead-tile: color-mix(in oklab, var(--tint-2) 60%, transparent);
+}
+
+/* ── the window's foot: the cards end where the rail's last line ends (try.js measures it into --fill-foot) ── */
+@media (min-width: 1024px) {
+  :root[data-look][data-try~="fill"] .sh-view:has(> .ov) { padding-bottom: var(--fill-foot, 14px); }
+}
+/* the week rows: never shorter than 84 px, never taller than 168 px (the look's cap() shares the height) */
+:root[data-look][data-try~="fill"] .ov { --lk-row-min: 84px; --lk-row-max: 168px; }
+
+/* ── the leading days: the month before's, dimmed, pressable ── */
+:root[data-look][data-try~="fill"] .ov-grid > .fill-lead { position: relative; z-index: 1; }
+:root[data-look][data-try~="fill"] .fill-lead .ov-day-n { color: var(--muted); font-weight: 400; }
+:root[data-look][data-try~="fill"] .fill-lead .fill-lead-m {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px;
+  color: var(--muted);
+}
+:root[data-look][data-try~="fill"] .fill-lead > .ov-glyph { color: var(--muted); }
+:root[data-look][data-try~="fill"] .fill-lead:hover { --ov-tile: var(--fill-lead-tile); }
+:root[data-look][data-try~="fill"] .fill-lead[aria-pressed="true"] .ov-day-n { color: var(--ink); font-weight: 600; }
+
+/* ── the key: the card's last line, under the weeks ── */
+:root[data-try~="fill"] .fill-key {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-4);
+  row-gap: 4px;
+  margin: var(--s-2) 0 0; padding: var(--s-2) 6px 0; box-shadow: inset 0 1px 0 var(--hair);
+  font-size: var(--t-12); line-height: 16px; color: var(--muted);
+}
+:root[data-try~="fill"] .fill-key-i { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* a narrower card keeps the key to one line: the items closer together */
+@container ov (max-width: 1039.98px) {
+  :root[data-try~="fill"] .fill-key { column-gap: var(--s-3); padding-left: 4px; }
+  :root[data-try~="fill"] .fill-key-i { gap: 4px; }
+}
+:root[data-try~="fill"] .fill-key-g { flex: none; color: var(--ink-2); }
+:root[data-try~="fill"] .fill-key-g[data-tone="bad"] { color: var(--bad); }
+:root[data-try~="fill"] .fill-key-g[data-tone="warn"] { color: var(--warn); }
+:root[data-try~="fill"] .fill-key-g[data-tone="ink"] { color: var(--ink); }
+:root[data-try~="fill"] .fill-key-ev { display: block; width: 14px; height: 3px; border-radius: 0 0 2px 2px; background: rgb(var(--ink-rgb) / .45); }
+:root[data-try~="fill"] .fill-key-tk { display: inline-flex; align-items: flex-end; gap: 1px; height: 12px; }
+:root[data-try~="fill"] .fill-key-tk > i { display: block; width: 2px; height: 4px; border-radius: 1px; background: var(--lk-data, var(--ink-2)); }
+:root[data-try~="fill"] .fill-key-tk > i.is-up { height: 12px; background: var(--ink-2); }
+
+/* ── the panel: no gap between two sections; the day's own section takes the room the Why picture leaves ── */
+@container ov (min-width: 860px) {
+  :root[data-look][data-try~="fill"] .ov-face > .ov-act ~ .ov-sofar { margin-top: 0; }
+  :root[data-look][data-try~="fill"] .ov-face > .ov-sofar { flex: 1 0 auto; align-content: start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-try~="fill"] .fill-lead .ov-day-n { transition: color var(--d-2) var(--ease); }
+}

@@ -154,7 +154,7 @@ these side by side names the day and passes the same one to each.
 | `State.day(d?)` | A day's story: all of a calendar day's fields (`files` and `ticks` among them), but for two that say more here: `versions` is the list (the calendar has their number) and `score` is `{ value, from, change, movers }`, the score with the day it is set against (`from` and `change` null on the record's first day; `movers`, the controls that moved it, on the eight days the data has them for, else null; the calendar has the number); `cause` in full (as the verdict's); `held` and `unusual` (each finding: `of`, `name`, `kind`, `on`, `flow`, `flowName`, `said`, `by`, `undeclared`, `checks`, `numbers`); `waited` (`n`, `of`, `others`, `names`, `outputs`, `state`: waiting, kept or released, `said`); `readers`: `{ day, label, until, now, movedOn, said, then }` (`day` is the day readers had meanwhile; `said` the one sentence for what they see now; `then` what they had while it was held, told now: "Readers see Tue Mar 26." while that is still so, "Readers kept Sun Mar 10 until Mon Mar 11 went out." once the day or a later one has gone out; null for a day never held); `timeline` (each `{ at, time, when, kind, tone, text, app, who, after, afterMinutes, why, out, session }`: `text` has names where the app's `app` sentence has ids, `app` is null for what this session did; a step also has, where the record does, `option`, `files`, `heldBy`, `unusualIn`, `fill`, `level`, `released`, `changes`, `sentAgain`); `versions` (`v`, `is`, `at`, `when`, `file`, `name`, `rows`, `why`, `changes`, `decided`, `published`, `went`) and `got`; `choices`, `recommended`, `decidable`, `choicesNote`; `sheet`; `score`, `noScore` (`{ d, kind, said }` where the day went out here and the data has no score for it as it went out, else null); `events`, `changes`; `done`; `unjudged`, `headline`, `declared`, `expected`, `notes` |
 | `…day().choices` | What a paused day offers now: `[{ choice, label, said, may, mayWho, recommended, why, rows, noun, from, day, … }]`. `choice` is `keep`, `fill`, `asis`, `accept`, `corrected` or `wait`; `said` is what it will do; `may` whether the person acting may take it and `mayWho` the names of those who may; `rows` what readers would get of the file (null for `wait`); a fill has `from`, `fix`, `does`, `estimate`, `whole`; the recommended one has `why`, the app's own reason. `recommended` is `{ choice, label, from, why }` or null. **A paused day may offer nothing** (`decidable` false): a day stopped at a rule of the data model (Thu Mar 28 before its change) offers "Wait for the file" alone, and nothing once that is noted; `choicesNote` says why and what will let it out. Show the note, not a button |
 | `State.files(d?, ym?)` | Every file known by now: `{ id, name, about, flow, flowName, level, kind, one, noun, key, control, controlName, layer, exported, fills, fixed, awaited, builds, state, word, tone, rows, usual: [low, high], strip }`. 22 until Thu Mar 28, 09:10, then 23: the SBOM inventory is described ahead of its data from then (`awaited`, state `awaited`, word "Planned", no rows). 20 are daily (`!fixed && !awaited`). `strip` (with `ym`; null without, and for a fixed or awaited file) is a mark a day: `[{ d, dom, state, word, tone, isToday }]` |
-| `State.file(id, d?)` | One file on one day; null for an id there is none of, and for a file not described yet. All of the above, and: `date`, `label`, `day`; `said` ("0 rows · lower than all of the last 28 days"), `where`, `normal`, `usualSaid`, `usualOf`, `usualMeans`, `judged` (the range the day's own check judges by, where it differs), `past: { days, rows, n }` (the 28 days before); **`picture: { kind: 'usual' or 'mix', column }`**: which drawing says what is wrong with it, the same answer for every screen (`usual`: its rows against the days before; `mix`: that coded column's values against theirs); `values`: each coded column's values `[{ column, title, means, values: [{ value, label, n, share, shareSaid, usual, usualSaid, usualOf, last28, bad, off, judge }] }]`; `checks`: `[{ id, plain, says, kind: 'written' or 'learned', mode: 'hold' or 'warn', state: 'passed', 'held', 'unusual' or 'notJudged', word, evidence, overruled, moved, why }]` (`overruled`: a check that only warns held the day, `why` says how); `issue` (one row a cause: `level`, `said`, `app`, `evidence`); `found`; `rules` as known now (a rule about to change has `coming: { from, says, numbers, change }`; one changed has `from`, `was`, `change`); `scope` (`inScope`, `missing`, `out`, `against`, `againstName`); `feeds` (`n`, `outputs`, `waiting`); **`readers`: what readers have of it now**, `{ day, label, rows, own, how, movedOn, meanwhile }`: the last good day while its day is held or kept back; the day itself once it has gone out (`own`, with `how`: "as it arrived", "filled from Sun Mar 10", "sent again"); the latest day once a later one is out (`movedOn`); `meanwhile` is always the last good day. Null for a file that held nothing; `sent`, `filled`, `stands`, `levels` (each null where there is none); `sample` (`columns`, `rows`: the first 8, `total`, `path`, `exported`), `sampleAgain`, `samples` (the days the data carries rows for) and `sampleNote` (where `sample` is null: "The data carries this file’s rows for … only"); `strip`; `columns`; `step` |
+| `State.file(id, d?)` | One file on one day; null for an id there is none of, and for a file not described yet. All of the above, and: `date`, `label`, `day`; `said` ("0 rows · lower than all of the last 28 days"), `where`, `normal`, `usualSaid`, `usualOf`, `usualMeans`, `judged` (the range the day's own check judges by, where it differs), `past: { days, rows, n, list, pattern, likeMeans, likeBefore, judged }` (the 28 days before; **for a trend of its rows**, see `past.list` below); **`learned`: the six learned tests of the file that day, as `State.learned(id, d)`** (null for a fixed file, and before the day's files arrive); **`picture: { kind: 'usual' or 'mix', column }`**: which drawing says what is wrong with it, the same answer for every screen (`usual`: its rows against the days before; `mix`: that coded column's values against theirs); `values`: each coded column's values `[{ column, title, means, values: [{ value, label, n, share, shareSaid, usual, usualSaid, usualOf, last28, bad, off, judge }] }]`; `checks`: `[{ id, plain, says, kind: 'written' or 'learned', mode: 'hold' or 'warn', state: 'passed', 'held', 'unusual' or 'notJudged', word, evidence, overruled, moved, why }]` (`overruled`: a check that only warns held the day, `why` says how); `issue` (one row a cause: `level`, `said`, `app`, `evidence`); `found`; `rules` as known now (a rule about to change has `coming: { from, says, numbers, change }`; one changed has `from`, `was`, `change`); `scope` (`inScope`, `missing`, `out`, `against`, `againstName`); `feeds` (`n`, `outputs`, `waiting`); **`readers`: what readers have of it now**, `{ day, label, rows, own, how, movedOn, meanwhile }`: the last good day while its day is held or kept back; the day itself once it has gone out (`own`, with `how`: "as it arrived", "filled from Sun Mar 10", "sent again"); the latest day once a later one is out (`movedOn`); `meanwhile` is always the last good day. Null for a file that held nothing; `sent`, `filled`, `stands`, `levels` (each null where there is none); `sample` (`columns`, `rows`: the first 8, `total`, `path`, `exported`), `sampleAgain`, `samples` (the days the data carries rows for) and `sampleNote` (where `sample` is null: "The data carries this file’s rows for … only"); `strip`; `columns`; `step` |
 | `State.compare(id, d)` | The two versions of a file sent again: the data's counts (`rows`, `keys`, `repeated`, `onlyFirst`, `onlySecond`, `changed`, `byColumn`, `examples`), `byValue` (each coded value's count in both: `column`, `title`, `value`, `label`, `first`, `second`, `firstShare`, `secondShare`), `first`, `second` (sample rows), `name`, `label`, `arrived`, `when`, `why`, `said`. Null until the second has arrived |
 | `State.canvas(level?, d?)` | A level of the pipeline: `'top'` (the estate's own flow) or `'hr'`, `'inventory'`, `'feeds'`, `'applications'`; null for any other. `nodes` (the data's node with `title`, `state`, `word`, `tone`, `role`: `cause`, `path`, `waits` or null; a flow's card has `enter`, the level to open; null on the card of a flow added here, which has no level of its own), `edges`, `groups` (Files, then the notebooks), `hold`, `heldAt` (where the day's hold is, whatever level this is: `level`, `name`, `here`, `file`, `fileName`, `said`, `open`), `focus` (the node a paused day opens on), `levels`, `date`, `label`, `day` |
 | `…canvas().hold` | The hold, drawn: `{ open, cause, causeIsFlow, file, name, said, path: [[from, to]…], nodes, waits, elsewhere, total }`. `cause` is the file where it is on this level, else its flow's card. **`path` reads from the cause outward**: each edge starts at a node an earlier edge (or the cause) reached, so it can be drawn in order; every node of `waits` is reached. `total` is how many tables the day keeps back, `waits` those of them on this level and `elsewhere` how many more wait off it (11, 10 and 1 on the estate's own level on Wed Mar 27). `open` is false once the day is decided: the path is then history, not an alarm |
@@ -177,6 +177,97 @@ these side by side names the day and passes the same one to each.
 | `State.questions(text?)` | The four questions the journeys ask, in the brief's words, for the command bar's examples; `here` marks this scenario's. With a text, those it means, the best first, each with a `score` |
 | `State.catalogue()` | The flows made already: the data's fields, `added`, `has`, `readsSaid`, `sits` (where its card would sit: `node`, `edges`), `ran` (its run: `day`, `label`, `published`, `outputs`: each one's `rows`, `columns`, `first`; null for a flow that cannot be added as it is) |
 | `State.access()` | Each person with what they may and may not decide and what they own; each part with its owners |
+| `State.cell(d?)` | **What a calendar day's cell may show** (below). The calendar's day (State.month's) in counts, for a cell that says more than a strip of ticks |
+| `State.learned(id, d?)` | **The six learned tests** of a daily file, or of a watched step, on a day, with their numbers (below). Null for an id that is neither (or a file nobody has described yet) |
+| `State.tests(id, d?)` | **Every check of a daily file on a day**, in DATA.checks' fixed order (schema, fresh, amount, blanks, values, rules, scope, needs, due, reconcile, shares, shape, hours, pairs, forest, classifier): `[{ id, plain, says, kind: 'written' or 'learned', mode: 'hold', 'warn' or 'off', state, word, said, spoke, of, numbers }]`. `state` is State.file's check state (`passed`, `held`, `unusual`, `notJudged`), `off` for a check the file doesn't run (`needs` on every file, and the forest on Org units, the control catalogue and the control mappings), `notArrived` before its files arrive. `said` is the first finding's sentence, or null. `spoke`: on how many of the days known by now the check said something (held or unusual); `of`: how many days are known (60 at the record's end). `numbers` is the learned test's (as `State.learned`), null for a written check. Null for a fixed file, a step or an unknown id |
+| `State.impact(d?)` | **What waits on a day, and what it means** (below) |
+| `State.coming(d?)` | **What is known at the clock about what comes after a day** (below). Its day, where none is named, is today (not the page's day) |
+
+#### The overview's parts, field by field
+
+**`State.cell(d)`**: `{ d, dom, wd, label, short, named, holiday, outcome, how, word, mark, tone, said, when, isToday,
+toCome, noData, needs, holds, out, files, outputs, wentOut, score, cause, decided, sentAgain, events, changes }`.
+
+| Field | What it is | From |
+|---|---|---|
+| `outcome` … `said`, `needs`, `holds`, `out` | As the calendar's day (State.month) has them | `dayKnown` |
+| `when` | `today`, `past` or `toCome`; `noData` true for a day to come, a day whose files haven't arrived, or a day outside the record | clock |
+| `files` | `{ expected, arrived, states, byFlow }`. `expected`: the 20 daily files; `arrived`: 20 once the day's files are in, else 0. `states`: `{ fine, unusual, held, decided, refused, notJudged, late }`, how many files were in each state that day, from the calendar's ticks: `held` a file that held a day that still waits, `decided` a file that held a day someone has decided (published or kept back), `late` **null: the record has one arrival a day** (DATA.md §5). They add up to `arrived`. `byFlow`: `[{ flow, name, n, worst, word, tone, states }]`, the four flows that have daily files (HR organisation 2, Inventory 2, Evidence feeds 13, the estate's own 3), each with its files' states and the worst of them (refused, held, unusual, not judged, fine). Null `states` and an empty `byFlow` on a day with no data | `ticks` (DATA.files[].days) |
+| `outputs` | `{ of, out, waiting, kept }`, counted as State.outputs counts them: `waiting` the outputs the day kept back while it still holds them, `kept` where the day was kept back, `out` the rest; `of` with the flows added here. Null counts on a day with no data | DATA.days[].waited |
+| `wentOut` | When something of the day first went out to readers: `{ at, time, when, afterMinutes }` (minutes after its files arrived; 0 on a day that went out on its own, as the record has it). Null where nothing has | the record's moments |
+| `score` | `{ value, from, fromLabel, change, said, published }`: the day's published score as State.month has it, the day it is set against (the last day before it with a published score), the change in points and signed ("+0.3", "0.0"). `published` false, the rest null, where the day has no published score | `scoreOn`; arithmetic |
+| `cause` | `{ file, kind, id, name, human, said }`: the day's lead finding in its shortest form (`human`, "Access reviews arrived empty"), as State.month's | DATA.days[].cause |
+| `decided` | `{ text, how, word, option, by, at, when, afterMinutes, after, out, steps }`: what was done (State.month's `done`, said once), who did it last, how long after the day was held (minutes, and "47 h"), whether anything it held back went out, how many decisions. Null on a day nobody decided | `doneOf` |
+| `sentAgain` | How many files were sent again for the day, by now | the record's moments |
+| `events` | `[{ id, name, kind, label }]`: the events written down by now that cover the day | DATA.events |
+| `changes` | `[{ id, said, session }]`: the rule changes that **take effect** that day (not those written down that day) | DATA.changes, the session's |
+
+**`State.learned(id, d)`**: `[{ id, plain, says, kind: 'learned', mode, state, word, said, detail, numbers, why }]`,
+always the six in this order: `shares`, `shape`, `hours`, `pairs`, `classifier`, `forest`. `mode` is the file's
+(`warn`, or `off`: the forest on Org units, the control catalogue and the control mappings; null for a watched step,
+which has no modes in the data); `state` is
+State.file's check state (`passed`, `held`, `unusual`, `notJudged`), `off`, or `notArrived`; for a step it is `unusual`
+or `held` where the day's findings about the step are evidence of the test, else `passed`. `said` and `detail`: the
+first finding's sentence and detail, null where it said nothing. `why`: why there are no numbers (the forest's or the
+classifier's own words; the hours': "The files have no time of day: the hours test has nothing to judge."). `numbers`
+is null where the record has none; else, by test:
+
+| Test | `numbers` | Every day, or only where a learned test spoke that day |
+|---|---|---|
+| `forest` | `{ score, cut, speaks, days, higher, scores, from, to, top, why: null }`. `score`: the isolation forest's score for the day (0 to 1); `cut`: what it must pass (0.5 or the highest learned day's, the larger); `speaks`: `score > cut`; `days`: the earlier days it learned from; `higher`: how many of them scored as high or higher (0: odder than every one). `scores[]`: each learned day's own score in day order, rounded to two places, from `from` to `to` (a strip of ticks). `top[]`: what set the day apart most, `{ name, columns, titles, said, credit }` (`said` is the app's words with today's number and the usual) | `score`, `cut`, `speaks`, `days`, `higher` every day for a file; `scores`, `from`, `to`, `top` only on a day a learned test spoke (else null). A step: only on such a day |
+| `classifier` | `{ auc, floor, speaks, z, n, days, like, columns, why: null }`. `auc`: held-out AUC (0.5 chance, 1 told apart every time); `floor`: the highest AUC random labels reached on the same rows; `speaks`: an AUC of 0.7, four standard errors over chance and 0.05 over the floor; `z`: standard errors over chance; `n`: rows a side; `days`: how many like days it compared with; `like[]`: those days; `columns[]`: `{ column, title, share }`, what tells the day's rows apart, each column's share of the AUC lost when its values are shuffled, the largest first | `auc`, `floor`, `speaks`, `n`, `days` every day for a file; `z`, `like`, `columns` only on a day a learned test spoke (else null). Never for a step: its kept rows are a run's table (DATA.md §5) |
+| `shares` | `{ found: [{ kind: 'share' or 'gone', said, severity, was, column, title, value, label, share, usual, expected, n, of, moved }] }`: each share that spoke, with the judge's range (`usual`, `expected`, 0 to 1), the rows with the value (`n`) of the day's rows (`of`), and `moved` (rows between today's count and the count at its usual share). **Every value's share every day, and its usual range, is already in `State.file(id, d).values`** | Only on a day it spoke |
+| `pairs` | `{ found: [...] }`: a new pair (`kind: 'pair'`: `columns`, `titles`, `cells` (the values together), `labels`, `rows`, `predicted: 0`, `neverIn`: the days of history it was never seen in) or a pair beyond what its columns predict (`kind: 'combo'`: `columns`, `titles`, `cells`, `labels`, `rows` together, `predicted` from the two columns' own counts and the usual odds, `within` `[low, high]` the rows the judge's range allows, `first` and `second`: the rows with each value, `of`: the day's rows); each with `said`, `detail`, `severity` | Only on a day it spoke |
+| `shape` | `{ found: [{ column, title, quantile, value, usual, expected, said, severity }] }` | Only on a day it spoke: none did in the two months |
+| `hours` | Always null, with `why` | |
+
+On a day a learned test spoke (state `held` or `unusual`), its `numbers` are there: 15 of the 15 file-days of the
+record, among them Findings on Tue Mar 19 (AUC 0.711 against three like days, Status and Scanner telling the rows
+apart), CMDB on Sun Mar 17 (the forest past every one of 201 days), Backups on Mon Mar 11 (a new pair, Pass with
+Partial, 469 apps, never together in 223 days), Findings on Tue Feb 20 (every severity gone) and, on a step, Platform
+impact on Thu Mar 7 (log-dc on 9.1% of results, usually 10 to 13%).
+
+**`State.file(id, d).past`**, beside `days`, `rows`, `n`:
+
+| Field | What it is |
+|---|---|
+| `list[]` | Each of the 28 days before (as `days`): `{ d, label, rows, state, word, tone, like, judged, usual }`. `state` is the file's state that day (`fine`, `unusual`, `held`, `refused`, `notJudged`), or `decided` (word "Decided") for a held day someone has decided; `tone` as the calendar's. `like`: whether the judge's pattern takes the day as like the selected one, the days the history doesn't learn from left out (a held day not published as is); null where the data has no verdict for the selected day. `judged`: the judge's own range for the rows as it stood that day; `usual`: the map's (the middle of the 28 days before it) |
+| `pattern`, `likeMeans` | `weekly`, `monthly` or `none`, and in words ("Every day of the four weeks before"). Findings is monthly; every other file `none`, so its like days are the 27 before, less the days left out |
+| `likeBefore[]` | The like days before the record's first day (in January), which `list` can't hold |
+| `judged` | The judge's range for the selected day itself (`[low, high]`), every day; `State.file().judged` has it only where the day's finding does |
+
+"Usual" is thus three things, each said: `usual` on a file and on `past.list` is the map's, the tenth to the ninetieth
+percentile of the 28 days before; `judged` is the judge's, its model of the days before (the weeks and the month before,
+by the pattern) as the record's verdicts used it; a coded value's `usual` in `values` is the judge's where the day's
+finding has it, else the map's.
+
+**`State.impact(d)`**: `{ d, label, outcome, word, state, waits, n, of, out, kept, bySection, byLayer, product,
+pipeline, outputs, readers, since, waitedMinutes, waited, score, held, path, choices, reads }`. A day that held nothing
+back has `n` 0, `out` = `of`, empty lists and `score` with the day's own.
+
+| Field | What it is | From |
+|---|---|---|
+| `state` | `waiting` (it still holds them), `kept` (kept back), `released` (they have gone out since); `waits` true while they wait | `dayKnown` |
+| `n`, `of`, `out`, `kept` | The outputs the day held back, of all; those that went out and are safe (`of − n` while it waits); those kept back | DATA.days[].waited |
+| `bySection[]`, `byLayer[]` | The waiting outputs grouped by notebook (Bronze, Org, Apps, Posture, Product) and by layer (bronze, silver, gold): `{ name, n, of, names, outputs, contracts }`. `of`: the group's outputs in all; `outputs[]`: `{ id, name, rows, day, noun }`, the rows readers still see in each, of the day readers have meanwhile (null once released), and what a row is; `contracts`: how many have a declared contract. Each list's `n` adds up to the day's `n` | DATA.outputs[].section, `.layer`, `.contract`, `.noun`; `readersHave` |
+| `product`, `pipeline` | `{ n, of, names }`: the waiting outputs people read as the published product, and the steps inside the pipeline. **What tells them apart in the record is the contract**: the flow declares one (ODCS, `flow.json` `contracts`) for each of the 13 tables of the Product notebook and for nothing else | DATA.outputs[].contract |
+| `outputs[]` | Each waiting output: `{ id, name, flow, flowName, section, layer, noun, role: 'product' or 'pipeline', contract, dashboard, readers }`; `dashboard` true for the six tables the posture dashboard reads | DATA.flow.product.tables |
+| `readers`, `since`, `waitedMinutes`, `waited` | The day readers see instead (`readersOf`: `day`, `label`, `now`, `nowLabel`, `movedOn`, `said`) and since when the day has waited (the moment it was held), in minutes and in words ("2 h", to the clock) | `readersOf`, `dayKnown` |
+| `score` | `{ out, value, last }`: whether the day's score is out, its value, and the last published score before it (`{ d, label, value }`) | `scoreOn` |
+| `held[]` | The files that held the day: `{ id, name, flow }` | DATA.days[].held |
+| `path` | `{ from, to, nodes, edges }`: the way from the held files to the waiting outputs, every dataset on a path between them (the held files first) and the edges `[from, to]` among them, as ids. Null where no file held the day | DATA.graph |
+| `choices[]` | What each option of the decision sheet would do, from the day's recorded sheet (State.day's `choices`): `{ choice, label, said, rows, noun, day, recommended, why, releases, may }`. `releases`: how many of the waiting outputs it lets out: all `n` for a choice that publishes (as each recorded decision's `released` did), 0 for keep and wait. Empty where nothing waits | `choicesOf` |
+| `reads[]` | The readers the record names of the waiting outputs: `{ kind, id, name, reads, waiting, source, … }`. `dashboard`: the posture dashboard (Control Posture v1) and the six tables it reads (`DATA.flow.product.tables`); `catalogue`: a catalogue flow whose steps read a waiting output, with `added` (Certificates reads TLS checked; Ownership reads Apps, App owners and Org units: `DATA.catalogue[].steps[].reads`); `page`: a page of the site that shows a flow this one reads, with `href` (Evidence feeds' own page, which shows the feeds' checked files: `DATA.flow.pages`). The record has no reader who looked | as `source` says |
+
+**`State.coming(d)`**: `{ d, label, now, files, arrival, changes, events, named }`, as known at the clock.
+
+| Field | What it is | From |
+|---|---|---|
+| `files[]` | The daily files still to arrive on the day (all 20 where its files haven't arrived by now, else none): `{ id, name, flow, exported }`, `exported` the time its system exports it each day ("01:10") | DATA.files[].exported |
+| `arrival` | When a day's files usually arrive: `{ time, days, of }`, the commonest arrival time of the days arrived by now ("05:25", on 56 of 56) | DATA.days[].arrived |
+| `changes[]` | The rule changes written down by now that take effect after the day: `{ id, from, fromLabel, said, kind, recorded, inDays, session }`, the soonest first | DATA.changes, the session's |
+| `events[]` | The events written down by now that begin after the day: `{ id, name, from, until, kind, label, inDays }` | DATA.events |
+| `named` | The calendar's next named day after it: `{ d, label, name, holiday, inDays }` (after the record: Tue Apr 9, Patch Tuesday, from `DATA.flow.namedAhead`) | DATA.flow.named, `.namedAhead` |
 
 ### Acts
 
@@ -498,6 +589,22 @@ Each of these comes back with `illustration: true` and a `why`, or is left out. 
   `applications()` is empty and flagged.
 - **The app's brief.** `brief()` is the engine's wording of the day's recorded facts.
 
+**The overview's parts** (State.cell, State.learned, State.tests, State.impact, State.coming; DATA.md §3 `learned`)
+
+- **A file that arrived late.** A day has one arrival time: `files.states.late` is null, never 0.
+- **The classifier on a watched step**, and every learned number of two watched steps on 16 days (`posture_wide`,
+  `failing_by_unit`): their `numbers` are null. The forest's learned days, the classifier's like days, columns and `z`
+  are carried only for a day a learned test spoke; on other days those fields are null.
+- **The hours test.** No file has a time of day: its `numbers` are always null, with `why`.
+- **A reader who looked.** `impact().reads` are the readers the record names (the dashboard's tables, the catalogue's
+  flows, the site's pages), not people who read anything. A catalogue flow that is not added reads nothing yet: its
+  `added` says so.
+- **What a choice would publish, table by table, on a day still waiting.** `releases` is the count of the outputs that
+  wait behind the day's run, which a publishing decision lets out (as the record's decisions did); the rows each table
+  would then have are not in the data until a run makes them.
+- **When each file of a day is expected.** `coming().files[].exported` is each system's export time; `arrival` the
+  day's one arrival time, as it usually is.
+
 **Everywhere**
 
 - **The record's 91 entries.** `record()` is told from the days' timelines, the changes and the events: 81 entries at
@@ -515,7 +622,7 @@ node tools/three-jobs/scripts/core-smoke.cjs      # the runtime, in a browser (n
 
 `state-test.cjs` evaluates `data.js` with a stand-in for `window`, requires both scripts, and walks the eleven journeys
 through the engine. It prints one line a journey, then one line for each defect the review of 2026-11-30 found and
-fixed (R01 to R26), and exits 0: 37 lines. Among what the journeys hold: every one of the 60 days, both months' counts,
+fixed (R01 to R26), then five for the overview's parts (O1 to O5), and exits 0: 42 lines. Among what the journeys hold: every one of the 60 days, both months' counts,
 headlines and cards (a card's `waits` null where the data's card has none), the waiting list and the score's reading
 equal the data's own at the record's end; `tryRule` over
 the 14 days equals the trial the data carries; the segments' failing counts add up to the record's own mark for every
@@ -523,7 +630,14 @@ control. Among what the defects hold: a day's cause names a file or says what el
 once its day has gone out, and what they had meanwhile; rose only on what waits now; a file described ahead is known
 once it is described; a paused day that offers nothing is no dead end; every field of a day is there on every day; undo
 takes back an act, not the person or the draft; every proposed check, every form of `applications()` and every month's
-card has the same fields; the day a selector takes where none is named.
+card has the same fields; the day a selector takes where none is named. The overview's parts are called on every one
+of the 60 days and, for files, on all 20 daily files each day: a cell's files add up to 20, flow by flow and state by
+state, and its outputs to all of them, as the calendar says the day (O1); the six learned tests in order, their numbers
+wherever a learned test spoke, the forest speaking exactly where its score passes its cut, the 16 checks in order with
+the same state as State.file's, and the record's own examples (Findings' AUC 0.71, CMDB's forest, Backups' new pair,
+Platform impact's share) (O2); a file's 28 days before, each with its state, likeness and ranges (O3); what waits,
+grouped by section, by layer and as product or pipeline, adding up to the day's waiting outputs, with the way from the
+held file to each (O4); what comes, at the clock and at the record's end (O5).
 
 `core-smoke.cjs` serves a page of four small test views on `data.js`, `core.js` and `state.js` and checks what Node
 cannot: mounting, the back and forward buttons, the panel, a sheet with its promise and its focus, keys, a toast with

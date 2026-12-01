@@ -1,0 +1,33 @@
+/* join-echo: no beak; the week's band ends with the week (try.js); the masthead's numeral wears the cell's brackets.
+   The brackets are the cell's own device (look.src.css .lk-brackets): 2 px, cerulean, corners only, never a closed
+   box. Their colour is --lk-here-mark, the cell's; on the rose masthead in light it is --lk-here, a step darker, so
+   that the marks keep 3:1 on the rose (the cell's own rose tile is lit the same way). */
+:root[data-try~="join-echo"] .lk-beak { display: none; }
+:root[data-try~="join-echo"] .lk-band { border-radius: var(--r-2); }
+
+:root[data-try~="join-echo"] .lk-date .lk-n { position: relative; gap: 0; margin-left: 14px; }
+/* where the panel is a column beside the calendar, the left bracket lines up with the panel's text below it */
+@container ov (min-width: 860px) { :root[data-try~="join-echo"] .lk-date .lk-n { margin-left: 6px; } }
+:root[data-try~="join-echo"] .lk-date { column-gap: 20px; }
+/* the look's tighter masthead (look.js tighten): the right bracket still keeps its 8 px from the weekday */
+:root[data-try~="join-echo"] .ov-p-head[data-lk-tight] .lk-date { column-gap: 16px; }
+:root[data-try~="join-echo"] .lk-date .lk-n::after {
+  /* job: the selected day's mark, echoed from the calendar cell */
+  --join-echo-b: var(--lk-here-mark); --a: 7px; --t: 2px;
+  content: ""; position: absolute; inset: -5px -7px -4px -7px; width: auto; height: auto; margin: 0; border-radius: 0; box-shadow: none;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--join-echo-b), var(--join-echo-b)) 0 0 / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--join-echo-b), var(--join-echo-b)) 0 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--join-echo-b), var(--join-echo-b)) 100% 0 / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--join-echo-b), var(--join-echo-b)) 100% 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--join-echo-b), var(--join-echo-b)) 0 100% / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--join-echo-b), var(--join-echo-b)) 0 100% / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--join-echo-b), var(--join-echo-b)) 100% 100% / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--join-echo-b), var(--join-echo-b)) 100% 100% / var(--t) var(--a) no-repeat;
+  transition: opacity var(--d-2) var(--ease);
+}
+:root[data-try~="join-echo"] .ov-panel[data-lk-tone="bad"] .lk-date .lk-n::after { --join-echo-b: var(--lk-here); }
+/* the Month face, or the Month tab chosen: no day to echo */
+:root[data-try~="join-echo"] .k-tab:not([aria-selected="true"]) .lk-date .lk-n::after,
+:root[data-try~="join-echo"] .ov-panel[data-face="month"] .lk-date .lk-n::after { opacity: 0; background: none; }

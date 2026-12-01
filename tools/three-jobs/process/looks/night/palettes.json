@@ -1,0 +1,56 @@
+{
+  "about": "Themes of the night look by one rule (palettes.cjs reads this; r1-themes.md is the study). A theme turns the ground and its tinted greys; the lightness ladder is the same in every theme but 'contrast', which stretches it; 'do this' (action) and 'where you are' (here) stay in the free arc of hue (190 to 325); rose, amber and green keep their hue in every theme and move only in lightness, where contrast needs it. Hues are OKLCH degrees, chromas OKLCH C. cobalt is the look as it is (no try is written for it): it is here so that the generator is checked against the present look and its table printed beside the others.",
+  "states": { "rose": 355, "amber": 80, "green": 155, "keepOff": 35, "chromatic": 0.06 },
+  "caps": { "dark": 0.036, "light": 0.02, "warm": 0.015, "warmFrom": 30, "warmTo": 130, "olive": [90, 110] },
+  "themes": [
+    {
+      "name": "cobalt", "label": "Cobalt", "present": true,
+      "idea": "The look as it is: the brand's smalt in the ground, the action and the link; cerulean for where you are.",
+      "dark":  { "h": 265, "c": 0.034, "glow": { "h": 264, "c": 0.14 }, "deep": { "h": 264, "c": 0.13 } },
+      "light": { "h": 265, "c": 0.02,  "glow": { "h": 268, "c": 0.09 } },
+      "action": { "h": 265 }, "here": { "h": 232 }
+    },
+    {
+      "name": "cobalt-soft", "label": "Cobalt, softer",
+      "idea": "The present blue with the ground's chroma near halved, so the grounds read as a cool grey and cerulean, smalt and the states are the only colour; the cobalt light behind the rail and the frame kept, a step quieter.",
+      "dark":  { "h": 264, "c": 0.019, "glow": { "h": 264, "c": 0.12 }, "deep": { "h": 264, "c": 0.1 } },
+      "light": { "h": 264, "c": 0.011, "glow": { "h": 266, "c": 0.07 } },
+      "action": { "h": 265 }, "here": { "h": 226 }
+    },
+    {
+      "name": "graphite", "label": "Graphite",
+      "idea": "A ground with almost no hue (a breath of the brand's), so smalt, cerulean and the three states carry every bit of colour on the page; a faint smalt light behind the rail.",
+      "dark":  { "h": 262, "c": 0.004, "glow": { "h": 264, "c": 0.06 }, "deep": { "h": 264, "c": 0.03 } },
+      "light": { "h": 262, "c": 0.003, "glow": { "h": 264, "c": 0.03 } },
+      "action": { "h": 265 }, "here": { "h": 230 }
+    },
+    {
+      "name": "kiln", "label": "Kiln",
+      "idea": "A warm dark: the ground turned near the brand blue's complement and held to a warm grey (stone, not mud), so the smalt button and the cerulean are the ground's complements, the strongest pair on the wheel; a low ember light behind the rail.",
+      "dark":  { "h": 50, "c": 0.011, "glow": { "h": 44, "c": 0.055 }, "deep": { "h": 44, "c": 0.04 } },
+      "light": { "h": 62, "c": 0.01, "glow": { "h": 55, "c": 0.04 } },
+      "action": { "h": 266 }, "here": { "h": 228 }
+    },
+    {
+      "name": "plum", "label": "Plum",
+      "idea": "An aubergine ground (the brand hue turned 40 degrees, smalt being a violet-leaning cobalt), a violet action 20 degrees off it, and a cyan for where you are a quarter turn away; a violet light behind the rail.",
+      "dark":  { "h": 305, "c": 0.028, "glow": { "h": 300, "c": 0.13 }, "deep": { "h": 300, "c": 0.11 } },
+      "light": { "h": 305, "c": 0.014, "glow": { "h": 300, "c": 0.08 } },
+      "action": { "h": 287 }, "here": { "h": 212 }
+    },
+    {
+      "name": "deepsea", "label": "Deep sea",
+      "idea": "A deep teal-blue ground (the brand hue turned 50 degrees back), the smalt action kept, and a pale aqua for where you are; a sea-blue light behind the rail.",
+      "dark":  { "h": 222, "c": 0.026, "glow": { "h": 228, "c": 0.1 }, "deep": { "h": 232, "c": 0.09 } },
+      "light": { "h": 222, "c": 0.014, "glow": { "h": 222, "c": 0.06 } },
+      "action": { "h": 266 }, "here": { "h": 192, "c": 0.125, "band": 0.16 }
+    },
+    {
+      "name": "contrast", "label": "Cobalt, high contrast", "ladder": "high",
+      "idea": "Not another look: the present blue with the lightness ladder stretched (a darker ground, brighter text, firmer lines) and the states and accents lifted to match, for those who ask for more contrast.",
+      "dark":  { "h": 265, "c": 0.03, "glow": { "h": 264, "c": 0.12 }, "deep": { "h": 264, "c": 0.12 } },
+      "light": { "h": 265, "c": 0.016, "glow": { "h": 268, "c": 0.06 } },
+      "action": { "h": 265 }, "here": { "h": 232 }
+    }
+  ]
+}

@@ -142,6 +142,10 @@ the owner is still choosing, the next change is one file and going back is one w
 - A look may replace the overview's join: `window.OverviewBinding = { place(ctx) { ... } }` is called by
   `views/home.js` after every draw, selection, tab, resize and font load in place of the page's own line (the comment
   at `placeLine` says what `ctx` holds).
+- One part of the overview may be tried on its own: `window.OverviewParts` (cell, why, waits, extra, foot,
+  cellsHead) from `tries/<id>/try.js` and `try.css`, opened with `index.html?try=<id>[,<id>]` and pictured with
+  `node scripts/try-shots.cjs <id> <folder>` (app/tries/README.md). `?palette=<id>` sets `data-palette` for
+  `looks/night/palettes.css`; `?sources=N` draws every calendar cell as N files (the stress picture).
 - The rules of §4 hold inside a look, with what the pass changed: colours and their jobs are DIRECTION.md §5's third
   pass; Martian Mono may be set at 11 px for short labels (`scripts/smoke.cjs` accepts 11 for that face alone).
 - To compare looks like for like: `node scripts/look-shots.cjs <id|none> <folder>` takes the same nineteen pictures

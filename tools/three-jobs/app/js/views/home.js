@@ -73,6 +73,12 @@
  * when), ov-say (the block from the headline to what it reaches), ov-going (what was going on), ov-score and ov-chart
  * (the score and its line, on Month), ov-wire (the line, an SVG; [hidden] when off), ov-notch (its end), ov-p-head (the
  * panel's head), ov-p-state (the day's state in it), ov-sofar (the day so far).
+ * Parts a try may replace (window.OverviewParts, "parts that are tried" below; app/tries/README.md): cell (inside
+ * button.ov-day), why (inside section[data-part=why], under its label), waits (inside section[data-part=waits], under
+ * its label), extra (section.ov-extra[data-part=extra], after Why and before what waits; none by default), foot
+ * (div.ov-foot[data-part=foot] under both cards; none by default) and cellsHead (div.ov-cells-head[data-part=cells-head]
+ * at the foot of the month's head, over the weekday names; none by default). ?sources=N draws every cell's strip as
+ * N files (the stress picture).
  * Dropped with the old layouts: story-back, story-decide; story-prev and story-next (the calendar's raised days and
  * Month's list are the way through the days that needed someone); i.ov-line (the line is the SVG ov-wire); ov-switch (the
  * Day | Month switch is the panel's own tabs); ov-p-line and ov-rec-k (the first line is the Day tab; Recommended is
@@ -166,6 +172,54 @@
     return parts.join('. ');
   }
 
+  // ------------------------------------------------------------------------------------- parts that are tried ----
+  // window.OverviewParts = { cell, why, waits, extra, foot, cellsHead }: a try (app/tries/<id>/, opened with
+  // ?try=<id>; app/tries/README.md) may register a function for any of them. It is read at every draw, so a file loaded
+  // before the first draw may fill it. A part is called with a context and returns the node that stands INSIDE its
+  // wrapper in place of the page's own; null, anything that is not a node, or a throw (logged) leaves the page's own.
+  // The wrappers, their hooks and classes stay the page's. Nothing registered: nothing here is called.
+
+  /** The function a try registered for a part, or null. */
+  function partOf(name) {
+    const parts = root.OverviewParts;
+    return parts && typeof parts[name] === 'function' ? parts[name] : null;
+  }
+  /** What every part's context holds besides its own. */
+  const common = () => ({ h, State, Kit, Charts, App, Icons: root.Icons || root.icon || null });
+  /** A part's node, or null where none is registered or it gave none. A list is taken as a fragment. */
+  function tryPart(name, ctx) {
+    const fn = partOf(name);
+    if (!fn) return null;
+    let out = null;
+    try { out = fn(Object.assign(common(), ctx)); } catch (e) { if (root.console) root.console.error('OverviewParts.' + name, e); return null; }
+    if (Array.isArray(out)) { const frag = doc.createDocumentFragment(); App.add(frag, out); out = frag; }
+    return out && typeof out === 'object' && typeof out.nodeType === 'number' ? out : null;
+  }
+  /** A list of nodes (null and lists skipped as h does) as one fragment: what a part's base() returns. */
+  function fragment(kids) { const frag = doc.createDocumentFragment(); App.add(frag, kids); return frag; }
+
+  // The stress picture (?sources=N, 21 to 5000; index.html reads it into window.__sources): every day's cell is
+  // drawn as if N files came, the day's own twenty repeated in order with their ids made unique; a state other than
+  // "as usual" is not multiplied (a day with one held file has one among N). A state about the whole day (to come, not
+  // arrived) is every file's, so it is kept in every copy. The cell alone takes these: nothing else on the page.
+  const DAY_WIDE = { toCome: 1, notArrived: 1 };
+  const stressN = () => { const n = +root.__sources; return n >= 21 && n <= 5000 ? Math.floor(n) : 0; };
+  /** The ticks a day's cell draws: the day's own, or N of them in the stress picture. */
+  function ticksOfCell(day) {
+    const n = stressN(), own = day.ticks || [];
+    if (!n || !own.length) return own;
+    const out = [];
+    for (let k = 0; out.length < n; k++) {
+      own.forEach(function (t) {
+        if (out.length >= n) return;
+        if (!k) { out.push(t); return; }
+        const usual = t.state === 'fine' || DAY_WIDE[t.state];
+        out.push(Object.assign({}, t, { id: t.id + '~' + k }, usual ? null : { state: 'fine', word: '', tone: '' }));
+      });
+    }
+    return out;
+  }
+
   /** Whether the page has a phone's room: a month of numerals and marks. */
   const narrow = () => !!view.root && view.root.clientWidth > 0 && view.root.clientWidth < 560;
   /** Whether the calendar and the panel stand in one column: under 71 px a day beside a panel of 360 (home.css's 860). */
@@ -245,7 +299,40 @@
         h('h2.ov-mname', { id: 'ov-month' }, month.name),
         h('div.ov-mnav', { role: 'group', 'aria-label': 'Month' }, step(before, 'chevron-left', 'month-prev', 'PageUp'), step(after, 'chevron-right', 'month-next', 'PageDown')),
         h('span.ov-mseg', null, seg)),
-      line, covers);
+      line, covers, cellsHead(month));
+  }
+
+  /** Under the counts and what the page covers, over the weekday names: a key to the cells' marks, where a try gives
+   *  one (it is asked again when the calendar gives way to the timeline, ctx.mode saying which shows). */
+  function cellsHead(month) {
+    if (!partOf('cellsHead')) { view.at.cellsHead = null; return null; }
+    const el = h('div.ov-cells-head', { 'data-part': 'cells-head' });
+    view.at.cellsHead = el;
+    fillCellsHead(month);
+    return el;
+  }
+  function fillCellsHead(month) {
+    const el = view.at.cellsHead;
+    if (!el) return;
+    const own = tryPart('cellsHead', { month, mode: view.p.mode, small: narrow() });
+    App.put(el, own);
+    el.hidden = !own;
+  }
+
+  /** Under the two cards, as wide as both, where a try gives something: drawn again whenever the selection changes. */
+  function foot() {
+    if (!partOf('foot')) { view.at.foot = null; return null; }
+    const el = h('div.ov-foot', { 'data-part': 'foot' });
+    view.at.foot = el;
+    fillFoot();
+    return el;
+  }
+  function fillFoot() {
+    const el = view.at.foot;
+    if (!el) return;
+    const own = tryPart('foot', { day: dayOf(view.p.day), date: view.p.day, month: view.month, face: faceOf(view.p), mode: view.p.mode, stacked: stacked() });
+    App.put(el, own);
+    el.hidden = !own;
   }
 
   // ------------------------------------------------------------------------------------------------ calendar ----
@@ -266,18 +353,32 @@
   function cell(month, day, i, small) {
     const at = placeOf(month, i), here = arrived(day);
     const flagged = day.changes.some((c) => c.role === 'from');
-    const ticks = here && day.ticks.length ? Charts.ticks(day.ticks, small ? { height: 8 } : undefined) : null;
-    if (ticks) view.at.ticks.push(ticks);
-    return h('button.ov-day', {
+    const marks = ticksOfCell(day);
+    // the inside, as fresh nodes each time it is asked for (a try may take some and leave others)
+    const charts = [];
+    const pieces = function () {
+      const strip = here && marks.length ? Charts.ticks(marks, small ? { height: 8 } : undefined) : null;
+      if (strip) charts.push(strip);
+      const numeral = h('span.ov-day-n.num', null, day.dom), flag = flagged ? Kit.icon('flag', { size: 12, cls: 'ov-day-flag' }) : null;
+      return { top: h('span.ov-day-top', null, numeral, flag), numeral, flag, glyph: needed(day) ? glyph(day) : null,
+        today: day.isToday ? h('span.ov-day-now', null, 'Today') : null, chart: strip, strip: strip ? h('span.ov-day-ticks', null, strip) : null };
+    };
+    const inside = (p) => [p.top, p.glyph, p.today, p.strip];
+    let own = null;
+    if (partOf('cell')) {
+      own = tryPart('cell', { day, date: day.d, month, index: i, small: !!small, ticks: marks, pieces: pieces(),
+        base: () => fragment(inside(pieces())) });
+    }
+    const kids = own || inside(pieces());
+    const button = h('button.ov-day', {
       type: 'button', tabindex: '-1', 'data-act': 'day', 'data-day': day.d, 'data-out': day.outcome, 'data-row': at.row, 'data-col': at.col,
       'data-raised': needed(day), 'data-today': !!day.isToday, 'data-tone': day.tone === 'bad' ? 'bad' : null, 'data-later': !here,
       'aria-label': nameOfDay(day), 'aria-pressed': here ? String(view.p.day === day.d) : null, 'aria-disabled': here ? null : 'true',
       style: { gridColumn: at.col + 1, gridRow: at.row + 1 },
-    },
-      h('span.ov-day-top', null, h('span.ov-day-n.num', null, day.dom), flagged ? Kit.icon('flag', { size: 12, cls: 'ov-day-flag' }) : null),
-      needed(day) ? glyph(day) : null,
-      day.isToday ? h('span.ov-day-now', null, 'Today') : null,
-      ticks ? h('span.ov-day-ticks', null, ticks) : null);
+    }, kids);
+    // the strips that stand in the cell light a file pointed at (onFile); those a try left out are not on the page
+    charts.forEach((c) => { if (button.contains(c)) view.at.ticks.push(c); });
+    return button;
   }
 
   /** What was going on, as a thin bar along the top of the days it covers (a bar a week it runs through). */
@@ -574,19 +675,32 @@
     const file = c.file ? State.file(c.file, day.d) : null;
     const output = !file && c.kind === 'output' ? State.output(c.id, day.d) : null;
     const flowName = (file && file.flowName) || c.flowName || (output && output.flowName) || '';
-    const link = h('button.ov-where', { type: 'button', 'data-act': 'hold-cause', 'aria-label': 'Open ' + c.name + (flowName ? ', in ' + flowName : ''), onclick: () => openPanel(c.subject) },
-      Kit.icon(file ? 's-file' : c.kind === 'step' ? 's-step' : 's-output', { size: 14 }), h('b', null, c.name),
-      flowName ? h('span', null, flowName) : null, Kit.icon('chevron-right', { size: 14, cls: 'ov-go' }));
     const tone = waitsNow(day) ? undefined : 'ink';
-    const picture = file ? (file.picture && file.picture.kind === 'mix' ? Charts.picture(file, { max: 2, tone }) : Charts.picture(file, { size: 'hero', height: 104, tone }))
-      : output ? outputPicture(output, day) : null;
     const sent = day.waitsFor === 'sent' ? (day.versions || []).filter((x) => x.is === 'sent' && !x.published).pop() : null;
     // under a mix the picture and the headline say the share; the file's own sentence is about its rows, a second matter
     const said = file && !(file.picture && file.picture.kind === 'mix') ? file.said : null;
-    return sec('Why', [link,
-      sent ? h('p.ov-note-line', null, Kit.icon('rotate-cw', { size: 14 }), h('span.num', null, 'Sent again ' + fmt.wd(date.of(sent.at)) + ', ' + fmt.time(sent.at))) : null,
-      picture ? h('div.ov-pic', null, picture) : null,
-      said ? h('p.ov-pic-said', null, sentence(upper(said.replace(/ · /, ', ')))) : null], { 'data-part': 'why' });
+    const kids = function () {
+      const link = h('button.ov-where', { type: 'button', 'data-act': 'hold-cause', 'aria-label': 'Open ' + c.name + (flowName ? ', in ' + flowName : ''), onclick: () => openPanel(c.subject) },
+        Kit.icon(file ? 's-file' : c.kind === 'step' ? 's-step' : 's-output', { size: 14 }), h('b', null, c.name),
+        flowName ? h('span', null, flowName) : null, Kit.icon('chevron-right', { size: 14, cls: 'ov-go' }));
+      const picture = file ? (file.picture && file.picture.kind === 'mix' ? Charts.picture(file, { max: 2, tone }) : Charts.picture(file, { size: 'hero', height: 104, tone }))
+        : output ? outputPicture(output, day) : null;
+      return [link,
+        sent ? h('p.ov-note-line', null, Kit.icon('rotate-cw', { size: 14 }), h('span.num', null, 'Sent again ' + fmt.wd(date.of(sent.at)) + ', ' + fmt.time(sent.at))) : null,
+        picture ? h('div.ov-pic', null, picture) : null,
+        said ? h('p.ov-pic-said', null, sentence(upper(said.replace(/ · /, ', ')))) : null];
+    };
+    const own = partOf('why') ? tryPart('why', partCtx(day, { base: () => fragment(kids()) })) : null;
+    return sec('Why', own || kids(), { 'data-part': 'why' });
+  }
+
+  /** The context of a part of the day face (why, waits, extra): the day, and what why() works from. */
+  function partCtx(day, more) {
+    const c = day.cause || null, file = c && c.file ? State.file(c.file, day.d) : null;
+    const output = c && !file && c.kind === 'output' ? State.output(c.id, day.d) : null;
+    const cause = c ? { record: c, file, output, flowName: (file && file.flowName) || c.flowName || (output && output.flowName) || '',
+      picture: file ? file.picture || null : null, said: file ? file.said || null : null, tone: waitsNow(day) ? 'bad' : 'ink' } : null;
+    return Object.assign({ day, date: day.d, cause, waitsNow: waitsNow(day) }, more);
   }
 
   /** What waits: the outputs as squares, the ones that wait named. For a day decided: what it held back, how long. */
@@ -599,17 +713,21 @@
       const ids = w.outputs.map((x) => x.id);
       o = Object.assign({}, o, { waiting: w.n, list: (o.list || []).map((x) => (ids.indexOf(x.id) >= 0 ? Object.assign({}, x, { state: 'waiting', word: 'Waits' }) : x)) });
     }
-    const squares = h('button.ov-sq', { type: 'button', 'data-act': 'hold-outputs', 'aria-label': (o.waiting ? fmt.n(o.waiting) + ' of ' + fmt.plural(o.of, 'output') + ' wait' : fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' published') + '. Open the outputs',
+    const squares = () => h('button.ov-sq', { type: 'button', 'data-act': 'hold-outputs', 'aria-label': (o.waiting ? fmt.n(o.waiting) + ' of ' + fmt.plural(o.of, 'output') + ' wait' : fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' published') + '. Open the outputs',
       onclick: () => go('outputs', { date: day.d }) }, Charts.squares(o));
+    const part = (kind, label, kids) => {
+      const own = partOf('waits') ? tryPart('waits', partCtx(day, { kind, label, outputs: o, waited: w || null, waitNames: () => waitNames(day.d, w), base: () => fragment(kids()) })) : null;
+      return sec(label, own || kids(), { 'data-part': 'waits' });
+    };
     if (now && w && w.n) {
-      return sec('What waits', [squares, h('p.ov-sq-said', null, h('b', null, namesSaid(waitNames(day.d, w))), h('span', null, ' wait; ' + fmt.n(w.others) + ' went out.'))], { 'data-part': 'waits' });
+      return part('waits', 'What waits', () => [squares(), h('p.ov-sq-said', null, h('b', null, namesSaid(waitNames(day.d, w))), h('span', null, ' wait; ' + fmt.n(w.others) + ' went out.'))]);
     }
     // Past the wait every square is published, and a grid of them all alike says nothing: the words and a line to Outputs.
     if (w && w.n) {
       const done = day.done, held = done && done.after ? ' Held ' + done.after + '.' : '';
-      return sec('What it held back', [h('p.ov-sq-said.ov-ink', null, sentence(upper(w.said)) + held), outLine(day)], { 'data-part': 'waits' });
+      return part('held', 'What it held back', () => [h('p.ov-sq-said.ov-ink', null, sentence(upper(w.said)) + held), outLine(day)]);
     }
-    return sec('What went out', outLine(day), { 'data-part': 'waits' });
+    return part('out', 'What went out', () => outLine(day));
   }
   /** What went out on a day, as one line that opens Outputs on it. */
   function outLine(day) {
@@ -687,15 +805,26 @@
       return h('span.ov-fl', null, h('span.ov-fl-n', null, f.name), h('span.ov-fl-t', null, Charts.ticks(own, { height: 14 })), h('span.ov-fl-c.num', null, fmt.plural(own.length, 'file')));
     }).filter(Boolean);
     const files = h('button.ov-sq.ov-fls', { type: 'button', 'data-act': 'hold-files', 'aria-label': fmt.plural(n, 'file') + ' arrived. Open the pipeline', onclick: () => go('pipeline', { date: day.d }) }, rows);
-    const out = outLine(day);
-    let score = null;
-    if (s && s.value !== null && s.value !== undefined) {
-      const series = (State.kpis(date.month(day.d))[2].series || []).filter((x) => x.d <= day.d);
-      score = h('div.ov-dscore', null,
-        h('p.ov-sq-said', null, 'Score ', h('b.num', null, fmt.n1(s.value)), s.change ? h('span.num', null, ' · ' + s.change + (s.from ? ' since ' + fmt.wd(s.from) : '')) : null),
-        series.length > 1 ? h('span.ov-dspark', null, Charts.spark(series, { height: 24, label: 'Score' })) : null);
-    }
-    return [sec('Files by flow', files, { 'data-part': 'files' }), sec(titleOf('outputs', 'Outputs'), [out, score], { 'data-part': 'waits' })];
+    const outputs = function () {
+      const out = outLine(day);
+      let score = null;
+      if (s && s.value !== null && s.value !== undefined) {
+        const series = (State.kpis(date.month(day.d))[2].series || []).filter((x) => x.d <= day.d);
+        score = h('div.ov-dscore', null,
+          h('p.ov-sq-said', null, 'Score ', h('b.num', null, fmt.n1(s.value)), s.change ? h('span.num', null, ' · ' + s.change + (s.from ? ' since ' + fmt.wd(s.from) : '')) : null),
+          series.length > 1 ? h('span.ov-dspark', null, Charts.spark(series, { height: 24, label: 'Score' })) : null);
+      }
+      return [out, score];
+    };
+    const label = titleOf('outputs', 'Outputs');
+    const own = partOf('waits') ? tryPart('waits', partCtx(day, { kind: 'ordinary', label, outputs: State.outputs(day.d), waited: null, waitNames: () => [], base: () => fragment(outputs()) })) : null;
+    return [sec('Files by flow', files, { 'data-part': 'files' }), extraOf(day), sec(label, own || outputs(), { 'data-part': 'waits' })];
+  }
+
+  /** A further section of the day face, after Why (or the files) and before what waits, where a try gives one. */
+  function extraOf(day) {
+    const own = partOf('extra') ? tryPart('extra', partCtx(day, { base: () => fragment([]) })) : null;
+    return own ? h('section.ov-sec.ov-extra', { 'data-part': 'extra' }, own) : null;
   }
 
   /** The Day face: conclusion first, the action last. The head (the day's tab and its state) is the panel's. */
@@ -705,7 +834,7 @@
     const v = view.v, isV = !!(v && v.day && v.day.d === d);
     const parts = headParts(day);
     const head = h('h2.ov-headline', { id: 'ov-headline', 'data-size': isV || waitsNow(day) ? null : 'past' }, h('b', null, whole(sentence(parts.lead))), parts.detail ? [' ', h('span', null, whole(sentence(parts.detail)))] : null);
-    const body = arrived(day) && (needed(day) || day.cause) ? [why(day), waits(day)] : arrived(day) ? ordinary(day) : [];
+    const body = arrived(day) && (needed(day) || day.cause) ? [why(day), extraOf(day), waits(day)] : arrived(day) ? ordinary(day) : [];
     const note = isV && v.note ? h('p.ov-note-line', null, Kit.icon('info', { size: 14 }), v.note) : null;
     return [
       pinLine(d),
@@ -961,6 +1090,7 @@
       Kit.swap(inner, (x) => { App.put(x, panelInside()); });
       if (view.scrollPanel) { view.scrollPanel = false; el.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); }
     }
+    fillFoot();
     grids().forEach(restStop);
     placeLine(true);
   }
@@ -1119,7 +1249,7 @@
   function stage() {
     const month = view.month;
     view.at.slot = h('div.ov-slot', null, slot(month));               // drawn first: the panel's Month reads the month before from it
-    const el = h('div.ov-stage', { 'data-mode': view.p.mode }, monthHead(month), view.at.slot, panel(), wire());
+    const el = h('div.ov-stage', { 'data-mode': view.p.mode }, monthHead(month), view.at.slot, panel(), foot(), wire());
     view.at.stage = el;
     return el;
   }
@@ -1131,6 +1261,8 @@
     view.at.bgrid = view.at.before = null;
     App.put(view.at.slot, slot(view.month));
     if (view.root.querySelector('.ov-stage')) view.root.querySelector('.ov-stage').setAttribute('data-mode', view.p.mode);
+    fillCellsHead(view.month);
+    fillFoot();
     settle(focus);
   }
 

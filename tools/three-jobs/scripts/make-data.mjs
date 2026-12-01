@@ -18,6 +18,10 @@
 // folder: only a run makes them. So the script runs the flow again in the engine (smaltdb, as `npm run deps` installs
 // it) on the folder's own files for a few days, and takes a table only where its content hash is the recorded run's.
 // `--no-engine` leaves `published` out, and says so in `meta`.
+//
+// What the learned checks counted (`learned`) is the app's own functions called on each day's verdict told again; for
+// the classifier, the kept rows the recorder kept in the engine are made again from the folder's files and held to the
+// first-day answers the build shipped (see "the classifier's kept rows, made again" below).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -36,12 +40,12 @@ if (!DIR || !existsSync(join(DIR, 'loads.json'))) {
   process.exit(2);
 }
 /** The most the data file may weigh, in bytes. */
-const BUDGET = 450_000;
+const BUDGET = 520_000;
 
 // ------------------------------------------------------------------ the app's own code, bundled as the script starts
 
 const src = (p) => JSON.stringify(join(ROOT, p));
-const CORE = ['across', 'agree', 'brief', 'calendar', 'catalogue', 'context', 'datamodel', 'days', 'decision', 'document', 'events', 'explain', 'fill', 'gates', 'hold', 'inforce', 'levels', 'measures', 'month', 'ontology', 'ontologypage', 'overview', 'plan', 'policy', 'posture', 'register', 'rules', 'step', 'tiers', 'told'];
+const CORE = ['across', 'agree', 'ahead', 'apart', 'brief', 'calendar', 'catalogue', 'combos', 'context', 'datamodel', 'days', 'decision', 'document', 'events', 'explain', 'fill', 'gates', 'history', 'hold', 'inforce', 'levels', 'measures', 'month', 'news', 'ontology', 'ontologypage', 'overview', 'plan', 'policy', 'posture', 'register', 'rules', 'step', 'tiers', 'told'];
 const CORE_ENTRY = `${CORE.map((m) => `export * as ${m} from ${src(`src/core/${m}.ts`)};`).join('\n')}\nexport * as datalist from ${src('src/app/datalist.ts')};\n`;
 const ENGINE_ENTRY = `
 export { Database } from 'smaltdb/engine';
@@ -391,11 +395,15 @@ const retold = new Map();
  * levels and excuses its claim names. Taken only where the tail is the one the claim names (by its root) and the story
  * comes out saying what the claim said: then its numbers are the app's own. Null otherwise.
  */
-function retoldOf(run, source) {
-  const key = `${run.seq}|${lower(source)}`;
-  if (retold.has(key)) return retold.get(key);
+function retoldOf(run, source, withApart = false, keep = true) {
+  const key = `${run.seq}|${lower(source)}${withApart ? '|apart' : ''}`;
+  if (keep && retold.has(key)) return retold.get(key);
   let out = null;
   try {
+    // With the classifier (`learned`, below): the sample as the recorder had it when the run ran, and the run's own
+    // kept rows, each made again from the folder's files. Without it, as every field before `learned` was made.
+    const apart = withApart ? apartFor(run, source) : undefined;
+    if (withApart && !apart) throw new Error('no kept rows');
     const e = rawOf(run);
     const claim = (e?.about.claims ?? []).find((c) => lower(c.source) === lower(source)) ?? (e?.about.holds ?? []).find((h) => h.claim && lower(h.claim.source) === lower(source))?.claim;
     const base = baseOf(source);
@@ -408,17 +416,101 @@ function retoldOf(run, source) {
         const dayDoc = C.plan.forDay(doc, { [period ?? 'day']: e.about.day }, e.at);
         const file = C.measures.appendPeriods(base.file, [...tail, own]);
         const ranges = C.hold.claimRanges(file, claim.slot, claim.every, { doc: dayDoc, source: claim.source, skip: claim.skip, levels: claim.levels, ...(claim.excuses ? { excuses: claim.excuses } : {}) });
-        const story = C.hold.flowStory(ranges, claim.slot.slice(0, 10), dayDoc, claim.source, undefined, undefined, claim.file, claim.excuses);
-        if (story.state === claim.state && story.head === claim.head) out = { story, claim, dayDoc, base, at: e.at };
+        const story = C.hold.flowStory(ranges, claim.slot.slice(0, 10), dayDoc, claim.source, undefined, apart, claim.file, claim.excuses);
+        if (story.state === claim.state && story.head === claim.head) out = { story, claim, dayDoc, base, at: e.at, ...(keep ? {} : { ranges, apart }) };
       }
     }
   } catch {
     out = null;
   }
-  retold.set(key, out);
+  if (keep) retold.set(key, out);
   return out;
 }
 const storyOf = (run, source) => retoldOf(run, source)?.story ?? null;
+
+// ------------------------------------------------------------------ the classifier's kept rows, made again
+//
+// The classifier (core/apart.ts) judges a day's kept rows against the kept rows of like days. The recorder kept them in
+// the engine (src/plugin/sample.ts `sampleTable`: every k-th row of the file's table as it was read, k = ceil(rows / 800),
+// a fill's mark left out, then `keepSample`, stratified by the counted columns) and appended each day's first run's to
+// the source's sample (scripts/data/record.ts `keepDay`); the folder keeps only the sample as it stood before Feb 1. The
+// same rows are made again here from each run's own file, read as its binding declares it. Held to the engine: for all
+// 20 daily files, Thu Feb 1's rows made here give the very inputs (by sha256) of the classifier's first-day answers the
+// build shipped (ranges.<source>.json `apart`), and a verdict is taken only where, told again with them, it says what
+// the record says (`retoldOf`).
+
+/** Each file a source was read from, by its sha256: its daily loads and the files sent again. */
+const pathBySha = new Map();
+for (const [id, s] of Object.entries(raw.sources)) for (const l of [...(s.loads ?? []), ...(s.deliveries ?? [])]) if (l.sha256 && l.file) pathBySha.set(`${lower(id)}|${l.sha256}`, l.file);
+const typedValue = (type, v) => (v === '' ? null : /INT|REAL|DOUBLE|FLOAT|NUMERIC|DECIMAL/i.test(type) ? Number(v) : v);
+const keptCache = new Map();
+/** A run's kept rows of a file source, as `sampleTable` keeps them; null where the run's file isn't in the folder. */
+function keptOf(run, source) {
+  const f = (run?.about.files ?? []).find((x) => lower(x.source) === lower(source));
+  const path = f ? pathBySha.get(`${lower(source)}|${f.sha256}`) : null;
+  const m = (run?.about.measures ?? []).find((x) => lower(x.source) === lower(source));
+  const b = raw.sources[source];
+  if (!path || !m || !b?.columns) return null;
+  const key = `${source}|${path}`;
+  if (keptCache.has(key)) return keptCache.get(key);
+  const csv = csvOf(path);
+  const declared = b.columns.map(([c]) => c);
+  const types = Object.fromEntries(b.columns);
+  const kept = declared.filter((c) => lower(c) !== 'filled_from');
+  const at = kept.map((c) => csv.columns.indexOf(c));
+  const rows = at.some((i) => i < 0) ? null : csv.rows.map((r) => kept.map((c, k) => typedValue(types[c], r[at[k]] ?? '')));
+  let out = null;
+  if (rows) {
+    const every = Math.max(1, Math.ceil(rows.length / (4 * C.apart.SAMPLE_KEEP)));
+    // The counted columns, as the recorder's settings have them (core/measures.ts `settingsFor`): the history's values
+    // that are counted, not those only followed.
+    const counted = Object.entries(baseOf(source)?.file.values ?? {}).filter(([, vh]) => vh.counts).map(([c]) => c);
+    const strata = counted.map((c) => kept.indexOf(c)).filter((i) => i >= 0);
+    out = C.apart.keepSample(rows.filter((_, i) => i % every === 0), strata, C.apart.SAMPLE_KEEP);
+  }
+  keptCache.set(key, out);
+  return out;
+}
+/** Each source's sample as it grew: the folder's own (before Feb 1), then each day's first run's kept rows added, at the
+ * moment of that run. */
+const sampleSteps = new Map();
+function samplesOf(source) {
+  if (sampleSteps.has(source)) return sampleSteps.get(source);
+  let steps = null;
+  const entry = list.samples?.[source];
+  if (entry && isFile(source) && existsSync(join(DIR, entry.path))) {
+    // `appendSample` copies every row it keeps; sixty copies of twenty samples don't fit in memory. So each step is
+    // made as it does it (the day added after the last, the days older than the window dropped) over rows shared between
+    // the steps, which nothing changes; the first five steps are held to `appendSample` itself.
+    let s = J(entry.path);
+    steps = [{ at: '', sample: s }];
+    for (const [day, run] of [...firstRun].sort((a, b) => (a[1].at < b[1].at ? -1 : a[1].at > b[1].at ? 1 : 0))) {
+      const kept = keptOf(rawOf(run) ?? run, source);
+      if (!kept || s.days.includes(day) || (s.days.length && day <= s.days.at(-1))) continue;
+      const from = C.calendar.plusDays(day, -C.apart.SAMPLE_WINDOW);
+      const all = [...s.days, day];
+      const rows = [...s.rows, kept];
+      const keepAt = all.map((_, k) => k).filter((k) => all[k] > from);
+      const next = { ...s, days: keepAt.map((k) => all[k]), rows: keepAt.map((k) => rows[k]) };
+      if (steps.length <= 5 && JSON.stringify(C.apart.appendSample(s, day, kept)) !== JSON.stringify(next)) throw new Error(`the sample of ${source} isn't made as appendSample makes it`);
+      s = next;
+      steps.push({ at: run.at, sample: s });
+    }
+  }
+  sampleSteps.set(source, steps);
+  return steps;
+}
+/** The classifier's inputs for a run: the sample as it stood when the run ran (each day kept before it), and the run's
+ * own kept rows. Undefined for a step (its rows are a run's table, which only the engine makes) and a run whose file
+ * isn't in the folder. */
+function apartFor(run, source) {
+  const steps = samplesOf(source);
+  const e = rawOf(run) ?? run;
+  const today = steps ? keptOf(e, source) : null;
+  if (!steps || !today) return undefined;
+  const sample = steps.filter((x) => x.at < e.at).at(-1).sample;
+  return { sample, today };
+}
 /** A finding's numbers, as its story has them: today's value, the usual range, the guess, and what it is about. */
 function numbersOfFinding(t) {
   const label = (column, value) => { try { const v = JSON.parse(value); return v === null ? 'blank' : String(v); } catch { return value; } };
@@ -1012,6 +1104,167 @@ const FILES = model.datasets.map((d) => {
   };
 });
 
+// ------------------------------------------------------------------ what the learned checks counted
+//
+// For every watched dataset and every day: the verdict of the day's run told again (`retoldOf`, with the classifier's
+// kept rows for a file), and only where it says what the record says. Then the app's own numbers behind each learned
+// check: the forest's evidence (core/combos.ts `forestEvidence`, as the Models tab calls it), the classifier's
+// (core/apart.ts `apartEvidence`, as `newsOf` calls it, through `flowStory`), and the findings of the shares, pairs,
+// shape and hours checks as the story has them; and for the rows over time, the judge's own range for the day and which
+// of the 28 days before are like it.
+
+/** Thu Feb 1's kept rows, held to the classifier's first-day answers the build shipped: every daily file's must give
+ * the same inputs (sha256), or the rows made here are not the engine's and nothing of the classifier is taken. */
+const aheadHeld = (() => {
+  const out = { files: 0, same: 0 };
+  for (const id of Object.keys(raw.sources)) {
+    const entry = list.ranges?.[id];
+    if (!entry || !raw.sources[id].loads || !existsSync(join(DIR, entry.path))) continue;
+    const r = J(entry.path);
+    const run = firstRun.get(r.day);
+    const a = run ? apartFor(run, id) : undefined;
+    if (!r.apart?.length || !a) continue;
+    out.files++;
+    C.ahead.giveAhead(r.apart);
+    const before = C.ahead.aheadServed();
+    const dayDoc = C.plan.forDay(doc, { [period ?? 'day']: r.day }, run.at);
+    const judge = C.news.judgeOf(dayDoc, id);
+    C.apart.apartEvidence(a.sample, a.today, r.day, judge.pattern, () => true, (c) => judge.models?.(c) != null, () => []);
+    if (C.ahead.aheadServed() > before) out.same++;
+    else console.warn(`${id}: the kept rows made again are not the engine's`);
+    C.ahead.forgetAhead();
+  }
+  return out;
+})();
+const CLASSIFIER_HELD = aheadHeld.files > 0 && aheadHeld.same === aheadHeld.files;
+if (!CLASSIFIER_HELD) console.warn(`the kept rows made again gave the shipped first-day inputs for ${aheadHeld.same} of ${aheadHeld.files} files: the classifier's numbers are left out`);
+
+const LEARNED_CHECKS = ['shares', 'shape', 'hours', 'pairs', 'classifier', 'forest'];
+const r3 = (x) => (typeof x === 'number' && Number.isFinite(x) ? Math.round(x * 1000) / 1000 : null);
+const r4 = (x) => (typeof x === 'number' && Number.isFinite(x) ? Math.round(x * 10000) / 10000 : null);
+const r1 = (x) => (typeof x === 'number' && Number.isFinite(x) ? Math.round(x * 10) / 10 : null);
+const valueText = (v) => { try { const x = JSON.parse(v); return x === null ? BLANK : String(x); } catch { return String(v); } };
+const pairCell = (key) => { try { const xy = JSON.parse(key); return Array.isArray(xy) ? xy.map((x) => (x === null ? BLANK : String(x))) : null; } catch { return null; } };
+const SPOKE = (f) => f.severity === 'alert' || f.severity === 'warn' || f.was === 'alert' || f.was === 'warn';
+
+/** A learned finding's numbers, as the story has them, by its check. */
+function learnedFinding(f, h, day) {
+  const base = { kind: f.kind, said: f.title, ...(f.detail ? { detail: f.detail } : {}), severity: f.severity, ...(f.was ? { was: f.was } : {}), ...(f.excused ? { excused: true } : {}) };
+  if (f.kind === 'share' || f.kind === 'gone') {
+    delete base.detail;      // its numbers are its own fields
+    // `moved`: the rows between today's count and the count at its usual share (the finding's own `rows`); `n` and `of`:
+    // the rows with the value that day and the day's rows, as the history counted them.
+    const k = h.file.days.indexOf(day);
+    const of = k >= 0 ? h.file.rows[k] : null;
+    return { ...base, column: f.columns?.[0] ?? null, value: f.values?.[0] !== undefined ? valueText(f.values[0]) : null, share: r4(f.value), usual: f.range ? [r4(f.range.low), r4(f.range.high)] : null, expected: f.range ? r4(f.range.expected) : null, n: of !== null && typeof f.value === 'number' ? Math.round(f.value * of) : null, of, moved: typeof f.rows === 'number' ? f.rows : null };
+  }
+  if (f.kind === 'pair') {
+    const m = /never together in ([\d,]+) days/.exec(f.detail ?? '');
+    return { ...base, columns: [...(f.columns ?? [])], cells: (f.values ?? []).map(pairCell).filter(Boolean), rows: typeof f.rows === 'number' ? f.rows : null, predicted: 0, neverIn: m ? Number(m[1].replace(/,/g, '')) : null };
+  }
+  if (f.kind === 'combo') {
+    const [a, b] = f.columns ?? [];
+    const key = f.values?.[0];
+    const k = h.file.days.indexOf(day);
+    const places = key && k >= 0 ? C.history.comboPlaces(h.file, `${a}|${b}`, key) : null;
+    const t = places ? C.history.comboTable(places, k, h.file.rows[k]) : null;
+    return {
+      ...base, columns: [a, b], cells: [pairCell(key)].filter(Boolean), rows: typeof f.rows === 'number' ? f.rows : null,
+      predicted: t && f.range ? Math.round(C.history.comboPredicted(t, f.range.expected)) : null,
+      within: t && f.range ? [Math.round(C.history.comboPredicted(t, f.range.low)), Math.round(C.history.comboPredicted(t, f.range.high))] : null,
+      first: t ? t.x : null, second: t ? t.y : null, of: h.file.rows[k] ?? null,
+    };
+  }
+  if (f.kind === 'shape') {
+    return { ...base, column: f.columns?.[0] ?? null, quantile: f.metric?.q !== undefined ? C.history.QUANTILES[f.metric.q] : null, value: r3(f.value), usual: f.range ? [r3(f.range.low), r3(f.range.high)] : null, expected: f.range ? r3(f.range.expected) : null };
+  }
+  if (f.kind === 'hours') return { ...base, got: f.hours?.got ?? null, usual: f.hours?.usual ?? null, from: f.hours?.from ?? null, to: f.hours?.to ?? null, fall: f.hours?.fall ?? null };
+  return base;
+}
+
+/** The like days among the 28 before a day, as a bit a day: bit k-1 set where the day k days before is like it. */
+function likeMask(likes, day) {
+  let mask = 0;
+  for (const x of likes) {
+    const k = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${x}T00:00:00Z`)) / 86400000);
+    if (k >= 1 && k <= 28) mask += 2 ** (k - 1);
+  }
+  return mask;
+}
+
+const LEARNED = {};
+const learnedCounts = { verdicts: 0, told: 0, classifier: 0, forest: 0, spoke: 0 };
+/** A series of the record's days, one value a day, null where there is none. */
+const series = () => days.map(() => null);
+for (const id of Object.keys(doc.publish?.watch ?? {})) {
+  if (!list.histories[id]) continue;
+  const fileSource = isFile(id);
+  // A file's figures every day; a watched step's only on the days a learned check spoke of it.
+  const every = fileSource;
+  const out = { file: fileSource, pattern: null, untold: [] };
+  if (every) Object.assign(out, {
+    rows: { low: series(), high: series() },
+    like: series(),
+    forest: { score: series(), cut: series(), days: series(), higher: series(), why: {} },
+    classifier: { auc: series(), floor: series(), speaks: series(), n: {}, days: series(), why: {} },
+  });
+  out.spoke = {};
+  days.forEach((day, i) => {
+    const run = dayFindings(day).run ?? firstRun.get(day);
+    if (!run || !(rawOf(run)?.about.claims ?? []).some((c) => lower(c.source) === lower(id))) return;
+    learnedCounts.verdicts++;
+    const x = (fileSource && CLASSIFIER_HELD ? retoldOf(run, id, true, false) : null) ?? retoldOf(run, id, false, false);
+    if (!x) { out.untold.push(i); return; }
+    learnedCounts.told++;
+    const h = x.ranges;
+    const judge = C.news.judgeOf(x.dayDoc, id);
+    out.pattern = judge.pattern;
+    const names = C.news.flowNames(x.dayDoc, id);
+    const leaveOut = (c) => judge.models?.(c) != null;
+    const found = x.story.findings.filter((f) => LEARNED_CHECKS.includes(f.check ?? C.gates.checkOf(f.kind)));
+    const spoke = found.filter(SPOKE);
+    const detail = {};
+    if (every) {
+      // The judge's own range for the day's rows (what `numbers.rows.usual` is on a finding), and the like days.
+      const amount = h.of({ of: 'trips' })?.at(day);
+      if (amount) (out.rows.low[i] = Math.round(amount.low), out.rows.high[i] = Math.round(amount.high));
+      out.like[i] = likeMask(C.apart.likeDays({ days: h.file.days }, day, judge.pattern, (d) => !h.learnsFrom(d)), day);
+    }
+    // The forest.
+    if (!judge.checks || judge.checks.forest !== 'off') {
+      const e = C.combos.forestEvidence(h, day, { names, label: C.news.labelOf(names), leaveOut });
+      if ('why' in e) { if (every) (out.forest.why[e.why] ??= []).push(i); }
+      else {
+        learnedCounts.forest++;
+        if (every) (out.forest.score[i] = r3(e.score), out.forest.cut[i] = r3(e.cut), out.forest.days[i] = e.learned.length, out.forest.higher[i] = e.learned.filter((y) => y.score >= e.score).length);
+        if (spoke.length) detail.forest = { score: r3(e.score), cut: r3(e.cut), speaks: e.speaks, from: e.learned[0]?.day ?? null, to: e.learned.at(-1)?.day ?? null, scores: e.learned.map((y) => (Number.isFinite(y.score) ? Math.round(y.score * 100) / 100 : null)), top: e.top.map((t) => ({ name: t.name, columns: t.columns, said: t.words, credit: r3(t.credit) })) };
+      }
+    }
+    // The classifier: only a file's (a step's kept rows are a run's table, which only the engine makes).
+    if (x.apart && (!judge.checks || judge.checks.classifier !== 'off')) {
+      const e = C.apart.apartEvidence(x.apart.sample, x.apart.today, day, judge.pattern, (d) => h.learnsFrom(d), leaveOut, (since) => h.movedSince(since, day));
+      if ('why' in e) (out.classifier.why[e.why] ??= []).push(i);
+      else {
+        learnedCounts.classifier++;
+        const fnd = e.found;
+        out.classifier.auc[i] = r3(fnd.auc); out.classifier.floor[i] = r3(fnd.floor); out.classifier.speaks[i] = e.speaks ? 1 : 0; out.classifier.days[i] = e.days.length;
+        if (fnd.n !== C.apart.SAMPLE_KEEP) out.classifier.n[i] = fnd.n;
+        if (spoke.length) detail.classifier = { auc: r3(fnd.auc), z: r1(fnd.z), floor: r3(fnd.floor), n: fnd.n, speaks: e.speaks, like: [...e.days], columns: fnd.columns.map((c) => ({ column: c.column, share: r3(c.share) })) };
+      }
+    }
+    for (const check of ['shares', 'shape', 'hours', 'pairs']) {
+      const mine = spoke.filter((f) => (f.check ?? C.gates.checkOf(f.kind)) === check).map((f) => learnedFinding(f, h, day));
+      if (mine.length) detail[check] = mine;
+    }
+    if (spoke.length) (learnedCounts.spoke++, out.spoke[i] = detail);
+  });
+  if (every) out.like = out.like.map((m) => (m === null ? '' : m.toString(36))).join(',');
+  if (out.pattern === null) continue;
+  if (!out.untold.length) delete out.untold;
+  LEARNED[id] = out;
+}
+console.log(`learned: ${learnedCounts.told} of ${learnedCounts.verdicts} verdicts told again, ${learnedCounts.spoke} where a learned check spoke; forest ${learnedCounts.forest}, classifier ${learnedCounts.classifier}; first-day kept rows the engine's for ${aheadHeld.same} of ${aheadHeld.files} files`);
+
 // ------------------------------------------------------------------ the outputs
 
 const OUTPUTS = model.outputs.map((o) => {
@@ -1175,6 +1428,10 @@ const FLOW = {
   hold: [...(doc.publish?.hold ?? [])], reach: doc.publish?.reach ?? null,
   counts: { flows: (doc.flows ?? []).length, files: doc.sources.length, daily: list.daily.length, steps: doc.steps.length, outputs: OUTPUTS.length, watched: watched.size, days: days.length, entries: rec.entries.length },
   named,
+  // The calendar's named days after the record's last, for two months: what is known ahead of a day.
+  ...((() => { const ahead = Array.from({ length: 61 }, (_, k) => C.calendar.plusDays(last, k + 1)).flatMap((d) => { const n = C.calendar.namedOf(d, calendar); return n ? [{ d, name: n, ...(C.calendar.holidayOf(d, calendar) ? { holiday: true } : {}) }] : []; }); return ahead.length ? { namedAhead: ahead } : {}; })()),
+  // The other pages of the site that show a flow this one reads (loads.json `pages`): a reader the record names.
+  ...(raw.pages && Object.keys(raw.pages).length ? { pages: Object.entries(raw.pages).map(([flow, p]) => ({ flow, href: p.href })) } : {}),
 };
 const CHECKS = Object.fromEntries(C.gates.CHECK_NAMES.map((id) => [id, { plain: C.explain.CHECK_PLAIN[id], says: C.gates.CHECK_SAID[id], ...(C.gates.WRITTEN.has(id) ? { written: true } : { learned: true }) }]));
 const WORDS = {
@@ -1357,6 +1614,9 @@ const DATA = {
   compared: COMPARED,
   catalogue: CATALOGUE,
   scenes: SCENES,
+  learned: LEARNED,
+  // What every step reads, by id, as the flow writes it (the canvases draw a read flow as one card).
+  graph: Object.fromEntries(doc.steps.map((st) => [st.id, [...(st.inputs ?? [])]])),
   ...(PUBLISHED ? { published: PUBLISHED } : {}),
 };
 // One line a part, so a change to one part is one line of a diff.

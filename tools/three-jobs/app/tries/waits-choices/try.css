@@ -1,0 +1,112 @@
+/* tries/waits-choices/try.css: what readers get, each way (try.js says what is drawn). */
+
+[data-try~="waits-choices"] {
+  /* the recommended row's ground: the panel's well, a step above the card */
+  --wc-rec-bg: color-mix(in oklab, var(--ink) 6%, transparent);
+  /* a row pointed at */
+  --wc-hover-bg: color-mix(in oklab, var(--ink) 9%, transparent);
+  /* the bar's track: where rows could be, drawn faintly so an empty bar still reads as a bar */
+  --wc-track: color-mix(in oklab, var(--ink) 14%, transparent);
+}
+
+/* the page's "Recommended: …" above Decide says what the first row says: hidden while the rows show */
+[data-try~="waits-choices"] body:has(.wc-ways) .ov-rec { display: none; }
+
+/* how long it has waited stands on the label's line, at its right */
+[data-try~="waits-choices"] .ov-sec[data-part="waits"]:has(.wc-clock) { position: relative; }
+
+[data-try~="waits-choices"] .wc { display: grid; gap: 6px; min-width: 0; }
+
+/* ---- the impact line ---- */
+[data-try~="waits-choices"] .wc-imp {
+  display: flex; align-items: flex-start; gap: var(--s-2); width: 100%; min-width: 0; margin: 0; padding: 0;
+  border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--t-13); font-weight: 500; line-height: 18px;
+  text-align: start; cursor: pointer; border-radius: var(--r-1);
+}
+[data-try~="waits-choices"] .wc-imp:hover .wc-imp-t { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+[data-try~="waits-choices"] .wc-pause { flex: none; margin-top: 2px; color: var(--bad); }
+[data-try~="waits-choices"] .wc-imp-t { flex: 1 1 auto; min-width: 0; text-wrap: pretty; }
+[data-try~="waits-choices"] .wc-clock {
+  position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; gap: var(--s-1); line-height: 16px;
+  font-family: "Geist Mono", ui-monospace, monospace; font-size: var(--t-12); font-weight: 400; color: var(--muted); white-space: nowrap;
+}
+
+/* ---- the ways ---- */
+[data-try~="waits-choices"] .wc-ways { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+[data-try~="waits-choices"] .wc-way { min-width: 0; }
+[data-try~="waits-choices"] .wc-way-b {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) 36px auto; grid-template-areas: "name tag bar fig" "said said said said" "why why why why";
+  align-items: center; column-gap: var(--s-2); width: 100%; min-width: 0; margin: 0; padding: 2px var(--s-2);
+  border: 0; border-radius: var(--r-1); background: none; color: var(--ink-2); font: inherit; font-size: var(--t-13); line-height: 18px;
+  text-align: start; cursor: pointer;
+  transition: background-color var(--d-1, 120ms) var(--ease, ease);
+}
+[data-try~="waits-choices"] .wc-way-b:hover { background: var(--wc-hover-bg); }
+[data-try~="waits-choices"] .wc-is-rec .wc-way-b { background: var(--wc-rec-bg); padding-block: 3px 4px; color: var(--ink); }
+[data-try~="waits-choices"] .wc-is-rec .wc-way-b:hover { background: var(--wc-hover-bg); }
+[data-try~="waits-choices"] .wc-name { grid-area: name; font-weight: 500; white-space: nowrap; }
+@media (min-width: 720px) { [data-try~="waits-choices"] .wc-way-b { grid-template-columns: auto minmax(0, 1fr) 56px minmax(72px, auto); } }
+[data-try~="waits-choices"] .wc-rec {
+  grid-area: tag; justify-self: start; max-width: 100%; font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+[data-try~="waits-choices"] .wc-hint { grid-area: tag; justify-self: start; font-size: var(--t-12); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+[data-try~="waits-choices"] .wc-bar { grid-area: bar; display: block; height: 6px; border-radius: 3px; background: var(--wc-track); overflow: hidden; }
+[data-try~="waits-choices"] .wc-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--lk-data-strong, var(--muted)); }
+[data-try~="waits-choices"] .wc-bar-none { background: none; }
+[data-try~="waits-choices"] .wc-fig { grid-area: fig; justify-self: end; font-family: "Geist Mono", ui-monospace, monospace; font-size: var(--t-12); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-try~="waits-choices"] .wc-is-rec .wc-fig { color: var(--ink); }
+[data-try~="waits-choices"] .wc-said { grid-area: said; font-size: var(--t-12); line-height: 16px; color: var(--ink-2); min-width: 0; text-wrap: pretty; }
+[data-try~="waits-choices"] .wc-why {
+  grid-area: why; display: none; font-size: var(--t-12); line-height: 16px; color: var(--muted); margin-top: 1px; min-width: 0;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+
+/* How much shows is fitted to the room (try.js fit(): the most that keeps the section within its share of the window
+   and clear of Today so far). data-fit 0, and before it is fitted: the recommended row and publishing as is, one
+   line each, and "N more ways"; 1: what the recommended way does, and a third way; 2: what it does and the record's
+   reason, two ways; 3: both, and a third way; 4: every way. */
+[data-try~="waits-choices"] .wc-said, [data-try~="waits-choices"] .wc-why { display: none; }
+[data-try~="waits-choices"] .wc-at-2, [data-try~="waits-choices"] .wc-at-3,
+[data-try~="waits-choices"] .wc-at-4, [data-try~="waits-choices"] .wc-at-5 { display: none; }
+[data-try~="waits-choices"] .wc-more {
+  justify-self: start; display: none; align-items: center; gap: 2px; margin: -4px 0 0; padding: 0 var(--s-2);
+  border: 0; background: none; font: inherit; font-size: var(--t-12); line-height: 16px; color: var(--action); cursor: pointer; border-radius: var(--r-1);
+}
+[data-try~="waits-choices"] .wc-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+[data-try~="waits-choices"] .wc:not([data-fit]) .wc-more-2,
+[data-try~="waits-choices"] .wc[data-fit="0"] .wc-more-2,
+[data-try~="waits-choices"] .wc[data-fit="2"] .wc-more-2 { display: inline-flex; }
+[data-try~="waits-choices"] .wc[data-fit="1"] .wc-more-3,
+[data-try~="waits-choices"] .wc[data-fit="3"] .wc-more-3 { display: inline-flex; }
+[data-try~="waits-choices"] .wc[data-fit="1"] .wc-said, [data-try~="waits-choices"] .wc[data-fit="2"] .wc-said,
+[data-try~="waits-choices"] .wc[data-fit="3"] .wc-said, [data-try~="waits-choices"] .wc[data-fit="4"] .wc-said { display: block; }
+[data-try~="waits-choices"] .wc[data-fit="2"] .wc-why, [data-try~="waits-choices"] .wc[data-fit="3"] .wc-why,
+[data-try~="waits-choices"] .wc[data-fit="4"] .wc-why { display: -webkit-box; }
+[data-try~="waits-choices"] .wc[data-fit="1"] .wc-at-2, [data-try~="waits-choices"] .wc[data-fit="3"] .wc-at-2,
+[data-try~="waits-choices"] .wc[data-fit="4"] .wc-at-2, [data-try~="waits-choices"] .wc[data-fit="4"] .wc-at-3,
+[data-try~="waits-choices"] .wc[data-fit="4"] .wc-at-4, [data-try~="waits-choices"] .wc[data-fit="4"] .wc-at-5 { display: block; }
+
+[data-try~="waits-choices"] .wc-note { display: flex; gap: var(--s-2); margin: 0; font-size: var(--t-13); line-height: 18px; color: var(--ink-2); }
+
+/* ---- a day decided ---- */
+[data-try~="waits-choices"] .wc-step { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; font-size: var(--t-13); line-height: 18px; color: var(--ink-2); min-width: 0; }
+[data-try~="waits-choices"] .wc-step b { font-weight: 500; color: var(--ink); }
+[data-try~="waits-choices"] .wc-step-i { flex: none; margin-top: 2px; color: var(--ink-2); }
+[data-try~="waits-choices"] .wc-got { margin: 0; padding-left: 22px; font-size: var(--t-13); line-height: 18px; color: var(--muted); }
+
+/* ---- a day that went out ---- */
+[data-try~="waits-choices"] .wc-out {
+  display: inline-flex; align-items: center; gap: var(--s-2); justify-self: start; margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; font-size: var(--t-13); line-height: 18px; color: var(--ink-2); cursor: pointer; border-radius: var(--r-1); text-align: start;
+}
+[data-try~="waits-choices"] .wc-out:hover span { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+[data-try~="waits-choices"] .wc-ok { color: var(--ok); }
+[data-try~="waits-choices"] .wc-go { color: var(--muted); }
+
+/* the focus ring: the look's own (kiln in dark) on every control here */
+[data-try~="waits-choices"] .wc button:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-try~="waits-choices"] .wc-way-b { transition: none; }
+}

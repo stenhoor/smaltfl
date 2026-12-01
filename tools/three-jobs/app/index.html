@@ -23,6 +23,17 @@
   var asked = /[?&]look=([a-z0-9-]+)/.exec(location.search);
   window.__look = asked ? asked[1] : 'night';
   if (window.__look !== 'none') document.documentElement.setAttribute('data-look', window.__look);
+  // Parts of the overview being tried (app/tries/README.md): ?try=a,b,c loads tries/<id>/try.css and try.js for each,
+  // in order, after the look's own files; data-try="a b c" lets each sheet scope itself with [data-try~="<id>"].
+  var tried = /[?&]try=([^&#]*)/.exec(location.search);
+  window.__tries = tried ? decodeURIComponent(tried[1]).split(',').filter(function (t) { return /^[A-Za-z0-9-]+$/.test(t) && t !== 'none'; }) : [];
+  if (window.__tries.length) document.documentElement.setAttribute('data-try', window.__tries.join(' '));
+  // ?palette=<id>: a palette of the look (looks/night/palettes.css), by data-palette on <html>.
+  var palette = /[?&]palette=([A-Za-z0-9-]+)/.exec(location.search);
+  if (palette) document.documentElement.setAttribute('data-palette', palette[1]);
+  // ?sources=N (21 to 5000): the stress picture, every calendar cell drawn as if N files came (views/home.js).
+  var sources = /[?&]sources=(\d+)/.exec(location.search);
+  window.__sources = sources && +sources[1] >= 21 && +sources[1] <= 5000 ? +sources[1] : 0;
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,13 +51,17 @@
 <link rel="stylesheet" href="css/new.css">
 <link rel="stylesheet" href="css/more.css">
 <link rel="stylesheet" href="looks/night/look.css" id="look-css">
+<link rel="stylesheet" href="looks/night/palettes.css" id="palettes-css">
 <script>
   // The look in force is looks/night/ (process/overview-3.md): its sheet stands above, its script before the frame's.
   // index.html?look=<id> opens another look that was tried (a folder of looks/), ?look=none the first look.
   if (window.__look !== 'night') {
     document.getElementById('look-css').disabled = true;
+    document.getElementById('palettes-css').disabled = true;
     if (window.__look !== 'none') document.write('<link rel="stylesheet" href="looks/' + window.__look + '/look.css">');
   }
+  // The tries' sheets, after the look's (see the head).
+  window.__tries.forEach(function (t) { document.write('<link rel="stylesheet" href="tries/' + t + '/try.css">'); });
 </script>
 </head>
 <body>
@@ -130,6 +145,18 @@
 <script src="js/sheets/rule.js"></script>
 <script>if (window.__look !== 'night' && window.__look !== 'none') document.write('<script src="looks/' + window.__look + '/look.js"><\/script>');</script>
 <script src="looks/night/look.js"></script>
+<script>
+  // The tries' scripts, after the look's and before the frame starts: each may fill window.OverviewParts.
+  window.__tries.forEach(function (t) { document.write('<script src="tries/' + t + '/try.js"><\/script>'); });
+  // The stress picture says so in a corner.
+  if (window.__sources) {
+    var tag = document.createElement('div');
+    tag.className = 'tj-stress';
+    tag.setAttribute('role', 'note');
+    tag.textContent = 'Stress picture: ' + window.__sources + ' sources (the day’s 20 repeated)';
+    document.body.appendChild(tag);
+  }
+</script>
 <script src="js/shell.js"></script>
 </body>
 </html>
