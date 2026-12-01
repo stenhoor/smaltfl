@@ -2,34 +2,38 @@
  * Why: a picture that points at the odd thing. The words on screen are labels (at most three words) and numbers; every
  * sentence taken off the screen is in the picture's accessible name and title.
  *
- * One picture, chosen by the check that spoke (a press on the strip draws any other):
- *   amount      the 28 days before on the band each was judged by (a calm stepped band: the record, not smoothed); the
- *               day a ringed diamond, its number at the point; the fall from the band bracketed and numbered; a day far
- *               out in a lane of its own beyond a drawn break. "Over time | Spread" flips to a histogram on round bins.
- *   share       a lane a value on ONE shared percentage axis (ticked under the lanes; a break where it does not start
- *               at 0): the usual band with its ends printed to the precision the bracket adds up at, the day ringed,
- *               the gap bracketed in points. A learned test that held though it only warns: the rows moved, a bar
- *               against the line it holds from. With room: each lane's last 28 days (a file's own shares, day by day)
- *               and the other values of the column that moved; for a step, its rows over time.
- *   pair        the two columns' values as a grid: the new pair filled in the day's tone with its count, a pair above
- *               what its columns predict outlined dashed, a dash where the test did not count; a key for the two.
- *   told apart  a hundred squares filled from the bottom: the fifty a coin gets in neutral ink under a line at 50, the
- *               stretch shuffled labels reach shaded, the rest up to the day's count in the day's tone; the count large;
- *               what tells the rows apart as ranked bars.
- *   whole day   the earlier days' scores as a quiet histogram with its axis ends; a dashed line where the test speaks;
- *               the day ringed on the axis at its own score; what sets it apart as ranked bars.
+ * One picture, chosen by the check that spoke (a press on the strip draws any other). Two marks are the same on every
+ * picture: "usual" is one soft band (the look's data ink at low strength) and only where State gives it (ruling 6, 2);
+ * "this day" is a ring holding the day's own glyph: pause bars (waits now), triangle (unusual), ticked box (decided),
+ * dot (as usual) (ruling 22). A past day's mark is the drawn check's own state that day (ruling 8).
+ *   amount      the 28 days on the band each was judged by; a day far off: the 28 days in the top part, the fall from
+ *               the day before's point to the day's through the rest of the height to a labelled line, bracketed and
+ *               numbered from the day before (ruling 3). "Over time | Spread" flips to a histogram on round bins.
+ *   share       a lane a value on ONE axis, both ends labelled: the band, the day ringed, the gap bracketed in points
+ *               from the unrounded record (ruling 7), the number beside the ring where the bracket would be too short.
+ *               The column's name is in the head ("SHARES · LAST JOB"). With room: each lane's 28 days, or a step's
+ *               rows over time. A learned test that held though it only warns: the rows moved against its line.
+ *   pair        the two columns' values as a grid.
+ *   told apart  a hundred squares, three states: 1-50 filled quiet (a coin), 51 to the count filled in the day's tone,
+ *               the rest empty; "50" at the coin's line, the count at the edge of what is filled (ruling 1); what tells
+ *               the rows apart as bars with a number each; with room the 28 days, the band chance to shuffled rows.
+ *   whole day   the earlier days as a histogram, the usual up to the recorded cut as the band, the ends "usual" and
+ *               "odd", the day in its place, its rank at the record's precision (ruling 24); bars with numbers; the 28
+ *               days with room. No raw score on the screen: they are in the titles.
  *   scope, one per key   bars, the missing or extra part dashed in tone and numbered.
- *   a check the record gives only a state for: its state on each of the 28 days before, the day ringed, "N of 28".
- * Under the picture the fifteen checks (WRITTEN RULES, LEARNED TESTS), a mark a check whose shape is its state; the
- * checks that spoke and the one drawn carry their name under the mark (a learned test that could not run carries its
- * name where there is room for every such name); the one drawn is ringed in cerulean. An ordinary day (`extra`): the
- * strip alone, each mark the day's files at once: a tick, or the could-not-run ring with how many files it could not
- * run on.
- * The pictures grow into the panel's spare height (measured, then drawn again) and stop at a cap; they give back where
- * the panel would scroll.
+ *   a check the record gives only a state for: its state on each of the 28 days before, the day ringed.
+ * Under the picture the checks the record holds (WRITTEN RULES, LEARNED TESTS), one tab stop with the arrow keys between
+ * them (ruling 20); the ones that spoke and the one drawn are named; a check with nothing to judge (State's `empty`, or
+ * a learned test that could not run) is the dotted ring, said once: "NOT JUDGED".
+ * The pictures grow into the panel's spare height (the room going first to the same finding over time) and give back
+ * where the panel would scroll. COMPACT (ruling 11): while the section carries data-fit="compact", the smallest honest
+ * form (the picture at its base size, never grown; the strip on one line, no names) is drawn, again when it changes.
+ * An ordinary day (`extra`): the day's files as small pictures of their last 28 days of rows, grouped by flow, each a
+ * press to its file (data-act=why-file, data-file); then the checks, each the day's files at once.
  * OverviewParts.mini(ctx { day, date, cell, width, height }): the small form of the day's picture, for a hover card.
  *
- * Hooks: data-act = hold-cause (the file), why-view-time, why-view-spread, why-check-<id> (a mark of the strip).
+ * Hooks: data-act = hold-cause (the file), why-view-time, why-view-spread, why-check-<id> (a mark of the strip),
+ * why-file (a file of an ordinary day).
  * Everything drawn comes from State (STATE.md); nothing is typed in.
  */
 (function (root) {
@@ -158,12 +162,13 @@
   }
   /** Draws once the element has a width; again when its width or the window changes; then grows (or shrinks) by the
    * panel's spare height, a few times at most for one size, up to a cap (`hi`). `draw(w, extra)` returns the picture. */
-  function sized(el, draw, hi) {
+  function sized(el, draw, hi, still) {
     let w = 0, wh = 0, extra = 0, tries = 0;
     const lo = -40, cap = hi === undefined ? 240 : hi;
     const paint = () => el.replaceChildren(draw(w, extra));
     const settle = () => {
-      if (!el.isConnected || tries > 4) return;
+      // the compact form (ruling 11): the smallest honest picture, drawn at its own size and never grown
+      if (still || !el.isConnected || tries > 4) return;
       const sec = el.closest('.ov-sec');
       if (!fixedPanel(sec)) { if (extra !== 0) { extra = 0; paint(); } return; }
       const free = spare(sec);
@@ -198,12 +203,20 @@
     if (state === 'notJudged' || state === 'notRun') return s('circle', { cx: x, cy: y, r: r * .9, class: c + ' ' + X + '-m-hollow' });
     return s('circle', { cx: x, cy: y, r, class: c });
   }
-  /** The odd point: a diamond in the day's tone with a ring round it, so the eye goes there first. */
+  /** The day's own state, the glyph inside its ring on every picture (ruling 22): 'held' (it waits now: the pause bars),
+   * 'unusual' (a triangle), 'decided' (a ticked box), 'fine' (a plain dot). Set by the part before each drawing. */
+  let DS = 'fine';
+  function glyph(state, x, y, r) {
+    if (state === 'held') return s('g', null, [s('rect', { x: x - r * .8, y: y - r, width: r * .6, height: r * 2, rx: .6, class: X + '-odd-m' }), s('rect', { x: x + r * .2, y: y - r, width: r * .6, height: r * 2, rx: .6, class: X + '-odd-m' })]);
+    if (state === 'unusual') return s('path', { d: `M${x} ${y - r * 1.1}L${x + r * 1.1} ${y + r * .8}L${x - r * 1.1} ${y + r * .8}Z`, class: X + '-odd-m' });
+    if (state === 'decided') return s('g', null, [s('rect', { x: x - r * .9, y: y - r * .9, width: r * 1.8, height: r * 1.8, rx: 1.2, class: X + '-odd-s' }), s('path', { d: `M${x - r * .5} ${y}l${r * .38} ${r * .4}l${r * .66} -${r * .78}`, class: X + '-odd-s' })]);
+    return s('circle', { cx: x, cy: y, r: r * .62, class: X + '-odd-m' });
+  }
+  /** This day: a ring in the day's tone holding the day's own glyph, so the eye goes there first. */
   function odd(x, y, tone, t, r0) {
     const r = r0 || 5;
     return titled(s('g', { class: X + '-odd ' + X + '-t-' + tone }, [
-      s('circle', { cx: x, cy: y, r: r + (r0 ? 4 : 6), class: X + '-ring' }),
-      s('path', { d: `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`, class: X + '-odd-m' })]), t);
+      s('circle', { cx: x, cy: y, r: r + (r0 ? 4 : 6), class: X + '-ring' }), glyph(DS, x, y, r)]), t);
   }
   /** A number placed at the odd point, in its tone. */
   const oddVal = (x, y, str, tone, anchor) => txt(x, y, str, X + '-val ' + X + '-t-' + tone, { 'text-anchor': anchor || 'middle' });
@@ -233,6 +246,15 @@
     });
     return [s('path', { d: top + bot + 'Z', class: X + '-band ' + (cls || '') }), s('path', { d: etop, class: X + '-band-edge' }), s('path', { d: ebot, class: X + '-band-edge' })];
   }
+  /** The same usual as a span along one axis (a share's range on its lane, the usual part of a histogram): the same
+   * soft field, its two ends the same edges. Never a pill, a box of another tint or a dashed line (ruling 6). */
+  function spanBand(a, z, y0, y1, title, edges) {
+    const lo = Math.min(a, z), hi = Math.max(a, z, lo + 2);
+    // its edges where the usual ends: its two ends along the axis it spans ('x', the default), its top and foot ('y'),
+    // or the far end alone ('end': everything up to a cut)
+    const d = edges === 'y' ? `M${lo} ${y0}H${hi}M${lo} ${y1}H${hi}` : edges === 'end' ? `M${hi} ${y0}V${y1}` : `M${lo} ${y0}V${y1}M${hi} ${y0}V${y1}`;
+    return titled(s('g', null, [s('rect', { x: lo, y: y0, width: hi - lo, height: y1 - y0, class: X + '-band' }), s('path', { d, class: X + '-band-edge' })]), title);
+  }
 
   // ------------------------------------------------------------------------------------------------ the facts ----
   /** Short names, one or two words: the label a check has on the strip, in titles and over its picture. */
@@ -254,8 +276,10 @@
     return list.map(function (t) {
       const l = learned.find((x) => x.id === t.id);
       const c = own.find((x) => x.id === t.id);
-      const no = ranNot(l, t.state);
-      return Object.assign({}, t, { kind: t.kind || 'learned', state: no ? 'notRun' : t.state, why: no ? l.why : null, numbers: (l && l.numbers) || t.numbers || null,
+      // a check of a file with no rows had nothing to judge (State's `empty`, ruling 5): never a tick
+      const empty = t.empty === true && t.state !== 'held' && t.state !== 'unusual' && t.state !== 'refused';
+      const no = empty || ranNot(l, t.state);
+      return Object.assign({}, t, { kind: t.kind || 'learned', state: no ? 'notRun' : t.state, why: no ? (empty ? (t.why || 'The file had no rows: nothing to judge') : l.why) : null, empty, numbers: (l && l.numbers) || t.numbers || null,
         said: t.said || (l && l.said) || null, detail: (l && l.detail) || null, moved: c && c.overruled ? c.moved : null, overruled: !!(c && c.overruled),
         heldWhy: c && c.overruled ? c.why : null });
     }).filter((t) => t.state !== 'off' && t.mode !== 'off');
@@ -275,9 +299,16 @@
   const kindWord = (t) => (t.kind === 'written' ? 'written rule' : 'learned test');
 
   // ===================================================================================================== AMOUNT ====
-  function amountModel(file) {
+  function amountModel(State, file) {
     const past = file.past || {};
-    const list = (past.list || []).filter((x) => known(x.rows));
+    const list = (past.list || []).filter((x) => known(x.rows)).map(function (x) {
+      // a day's mark on the rows is the rows check's own state that day (ruling 8), not the day's
+      let st = null;
+      try { const t = (State.tests(file.id, x.d) || []).find((q) => q.id === 'amount'); st = t ? t.state : null; } catch (e) { st = null; }
+      const b = x.judged || x.usual;
+      if (!st || st === 'off' || st === 'notArrived') st = b && (x.rows < b[0] || x.rows > b[1]) ? 'unusual' : 'passed';
+      return Object.assign({}, x, { check: st === 'refused' ? 'held' : st });
+    });
     if (list.length < 3 || !known(file.rows)) return null;
     const judged = past.judged || (file.judged && file.judged.usual) || file.usual || null;
     return { list, rows: file.rows, d: file.date || file.day, label: file.label, judged, likeMeans: past.likeMeans || null,
@@ -285,88 +316,95 @@
   }
   /** How far the day is from its band: negative below, positive above, 0 inside. */
   const fallOf = (m) => (!m.judged ? 0 : m.rows < m.judged[0] ? m.rows - m.judged[0] : m.rows > m.judged[1] ? m.rows - m.judged[1] : 0);
+  /** The day before's point: the fall is measured from it to the day (ruling 3), so it agrees with the choice's rows. */
+  const yesterdayOf = (m) => m.list[m.list.length - 1] || null;
   function amountSaid(m, Fmt) {
-    const f = fallOf(m);
+    const f = fallOf(m), y1 = yesterdayOf(m);
     const band = m.judged ? `the usual band ${Fmt.range(m.judged[0], m.judged[1])}` : null;
     return `${m.label}: ${Fmt.n(m.rows)} ${m.rows === 1 ? m.noun.one : m.noun.many}` + (f && band ? `, ${Fmt.n(Math.abs(f))} ${f < 0 ? 'below' : 'above'} ${band}` : band ? `, inside ${band}` : '') +
+      (f && y1 ? `; ${signed(m.rows - y1.rows, Fmt.n)} from ${Fmt.n(y1.rows)} on ${y1.label || Fmt.day(y1.d)}` : '') +
       (m.said ? `; ${m.said.split(' · ').slice(1).join(' ')}` : '') + (m.likeMeans ? `. The band is learned from ${m.likeMeans.charAt(0).toLowerCase() + m.likeMeans.slice(1)}` : '') + '.';
   }
+  const CHECK_WORD = { passed: 'inside its band', unusual: 'unusual', held: 'held the day', notJudged: 'not judged', notRun: 'not judged' };
 
   function drawTime(m, w, extra, tone, Fmt) {
-    const H = Math.max(110, 128 + extra), R = 30;
-    const vals = m.list.map((x) => x.rows).concat(m.list.flatMap((x) => (x.judged ? x.judged : []))).concat(m.judged || []);
+    const H = Math.max(96, 128 + extra);
+    const vals = m.list.map((x) => x.rows).concat(m.list.flatMap((x) => x.judged || x.usual || [])).concat(m.judged || []);
     let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     const span = Math.max(hi - lo, 4);
     const near = m.rows >= lo - span * .8 && m.rows <= hi + span * .8;
     if (near) { lo = Math.min(lo, m.rows); hi = Math.max(hi, m.rows); }
     const pad = Math.max(hi - lo, 4) * .14;
     lo -= pad; hi += pad;
-    const below = !near && m.rows < lo, lane = near ? 0 : clamp(Math.round(H * .22), 30, 44);
-    // a day far below has its lane at the foot, and the first and last dates stand in that lane
-    const B = below ? 2 : 18;
-    const T = 18;
-    const plotT = T + (!near && !below ? lane : 0), plotB = H - B - (below ? lane : 0);
+    const below = !near && m.rows < lo;
+    const f = fallOf(m), y1 = yesterdayOf(m);
+    const drop = f && y1 ? m.rows - y1.rows : null;
+    const dropSaid = known(drop) ? signed(drop, Fmt.n) : null;
+    const T = 16, B = 20;
+    // far off: the 28 days in the top part (the foot, for a day far above), the fall through the rest of the height to
+    // a line at the day's own value, labelled: the fall is the tallest stroke of the picture
+    const inner = H - T - B;
+    const part = near ? inner : clamp(Math.round(inner * .34), 34, 92);
+    const plotT = near ? T : below ? T : H - B - part;
+    const plotB = near ? H - B : below ? T + part : H - B;
     const y = (v) => plotB - (v - lo) / (hi - lo) * (plotB - plotT);
-    const tk = ticks(lo, hi, H > 160 ? 4 : 2);
-    // the axis numbers stand inside the column: the left margin is the widest of them
-    const L = Math.ceil(Math.max.apply(null, tk.list.map((v) => widthOf(Fmt.n(v), 'mono')).concat([20]))) + 8;
+    const zy = near ? null : below ? H - B - 6 : T + 4;
+    const tk = ticks(lo, hi, (plotB - plotT) > 110 ? 4 : (plotB - plotT) >= 50 ? 2 : 1);
+    const tlist = tk.list.filter((v) => y(v) >= plotT - 1 && y(v) <= plotB + 1);
+    const axisNums = tlist.map((v) => Fmt.n(v)).concat(near ? [] : [Fmt.n(m.rows)]);
+    const L = Math.ceil(Math.max.apply(null, axisNums.map((v) => widthOf(v, 'mono')).concat([20]))) + 8;
+    const rightW = Math.max(dropSaid ? widthOf(dropSaid, 'val') : 0, near ? 0 : widthOf(Fmt.n(m.rows), 'val'));
+    const R = Math.max(30, Math.ceil(rightW) + 32);
     const n = m.list.length, x = (i) => L + (i + .5) * (w - L - R) / (n + 1);
-    const svg = svgOf(w, H, amountSaid(m, Fmt));
     const step = (w - L - R) / (n + 1);
-    // the band each day was judged by, as it stood that day
+    const tx = x(n);
+    const svg = svgOf(w, H, amountSaid(m, Fmt));
+    // the usual: the band each day was judged by, as it stood that day
     const segs = [];
     m.list.forEach((dd, i) => { const b = dd.judged || dd.usual; if (b) segs.push({ a: x(i) - step / 2, z: x(i) + step / 2, top: y(b[1]), bot: y(b[0]) }); });
-    const tx = x(n);
     if (m.judged) segs.push({ a: tx - step / 2, z: tx + step / 2, top: y(m.judged[1]), bot: y(m.judged[0]) });
     stepBand(segs).forEach((p) => svg.appendChild(p));
-    tk.list.forEach((v) => {
+    tlist.forEach((v) => {
       svg.appendChild(s('line', { x1: L - 4, x2: w - R, y1: y(v), y2: y(v), class: X + '-grid' }));
       svg.appendChild(txt(L - 8, y(v) + 4, Fmt.n(v), X + '-ax', { 'text-anchor': 'end' }));
     });
+    // the days before: a line, and a mark a day in the rows check's own state that day
     svg.appendChild(s('path', { d: m.list.map((dd, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(dd.rows)).join(''), class: X + '-line' }));
     m.list.forEach((dd, i) => {
-      const st = dd.state === 'fine' || !dd.state ? 'fine' : dd.state;
-      svg.appendChild(titled(mark(st, x(i), y(dd.rows), st === 'fine' ? 2.6 : 3.4), `${dd.label}: ${Fmt.n(dd.rows)}${dd.word ? ' · ' + dd.word : ''}`));
+      const st = dd.check === 'passed' ? 'fine' : dd.check;
+      svg.appendChild(titled(mark(st, x(i), y(dd.rows), st === 'fine' ? 2.6 : 3.6), `${dd.label}: ${Fmt.n(dd.rows)} · ${CHECK_WORD[dd.check] || dd.check}`));
     });
-    // the band's own label above its left end
     if (m.judged) {
       const b0 = m.list[0].judged || m.list[0].usual || m.judged;
       svg.appendChild(txt(x(0) - step / 2, Math.max(12, y(b0[1]) - 6), 'usual ' + Fmt.range(m.judged[0], m.judged[1]), X + '-cap'));
     }
-    const f = fallOf(m);
     const said = `${m.label}: ${Fmt.n(m.rows)}`;
-    if (near) {
-      const py = y(m.rows);
-      if (f && m.judged) {
-        const by = y(f < 0 ? m.judged[0] : m.judged[1]);
-        svg.appendChild(bracket(tx + 14, by, tx + 14, py, tone));
-        svg.appendChild(txt(tx + 19, (by + py) / 2 + 4, signed(f, Fmt.n), X + '-val ' + X + '-t-' + tone));
-      }
-      svg.appendChild(odd(tx, py, tone, said));
-      svg.appendChild(oddVal(tx, py + (f > 0 ? -15 : 23), Fmt.n(m.rows), tone));
-    } else {
-      // far out: the day has a lane of its own beyond a drawn break; the dropped line from the band to it is the fall
-      const ly = below ? H - B - 13 : T + 12;
-      const cut = below ? plotB + 8 : plotT - 8;
-      svg.appendChild(s('line', { x1: L - 4, x2: w - R, y1: cut, y2: cut, class: X + '-cut' }));
-      svg.appendChild(breakMark(L - 4, cut, false));
-      const by = y(below ? m.judged[0] : m.judged[1]);
-      const ey = below ? ly - 12 : ly + 12;
-      svg.appendChild(bracket(tx, by, tx, ey, tone));
-      svg.appendChild(breakMark(tx, cut - 4, true));
-      // the fall's number beside the dropped line, half way along it, clear of the ring and of the day's number
-      svg.appendChild(txt(tx - 11, Math.min((by + ey) / 2 + 4, cut - 8), signed(f, Fmt.n), X + '-val ' + X + '-t-' + tone, { 'text-anchor': 'end' }));
-      svg.appendChild(odd(tx, ly, tone, said));
-      svg.appendChild(oddVal(tx + 16, ly + 4, Fmt.n(m.rows), tone, 'start'));
+    const ty = near ? y(m.rows) : zy;
+    if (!near) {
+      // the day's own line, labelled at the axis; a break in the axis between it and the band's days
+      svg.appendChild(s('line', { x1: L - 4, x2: tx - 15, y1: zy, y2: zy, class: X + '-axis' }));
+      svg.appendChild(txt(L - 8, zy + 4, Fmt.n(m.rows), X + '-ax ' + X + '-ax-strong', { 'text-anchor': 'end' }));
+      const cut = below ? plotB + Math.min(14, (zy - plotB) / 2) : plotT - Math.min(14, (plotT - zy) / 2);
+      svg.appendChild(s('line', { x1: L - 4, x2: x(n - 1) - step / 2, y1: cut, y2: cut, class: X + '-cut' }));
+      svg.appendChild(breakMark(L + 6, cut, false));
     }
-    if (below) {
-      const ly = H - B - 13;
-      svg.appendChild(txt(x(0) - step / 2 + 6, ly + 4, Fmt.dayShort(m.list[0].d), X + '-ax', { 'text-anchor': 'start' }));
-      svg.appendChild(txt(tx - 18, ly + 4, Fmt.dayShort(m.d), X + '-ax ' + X + '-ax-strong', { 'text-anchor': 'end' }));
-    } else {
-      svg.appendChild(txt(x(0) - step / 2, H - 3, Fmt.dayShort(m.list[0].d), X + '-ax', { 'text-anchor': 'start' }));
-      svg.appendChild(txt(w - 2, H - 3, Fmt.dayShort(m.d), X + '-ax ' + X + '-ax-strong', { 'text-anchor': 'end' }));
+    const bx = tx + 18;
+    if (f && y1) {
+      // the fall: from the day before's point to the day's, drawn and bracketed beside the day, numbered
+      const py = y(y1.rows);
+      svg.appendChild(s('path', { d: `M${x(n - 1)} ${py}L${tx} ${ty}`, class: X + '-fall ' + X + '-t-' + tone }));
+      svg.appendChild(bracket(bx, py, bx, ty, tone));
+      if (!near) svg.appendChild(breakMark(bx, below ? plotB + Math.min(14, (zy - plotB) / 2) - 4 : plotT - Math.min(14, (plotT - zy) / 2) - 4, true));
+      const my = near ? (py + ty) / 2 + 4 : below ? Math.min((py + ty) / 2 + 4, zy - 20) : Math.max((py + ty) / 2 + 4, zy + 24);
+      svg.appendChild(titled(txt(bx + 8, my, dropSaid, X + '-val ' + X + '-t-' + tone), `${dropSaid} from ${Fmt.n(y1.rows)} on ${y1.label || Fmt.day(y1.d)}`));
+    } else if (y1) {
+      svg.appendChild(s('path', { d: `M${x(n - 1)} ${y(y1.rows)}L${tx} ${ty}`, class: X + '-line' }));
     }
+    svg.appendChild(odd(tx, ty, tone, said));
+    if (near) svg.appendChild(oddVal(tx, ty + (f > 0 ? -16 : 24), Fmt.n(m.rows), tone));
+    else svg.appendChild(oddVal(bx + 8, ty + 4, Fmt.n(m.rows), tone, 'start'));
+    svg.appendChild(txt(x(0) - step / 2, H - 3, Fmt.dayShort(m.list[0].d), X + '-ax', { 'text-anchor': 'start' }));
+    svg.appendChild(txt(tx + 6, H - 3, Fmt.dayShort(m.d), X + '-ax ' + X + '-ax-strong', { 'text-anchor': 'end' }));
     return svg;
   }
 
@@ -391,7 +429,7 @@
     const svg = svgOf(w, H, `The ${m.list.length} days before by how many rows, in bins of ${Fmt.n(bw)}; ${amountSaid(m, Fmt)}`);
     if (m.judged) {
       const bx = x(m.judged[0]), bz = x(m.judged[1] + (bw === 1 ? 1 : 0));
-      svg.appendChild(s('rect', { x: bx, width: Math.max(2, bz - bx), y: T - 4, height: base - T + 4, class: X + '-band' }));
+      svg.appendChild(spanBand(bx, bz, T - 4, base, 'usual ' + Fmt.range(m.judged[0], m.judged[1])));
       svg.appendChild(txt(Math.min(bz, z), T - 8, 'usual ' + Fmt.range(m.judged[0], m.judged[1]), X + '-cap', { 'text-anchor': 'end' }));
     }
     Object.keys(bins).forEach((k) => {
@@ -415,14 +453,15 @@
       svg.appendChild(odd(tx, base - 12, tone, `${m.label}: ${Fmt.n(m.rows)}`));
       svg.appendChild(oddVal(tx, base + 15, Fmt.n(m.rows), tone));
       svg.appendChild(breakMark(left ? a - 10 : z + 10, base, false));
-      if (m.judged) {
-        const bx = left ? x(m.judged[0]) : x(m.judged[1] + (bw === 1 ? 1 : 0));
+      const y1 = yesterdayOf(m);
+      if (y1) {
+        const bx = x(y1.rows + (bw === 1 ? .5 : 0));
         // above any bar between the day and the band
         const between = Object.keys(bins).filter((k) => { const xx = x(+k); return left ? xx < bx : xx >= bx; }).map((k) => hgt(bins[k].length));
         const gy = clamp(base - 30 - (between.length ? Math.max.apply(null, between) : 0), T + 12, base - 30);
         if (Math.abs(bx - tx) > 30) {
           svg.appendChild(bracket(tx, gy, bx, gy, tone));
-          svg.appendChild(txt((tx + bx) / 2, gy - 6, signed(f, Fmt.n), X + '-val ' + X + '-t-' + tone, { 'text-anchor': 'middle' }));
+          svg.appendChild(titled(txt((tx + bx) / 2, gy - 10, signed(m.rows - y1.rows, Fmt.n), X + '-val ' + X + '-t-' + tone, { 'text-anchor': 'middle' }), `${signed(m.rows - y1.rows, Fmt.n)} from ${Fmt.n(y1.rows)} on ${y1.label || Fmt.day(y1.d)}`));
         }
       }
     }
@@ -457,7 +496,10 @@
       past = file.past.list.map((x) => {
         let g = null; try { g = State.file(file.id, x.d); } catch (e) { g = null; }
         const c = g && (g.values || []).find((cc) => cc.column === column);
-        return { d: x.d, label: x.label, values: c ? c.values : null };
+        // the shares check's own state that day: a past day is marked odd only where the check spoke (ruling 8)
+        let st = null;
+        try { const tt = (State.tests(file.id, x.d) || []).find((q) => q.id === 'shares'); st = tt ? tt.state : null; } catch (e) { st = null; }
+        return { d: x.d, label: x.label, values: c ? c.values : null, check: st };
       }).filter((x) => x.values);
       if (past.length < 3) past = null;
     }
@@ -494,49 +536,67 @@
     let lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
     const padW = Math.max(.005, (hi - lo) * .1);
     lo = Math.max(0, lo - padW); hi = Math.min(1, hi + padW);
-    const tk = ticks(lo, hi, Math.max(2, Math.min(5, Math.floor(plotW / 70))));
-    lo = Math.max(0, Math.floor(lo / tk.step + 1e-9) * tk.step); hi = Math.min(1, Math.ceil(hi / tk.step - 1e-9) * tk.step);
-    const axTicks = tk.list.filter((v) => v >= lo - 1e-9 && v <= hi + 1e-9);
+    const st = ticks(lo, hi, Math.max(2, Math.min(5, Math.floor(plotW / 70)))).step;
+    lo = Math.max(0, Math.floor(lo / st + 1e-9) * st); hi = Math.min(1, Math.ceil(hi / st - 1e-9) * st);
+    const axTicks = [];
+    for (let v = lo; v <= hi + st * 1e-6; v += st) axTicks.push(+v.toFixed(10));
     const tickSaid = (v) => String(+(v * 100).toFixed(1)) + '%';
     const x = (v) => L + (v - lo) / (hi - lo) * plotW;
-    const movedH = m.moved ? 28 : 0;
-    // the extras, where there is room: each lane's 28 days, then a step's rows over time
-    const trendH = m.past && room > 70 ? clamp(Math.floor((room - 50) / show.length), 34, 64) : 0;
-    const stepH = !m.past && m.stepRows && room > 60 ? clamp(room - 20, 64, 120) : 0;
-    const laneH = clamp(Math.floor((92 + Math.min(room, 60) - 20 - movedH) / show.length), 36, 58);
-    const bandH = Math.round(clamp(laneH * .28, 11, 16));
+    const movedH = m.moved ? 40 : 0;
+    // the extras, where there is room: each lane's 28 days, then a step's rows over time; they take what is left
+    const laneH = clamp(Math.floor((92 + Math.min(room, 80) - 20) / show.length), 36, 64);
+    const bandH = Math.round(clamp(laneH * .3, 11, 18));
     const T = 6, axisY = T + laneH * show.length;
-    const lanesEnd = axisY + 18;
-    const H = lanesEnd + movedH + (trendH ? 12 + trendH * show.length + 14 : 0) + (stepH ? 12 + stepH : 0);
-    const label = show.map((r) => `${r.label}: ${Fmt.pct(r.share)} of rows, usually ${Fmt.pctRange(r.usual[0], r.usual[1])}` + (gapOf(r) ? `, ${ptsAt(gapOf(r), 1)} ${gapOf(r) < 0 ? 'under' : 'over'} the band` : '')).join('; ') +
+    const lanesEnd = axisY + 20;
+    // the picture grows by at most the room it is given (the panel measures and draws again): what the lanes took, then
+    // the extras take what is left
+    const laneH0 = clamp(Math.floor(72 / show.length), 36, 64);
+    const left = room - (laneH - laneH0) * show.length;
+    const tH = Math.min(150, Math.floor((left - 36) / show.length));
+    const trendH = m.past && tH >= 34 ? tH : 0;
+    const stepH = !m.past && m.stepRows && left - 16 >= 64 ? Math.min(280, left - 16) : 0;
+    const H = lanesEnd + movedH + (trendH ? 22 + trendH * show.length + 14 : 0) + (stepH ? 16 + stepH : 0);
+    const gapPts = (r) => { const g = gapOf(r); return g ? Math.abs(g) * 100 : 0; };
+    const gapSaid = (r) => { const p = gapPts(r); return (gapOf(r) < 0 ? MINUS : '+') + p.toFixed(p >= 10 ? 0 : 1) + ' pt'; };
+    const label = show.map((r) => `${r.label}: ${Fmt.pct(r.share)} of rows, usually ${Fmt.pctRange(r.usual[0], r.usual[1])}` + (gapOf(r) ? `, ${gapSaid(r).replace(/^[+−]/, '')} ${gapOf(r) < 0 ? 'under' : 'over'} the band` : '')).join('; ') +
       (m.moved ? `. ${m.heldWhy || ''}` : '');
     const svg = svgOf(w, H, (m.title ? m.title + ': ' : '') + end(label));
-    // the shared axis: its grid lines through every lane, its numbers under them, the column's name beside them
-    axTicks.forEach((v) => {
+    // the shared axis: its grid lines through every lane, its numbers under them, both ends always labelled
+    const placed = [];
+    axTicks.forEach((v, i) => {
       svg.appendChild(s('line', { x1: x(v), x2: x(v), y1: T, y2: axisY, class: X + '-grid' }));
-      svg.appendChild(txt(clamp(x(v), L + 12, L + plotW - 12), axisY + 15, tickSaid(v), X + '-ax', { 'text-anchor': 'middle' }));
+      const str = tickSaid(v), tw = widthOf(str, 'mono');
+      const isEnd = i === 0 || i === axTicks.length - 1;
+      const anchor = i === 0 ? 'start' : i === axTicks.length - 1 ? 'end' : 'middle';
+      const a = anchor === 'start' ? x(v) : anchor === 'end' ? x(v) - tw : x(v) - tw / 2;
+      if (!isEnd && (placed.some((p) => a < p[1] + 10 && a + tw > p[0] - 10) || a < L + 44 || a + tw > L + plotW - 44)) return;
+      placed.push([a, a + tw]);
+      svg.appendChild(txt(x(v), axisY + 15, str, X + '-ax', { 'text-anchor': anchor }));
     });
     svg.appendChild(s('line', { x1: L, x2: L + plotW, y1: axisY, y2: axisY, class: X + '-axis' }));
-    if (lo > 1e-6) svg.appendChild(breakMark(L, axisY, false));
-    if (m.title) svg.appendChild(titled(txt(labW, axisY + 15, fit([m.title, m.column], labW)[0], X + '-cap', { 'text-anchor': 'end' }), m.title));
+    if (lo > 1e-6) svg.appendChild(breakMark(L - 8, axisY, false));
     show.forEach((r, i) => {
       const cy = T + laneH * i + laneH / 2 + 5;
       const name = fit([r[nameKey]], labW, 'sans');
       svg.appendChild(titled(lines(labW, cy + 4 - (name.length - 1) * 7, name, X + '-lab' + (r.spoke ? '' : ' ' + X + '-lab-quiet'), { 'text-anchor': 'end' }), r.label + (r.isNew ? ': not seen before' : '')));
       svg.appendChild(s('line', { x1: L, x2: L + plotW, y1: cy, y2: cy, class: X + '-track' }));
       const a = x(r.usual[0]), b = x(r.usual[1]);
-      svg.appendChild(titled(s('rect', { x: Math.min(a, b - 3), y: cy - bandH / 2, width: Math.max(3, b - a), height: bandH, rx: 3, class: X + '-band ' + X + '-band-strong' }), 'usually ' + pctAt(r.usual[0], dec) + DASH + pctAt(r.usual[1], dec)));
+      svg.appendChild(spanBand(a, b, cy - bandH / 2, cy + bandH / 2, 'usually ' + pctAt(r.usual[0], dec) + DASH + pctAt(r.usual[1], dec)));
       const lt = r.spoke ? tone : 'ink';
       const dx = x(r.share), g = gapOf(r);
       if (g) {
         const ex = g < 0 ? a : b;
-        const gy = cy - bandH / 2 - 6;
-        // the gap as printed: the band's near end less the day's share, both at the precision they are shown at
-        const gp = Math.abs((+(r.share * 100).toFixed(dec)) - (+((g < 0 ? r.usual[0] : r.usual[1]) * 100).toFixed(dec)));
-        svg.appendChild(bracket(ex, gy, dx, gy, lt));
-        const gs = (g < 0 ? MINUS : '+') + gp.toFixed(gp >= 10 ? 0 : 1) + ' pt';
-        const gw = widthOf(gs, 'val');
-        svg.appendChild(txt(clamp((ex + dx) / 2, L + gw / 2, L + plotW - gw / 2), gy - 6, gs, X + '-val ' + X + '-t-' + lt, { 'text-anchor': 'middle' }));
+        const gs = gapSaid(r), gw = widthOf(gs, 'val');
+        if (Math.abs(ex - dx) >= 14) {
+          // the gap, bracketed above the lane; its number clear of the bracket's ends
+          const gy = cy - bandH / 2 - 6;
+          svg.appendChild(bracket(ex, gy, dx, gy, lt));
+          svg.appendChild(txt(clamp((ex + dx) / 2, L + gw / 2, L + plotW - gw / 2), gy - 10, gs, X + '-val ' + X + '-t-' + lt, { 'text-anchor': 'middle' }));
+        } else {
+          // too short to bracket: the number beside the ring, on the side away from the band
+          const toLeft = g < 0 ? dx - 16 - gw > L : dx + 16 + gw > L + plotW;
+          svg.appendChild(txt(toLeft ? dx - 16 : dx + 16, cy - 9, gs, X + '-val ' + X + '-t-' + lt, { 'text-anchor': toLeft ? 'end' : 'start' }));
+        }
       }
       svg.appendChild(r.spoke ? odd(dx, cy, lt, `${r.label}: ${Fmt.pct(r.share)}, usually ${Fmt.pctRange(r.usual[0], r.usual[1])}`, 4.5)
         : titled(mark('fine', dx, cy, 4, X + '-m-other'), `${r.label}: ${Fmt.pct(r.share)}, usually ${Fmt.pctRange(r.usual[0], r.usual[1])}`));
@@ -546,21 +606,24 @@
     });
     let y0 = lanesEnd;
     if (m.moved) {
-      // what the test moved against the line it holds from: a bar from 0 to 100% of the day's rows
-      const yy = y0 + 17;
+      // what the test moved against the line it holds from: a bar from 0 to 100% of the day's rows; the line's number
+      // under the track, never on the bar
+      const yy = y0 + 12;
       const xm = (v) => L + v * plotW;
       svg.appendChild(txt(labW, yy + 4, 'rows moved', X + '-lab', { 'text-anchor': 'end' }));
       svg.appendChild(s('rect', { x: L, y: yy - 4, width: plotW, height: 8, rx: 4, class: X + '-scale' }));
       svg.appendChild(s('rect', { x: L, y: yy - 4, width: Math.max(4, xm(m.moved.share) - L), height: 8, rx: 4, class: X + '-fill ' + X + '-t-' + tone }));
       const hx = xm(m.moved.at);
-      svg.appendChild(s('line', { x1: hx, x2: hx, y1: yy - 8, y2: yy + 8, class: X + '-holdline' }));
-      svg.appendChild(titled(txt(hx, yy - 11, Fmt.pct(m.moved.at), X + '-ax', { 'text-anchor': 'middle' }), `It holds the day from ${Fmt.pct(m.moved.at)} of rows moved`));
+      svg.appendChild(s('line', { x1: hx, x2: hx, y1: yy - 7, y2: yy + 7, class: X + '-holdline' }));
+      svg.appendChild(titled(txt(hx, yy + 21, Fmt.pct(m.moved.at), X + '-ax', { 'text-anchor': 'middle' }), `It holds the day from ${Fmt.pct(m.moved.at)} of rows moved`));
       svg.appendChild(titled(txt(w - 2, yy + 4, Fmt.pct(m.moved.share), X + '-val ' + X + '-t-' + tone, { 'text-anchor': 'end' }), `${Fmt.n(m.moved.n)} of ${Fmt.n(m.moved.of)} rows moved; it holds the day from ${Fmt.pct(m.moved.at)}`));
       y0 += movedH;
     }
     if (trendH) {
-      // each lane's own last 28 days: the share a dot a day on the band it was judged by that day, the day ringed
-      y0 += 12;
+      // each lane's own last 28 days: the share a dot a day on the usual it was judged by that day, the day ringed
+      y0 += 8;
+      svg.appendChild(txt(labW, y0 + 6, Fmt.n(m.past.length) + ' days', X + '-cap', { 'text-anchor': 'end' }));
+      y0 += 14;
       show.forEach((r, i) => {
         const top = y0 + trendH * i + 4, bot = top + trendH - 10;
         const series = m.past.map((p) => { const v = p.values.find((vv) => String(vv.value) === String(r.value)); return v ? { d: p.d, label: p.label, share: v.share, usual: v.usual } : null; });
@@ -575,16 +638,26 @@
         series.forEach((p, k) => { if (p && p.usual) segs.push({ a: xx(k) - stepW / 2, z: xx(k) + stepW / 2, top: yy(p.usual[1]), bot: yy(p.usual[0]) }); });
         segs.push({ a: xx(n) - stepW / 2, z: xx(n) + stepW / 2, top: yy(r.usual[1]), bot: yy(r.usual[0]) });
         const lt = r.spoke ? tone : 'ink';
-        const span = have.length ? Fmt.pctRange(Math.min.apply(null, have.map((p) => p.share)), Math.max.apply(null, have.map((p) => p.share))) : '';
-        const g = s('g', { role: 'img', 'aria-label': `${r.label} on each of the ${n} days before: ${span}; ${Fmt.pct(r.share)} on the day` });
+        const lowS = have.length ? Math.min.apply(null, have.map((p) => p.share)) : null, highS = have.length ? Math.max.apply(null, have.map((p) => p.share)) : null;
+        const g = s('g', { role: 'img', 'aria-label': `${r.label} on each of the ${n} days before: ${have.length ? Fmt.pctRange(lowS, highS) : ''}; ${Fmt.pct(r.share)} on the day` });
         stepBand(segs).forEach((p) => g.appendChild(p));
         g.appendChild(s('path', { d: series.map((p, k) => (p ? (k && series[k - 1] ? 'L' : 'M') + xx(k) + ' ' + yy(p.share) : '')).join(''), class: X + '-line' }));
-        series.forEach((p, k) => { if (p) g.appendChild(titled(mark('fine', xx(k), yy(p.share), 2.2), `${p.label}: ${Fmt.pct(p.share)}`)); });
+        series.forEach((p, k) => {
+          if (!p) return;
+          const spoke = m.past[k].check === 'unusual' || m.past[k].check === 'held';
+          const off = spoke && p.usual && (p.share < p.usual[0] || p.share > p.usual[1]);
+          g.appendChild(titled(mark(off ? 'unusual' : 'fine', xx(k), yy(p.share), off ? 3 : 2.2), `${p.label}: ${Fmt.pct(p.share)}` + (p.usual ? `, usually ${Fmt.pctRange(p.usual[0], p.usual[1])}` : '')));
+        });
         if (series[n - 1]) g.appendChild(s('path', { d: `M${xx(n - 1)} ${yy(series[n - 1].share)}L${xx(n)} ${yy(r.share)}`, class: X + '-line ' + X + '-jump ' + X + '-t-' + lt }));
         g.appendChild(r.spoke ? odd(xx(n), yy(r.share), lt, `${r.label} on the day: ${Fmt.pct(r.share)}`, 3.5) : mark('fine', xx(n), yy(r.share), 3, X + '-m-other'));
         g.appendChild(s('line', { x1: L, x2: L + plotW, y1: bot + 4, y2: bot + 4, class: X + '-track' }));
         const nm = fit([r[nameKey]], labW, 'sans');
         g.appendChild(lines(labW, (top + bot) / 2 + 4 - (nm.length - 1) * 7, nm, X + '-lab ' + X + '-lab-quiet', { 'text-anchor': 'end' }));
+        // the 28 days' own low and high at the right, where the lane is tall enough for two numbers
+        if (have.length && bot - top >= 30) {
+          svg.appendChild(txt(w - 2, yy(highS) + 4, pctAt(highS, dec), X + '-ax', { 'text-anchor': 'end' }));
+          if (yy(lowS) - yy(highS) > 16) g.appendChild(txt(w - 2, yy(lowS) + 4, pctAt(lowS, dec), X + '-ax', { 'text-anchor': 'end' }));
+        }
         if (i === show.length - 1 && m.past.length) {
           g.appendChild(txt(L, bot + 18, Fmt.dayShort(m.past[0].d), X + '-ax', { 'text-anchor': 'start' }));
           g.appendChild(txt(L + plotW, bot + 18, Fmt.dayShort(m.d), X + '-ax ' + X + '-ax-strong', { 'text-anchor': 'end' }));
@@ -594,24 +667,26 @@
       y0 += trendH * show.length + 14;
     }
     if (stepH) {
-      // a step: its rows over the days before (the record keeps no daily share for a step), the band of the day
-      y0 += 12;
-      const sr = m.stepRows, top = y0 + 8, bot = y0 + stepH - 18;
+      // a step: its rows over the days before (the record keeps no daily share for a step), the usual of the day
+      y0 += 8;
+      const sr = m.stepRows, top = y0 + 10, bot = y0 + stepH - 18;
       const vs = sr.list.concat([sr.rows]).concat(sr.usual || []);
       let a = Math.min.apply(null, vs), z = Math.max.apply(null, vs);
-      const pd = (z - a) * .22 || 1; a -= pd; z += pd;
+      const pd = (z - a) * .18 || 1; a -= pd; z += pd;
       const yy = (v) => bot - (v - a) / (z - a) * (bot - top);
       const n = sr.list.length, xx = (k) => L + (k + .5) * plotW / (n + 1);
-      const g = s('g', { role: 'img', 'aria-label': `The step's rows on each of the ${n} days before: ${Fmt.range(Math.min.apply(null, sr.list), Math.max.apply(null, sr.list))}; ${Fmt.n(sr.rows)} on the day` + (sr.usual ? `, usual ${Fmt.range(Math.round(sr.usual[0]), Math.round(sr.usual[1]))}` : '') });
+      const lowR = Math.min.apply(null, sr.list), highR = Math.max.apply(null, sr.list);
+      const g = s('g', { role: 'img', 'aria-label': `The step's rows on each of the ${n} days before: ${Fmt.range(lowR, highR)}; ${Fmt.n(sr.rows)} on the day` + (sr.usual ? `, usual ${Fmt.range(Math.round(sr.usual[0]), Math.round(sr.usual[1]))}` : '') });
       g.appendChild(txt(labW, (top + bot) / 2 + 4, 'rows', X + '-lab', { 'text-anchor': 'end' }));
-      if (sr.usual) {
-        g.appendChild(s('rect', { x: L, width: plotW, y: yy(sr.usual[1]), height: Math.max(2, yy(sr.usual[0]) - yy(sr.usual[1])), class: X + '-band' }));
-        g.appendChild(s('path', { d: `M${L} ${yy(sr.usual[1])}H${L + plotW}M${L} ${yy(sr.usual[0])}H${L + plotW}`, class: X + '-band-edge' }));
-      }
+      if (sr.usual) g.appendChild(spanBand(L, L + plotW, yy(sr.usual[1]), Math.max(yy(sr.usual[1]) + 2, yy(sr.usual[0])), `usual ${Fmt.range(Math.round(sr.usual[0]), Math.round(sr.usual[1]))}`, 'y'));
+      // the rows' own scale at the right: the day's number, and the 28 days' high and low where they stand clear of it
+      const tyR = yy(sr.rows);
+      if (Math.abs(yy(highR) - tyR) > 15) g.appendChild(txt(w - 2, yy(highR) + 4, Fmt.n(highR), X + '-ax', { 'text-anchor': 'end' }));
+      if (Math.abs(yy(lowR) - tyR) > 15 && Math.abs(yy(lowR) - yy(highR)) > 15) g.appendChild(txt(w - 2, yy(lowR) + 4, Fmt.n(lowR), X + '-ax', { 'text-anchor': 'end' }));
       g.appendChild(s('path', { d: sr.list.map((v, k) => (k ? 'L' : 'M') + xx(k) + ' ' + yy(v)).join('') + `L${xx(n)} ${yy(sr.rows)}`, class: X + '-line' }));
       sr.list.forEach((v, k) => g.appendChild(titled(mark('fine', xx(k), yy(v), 2.2), `${sr.days ? Fmt.dayShort(sr.days[k]) + ': ' : ''}${Fmt.n(v)}`)));
-      g.appendChild(titled(mark('fine', xx(n), yy(sr.rows), 3.4, X + '-m-today'), `${Fmt.dayShort(m.d)}: ${Fmt.n(sr.rows)} rows`));
-      g.appendChild(txt(w - 2, yy(sr.rows) + 4, Fmt.n(sr.rows), X + '-ax ' + X + '-ax-strong', { 'text-anchor': 'end' }));
+      g.appendChild(odd(xx(n), yy(sr.rows), 'ink', `${Fmt.dayShort(m.d)}: ${Fmt.n(sr.rows)} rows`, 3.5));
+      g.appendChild(txt(w - 2, tyR + 4, Fmt.n(sr.rows), X + '-val ' + X + '-t-ink', { 'text-anchor': 'end' }));
       if (sr.days) {
         g.appendChild(txt(L, bot + 16, Fmt.dayShort(sr.days[0]), X + '-ax', { 'text-anchor': 'start' }));
         g.appendChild(txt(L + plotW, bot + 16, Fmt.dayShort(m.d), X + '-ax ' + X + '-ax-strong', { 'text-anchor': 'end' }));
@@ -696,33 +771,55 @@
   }
 
   // ============================================================================================= A TEST OVER TIME ====
-  /** A learned test's own number on each of the days before (the record keeps it every day for a file): a dot a day,
-   * the line it speaks past as the record's steps (dashed), the day ringed at the end. Drawn into `svg` between `top`
-   * and `bot`. `series` [{ d, label, v, cut }], `today` { v, cut }. */
+  /** A learned test's own number on each of the days before (the record keeps it every day for a file): the usual State
+   * gives as the soft band (the told-apart test: chance to what shuffled rows reached that day; the whole-day test: up to
+   * its recorded cut that day), a mark a day in the test's recorded state that day, a hollow ring where the record says
+   * it spoke though it held nothing, the day ringed at the end. No line the record does not hold (ruling 2).
+   * o: { series [{ d, label, v, band: [lo, hi], state, spoke }], today { v, band }, top, bot, L, W, tone, d, label, said,
+   *      lo, hi, ends: [bottom word, top word] | null, todaySaid, pointSaid(p) } */
   function trendRow(svg, o, Fmt) {
-    const { series, today, top, bot, L, W, tone, label, said } = o;
-    const vs = series.flatMap((p) => [p.v, p.cut]).concat([today.v, today.cut]).filter(known);
-    let a = Math.min.apply(null, vs), z = Math.max.apply(null, vs);
-    const pd = Math.max(.01, (z - a) * .14); a -= pd; z += pd;
+    const { series, today, top, bot, L, W, tone, said } = o;
+    const vs = series.flatMap((p) => [p.v].concat(p.band || [])).concat([today.v]).concat(today.band || []).filter(known);
+    let a = known(o.lo) ? Math.min(o.lo, Math.min.apply(null, vs)) : Math.min.apply(null, vs);
+    let z = known(o.hi) ? Math.max(o.hi, Math.max.apply(null, vs)) : Math.max.apply(null, vs);
+    if (!known(o.lo) || !known(o.hi)) { const pd = Math.max(.01, (z - a) * .12); if (!known(o.lo)) a -= pd; if (!known(o.hi)) z += pd; }
     const yy = (v) => bot - (v - a) / (z - a) * (bot - top);
     const n = series.length, xx = (k) => L + (k + .5) * W / (n + 1), stepW = W / (n + 1);
     const g = s('g', { role: 'img', 'aria-label': said });
+    g.appendChild(s('title', null, [said]));
+    // the usual, as State gives it day by day
+    const segs = [];
+    series.concat([today]).forEach((p, k) => {
+      if (!p.band || !known(p.band[1])) return;
+      const b0 = known(p.band[0]) ? p.band[0] : a;
+      segs.push({ a: xx(k) - stepW / 2, z: xx(k) + stepW / 2, top: yy(Math.max(b0, p.band[1])), bot: yy(Math.min(b0, p.band[1])) });
+    });
+    stepBand(segs).forEach((p) => g.appendChild(p));
     g.appendChild(s('line', { x1: L, x2: L + W, y1: bot + 4, y2: bot + 4, class: X + '-track' }));
-    // where it speaks, day by day: a dashed stepped line
-    let cut = '';
-    series.concat([today]).forEach((p, k) => { if (known(p.cut)) cut += `${cut ? 'L' : 'M'}${xx(k) - stepW / 2} ${yy(p.cut)}L${xx(k) + stepW / 2} ${yy(p.cut)}`; });
-    if (cut) g.appendChild(titled(s('path', { d: cut, class: X + '-cutline' }), 'Where it speaks, as it stood each day'));
     g.appendChild(s('path', { d: series.map((p, k) => (k ? 'L' : 'M') + xx(k) + ' ' + yy(p.v)).join(''), class: X + '-line' }));
-    series.forEach((p, k) => g.appendChild(titled(mark(p.spoke ? 'unusual' : 'fine', xx(k), yy(p.v), p.spoke ? 3.2 : 2.2), `${p.label}: ${p.v.toFixed(2)}`)));
+    series.forEach((p, k) => {
+      const st = p.state === 'unusual' || p.state === 'held' ? p.state : p.state === 'notJudged' || p.state === 'notRun' ? 'notRun' : 'fine';
+      const el = s('g', null, [mark(st, xx(k), yy(p.v), st === 'fine' ? 2.2 : 3.2)]);
+      if (p.spoke && st === 'fine') el.appendChild(s('circle', { cx: xx(k), cy: yy(p.v), r: 5, class: X + '-spoke' }));
+      g.appendChild(titled(el, o.pointSaid ? o.pointSaid(p) : p.label));
+    });
     g.appendChild(s('path', { d: `M${xx(n - 1)} ${yy(series[n - 1].v)}L${xx(n)} ${yy(today.v)}`, class: X + '-line ' + X + '-jump ' + X + '-t-' + tone }));
-    g.appendChild(odd(xx(n), yy(today.v), tone, `${Fmt.dayShort(o.d)}: ${today.v.toFixed(2)}`, 3.5));
-    if (known(today.cut)) g.appendChild(txt(L + W + 8, yy(today.cut) + 4, today.cut.toFixed(2), X + '-ax'));
+    g.appendChild(odd(xx(n), yy(today.v), tone, o.todaySaid || Fmt.dayShort(o.d), 3.5));
+    if (o.todayVal) g.appendChild(txt(xx(n) + 13, yy(today.v) + 4, o.todayVal, X + '-val ' + X + '-t-' + tone));
+    if (o.ends) {
+      // the axis's two ends: numbers stand at their own values (a day may fall below a coin's 50), words at the ends
+      const e0 = known(o.lo) && o.endsAreValues ? yy(o.lo) : bot, e1 = known(o.hi) && o.endsAreValues ? yy(o.hi) : top;
+      g.appendChild(txt(L - 6, e0 + 4, o.ends[0], X + '-ax', { 'text-anchor': 'end' }));
+      g.appendChild(txt(L - 6, e1 + 4, o.ends[1], X + '-ax', { 'text-anchor': 'end' }));
+      if (o.endsAreValues && known(o.lo)) g.appendChild(s('line', { x1: L, x2: L + W, y1: yy(o.lo), y2: yy(o.lo), class: X + '-grid' }));
+    }
     g.appendChild(txt(L, bot + 18, Fmt.dayShort(series[0].d), X + '-ax', { 'text-anchor': 'start' }));
     g.appendChild(txt(L + W, bot + 18, Fmt.dayShort(o.d), X + '-ax ' + X + '-ax-strong', { 'text-anchor': 'end' }));
-    if (label) g.appendChild(txt(L, top - 4, label, X + '-cap'));
+    if (o.label) g.appendChild(txt(o.labelX !== undefined ? o.labelX : L, top - 16, o.label, X + '-cap'));
     svg.appendChild(g);
   }
-  /** A learned test's number on each of the 28 days before, from State.learned day by day. */
+  /** A learned test's number on each of the 28 days before, from State.learned day by day, with its recorded state, its
+   * speaks flag and the usual State gives that day. */
   function testPast(State, id, file, test) {
     const past = file && file.past && file.past.list;
     if (!past) return null;
@@ -730,73 +827,102 @@
       let l = null; try { l = (State.learned(id, p.d) || []).find((q) => q.id === test); } catch (e) { l = null; }
       const n = l && l.numbers;
       if (!n) return null;
-      if (test === 'classifier' && known(n.auc)) return { d: p.d, label: p.label, v: n.auc, cut: Math.max(.7, known(n.floor) ? n.floor + .05 : .7), spoke: !!n.speaks };
-      if (test === 'forest' && known(n.score)) return { d: p.d, label: p.label, v: n.score, cut: n.cut, spoke: !!n.speaks };
+      const base = { d: p.d, label: p.label, state: l.state, spoke: !!n.speaks };
+      if (test === 'classifier' && known(n.auc)) return Object.assign(base, { v: n.auc, band: known(n.floor) ? [.5, Math.max(.5, n.floor)] : null, floor: n.floor });
+      if (test === 'forest' && known(n.score)) return Object.assign(base, { v: n.score, band: known(n.cut) ? [null, n.cut] : null, cut: n.cut, higher: n.higher, days: n.days });
       return null;
     }).filter(Boolean);
     return list.length > 5 ? list : null;
   }
+  /** A share of a whole, said once at one precision: "61%", "6.5%", "0.5%". */
+  const shareSaid = (v) => { const p = v * 100; return (p >= 10 ? Math.round(p) : +p.toFixed(1)) + '%'; };
+  /** Ranked bars with a head label and a number at each bar's end (rulings 19, 13): what tells the rows apart, what
+   * sets the day apart. rows [{ name, value, said }] (value 0 to 1); drawn into svg from y, between x0 and x1. */
+  function rankBars(svg, rows, head, x0, x1, y, roomH) {
+    if (!rows.length) return 0;
+    const nums = rows.map((r) => shareSaid(r.value));
+    const numW = Math.ceil(Math.max.apply(null, nums.map((v) => widthOf(v, 'mono')))) + 8;
+    const names = rows.map((r) => r.name);
+    const widest = Math.ceil(Math.max.apply(null, names.map((n) => widthOf(n)))) + 10;
+    const over = widest > (x1 - x0) * .5;
+    const nameW = over ? 0 : widest;
+    const rowH = clamp(Math.floor((roomH || 0) / rows.length), over ? 30 : 20, over ? 40 : 30);
+    const maxV = Math.max.apply(null, rows.map((r) => r.value)) || 1;
+    svg.appendChild(txt(x0, y + 8, head, X + '-hl'));
+    let yy = y + 18;
+    rows.forEach((r, i) => {
+      const ty = yy + (over ? 11 : rowH / 2 + 4);
+      svg.appendChild(titled(txt(x0, ty, fit([r.name], over ? x1 - x0 : nameW - 6)[0], X + '-lab' + (i ? ' ' + X + '-lab-quiet' : '')), r.said || r.name));
+      const bx = x0 + nameW, by = over ? yy + 16 : yy + rowH / 2 - 4;
+      const bw = Math.max(3, (x1 - numW - bx) * r.value / maxV);
+      svg.appendChild(titled(s('rect', { x: bx, y: by, width: bw, height: 9, rx: 2, class: X + '-bar' + (i === 0 ? ' ' + X + '-bar-lead' : '') }), r.said || r.name));
+      svg.appendChild(txt(bx + bw + 6, by + 9, nums[i], X + '-ax' + (i === 0 ? ' ' + X + '-ax-strong' : '')));
+      yy += over ? rowH + 4 : rowH;
+    });
+    return yy - y;
+  }
 
   // =========================================================================================== ROWS TOLD APART ====
   function drawApart(nb, w, extra, tone, Fmt) {
-    const k = Math.round(nb.auc * 100), floor = known(nb.floor) ? Math.round(nb.floor * 100) : null;
+    const k = Math.round(nb.auc * 100);
+    const room = Math.max(0, extra);
     const cols = (nb.columns || []).slice(0, 3);
     const like = nb.like || [];
-    // a hundred squares, ten by ten, filled a row at a time from the bottom: the line above the fifth row is a coin
-    const size = clamp(Math.floor((96 + Math.min(extra, 40) * .45) / 10), 8, 14);
-    const gap = 2, cell = size + gap, side = cell * 10 - gap;
-    // with room: the test's own number on each of the days before, under the block
-    const trendH = nb.past && extra > 50 ? clamp(extra - 24, 44, 110) : 0;
-    const T = 10, H = T + side + 8 + (trendH ? 28 + trendH : 0);
+    // a hundred squares, ten by ten, filled a row at a time from the bottom: the fifty a coin gets filled quietly, the
+    // rest up to the day's count filled in the day's tone, the squares past it empty (ruling 1)
+    const T = 10, x0 = 2, y0 = T, gap = 2;
+    // what tells the rows apart: beside the block where there is room, else under it; the block grows with the room
+    // but never pushes the bars under it
+    const besideAt = (sz) => x0 + (sz + gap) * 10 - gap + 14 + Math.ceil(widthOf(String(k), 'mono') * 2 + widthOf('in 100') + 14);
+    const size0 = clamp(Math.floor(96 / 10), 8, 14);
+    const beside = cols.length > 0 && w - besideAt(size0) >= 170;
+    // the room goes first to the 28 days (the same finding over time), then to the block
+    const trendFirst = nb.past && room >= 82 ? Math.min(260, room - 30) : 0;
+    let size = clamp(Math.floor((96 + Math.min(room - (trendFirst ? trendFirst + 30 : 0), 80) * .5) / 10), 8, 14);
+    while (beside && size > size0 && w - besideAt(size) < 150) size--;
+    const cell = size + gap, side = cell * 10 - gap;
+    const besideX = besideAt(size);
+    const barsH = cols.length ? 18 + cols.length * (beside ? 26 : 34) : 0;
+    const blockEnd = T + side + 8 + (beside || !cols.length ? 0 : 12 + barsH);
+    // it grows by at most the room it is given: the block first, then the 28 days take what is left
+    const trendH = trendFirst;
+    const blockH = Math.max(blockEnd, beside ? T + barsH + 8 : 0);
+    const H = blockH + (trendH ? 30 + trendH : 0);
     const label = `Shown a row of the day and a row of a like day, the test tells them apart ${k} times in 100; a coin would be right 50 times` +
-      (floor !== null ? `, and the same test on shuffled rows reaches ${floor}` : '') + `. Against ${Fmt.plural(like.length || nb.days, 'like day')}` +
+      (known(nb.floor) ? `, and the same test on shuffled rows reaches ${Math.round(nb.floor * 100)}` : '') + `. Against ${Fmt.plural(like.length || nb.days, 'like day')}` +
       (like.length ? ` (${like.map((d) => Fmt.day(d)).join(', ')})` : '') + `, ${Fmt.n(nb.n)} rows a side.` +
-      (cols.length ? ` What tells them apart most: ${cols.map((c) => c.title).join(', ')}.` : '');
+      (cols.length ? ` What tells them apart most: ${cols.map((c) => `${c.title} (${shareSaid(c.share)})`).join(', ')}.` : '');
     const svg = svgOf(w, H, label);
-    const x0 = 2, y0 = T;
     const at = (i) => ({ x: x0 + (i % 10) * cell, y: y0 + (9 - Math.floor(i / 10)) * cell });
+    void T;
     for (let i = 0; i < 100; i++) {
       const p = at(i), n = i + 1;
-      const coin = n <= 50, lit = n <= k, shuffled = floor !== null && n > 50 && n <= floor;
-      const cls = X + '-sq' + (coin && lit ? ' ' + X + '-sq-coin' : lit ? ' ' + X + '-sq-on ' + X + '-t-' + tone : coin ? ' ' + X + '-sq-coin' : '');
-      svg.appendChild(s('rect', { x: p.x, y: p.y, width: size, height: size, rx: 2, class: cls }));
-      if (shuffled) svg.appendChild(titled(s('rect', { x: p.x + .5, y: p.y + .5, width: size - 1, height: size - 1, rx: 2, class: X + '-sq-shuffled' }), `Shuffled rows reach ${floor} in 100`));
+      const cls = X + '-sq ' + (n <= 50 && n <= k ? X + '-sq-coin' : n <= k ? X + '-sq-on ' + X + '-t-' + tone : X + '-sq-empty');
+      svg.appendChild(s('rect', { x: p.x + .5, y: p.y + .5, width: size - 1, height: size - 1, rx: 2, class: cls }));
     }
-    // the coin line, across the block above the fifth row, and its number
+    // the coin's edge: a line across the block between the fiftieth square and the fifty-first, "50" at its end
+    const ex = x0 + side;
     const cy = y0 + 5 * cell - gap / 2;
-    svg.appendChild(s('line', { x1: x0 - 4, x2: x0 + side + 4, y1: cy, y2: cy, class: X + '-coin' }));
-    const rx = x0 + side + 10;
-    // the coin's 50 just under its line; what shuffled rows reach beside its row, above the line
-    svg.appendChild(titled(txt(rx, cy + 14, '50', X + '-ax'), 'A coin: 50 in 100'));
-    if (floor !== null && floor > 50) {
-      const fr = Math.floor((floor - 1) / 10);
-      const fy = Math.min(y0 + (9 - fr) * cell + size / 2 + 4, cy - 4);
-      svg.appendChild(titled(txt(rx, fy, String(floor), X + '-ax ' + X + '-ax-shuffled'), `Shuffled rows reach ${floor} in 100`));
-    }
-    // the day's count, large, level with the top of what is lit
-    const kr = Math.floor((k - 1) / 10), ky = y0 + (9 - kr) * cell;
-    const bigX = rx + 26;
-    svg.appendChild(txt(bigX, Math.max(ky + 18, 26), String(k), X + '-big ' + X + '-t-' + tone));
-    svg.appendChild(txt(bigX, Math.max(ky + 18, 26) + 16, 'in 100', X + '-cap'));
-    // right: what tells the rows apart, ranked, the name over its bar where it would not fit beside it
-    const bx = bigX + Math.max(widthOf(String(k), 'mono') * 2, widthOf('in 100')) + 22, bw = w - bx - 2;
-    if (cols.length && bw > 70) {
-      const maxS = Math.max.apply(null, cols.map((c) => c.share)) || 1;
-      const nameW = Math.min(96, Math.round(bw * .46));
-      const over = cols.some((c) => widthOf(c.title) > nameW - 6);
-      const rowH = over ? 34 : 24;
-      cols.forEach((c, i) => {
-        const y = y0 + 4 + i * rowH;
-        const nm = over ? [c.title] : fit([c.title], nameW - 6);
-        svg.appendChild(titled(lines(bx, y + 10, nm, X + '-lab' + (i ? ' ' + X + '-lab-quiet' : '')), c.title));
-        const barX = over ? bx : bx + nameW, barY = over ? y + 16 : y + 2;
-        svg.appendChild(titled(s('rect', { x: barX, y: barY, width: Math.max(3, (w - 2 - barX) * c.share / maxS), height: 9, rx: 2, class: X + '-bar' + (i === 0 ? ' ' + X + '-bar-lead' : '') }), `${c.title}: ranked ${i + 1} of what tells the rows apart`));
-      });
+    svg.appendChild(s('line', { x1: x0 - 1, x2: ex + 1, y1: cy, y2: cy, class: X + '-coin' }));
+    svg.appendChild(titled(txt(ex + 8, cy + 4, '50', X + '-ax'), 'A coin: 50 in 100'));
+    // the day's count, large, level with the edge of what is filled
+    const kr = Math.floor((Math.max(1, k) - 1) / 10), ky = y0 + (9 - kr) * cell + size / 2;
+    const bigY = k > 50 ? Math.min(Math.max(ky + 8, 26), cy - 16) : Math.max(ky + 8, cy + 26);
+    const kw = widthOf(String(k), 'mono') * 2;
+    svg.appendChild(titled(txt(ex + 8, bigY, String(k), X + '-big ' + X + '-t-' + tone), `Told apart ${k} times in 100`));
+    svg.appendChild(txt(ex + 8 + kw + 6, bigY, 'in 100', X + '-cap'));
+    if (cols.length) {
+      const rows = cols.map((c) => ({ name: c.title, value: c.share, said: `${c.title}: ${shareSaid(c.share)} of the telling apart` }));
+      if (beside) rankBars(svg, rows, 'TELLS APART', besideX, w - 2, T - 2, side - 18);
+      else rankBars(svg, rows, 'TELLS APART', x0, w - 2, T + side + 14, barsH - 18);
     }
     if (trendH) {
-      const top = T + side + 8 + 24, Wt = w - 44;
-      trendRow(svg, { series: nb.past, today: { v: nb.auc, cut: Math.max(.7, known(nb.floor) ? nb.floor + .05 : .7) }, top, bot: top + trendH - 20, L: 2, W: Wt, tone, d: nb.d,
-        label: Fmt.n(nb.past.length) + ' days', said: `Told apart on each of the ${nb.past.length} days before: ${nb.past.map((p) => p.v.toFixed(2)).join(', ')}; ${nb.auc} on the day. The dashed line: where it speaks.` }, Fmt);
+      const top = blockH + 26, L = 34;
+      const pct = (v) => Math.round(v * 100);
+      trendRow(svg, { series: nb.past, today: { v: nb.auc, band: known(nb.floor) ? [.5, Math.max(.5, nb.floor)] : null }, top, bot: top + trendH - 20, L, W: w - L - 40, tone, d: nb.d,
+        lo: .5, hi: 1, ends: ['50', '100'], endsAreValues: true, label: Fmt.n(nb.past.length) + ' days', labelX: 2, todayVal: String(k), todaySaid: `${Fmt.dayShort(nb.d)}: ${k} in 100`,
+        pointSaid: (p) => `${p.label}: ${pct(p.v)} in 100` + (known(p.floor) ? `, shuffled rows ${pct(p.floor)}` : '') + ` · ${STATE_WORD[p.state] || p.state}` + (p.spoke && p.state === 'passed' ? ' (the test spoke; it held nothing)' : ''),
+        said: `Told apart on each of the ${nb.past.length} days before, in 100: ${nb.past.map((p) => pct(p.v)).join(', ')}; ${k} on the day. The band: from a coin's 50 to what shuffled rows reached each day.` }, Fmt);
     }
     return svg;
   }
@@ -804,63 +930,67 @@
   // ================================================================================================= WHOLE DAY ====
   /** A contributor's name in two parts: "Hosting × Lifecycle", from the record's own titles. */
   const pairName = (t) => (t.titles && t.titles.length ? t.titles.join(' ' + TIMES + ' ') : t.name);
+  /** The day's rank among the days before, at the record's own precision (ruling 24). */
+  function rankOf(nb, Fmt) {
+    const scores = (nb.scores || []).filter(known);
+    const highest = scores.length ? Math.max.apply(null, scores) : nb.highest;
+    const dp = (v) => Math.round(v * 100);
+    if (nb.higher === 0 && known(highest) && dp(nb.score) > dp(highest)) return { short: 'past all ' + Fmt.n(nb.days), top: true };
+    if (nb.higher === 0 && known(highest) && dp(nb.score) === dp(highest)) return { short: 'ties the highest', top: true };
+    if (known(nb.higher)) return { short: `above ${Fmt.n(nb.days - nb.higher)} of ${Fmt.n(nb.days)}`, top: false };
+    return { short: '', top: false };
+  }
   function drawWhole(nb, w, extra, tone, Fmt) {
+    const room = Math.max(0, extra);
     const top = (nb.top || []).slice(0, 3);
     const scores = (nb.scores || []).filter(known);
-    const stripH = clamp(Math.round(50 + Math.min(extra, 40) * .55), 44, 100);
-    const trendH = nb.past && extra > 50 ? clamp(extra - 34, 44, 110) : 0;
-    const barH = 18;
-    const T = 22, base = T + stripH;
-    const overAll = top.length && Math.max.apply(null, top.map((t) => widthOf(pairName(t)))) + 12 > w * .58;
-    const barsEnd = base + 20 + (top.length ? 8 + top.length * (barH + (overAll ? 12 : 0)) : 0);
-    const H = barsEnd + (trendH ? 28 + trendH : 0);
+    // the room goes first to the 28 days (the same finding over time), then to the histogram
+    const trendH = nb.past && room >= 82 ? Math.min(240, room - 30) : 0;
+    const stripH = clamp(Math.round(54 + Math.min(room - (trendH ? trendH + 30 : 0), 80) * .6), 54, 110);
+    const T = 26, base = T + stripH;
+    const barsH = top.length ? 18 + top.length * 30 : 0;
+    const barsEnd = base + 22 + (top.length ? 12 + barsH : 0);
+    const H = barsEnd + (trendH ? 30 + trendH : 0);
     const vals = scores.concat([nb.score, nb.cut].filter(known));
-    let lo = Math.floor(Math.min.apply(null, vals) * 100 - 1) / 100, hi = Math.ceil(Math.max.apply(null, vals) * 100 + 1) / 100;
+    const lo = Math.floor(Math.min.apply(null, vals) * 100 - 1) / 100, hi = Math.ceil(Math.max.apply(null, vals) * 100 + 1) / 100;
     const L = 2, R = 22;
     const x = (v) => L + (v - lo) / (hi - lo) * (w - L - R);
-    const higher = nb.higher;
-    const label = `The day as a whole scored ${nb.score}; ` + (higher === 0 ? `past all ${Fmt.n(nb.days)} days before` : `${Fmt.n(higher)} of the ${Fmt.n(nb.days)} days before scored as high or higher`) +
-      (nb.from && nb.to ? ` (${Fmt.day(nb.from)} to ${Fmt.day(nb.to)})` : '') + (known(nb.cut) ? `; it speaks past ${nb.cut}` : '') + '.' +
-      (top.length ? ' What sets it apart most: ' + top.map((t) => t.said || t.name).join('; ') + '.' : '');
+    const rank = rankOf(nb, Fmt);
+    const label = `The day as a whole looks unlike earlier days: ${rank.short || 'scored'} of ${Fmt.n(nb.days)} days before` +
+      (nb.from && nb.to ? ` (${Fmt.day(nb.from)} to ${Fmt.day(nb.to)})` : '') + `. Its score ${nb.score}, the highest before ${scores.length ? Math.max.apply(null, scores) : nb.highest}` +
+      (known(nb.cut) ? `; the usual reaches ${nb.cut}` : '') + '.' + (top.length ? ' What sets it apart most: ' + top.map((t) => (t.said || t.name) + (known(t.credit) ? ` (${shareSaid(t.credit)})` : '')).join('; ') + '.' : '');
     const svg = svgOf(w, H, label);
+    // the usual the record keeps: everything up to its cut, the soft band behind the days
+    if (known(nb.cut)) svg.appendChild(spanBand(L, x(nb.cut), T - 4, base, `Usual: up to the cut the test keeps (${nb.cut})`, 'end'));
     const bins = {}, bw = Math.max(2, x(.01) - x(0) - 1.5);
     scores.forEach((v) => { const k = Math.round(v * 100); bins[k] = (bins[k] || 0) + 1; });
     const maxB = Math.max.apply(null, Object.values(bins).concat([1]));
-    Object.keys(bins).forEach((k) => { const hh = Math.max(1.5, bins[k] / maxB * (stripH - 6)); svg.appendChild(titled(s('rect', { x: x(k / 100) - bw / 2, y: base - hh, width: bw, height: hh, rx: 1, class: X + '-bar ' + X + '-bar-quiet' }), `${(k / 100).toFixed(2)}: ${Fmt.plural(bins[k], 'day')}`)); });
+    Object.keys(bins).forEach((k) => { const hh = Math.max(1.5, bins[k] / maxB * (stripH - 6)); svg.appendChild(titled(s('rect', { x: x(k / 100) - bw / 2, y: base - hh, width: bw, height: hh, rx: 1, class: X + '-bar ' + X + '-bar-quiet' }), `${Fmt.plural(bins[k], 'day')} scored ${(k / 100).toFixed(2)}`)); });
     svg.appendChild(s('line', { x1: L, x2: w - R, y1: base, y2: base, class: X + '-axis' }));
-    // the axis's two ends, and how many days it holds
-    svg.appendChild(txt(L, base + 15, lo.toFixed(2), X + '-ax'));
-    svg.appendChild(txt(w - R, base + 15, hi.toFixed(2), X + '-ax', { 'text-anchor': 'end' }));
+    // the axis's two ends a word each, and how many days it holds
+    svg.appendChild(txt(L, base + 15, 'usual', X + '-cap'));
+    svg.appendChild(txt(w - R, base + 15, 'odd', X + '-cap', { 'text-anchor': 'end' }));
     svg.appendChild(txt((L + w - R) / 2, base + 15, Fmt.n(nb.days) + ' days', X + '-ax', { 'text-anchor': 'middle' }));
-    // where the test speaks: a dashed line, its value at its head
-    if (known(nb.cut)) {
-      const cx = x(nb.cut);
-      svg.appendChild(titled(s('line', { x1: cx, x2: cx, y1: T - 6, y2: base, class: X + '-cutline' }), `It speaks past ${nb.cut}`));
-      svg.appendChild(txt(cx - 4, T - 9, String(nb.cut), X + '-ax', { 'text-anchor': 'end' }));
+    // the day on the axis at its own place, ringed; its rank above it, clear of the bars, on a hairline
+    const tx = x(nb.score), ty = base - 10;
+    svg.appendChild(odd(tx, ty, tone, `The day: ${rank.short}`));
+    if (rank.short) {
+      const sw = widthOf(rank.short, 'val');
+      const right = tx + 6 + sw <= w - 2;
+      const ly = T - 10;
+      svg.appendChild(s('line', { x1: tx, x2: tx, y1: ly + 5, y2: ty - 13, class: X + '-leader' }));
+      svg.appendChild(txt(right ? tx + 6 : tx - 6, ly + 2, rank.short, (rank.top ? X + '-val ' + X + '-t-' + tone : X + '-ax ' + X + '-ax-strong'), { 'text-anchor': right ? 'start' : 'end' }));
     }
-    // the day on the axis at its own score, ringed
-    const tx = x(nb.score);
-    svg.appendChild(odd(tx, base - 10, tone, 'The day: ' + nb.score));
-    const say = higher === 0 ? 'past all ' + Fmt.n(nb.days) : Fmt.n(higher) + ' higher';
-    const sw = widthOf(say, 'val');
-    const sayY = base - 10 - Math.max(18, stripH * .45);
-    svg.appendChild(txt(tx + 14 + sw < w ? tx : tx - 2, sayY, say, higher === 0 ? X + '-val ' + X + '-t-' + tone : X + '-ax ' + X + '-ax-strong', { 'text-anchor': tx + 14 + sw < w ? 'start' : 'end' }));
     if (top.length) {
-      const y0 = base + 28, maxC = Math.max.apply(null, top.map((t) => t.credit || 0)) || 1;
-      const names = top.map(pairName);
-      const widest = Math.ceil(Math.max.apply(null, names.map((n) => widthOf(n)))) + 12;
-      // the names beside their bars where they fit in a little over half the width, else each over its own bar
-      const over = widest > w * .58, nameW = over ? 0 : widest;
-      top.forEach((t, i) => {
-        const y = y0 + i * (over ? barH + 12 : barH);
-        svg.appendChild(titled(txt(L, y + 10, names[i], X + '-lab' + (i ? ' ' + X + '-lab-quiet' : '')), t.said));
-        svg.appendChild(titled(s('rect', { x: L + nameW, y: over ? y + 15 : y + 2, width: Math.max(3, (w - nameW - L - R) * (t.credit || 0) / maxC), height: 9, rx: 2, class: X + '-bar' + (i === 0 ? ' ' + X + '-bar-lead' : '') }), t.said));
-      });
+      const rows = top.map((t) => ({ name: pairName(t), value: known(t.credit) ? t.credit : 0, said: t.said }));
+      rankBars(svg, rows, 'SETS IT APART', L, w - 2, base + 32, barsH - 18);
     }
     if (trendH) {
-      const tt = barsEnd + 24;
-      trendRow(svg, { series: nb.past, today: { v: nb.score, cut: nb.cut }, top: tt, bot: tt + trendH - 20, L, W: w - L - 44, tone, d: nb.d,
-        label: Fmt.n(nb.past.length) + ' days', said: `The day as a whole on each of the ${nb.past.length} days before: ${nb.past.map((p) => p.v.toFixed(2)).join(', ')}; ${nb.score} on the day. The dashed line: where it speaks, as it stood each day.` }, Fmt);
+      const tt = barsEnd + 26, Lt = 44;
+      trendRow(svg, { series: nb.past, today: { v: nb.score, band: known(nb.cut) ? [null, nb.cut] : null }, top: tt, bot: tt + trendH - 20, L: Lt, W: w - Lt - 22, tone, d: nb.d,
+        ends: ['usual', 'odd'], label: Fmt.n(nb.past.length) + ' days', labelX: 2, todaySaid: `${Fmt.dayShort(nb.d)}: ${rank.short}`,
+        pointSaid: (p) => `${p.label}: ${STATE_WORD[p.state] || p.state}` + (p.spoke && p.state === 'passed' ? ' (the test spoke; it held nothing)' : '') + ` · score ${p.v}` + (known(p.cut) ? `, cut ${p.cut}` : ''),
+        said: `The day as a whole on each of the ${nb.past.length} days before, against the usual up to each day's cut; ${rank.short} on the day.` }, Fmt);
     }
     return svg;
   }
@@ -914,9 +1044,8 @@
     m.list.forEach((p, i) => svg.appendChild(titled(mark(p.state === 'passed' ? 'fine' : p.state, x(i), cy, p.state === 'passed' ? 2.4 : 3.4), `${p.label}: ${STATE_WORD[p.state] || p.state}`)));
     const tx = x(n);
     const st = m.state === 'passed' ? 'fine' : m.state;
-    const g = s('g', { class: X + '-odd ' + X + '-t-' + tone }, [s('circle', { cx: tx, cy, r: 10, class: X + '-ring' })]);
-    svg.appendChild(g);
-    svg.appendChild(titled(mark(st, tx, cy, 4, X + '-m-today'), `${Fmt.dayShort(m.d)}: ${STATE_WORD[m.state] || m.state}`));
+    void st;
+    svg.appendChild(odd(tx, cy, tone, `${Fmt.dayShort(m.d)}: ${STATE_WORD[m.state] || m.state}`, 4));
     if (n) svg.appendChild(txt(L, H - 3, Fmt.dayShort(m.list[0].d), X + '-ax'));
     svg.appendChild(txt(tx + 6, H - 3, Fmt.dayShort(m.d), X + '-ax ' + X + '-ax-strong', { 'text-anchor': 'end' }));
     return svg;
@@ -950,7 +1079,7 @@
     const inBand = band ? rows >= band[0] - .5 && rows <= band[1] + .5 : true;
     const said = `${Fmt.n(rows)} rows` + (band ? `, ${inBand ? 'inside' : 'outside'} the usual ${Fmt.range(Math.round(band[0]), Math.round(band[1]))}` : '') + `; the ${list.length} days before ran ${Fmt.range(Math.min.apply(null, list), Math.max.apply(null, list))}.`;
     const svg = s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: X + '-spark', 'aria-hidden': 'true' }, [
-      band ? s('rect', { x: 0, width: W, y: y(band[1]), height: Math.max(1.5, y(band[0]) - y(band[1])), class: X + '-band ' + X + '-band-strong' }) : null,
+      band ? s('rect', { x: 0, width: W, y: y(band[1]), height: Math.max(1.5, y(band[0]) - y(band[1])), class: X + '-band' }) : null,
       s('path', { d: list.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(''), class: X + '-line ' + X + '-line-strong' }),
       s('circle', { cx: W - 3, cy: y(rows), r: 2.6, class: X + '-m ' + X + '-m-fine' })]);
     return h('span.' + X + '-rows', { title: said, role: 'img', 'aria-label': said }, h('b.num', null, Fmt.n(rows)), svg);
@@ -958,44 +1087,64 @@
 
   // ===================================================================================================== THE STRIP ====
   const ICON = { held: 's-paused', refused: 's-paused', unusual: 's-unusual', passed: 's-normal', notRun: 's-notjudged', notJudged: 's-notjudged' };
-  /** The fifteen checks as marks in two labelled groups. `marks` are { id, kind, state, label, title, badge };
-   * `pick` the one drawn. The checks that spoke and the one drawn carry their name under the mark. */
-  function stripOf(ctx, marks, pick, onPick, tone, aside) {
+  /** The checks as marks in two labelled groups, one tab stop with the arrow keys between its marks (ruling 20). `marks`
+   * are { id, kind, state, label, title }; `pick` the one drawn. The checks that spoke and the one drawn carry their name
+   * under the mark; a check that had nothing to judge is the dotted ring, said once at the strip's end ("NOT JUDGED"). */
+  function stripOf(ctx, marks, pick, onPick, tone, compact) {
     const h = ctx.h, Kit = ctx.Kit;
-    const named = (m) => m.id === pick || m.state === 'held' || m.state === 'unusual' || m.state === 'notRun';
+    const named = (m) => m.id === pick || m.state === 'held' || m.state === 'unusual';
+    const focusId = (marks.find((m) => m.id === pick) || marks[0] || {}).id;
     const group = (kind, name) => {
       const mine = marks.filter((m) => m.kind === kind);
       if (!mine.length) return null;
       return h('div.' + X + '-grp', { role: 'group', 'aria-label': name, style: `--n:${mine.length}` },
-        h('span.' + X + '-grp-h', { 'aria-hidden': 'true' }, name),
+        compact ? null : h('span.' + X + '-grp-h', { 'aria-hidden': 'true' }, name),
         h('span.' + X + '-marks', null, mine.map((m) => {
           const b = h('button.' + X + '-mk.' + X + '-s-' + m.state + (m.state === 'held' ? '.' + X + '-t-' + tone : ''), {
             type: 'button', 'data-act': 'why-check-' + m.id, 'data-check': m.id, 'aria-pressed': String(m.id === pick), 'aria-label': m.label, title: m.title,
-            onclick: () => onPick(m.id) },
+            tabindex: m.id === focusId ? '0' : '-1', onclick: () => onPick(m.id) },
           Kit.icon(ICON[m.state] || 's-notjudged', { size: m.state === 'passed' ? 12 : 14 }));
-          // under the mark: its name where it spoke or is drawn; on an ordinary day, how many files it could not run on
-          const nm = m.badge ? h('span.' + X + '-mk-n.' + X + '-mk-n-q.' + X + '-mk-n-c', { 'aria-hidden': 'true', 'data-pri': '2' }, Kit.icon('s-notjudged', { size: 10 }), h('span.num', null, m.badge))
-            : named(m) ? h('span.' + X + '-mk-n' + (m.state === 'notRun' && m.id !== pick ? '.' + X + '-mk-n-q' : ''), { 'aria-hidden': 'true', 'data-pri': m.state === 'notRun' && m.id !== pick ? '1' : '2' }, m.name) : null;
+          const nm = !compact && named(m) ? h('span.' + X + '-mk-n', { 'aria-hidden': 'true', 'data-pri': '2' }, m.name) : null;
           return h('span.' + X + '-mk-w', null, b, nm);
         })));
     };
-    const strip = h('div.' + X + '-strip', null, group('written', 'Written rules'), group('learned', 'Learned tests'), aside || null);
-    if (marks.some((m) => named(m) || m.badge)) strip.classList.add(X + '-named');
-    const lay = () => layNames(strip);
-    root.requestAnimationFrame(lay);
-    if (root.ResizeObserver) new root.ResizeObserver(lay).observe(strip);
+    const some = marks.some((m) => m.state === 'notRun' || m.state === 'notJudged');
+    const key = some && !compact ? h('span.' + X + '-key', { 'aria-hidden': 'true' }, Kit.icon('s-notjudged', { size: 12 }), h('span', null, 'Not judged')) : null;
+    const strip = h('div.' + X + '-strip' + (compact ? '.' + X + '-strip-c' : ''), { role: 'toolbar', 'aria-label': 'Checks' }, group('written', 'Written rules'), group('learned', 'Learned tests'), key);
+    // the keyboard: one tab stop; the arrow keys, Home and End move between the marks; Enter or Space presses
+    strip.addEventListener('keydown', function (e) {
+      const btns = Array.prototype.slice.call(strip.querySelectorAll('.' + X + '-mk'));
+      const i = btns.indexOf(doc.activeElement);
+      if (i < 0) return;
+      let j = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % btns.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + btns.length) % btns.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = btns.length - 1;
+      if (j === null) return;
+      e.preventDefault();
+      btns.forEach((b, k) => b.setAttribute('tabindex', k === j ? '0' : '-1'));
+      btns[j].focus();
+    });
+    if (!compact && marks.some((m) => named(m))) strip.classList.add(X + '-named');
+    if (key) strip.classList.add(X + '-keyed');
+    if (!compact) {
+      const lay = () => layNames(strip);
+      root.requestAnimationFrame(lay);
+      if (root.ResizeObserver) new root.ResizeObserver(lay).observe(strip);
+    }
     return strip;
   }
-  /** The names under the marks: centred under each, kept inside the strip; where two would touch, the could-not-run
-   * names go (all of them, so none is named and another not), then a later name drops to a second line. */
+  /** The names under the marks: centred under each, kept inside the strip; where two would touch, a later name drops to a
+   * second line. The key ("Not judged") stands in the names' row under the learned tests where it is free, else at the
+   * strip's right end, else on a line of its own. */
   function layNames(strip) {
     if (!strip.isConnected) return;
     const sr = strip.getBoundingClientRect();
     if (!sr.width) return;
     const names = Array.prototype.slice.call(strip.querySelectorAll('.' + X + '-mk-n'));
-    names.forEach((n) => { n.hidden = false; n.style.transform = ''; n.classList.remove(X + '-mk-n2'); });
-    const boxes = () => names.filter((n) => !n.hidden).map((n) => ({ n, r: n.getBoundingClientRect() }));
-    // inside the strip
+    names.forEach((n) => { n.style.transform = ''; n.classList.remove(X + '-mk-n2'); });
+    const boxes = () => names.map((n) => ({ n, r: n.getBoundingClientRect() }));
     names.forEach((n) => {
       const r = n.getBoundingClientRect();
       let dx = 0;
@@ -1003,11 +1152,27 @@
       if (dx) n.style.transform = `translateX(calc(-50% + ${dx}px))`;
     });
     const clash = (list) => { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i].r, b = list[j].r; if (a.right + 6 > b.left && b.right + 6 > a.left && Math.abs(a.top - b.top) < 4) return [list[i], list[j]]; } return null; };
-    if (clash(boxes())) names.filter((n) => n.dataset.pri === '1').forEach((n) => { n.hidden = true; });
     let c = clash(boxes()), guard = 0;
-    while (c && guard++ < 6) { const later = c[1].n; later.classList.add(X + '-mk-n2'); c = clash(boxes()); }
-    strip.classList.toggle(X + '-named2', names.some((n) => !n.hidden && n.classList.contains(X + '-mk-n2')));
-    strip.classList.toggle(X + '-named', names.some((n) => !n.hidden));
+    while (c && guard++ < 6) { c[1].n.classList.add(X + '-mk-n2'); c = clash(boxes()); }
+    let two = names.some((n) => n.classList.contains(X + '-mk-n2'));
+    const key = strip.querySelector('.' + X + '-key');
+    if (key) {
+      key.classList.remove(X + '-key2');
+      const learned = strip.querySelectorAll('.' + X + '-grp')[strip.querySelectorAll('.' + X + '-grp').length - 1];
+      const lr = learned ? learned.getBoundingClientRect() : sr;
+      const kw = key.getBoundingClientRect().width;
+      const row = names.filter((n) => !n.classList.contains(X + '-mk-n2')).map((n) => n.getBoundingClientRect());
+      const free = (a) => !row.some((r) => a < r.right + 10 && a + kw > r.left - 10);
+      // under the learned tests where that is free, else at the strip's right end (held there by `right`, so a late font
+      // never pushes it out), else on a line of its own at the right
+      const atLeft = lr.left - sr.left;
+      if (atLeft >= 0 && atLeft + kw <= sr.width && free(sr.left + atLeft)) { key.style.left = atLeft + 'px'; key.style.right = ''; }
+      else {
+        key.style.left = 'auto'; key.style.right = '0';
+        if (!free(sr.right - kw)) { key.classList.add(X + '-key2'); two = true; }
+      }
+    }
+    strip.classList.toggle(X + '-named2', two);
   }
 
   // ===================================================================================================== THE PART ====
@@ -1023,6 +1188,8 @@
     const level = finding && finding.level;
     const dayTone = ctx.waitsNow ? 'bad' : level === 'unusual' || (!level && day.tone === 'warn') ? 'warn' : 'ink';
     const tone = dayTone;
+    // the day's own state: the glyph inside its ring on every picture of it (ruling 22)
+    const dayState = ctx.waitsNow ? 'held' : day.outcome === 'decided' || day.outcome === 'kept' ? 'decided' : day.outcome === 'unusual' || dayTone === 'warn' ? 'unusual' : 'fine';
 
     // the picture each check can draw (null: a check with nothing to draw but its state)
     const models = {};
@@ -1030,7 +1197,7 @@
       if (t.id in models) return models[t.id];
       let m = null;
       try {
-        if (t.id === 'amount' && file) m = { kind: 'amount', model: amountModel(file) };
+        if (t.id === 'amount' && file) m = { kind: 'amount', model: amountModel(State, file) };
         else if (t.id === 'shares') m = { kind: 'share', model: shareModel(State, file, finding, t, output, d) };
         else if (t.id === 'pairs') m = { kind: 'pair', model: pairModel(file, t) };
         else if (t.id === 'classifier' && t.numbers && known(t.numbers.auc) && t.state !== 'notRun') m = { kind: 'apart', model: Object.assign({ d, past: testPast(State, c.id, file, 'classifier') }, t.numbers) };
@@ -1068,12 +1235,14 @@
       return checks.map((t) => {
         const st = t.state === 'refused' ? 'held' : t.state;
         const said = t.why || (t.state === 'held' || t.state === 'unusual' ? (t.said || t.detail) : null);
-        const lbl = `${nameOf(t)}, ${kindWord(t)}: ${STATE_WORD[st] || t.word}` + (said ? '. ' + end(upper(said)) : '') + (t.heldWhy ? ' ' + t.heldWhy : '');
+        const lbl = `${nameOf(t)}, ${kindWord(t)}: ${t.empty ? 'nothing to judge' : STATE_WORD[st] || t.word}` + (said ? '. ' + end(upper(said)) : '') + (t.heldWhy ? ' ' + t.heldWhy : '');
         return { id: t.id, kind: t.kind, state: st, name: nameOf(t), label: lbl + (file || modelOf(t) ? ' Draw it.' : ''), title: `${nameOf(t)} · ${STATE_WORD[st] || t.word}` + (said ? ' · ' + said : '') + `\n${upper(t.says || t.plain || '')}` };
       });
     }
 
+    let roomy = null;
     function redraw() {
+      if (roomy) root.requestAnimationFrame(roomy);
       const t = checks.find((x) => x.id === pick) || null;
       const m = t ? modelOf(t) : null;
       // the head's right: the switch when the rows are drawn, else the rows as a word-sized trend
@@ -1083,14 +1252,14 @@
         [['time', 'Over time'], ['spread', 'Spread']].forEach(([v, label]) => sw.appendChild(h('button.' + X + '-seg', { type: 'button', 'data-act': 'why-view-' + v, 'aria-pressed': String(view === v), onclick: () => { view = v; store(false, v); redraw(); } }, label)));
         right.appendChild(sw);
       } else {
-        const sp = rowsSpark(ctx, file, output, finding, Fmt);
+        const sp = m && m.kind === 'share' && m.model.stepRows ? null : rowsSpark(ctx, file, output, finding, Fmt);
         if (sp) right.appendChild(sp);
       }
       // what is drawn: the check's short name, with the shape of its state
       what.replaceChildren();
       if (t) {
         what.appendChild(h('span.' + X + '-what-g.' + X + '-s-' + t.state + (t.state === 'held' ? '.' + X + '-t-' + tone : ''), { 'aria-hidden': 'true' }, Kit.icon(ICON[t.state] || 's-notjudged', { size: 12 })));
-        what.appendChild(h('span', null, nameOf(t)));
+        what.appendChild(h('span', null, nameOf(t) + (m && m.kind === 'share' && (m.model.title || m.model.column) ? ' · ' + (m.model.title || m.model.column) : '')));
         what.title = `${nameOf(t)}, ${kindWord(t)}: ${STATE_WORD[t.state] || t.word}` + (t.said ? ' · ' + t.said : '') + (t.why ? ' · ' + t.why : '');
       }
       stage.replaceChildren();
@@ -1098,8 +1267,9 @@
         const fig = h('div.' + X + '-fig');
         stage.appendChild(fig);
         // the picture's cap: the paused morning keeps room for the day so far; a past day's may fill its panel
-        const cap = ctx.waitsNow ? 120 : 260;
+        const cap = ctx.waitsNow ? 120 : 420;
         sized(fig, (w, extra) => {
+          DS = dayState;
           const mm = m.model;
           const tn = t.state === 'held' || t.state === 'unusual' ? dayTone : 'ink';
           if (m.kind === 'amount') return view === 'spread' ? drawSpread(mm, w, extra, tn, Fmt) : drawTime(mm, w, extra, tn, Fmt);
@@ -1110,61 +1280,142 @@
           if (m.kind === 'scope') return drawScope(mm, w, extra, tn, Fmt);
           if (m.kind === 'states') return drawStates(mm, w, extra, t.state === 'notRun' ? 'ink' : tn, Fmt);
           return drawKeys(mm, w, extra, tn, Fmt);
-        }, m.kind === 'states' || m.kind === 'scope' || m.kind === 'keys' ? 80 : cap);
+        }, m.kind === 'states' || m.kind === 'scope' || m.kind === 'keys' ? 80 : cap, compact);
       } else if (t) {
         // nothing to draw but its state: the mark large, its reason on hover and for a screen reader
         const said = t.why || t.said || t.detail || null;
         stage.appendChild(h('div.' + X + '-none', { role: 'img', 'aria-label': `${nameOf(t)}, ${kindWord(t)}: ${STATE_WORD[t.state] || t.word}` + (said ? '. ' + end(upper(said)) : '.'), title: said || '' },
           h('span.' + X + '-none-g.' + X + '-s-' + t.state, null, Kit.icon(ICON[t.state] || 's-notjudged', { size: 20 })), h('span.' + X + '-none-w', null, STATE_WORD[t.state] || t.word)));
       }
-      stripBox.replaceChildren(stripOf(ctx, marks(), pick, (id) => { pick = id; redraw(); const b = stripBox.querySelector(`[data-check="${id}"]`); if (b) b.focus(); }, tone));
+      stripBox.replaceChildren(stripOf(ctx, marks(), pick, (id) => { pick = id; redraw(); const b = stripBox.querySelector(`[data-check="${id}"]`); if (b) b.focus(); }, tone, compact));
+      wrap.classList.toggle(X + '-compact', compact);
     }
+
+    // the compact form: drawn while the section carries data-fit="compact", drawn again when the attribute changes
+    let compact = false, watched = false, waitFrames = 0;
+    const fitOf = () => { const sec = wrap.closest('[data-part]'); return !!(sec && sec.getAttribute('data-fit') === 'compact'); };
+    const watch = function () {
+      if (watched) return;
+      const sec = wrap.isConnected ? wrap.closest('[data-part]') : null;
+      if (!sec) { if (waitFrames++ < 60) root.requestAnimationFrame(watch); return; }
+      watched = true;
+      if (root.MutationObserver) new root.MutationObserver(() => { const c = fitOf(); if (c !== compact) { compact = c; redraw(); } }).observe(sec, { attributes: true, attributeFilter: ['data-fit'] });
+      if (fitOf() !== compact) { compact = fitOf(); redraw(); }
+    };
+    root.requestAnimationFrame(watch);
 
     redraw();
     const head = h('div.' + X + '-head', null, h('div.' + X + '-left', null, link, what), right);
+    // the rows' small trend gives way where it would put the head on two lines; the switch never does
+    roomy = function () {
+      if (!head.isConnected) return;
+      const sp = right.querySelector('.' + X + '-rows');
+      if (!sp) return;
+      sp.hidden = false;
+      if (right.getBoundingClientRect().top > head.getBoundingClientRect().top + 6) sp.hidden = true;
+    };
+    root.requestAnimationFrame(roomy);
+    if (root.ResizeObserver) new root.ResizeObserver(roomy).observe(head);
     App.add(wrap, head, stage, stripBox);
     return wrap;
   };
 
   // ================================================================================================ AN ORDINARY DAY ====
-  /** An ordinary day: the fifteen marks alone, each the day's files at once; pressing one shows a mark a file. */
+  /** One file's last 28 days of rows, small: the usual each day was judged by, the rows a line, the day ringed. */
+  function fileSpark(f, w, H, Fmt) {
+    const list = ((f.past && f.past.list) || []).filter((x) => known(x.rows));
+    if (list.length < 3 || !known(f.rows)) return null;
+    const band = f.usual || (f.past && f.past.judged) || null;
+    const vals = list.map((x) => x.rows).concat(list.flatMap((x) => x.judged || x.usual || [])).concat(band || []).concat([f.rows]);
+    let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    const pd = Math.max(hi - lo, 2) * .1; lo -= pd; hi += pd;
+    const T = 6, B = 3, R = 7;
+    const y = (v) => H - B - (v - lo) / (hi - lo) * (H - T - B);
+    const n = list.length, step = (w - 2 - R) / (n + 1), x = (i) => 1 + (i + .5) * step;
+    const lowR = Math.min.apply(null, list.map((d) => d.rows)), highR = Math.max.apply(null, list.map((d) => d.rows));
+    const said = `${f.short || f.name}: ${Fmt.n(f.rows)} rows on the day` + (band ? `, usually ${Fmt.range(band[0], band[1])}` : '') + `; the ${n} days before ran ${Fmt.range(lowR, highR)}.`;
+    const svg = s('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, class: X + '-sp-svg', 'aria-hidden': 'true' });
+    const segs = [];
+    list.forEach((dd, i) => { const b = dd.judged || dd.usual; if (b) segs.push({ a: x(i) - step / 2, z: x(i) + step / 2, top: y(b[1]), bot: y(b[0]) }); });
+    if (band) segs.push({ a: x(n) - step / 2, z: x(n) + step / 2, top: y(band[1]), bot: y(band[0]) });
+    stepBand(segs).forEach((p) => svg.appendChild(p));
+    svg.appendChild(s('path', { d: list.map((dd, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(dd.rows).toFixed(1)).join('') + `L${x(n).toFixed(1)} ${y(f.rows).toFixed(1)}`, class: X + '-line ' + X + '-line-strong' }));
+    const keep = DS; DS = 'fine';
+    svg.appendChild(odd(x(n), y(f.rows), 'ink', null, 2));
+    DS = keep;
+    return { svg, said };
+  }
+  /** An ordinary day: the day's files as small pictures of their last 28 days of rows, grouped by flow, each a press to
+   * its file; then the checks as marks, each the day's files at once (pressing one shows a mark a file). */
   P.extra = function (ctx) {
     if (ctx.cause) return null;
-    const { h, State, Kit } = ctx;
+    const { h, State, Kit, App } = ctx;
+    const Fmt = App && App.fmt;
     const day = ctx.day;
     if (!day || !day.ticks || !day.ticks.length) return null;
-    const per = [];
+    const per = [], files = [];
     day.ticks.forEach(function (tk) {
       let f = null; try { f = State.file(tk.id, day.d); } catch (e) { f = null; }
       if (!f) return;
+      files.push({ tk, f });
       const list = checksOf(State, tk.id, f, day.d);
       if (list.length) per.push({ id: tk.id, name: f.name, list });
     });
-    if (!per.length) return null;
-    const order = [];
-    per.forEach((p) => p.list.forEach((t) => { if (!order.some((o) => o.id === t.id)) order.push({ id: t.id, kind: t.kind, plain: t.plain, says: t.says }); }));
-    const files = per.length;
-    const marks = order.map(function (o) {
+    if (!files.length) return null;
+    // the files, flow by flow, as the calendar's strip orders them
+    let flows = [];
+    try { flows = State.flows() || []; } catch (e) { flows = []; }
+    const flowName = (id) => { const fl = flows.find((x) => (x.id || '') === (id || '')); return fl ? fl.name : ''; };
+    const order = flows.filter((x) => x.id).concat(flows.filter((x) => !x.id)).map((x) => x.id || '');
+    files.forEach((x) => { if (order.indexOf(x.tk.flow || '') < 0) order.push(x.tk.flow || ''); });
+    const groups = order.map((id) => ({ id, name: flowName(id), files: files.filter((x) => (x.tk.flow || '') === id) })).filter((g) => g.files.length);
+    const grid = h('div.' + X + '-sps');
+    const SPARK_H = 22;
+    const paintFiles = function (W) {
+      const gap = 8, cols = Math.max(3, Math.floor((W + gap) / (84 + gap))), cw = Math.floor((W - gap * (cols - 1)) / cols);
+      grid.style.setProperty('--cw', cw + 'px');
+      grid.replaceChildren.apply(grid, groups.map(function (g) {
+        // a flow of a few files shares its row with the next; a flow of many takes the whole width and wraps
+        const span = Math.min(cols, g.files.length);
+        return h('div.' + X + '-spg', { role: 'group', 'aria-label': g.name, style: `--span:${span}` },
+          h('span.' + X + '-spg-h', { 'aria-hidden': 'true' }, g.name),
+          h('div.' + X + '-spg-m', null, g.files.map(function (x) {
+            const sp = Fmt ? fileSpark(x.f, cw, SPARK_H, Fmt) : null;
+            const nm = x.f.short || x.f.name;
+            return h('button.' + X + '-sp', { type: 'button', 'data-act': 'why-file', 'data-file': x.tk.id, 'aria-label': (sp ? sp.said : nm) + ' Open the file', title: sp ? sp.said : nm,
+              onclick: () => App.openPanel({ kind: 'file', id: x.tk.id, date: day.d }) },
+            h('span.' + X + '-sp-n', null, nm), sp ? sp.svg : null);
+          })));
+      }));
+    };
+    let lastW = 0;
+    const fit = () => { const W = Math.round(grid.clientWidth); if (W && W !== lastW) { lastW = W; paintFiles(W); } };
+    if (root.ResizeObserver) new root.ResizeObserver(fit).observe(grid);
+    root.requestAnimationFrame(fit);
+    // the checks
+    const orderC = [];
+    per.forEach((p) => p.list.forEach((t) => { if (!orderC.some((o) => o.id === t.id)) orderC.push({ id: t.id, kind: t.kind, plain: t.plain, says: t.says }); }));
+    const marks = orderC.map(function (o) {
       const states = per.map((p) => { const t = p.list.find((x) => x.id === o.id); return t ? t.state : null; }).filter(Boolean);
       const ran = states.filter((x) => x !== 'notRun');
       const notRun = states.length - ran.length;
-      // the worst of the files it ran on; the could-not-run ring where it ran on none; the files it could not run on
-      // counted on the mark where it ran on some
+      // the worst of the files it ran on; the could-not-run ring where it ran on none
       const worst = ran.length ? ran.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'passed') : 'notRun';
       const ok = ran.filter((x) => x === 'passed').length;
       const name = SHORT[o.id] || upper(o.plain);
       const said = `${name}, ${o.kind === 'written' ? 'written rule' : 'learned test'}: ` + (ran.length ? `as usual on ${ok} of the ${ran.length} files it ran on` : `could not run on any of the ${states.length} files`) +
         (ran.length && notRun ? `; could not run on ${notRun}` : '') + '.';
-      return { id: o.id, kind: o.kind, state: worst, name, badge: notRun && ran.length ? String(notRun) : null, label: said + ' Show each file.', title: said };
+      return { id: o.id, kind: o.kind, state: worst, name, label: said + ' Show each file.', title: said };
     });
     let pick = null;
-    const box = h('div.' + X + '-stripbox');
+    const box = h('div.' + X + '-stripbox.' + X + '-alone');
     const detail = h('div.' + X + '-files');
     function draw() {
+      if (!marks.length) return;
       box.replaceChildren(stripOf(ctx, marks, pick, (id) => { pick = pick === id ? null : id; draw(); const b = box.querySelector(`[data-check="${id}"]`); if (b) b.focus(); }, 'ink'));
       detail.replaceChildren();
       if (!pick) return;
-      const o = order.find((x) => x.id === pick);
+      const o = orderC.find((x) => x.id === pick);
       const name = SHORT[pick] || upper(o.plain);
       detail.appendChild(h('span.' + X + '-files-h', null, name));
       detail.appendChild(h('span.' + X + '-files-m', { role: 'list', 'aria-label': name + ' on each file' }, per.map((p) => {
@@ -1175,8 +1426,9 @@
       })));
     }
     draw();
-    box.classList.add(X + '-alone');
-    return [h('h3.ov-sec-h.' + X + '-checks-h', null, h('span', null, 'Checks'), h('span.' + X + '-count', { title: `Each mark: the day's ${files} files at once` }, files + ' files')), box, detail];
+    const n = files.length;
+    return [h('h3.ov-sec-h.' + X + '-checks-h', null, h('span', null, 'Files'), h('span.' + X + '-count', { title: `The day's ${n} files, each its last 28 days of rows` }, n + ' files')), grid,
+      marks.length ? h('h3.ov-sec-h.' + X + '-checks-h', null, h('span', null, 'Checks')) : null, marks.length ? box : null, marks.length ? detail : null];
   };
 
   // ======================================================================================================= MINI ====
@@ -1191,6 +1443,7 @@
     const w = Math.max(80, Math.round(ctx.width || 200)), H = Math.max(28, Math.round(ctx.height || 44));
     const tone = cell.tone === 'bad' || (ctx.day && ctx.day.needs) ? 'bad' : lead.level === 'unusual' ? 'warn' : 'ink';
     const n = lead.numbers, said = lead.said || (lead.about && lead.about.name) || '';
+    DS = cell.needs || (ctx.day && ctx.day.needs) ? 'held' : cell.decided ? 'decided' : lead.level === 'unusual' ? 'unusual' : 'fine';
     let svg = null;
     try {
       if (lead.picture === 'amount' && n.days && n.days.length && known(n.rows)) {
@@ -1218,7 +1471,7 @@
         const x = (v) => 4 + (v - lo) / (hi - lo) * (w - 8), cy = Math.round(H / 2);
         svg = svgOf(w, H, said, X + '-mini');
         svg.appendChild(s('line', { x1: 2, x2: w - 2, y1: cy, y2: cy, class: X + '-track' }));
-        svg.appendChild(s('rect', { x: x(n.usual[0]), width: Math.max(3, x(n.usual[1]) - x(n.usual[0])), y: cy - 6, height: 12, rx: 3, class: X + '-band ' + X + '-band-strong' }));
+        svg.appendChild(spanBand(x(n.usual[0]), x(n.usual[1]), cy - 6, cy + 6));
         const ex = n.share < n.usual[0] ? x(n.usual[0]) : n.share > n.usual[1] ? x(n.usual[1]) : null;
         if (ex !== null) svg.appendChild(bracket(ex, cy - 11, x(n.share), cy - 11, tone));
         svg.appendChild(odd(x(n.share), cy, tone, said, 3.5));
@@ -1227,16 +1480,15 @@
         svg = svgOf(Math.min(w, cl * 10 + 4), H, said, X + '-mini');
         for (let i = 0; i < 100; i++) {
           const nn = i + 1, px = 1 + (i % 10) * cl, py = 1 + (9 - Math.floor(i / 10)) * cl;
-          svg.appendChild(s('rect', { x: px, y: py, width: sz, height: sz, rx: .6, class: X + '-sq' + (nn <= 50 ? ' ' + X + '-sq-coin' : nn <= k ? ' ' + X + '-sq-on ' + X + '-t-' + tone : '') }));
+          svg.appendChild(s('rect', { x: px + .5, y: py + .5, width: sz - 1, height: sz - 1, rx: .6, class: X + '-sq ' + (nn <= 50 && nn <= k ? X + '-sq-coin' : nn <= k ? X + '-sq-on ' + X + '-t-' + tone : X + '-sq-empty') }));
         }
       } else if (lead.picture === 'whole' && known(n.score) && known(n.highest)) {
         const vals = [n.score, n.highest, n.cut].filter(known);
         const lo = Math.min.apply(null, vals) - .03, hi = Math.max.apply(null, vals) + .01;
         const x = (v) => 4 + (v - lo) / (hi - lo) * (w - 10), cy = H - 8;
         svg = svgOf(w, H, said, X + '-mini');
+        if (known(n.cut)) svg.appendChild(spanBand(2, x(n.cut), 3, cy, null, 'end'));
         svg.appendChild(s('line', { x1: 2, x2: w - 2, y1: cy, y2: cy, class: X + '-axis' }));
-        svg.appendChild(s('rect', { x: 2, width: Math.max(2, x(n.highest) - 2), y: cy - 6, height: 6, rx: 1.5, class: X + '-band' }));
-        if (known(n.cut)) svg.appendChild(s('line', { x1: x(n.cut), x2: x(n.cut), y1: 3, y2: cy, class: X + '-cutline' }));
         svg.appendChild(odd(x(n.score), cy - 6, tone, said, 3));
       } else if (lead.picture === 'scope' && known(n.inScope) && known(n.missing)) {
         const x = (v) => 2 + v / Math.max(1, n.inScope) * (w - 4), cy = Math.round(H / 2), have = n.inScope - n.missing;

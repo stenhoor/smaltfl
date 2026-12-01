@@ -3,7 +3,6 @@
 :root {
   --wa-band: rgb(var(--lk-data-rgb) / .16);                                       /* the usual range, as each day was judged: a calm field */
   --wa-band-edge: rgb(var(--lk-data-rgb) / .42);                                  /* its two edges, the record's steps */
-  --wa-band-strong: rgb(var(--lk-data-rgb) / .38);                                /* a usual range drawn as a bar of its own */
   --wa-dot: var(--lk-data-strong);                                                /* the days before */
   --wa-quiet: rgb(var(--lk-data-rgb) / .34);                                      /* the many earlier days of a histogram */
   --wa-line: rgb(var(--lk-data-rgb) / .55);                                       /* the thin line through them */
@@ -13,7 +12,7 @@
   --wa-miss-bad: color-mix(in srgb, var(--bad) 30%, transparent);                 /* the missing part of a bar */
   --wa-miss-warn: color-mix(in srgb, var(--warn) 30%, transparent);
   --wa-miss-ink: color-mix(in srgb, var(--ink) 22%, transparent);
-  --wa-sq: color-mix(in srgb, var(--ink) 7%, transparent);                        /* a square of the hundred, not lit */
+  --wa-sq-edge: color-mix(in srgb, var(--ink) 34%, transparent);                 /* a square of the hundred past the day's count: empty */
   --wa-sq-coin: color-mix(in srgb, var(--ink) 30%, transparent);                  /* what a coin gets: neutral ink */
   --wa-here-wash: color-mix(in srgb, var(--lk-here-mark) 16%, transparent);       /* the strip's mark being drawn */
 }
@@ -25,6 +24,7 @@
 .wa-where > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wa-right { display: flex; align-items: center; flex: none; margin-left: auto; }
 .wa-rows { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-12); color: var(--ink-2); }
+.wa-rows[hidden] { display: none; }
 .wa-rows b { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
 .wa-spark { flex: none; display: block; }
 
@@ -53,16 +53,18 @@
 .wa-svg { display: block; overflow: visible; }
 .wa-band { fill: var(--wa-band); }
 .wa-band-edge { fill: none; stroke: var(--wa-band-edge); stroke-width: 1; }
-.wa-band-strong { fill: var(--wa-band-strong); }
 .wa-grid { stroke: var(--chart-grid); stroke-width: 1; }
 .wa-axis, .wa-track { stroke: var(--chart-axis); stroke-width: 1; }
 .wa-cut { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 2 3; }
-.wa-cutline { fill: none; stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 3 3; }
 .wa-break { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-linecap: round; }
 .wa-break-bg { stroke: var(--raise-bg); stroke-width: 4; fill: none; }
 .wa-line { fill: none; stroke: var(--wa-line); stroke-width: 1.25; stroke-linejoin: round; }
 .wa-line-strong { stroke: var(--wa-dot); }
 .wa-jump { stroke-dasharray: 2 2; }
+.wa-fall { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.wa-fall.wa-t-bad { stroke: var(--bad); }
+.wa-fall.wa-t-warn { stroke: var(--warn); }
+.wa-fall.wa-t-ink { stroke: var(--ink-2); }
 .wa-jump.wa-t-bad { stroke: var(--bad); }
 .wa-jump.wa-t-warn { stroke: var(--warn); }
 .wa-jump.wa-t-ink { stroke: var(--ink-2); }
@@ -78,7 +80,7 @@
 .wa-bar-lead { fill: var(--ink-2); }
 .wa-scale { fill: var(--tint-2); }
 .wa-holdline { stroke: var(--ink-2); stroke-width: 1.5; }
-.wa-coin { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.wa-coin { stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
 
 /* the odd point: a diamond in the day's tone inside a ring; the distance to the band, a bracket in the same tone */
 .wa-odd-m { stroke: var(--raise-bg); stroke-width: 1.5; }
@@ -86,6 +88,10 @@
 .wa-t-bad .wa-odd-m { fill: var(--bad); }
 .wa-t-warn .wa-odd-m { fill: var(--warn); }
 .wa-t-ink .wa-odd-m { fill: var(--ink); }
+.wa-odd-s { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wa-t-bad .wa-odd-s { stroke: var(--bad); }
+.wa-t-warn .wa-odd-s { stroke: var(--warn); }
+.wa-t-ink .wa-odd-s { stroke: var(--ink); }
 .wa-t-bad .wa-ring { stroke: var(--bad); fill: var(--wa-ring-bad); }
 .wa-t-warn .wa-ring { stroke: var(--warn); fill: var(--wa-ring-warn); }
 .wa-t-ink .wa-ring { stroke: var(--ink-2); fill: var(--wa-ring-ink); }
@@ -101,14 +107,22 @@
 .wa-miss.wa-t-warn { fill: var(--wa-miss-warn); stroke: var(--warn); }
 .wa-miss.wa-t-ink { fill: var(--wa-miss-ink); stroke: var(--ink-2); }
 
-/* a hundred squares: a coin's fifty in neutral ink; past them, lit in the day's tone; what shuffled rows reach hatched */
-.wa-sq { fill: var(--wa-sq); }
-.wa-sq-coin { fill: var(--wa-sq-coin); }
+/* a hundred squares, three states that cannot be confused (ruling 1): a coin's fifty filled in a quiet neutral, the rest up
+   to the day's count filled in the day's tone, the squares past it empty (an outline only) */
+.wa-sq { stroke-width: 1; }
+.wa-sq-coin { fill: var(--wa-sq-coin); stroke: none; }
+.wa-sq-on { stroke: none; }
 .wa-sq-on.wa-t-bad { fill: var(--bad); }
 .wa-sq-on.wa-t-warn { fill: var(--warn); }
 .wa-sq-on.wa-t-ink { fill: var(--ink-2); }
-.wa-sq-shuffled { fill: none; stroke: var(--raise-bg); stroke-width: 2; stroke-dasharray: 2 2; }
-.wa-ax-shuffled { fill: var(--muted); }
+.wa-sq-empty { fill: none; stroke: var(--wa-sq-edge); }
+.wa-coin.wa-t-bad { stroke: var(--bad); stroke-dasharray: none; }
+.wa-coin.wa-t-warn { stroke: var(--warn); stroke-dasharray: none; }
+.wa-coin.wa-t-ink { stroke: var(--ink); stroke-dasharray: none; }
+/* a past day on which the record says the test spoke though it held nothing: a hollow ring round its dot */
+.wa-spoke { fill: none; stroke: var(--ink-2); stroke-width: 1.2; }
+/* the hairline from the day's rank to its ring */
+.wa-leader { stroke: var(--chart-axis); stroke-width: 1; }
 
 /* a pair's grid: the new pair filled in tone, a pair above what its columns predict outlined dashed */
 .wa-cell { fill: var(--tint-1); }
@@ -138,6 +152,8 @@
 .wa-big.wa-t-bad { fill: var(--bad); }
 .wa-big.wa-t-warn { fill: var(--warn); }
 .wa-big.wa-t-ink { fill: var(--ink); }
+/* a head label inside a drawing, as the page's labels: Martian Mono, 11 px, uppercase */
+.wa-hl { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; fill: var(--muted); }
 
 /* a check with nothing to draw: its mark large and one word */
 .wa-none { display: flex; align-items: center; gap: var(--s-2); min-height: 56px; font-size: var(--t-13); color: var(--ink-2); }
@@ -145,9 +161,17 @@
 /* the strip: two labelled groups, a mark a check, the one drawn ringed in cerulean; a name under the marks that spoke */
 .wa-stripbox { margin-top: 2px; padding-top: 6px; box-shadow: inset 0 1px 0 var(--hair); min-width: 0; }
 .wa-stripbox.wa-alone { margin-top: 0; padding-top: 0; box-shadow: none; }
-.wa-strip { display: flex; align-items: flex-end; gap: var(--s-4); min-width: 0; }
-.wa-strip.wa-named { padding-bottom: 15px; }
+.wa-strip { position: relative; display: flex; align-items: flex-end; gap: var(--s-4); min-width: 0; }
+.wa-strip.wa-named, .wa-strip.wa-keyed { padding-bottom: 15px; }
 .wa-strip.wa-named2 { padding-bottom: 31px; }
+.wa-strip-c { gap: var(--s-3); }
+/* the key: the dotted ring said once, in the names' row */
+.wa-key {
+  position: absolute; bottom: 0; left: 0; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; pointer-events: none;
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 14px; color: var(--muted);
+}
+.wa-named2 .wa-key { bottom: 16px; }
+.wa-named2 .wa-key.wa-key2 { bottom: 0; }
 .wa-grp { display: grid; gap: 2px; flex: 0 1 calc(var(--n) * 38px); min-width: 0; }
 .wa-grp-h {
   font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted);
@@ -167,10 +191,7 @@
   position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
   font-family: var(--sans); font-size: var(--t-12); font-weight: 600; line-height: 14px; color: var(--ink);
 }
-.wa-mk-n.wa-mk-n-q { font-weight: 400; color: var(--muted); }
 .wa-mk-n.wa-mk-n2 { top: calc(100% + 18px); }
-.wa-mk-n[hidden] { display: none; }
-.wa-mk-n-c { display: inline-flex; align-items: center; gap: 2px; font-family: var(--mono); font-weight: 500; }
 .wa-s-passed { color: var(--muted); }
 .wa-s-unusual { color: var(--warn); }
 .wa-s-held, .wa-s-refused { color: var(--ink); }
@@ -179,6 +200,21 @@
 .wa-mk.wa-s-passed .ico { opacity: .8; }
 .wa-checks-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
 .wa-count { color: var(--muted); white-space: nowrap; }
+
+/* an ordinary day: the day's files, flow by flow, each a small picture of its last 28 days of rows and a press to it */
+.wa-sps { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--g); min-width: 0; --g: 8px; }
+.wa-spg { display: grid; gap: 4px; min-width: 0; flex: 0 0 auto; width: calc(var(--span, 1) * var(--cw, 90px) + (var(--span, 1) - 1) * var(--g)); max-width: 100%; }
+.wa-spg-h { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted); white-space: nowrap; }
+.wa-spg-m { display: grid; grid-template-columns: repeat(var(--span, 1), var(--cw, 90px)); gap: 6px var(--g); }
+.wa-sp {
+  display: grid; align-content: space-between; gap: 2px; min-width: 0; padding: 0; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink-2);
+  font: inherit; font-size: var(--t-12); line-height: 14px; text-align: left; cursor: pointer;
+  transition: background var(--d-2) var(--ease);
+}
+.wa-sp:hover { background: var(--tint-1); }
+.wa-sp:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wa-sp-n { min-width: 0; overflow-wrap: anywhere; }
+.wa-sp-svg { display: block; overflow: visible; }
 
 /* an ordinary day: a check pressed shows a mark a file */
 .wa-files { display: flex; align-items: center; gap: var(--s-2); min-width: 0; margin-top: var(--s-1); }
@@ -191,5 +227,5 @@
 .wa-mini { display: block; overflow: visible; }
 
 @media (prefers-reduced-motion: reduce) {
-  .wa-seg, .wa-mk { transition: none; }
+  .wa-seg, .wa-mk, .wa-sp { transition: none; }
 }
