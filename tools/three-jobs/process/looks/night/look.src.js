@@ -14,7 +14,8 @@
  * and the panel's head as a masthead: the Day tab's own words wrapped as a date block, the numeral large in a box two
  * digits wide, the rest in Martian Mono. Also: the rail's mark as the Twin; the panel's state for the rose band; the
  * headline stepped down where it would take three lines; the window (decisions §2): the cards end where the rail's
- * last line ends (fill), the calendar's weeks between 84 and 156 px each (cap), the timeline's rows and a quiet
+ * last line ends (fill), the calendar's weeks between 84 and 156 px each (cap), a week in which no day needed a look about two thirds
+ * of one with pictures and never under 84 px, given back what the cap leaves so the card still ends on that line (quiet), the timeline's rows and a quiet
  * morning's score line grown into the room there is. place(ctx) is idempotent and re-creates whatever the page threw
  * away. Nothing here writes a word or a number: every one shown is the page's own.
  */
@@ -196,22 +197,65 @@
     if (html.style.getPropertyValue('--lk-foot') !== pad) html.style.setProperty('--lk-foot', pad);
   }
 
-  /** The live weeks share the height there is but stop at --lk-row-max each, so the stage is capped at what is not a
-   *  week plus that, and past the cap the rest stays as an even band under both cards (never centred). */
+  const TRACK = /var\(--(?:ov-row(?:-small)?|lk-row-quiet)\)/g;
+  /** The calendar's own grid (not the month before's), where the month shows as a calendar. */
+  const calGrid = (ctx) => (ctx.mode === 'calendar' && ctx.slot ? ctx.slot.querySelector('.ov-grid:not(.ov-bgrid)') : null);
+
+  /** Quiet weeks are shorter (rulings 14): a live week in which no day needed a look (each of its days as usual, to
+   *  come or outside the month: none carries the page's data-raised) takes the track --lk-row-quiet, which look.css
+   *  sets to about two thirds of a week with pictures and never under --lk-row-min; the weeks that matter get the
+   *  height. Read from the page's own attributes alone. A young month and one column keep the page's own tracks. */
+  function quiet(ctx) {
+    const grid = calGrid(ctx);
+    if (!grid) return;
+    const now = grid.style.gridTemplateRows || '';
+    const tracks = now.match(TRACK) || [];
+    if (!tracks.length) return;
+    const own = !ctx.stacked && !grid.hasAttribute('data-young') && getComputedStyle(grid).getPropertyValue('--lk-row-quiet').trim() !== '';
+    const raised = {};
+    grid.querySelectorAll(':scope > .ov-day[data-raised]').forEach((c) => { raised[c.getAttribute('data-row')] = true; });
+    const want = tracks.map((t, r) => {
+      if (t === 'var(--ov-row-small)') return t;
+      return own && !raised[String(r)] ? 'var(--lk-row-quiet)' : 'var(--ov-row)';
+    }).join(' ');
+    // every week quiet (a month with nothing raised): the weeks stay as the page has them, all alike
+    const all = want.indexOf('var(--ov-row)') < 0 ? want.replace(/var\(--lk-row-quiet\)/g, 'var(--ov-row)') : want;
+    if (all !== now) grid.style.gridTemplateRows = all;
+  }
+
+  /** The live weeks share the height there is but stop at --lk-row-max each (a quiet week at its own share of that),
+   *  so the stage is capped at what is not a week plus that, and past the cap the rest stays as an even band under
+   *  both cards (never centred). */
   function cap(ctx) {
     const stage = ctx.stage;
     if (!stage) return;
-    const grid = ctx.mode === 'calendar' && ctx.slot ? ctx.slot.querySelector('.ov-grid:not(.ov-bgrid)') : null;
-    if (ctx.stacked || !grid) { stage.style.removeProperty('--lk-max'); return; }
-    const tracks = (grid.style.gridTemplateRows || '').match(/var\(--ov-row(-small)?\)/g) || [];
-    const live = tracks.filter((t) => t === 'var(--ov-row)').length;
-    if (!live) { stage.style.removeProperty('--lk-max'); return; }
+    const grid = calGrid(ctx);
+    const off = () => { stage.style.removeProperty('--lk-max'); if (grid) grid.style.removeProperty('--lk-row-quiet'); };
+    if (ctx.stacked || !grid) { off(); return; }
+    const tracks = (grid.style.gridTemplateRows || '').match(TRACK) || [];
+    const isLive = (t) => t !== 'var(--ov-row-small)';
+    const busy = tracks.filter((t) => t === 'var(--ov-row)').length, calm = tracks.filter((t) => t === 'var(--lk-row-quiet)').length;
+    if (!busy && !calm) { off(); return; }
+    // the room the weeks would have uncapped, measured with the cap and any quiet stretch taken off (one layout, no paint)
+    off();
     const rows = getComputedStyle(grid).gridTemplateRows.split(' ').map(parseFloat);
-    let liveNow = 0; tracks.forEach((t, i) => { if (t === 'var(--ov-row)') liveNow += rows[i] || 0; });
-    const rest = stage.getBoundingClientRect().height - liveNow;
-    const max = parseFloat(getComputedStyle(ctx.root || doc.documentElement).getPropertyValue('--lk-row-max')) || 156;
-    const want = Math.round(rest + live * max) + 'px';
-    if (stage.style.getPropertyValue('--lk-max') !== want) stage.style.setProperty('--lk-max', want);
+    let room = 0; tracks.forEach((t, i) => { if (isLive(t)) room += rows[i] || 0; });
+    const rest = stage.getBoundingClientRect().height - room;
+    const cs = getComputedStyle(ctx.root || doc.documentElement);
+    const max = parseFloat(cs.getPropertyValue('--lk-row-max')) || 156;
+    const share = parseFloat(cs.getPropertyValue('--lk-quiet-share')) || 0.7;
+    // uncapped, a week with pictures would be room / (busy + share x calm): under the cap, nothing to do
+    const each = room / (busy + share * calm);
+    let want = '', q = '';
+    if (each > max + 0.5) {
+      // capped: the weeks with pictures stop at the cap; a quiet week takes back what is left, up to the cap itself, so
+      // that the card still ends on the rail's last line wherever it can (and past that the band stays under both)
+      const quietH = calm ? Math.min(max, Math.max(share * max, (room - busy * max) / calm)) : 0;
+      want = Math.round(rest + busy * max + calm * quietH) + 'px';
+      if (calm) q = 'minmax(var(--lk-row-min), ' + (quietH / max).toFixed(4) + 'fr)';
+    }
+    if (q) grid.style.setProperty('--lk-row-quiet', q);
+    if (want) stage.style.setProperty('--lk-max', want);
   }
 
   /** The timeline's card is as tall as the panel: its file and flow rows grow into the room (to 16 px more each), and
@@ -260,6 +304,7 @@
     setDate(ctx.head, ctx.animate);
     tighten(ctx.head);
     foot(ctx);
+    quiet(ctx);
     // the cap measures what is not a week from the stage as it stands, so a line added under the weeks (the key) is
     // taken in on a second look; it settles in two
     for (let i = 0; i < 3; i++) { const was = ctx.stage && ctx.stage.style.getPropertyValue('--lk-max'); cap(ctx); if (!ctx.stage || ctx.stage.style.getPropertyValue('--lk-max') === was) break; }

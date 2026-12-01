@@ -43,7 +43,9 @@ function table(scheme) {
   };
   row('ink (4.5)', 'ink', ['pane', 'card', 'panel', 'tile', 'band', 'roseField', 'bandSel'], 4.5);
   row('ink-2 (4.5)', 'ink2', ['pane', 'card', 'panel', 'tile', 'band', 'roseField', 'bandSel'], 4.5);
-  row('muted (4.5)', 'muted', ['pane', 'card', 'panel', 'tile', 'band', 'roseField', 'bandSel'], 4.5);
+  // on the rose field and the rose band the look sets --muted to the second ink (rulings 10: the field a step lighter
+  // than every tile), so the label colour there is ink-2, checked in the row above
+  row('muted (4.5)', 'muted', ['pane', 'card', 'panel', 'tile', 'bandSel'], 4.5);
   row('rose text (4.5)', 'rose', ['card', 'panel', 'wpill', 'roseField'], 4.5);
   row('Paused pill text (4.5)', 'onPill', ['pill'], 4.5);
   row('Paused pill vs band (3)', 'pill', ['band'], 3);
@@ -64,6 +66,16 @@ function table(scheme) {
   row('data ink, pane (3)', 'dataPane', ['pane'], 3);
   rows.push('data ink on card / panel'.padEnd(30) + 'card ' + f(c.contrast(t.dataCard, t.card)) + '  panel ' + f(c.contrast(t.dataPanel, t.panel)) + '   (ticks on the field, squares on the panel)');
   rows.push('week band vs field'.padEnd(30) + 'dE2000 ' + f(c.de2000(t.bandSel, t.card)) + '   band ' + t.bandSel + ' on field ' + t.card + ' (a band you can see: over 2)');
+  rows.push('lightness: rose field, band'.padEnd(30) + 'L ' + f(c.rgbToOklch(c.parse(t.roseField)).L) + ' / ' + f(c.rgbToOklch(c.parse(t.band)).L) + '  vs tile top ' + f(c.rgbToOklch(c.parse(t.tileTop)).L) + ', panel ' + f(c.rgbToOklch(c.parse(t.panel)).L) + '   (dark: what waits now the lightest field, rulings 10)');
+  if (scheme === 'dark') {
+    const Lr = c.rgbToOklch(c.parse(t.roseField)).L, Lb = c.rgbToOklch(c.parse(t.band)).L, Lt = Math.max(c.rgbToOklch(c.parse(t.tileTop)).L, c.rgbToOklch(c.parse(t.panel)).L);
+    if (Lr - Lt < 0.1) fails.push(scheme + ': rose field only ' + f(Lr - Lt) + ' lighter than a tile (0.10)');
+    if (Lb - Lt < 0.1) fails.push(scheme + ': rose band only ' + f(Lb - Lt) + ' lighter than the panel (0.10)');
+  }
+  // the keyboard's ring has no hue (rulings 20): it never reads as amber, rose or where you are
+  const fc = c.rgbToOklch(c.parse(t.focus)).C;
+  rows.push('focus ring chroma'.padEnd(30) + 'C ' + fc.toFixed(3) + '   (a neutral: under 0.03)');
+  if (fc >= 0.03) fails.push(scheme + ': focus ring has a hue (chroma ' + fc.toFixed(3) + ')');
   rows.push('rose cell vs raised tile'.padEnd(30) + 'dE2000 ' + f(c.de2000(t.roseField, t.tile)) + '   vs tile top ' + f(c.de2000(t.roseField, t.tileTop)) + '   vs field ' + f(c.de2000(t.roseField, t.card)));
   rows.push('where you are vs green'.padEnd(30) + 'OKLab ' + f(c.oklabDistance(t.hereMark, t.ok)) + '   data ink vs green ' + f(c.oklabDistance(t.dataPanel, t.ok)) + '   (each at least 15)');
   return { scheme, t, rows, fails };
