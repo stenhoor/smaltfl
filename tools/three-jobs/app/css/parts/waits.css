@@ -282,6 +282,11 @@ button.wd-dash:hover .wd-dword { color: var(--ink-2); text-decoration: underline
    too), the ring on the product, its name whole, the share that waits on the held tiles' row, nothing named */
 .wd-pfrac-c { display: none; }
 [data-fit="compact"] .wd-pipe { gap: 2px; }
+/* (in a narrow panel too the compact pills stand two by two: they are a label and a count, and four in a column
+   would stand taller than the product's box and under the panel's foot) */
+@container wd (max-width: 380px) {
+  [data-fit="compact"] .wd-pipe, [data-fit="compact"] .wd-two .wd-pipe { grid-template-columns: auto auto; }
+}
 [data-fit="compact"] .wd-box { padding: 1px 6px; gap: 0; }
 [data-fit="compact"] .wd-lab { line-height: 14px; }
 [data-fit="compact"] .wd-marks { display: none; }

@@ -667,7 +667,7 @@
   :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face > .ov-act { padding-top: var(--s-3); padding-bottom: var(--s-4); }
   /* what falls under the foot at this level is the day's time line alone (one line of 24 px): a shorter fade covers it,
      so What waits, just above, keeps its bottom edge in the picture */
-  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face > .ov-act::before { height: 20px; background: linear-gradient(180deg, rgb(var(--lk-shade-rgb) / 0), var(--raise-bg) 45%, var(--raise-bg)); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face > .ov-act::before { height: 12px; background: linear-gradient(180deg, rgb(var(--lk-shade-rgb) / 0), var(--raise-bg) 45%, var(--raise-bg)); }
 }
 @container ov (min-width: 860px) and (max-width: 1039.98px) {
   :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-panel-in { padding-top: var(--s-3); }
