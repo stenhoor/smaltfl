@@ -601,6 +601,13 @@
       if (to === undefined || to === 0) return;
       e.preventDefault();
       const all = date.days(date.month(d)), want = date.add(d, to);
+      // at a month's edge the left and right arrows go on to the day before or after and turn the month, where the
+      // record has that month (rulings-5, 21); the other keys stay inside the month
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (want < all[0] || want > all[all.length - 1])) {
+        const to2 = dayStep(d, to);
+        if (to2) pick(to2, date.month(to2));
+        return;
+      }
       const at = want < all[0] ? all[0] : want > all[all.length - 1] ? all[all.length - 1] : want;
       // one day is current (rulings-3 18): the arrows move the day picked, and the panel or the open day follows; the
       // focus ring and the picked day never mark two days. A day still to come takes the focus alone (it has nothing
@@ -635,10 +642,10 @@
   }
   /** The arrow keys' pick: the day under the focus becomes the day picked, the panel (or the open day) following; the
    *  focus stays on that day's cell after the redraw. Never a drill: the day beside the month stays beside it. */
-  function pick(d) {
+  function pick(d, ym) {
     view.refocus = d;
     if (isOpen()) { show({ day: d, ym: null, open: dayOpen(), tab: null }); return; }
-    show({ day: d, ym: view.p.ym, side: null });
+    show({ day: d, ym: ym || view.p.ym, side: null });
   }
 
   // ------------------------------------------------------------------------------------------- a day's card ----
@@ -1532,6 +1539,9 @@
     // name keeps the month's name
     const monthTab = tabs.querySelector('[data-tab="month"]');
     if (monthTab) monthTab.setAttribute('aria-label', 'Month: ' + (view.month.name || fmt.monthName(view.month.month)));
+    // (beside the whole month the tab stays: it turns the panel to its Month face, the month's score and the days that
+    // needed a look, which nothing else reaches while a day is picked. Rulings-5 20 had it hidden as a control that
+    // does nothing; it was put back at the merge.)
     const dayTab = tabs.querySelector('[data-tab="day"]');
     if (dayTab && dayTab.firstElementChild) dayTab.firstElementChild.id = 'ov-p-day';
     view.at.side = tabs;

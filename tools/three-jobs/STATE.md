@@ -242,6 +242,28 @@ O15 and O16:
 The evidence items of State.file's `checks` (and State.file's `issue`) carry two more fields, `kind` (the finding's
 kind: `volume`, `share`, `new`, `pair`…) and `columns` (the columns it names).
 
+### Changed in round 5's third fix round, ruling 26: a written band's room from where the value usually stands
+
+The judges found a file sitting where it always sits drawn as nearly half way to speaking: a written band's room
+counted from 0, while the page names the scale's left end "usual" (rulings-5, ruling 26). Pen tests' Not assessed on
+Tue Mar 26 stood at 2.2% against a usual of 0.7–2.0% and a limit of 5%, and read 0.435 of its room. **A written band's
+room now counts from the value's usual**: 0 while the share is inside it, 1 at the band's limit, never under 0. The
+usual is the one State.file's `values[].values[].last28` gives the value (one function, `last28Of`, reads it for both:
+the middle of the last 28 days, the days since an accepted level where one was). For a band from 0 to a limit,
+`(share − usual's upper edge) / (limit − usual's upper edge)`; for a band with a floor only, the mirror; for a band with
+both edges, from the usual's nearer edge to the band's edge on the side the value moved to. Where the record has no
+usual for the value (fewer than three days before: the first two days of the record) or the usual already stands at or
+past that edge, the figure is as it was. A value at or past its limit stands at 1 or beyond, as before, and a check
+that spoke still does (state-test O14 and O16 pass unchanged). **`numbers.usual`** is the usual's `[low, high]` (null
+where there is none), beside `low`, `high` and `share`.
+
+Pen tests on Mar 26 reads 0.071, not 0.435. Over every daily file on every day, 795 of the 837 band figures moved, all
+of them down (the largest: that same Pen tests figure, 0.435 to 0.071); none crossed 1 either way. Findings'
+Credentialed No on Tue Feb 20 (above) uses 0.001, not 0.10. State.calm follows, since it reads the same figures: on
+Tue Mar 26 its closest call is still Pen tests' whole day at 0.606, and every file's own list is ordered by the new
+figures (ten files' bands at 0 where they stood at 0.08 to 0.30). state-test O18 holds it, with a floor, a band with
+both edges and a usual past the limit made on the same record.
+
 ### Selectors
 
 `ym` defaults to the month the page opens on (`State.today().month`). `d` defaults to **the day the page is about**,
@@ -294,7 +316,7 @@ these side by side names the day and passes the same one to each.
 | `State.coming(d?)` | **What is known at the clock about what comes after a day** (below). Its day, where none is named, is today (not the page's day) |
 | `State.apart(d?, id)` | **What a told-apart finding is about, by values** (round 5 ruling 3, below). Null on a day the test that tells days apart did not speak of that file |
 | `State.calm(d?)` | **A day with no finding, with calm content** (round 5 ruling 4, below). Null on a day with a finding, or whose files have not arrived |
-| `State.room(id, d?)` | **One file's room toward speaking on any day, check by check**: `[{ check, short, word, used, numbers }]`, the closest first, as `State.calm`'s `files[].checks` (below: its rows, each written band, the whole day, told apart; the other checks have no figure in the record). `used` is 0 at the middle and 1 where the check would speak, so a check that spoke stands at 1 or beyond (Access reviews' rows on Wed Mar 27: 20; Findings told apart on Tue Mar 19: 1.055), and a check whose state is `passed` stands under 1, on every day for every daily file (state-test O16), but for two facts named apart (ruling 26, below): a `forest` entry at or past 1 carries `aside` (it stood aside for louder findings and said nothing), and a `values` entry is one written band (`numbers.rule`), so the values check can speak of a value never seen while its bands stand under 1. A count's line (`amount`) is a twentieth of the expected rows or its rows' floor, the further (`numbers.limit`, `numbers.floor`). Null for an unknown id and a day whose files have not arrived |
+| `State.room(id, d?)` | **One file's room toward speaking on any day, check by check**: `[{ check, short, word, used, numbers }]`, the closest first, as `State.calm`'s `files[].checks` (below: its rows, each written band, the whole day, told apart; the other checks have no figure in the record). `used` is 0 at the middle and 1 where the check would speak, so a check that spoke stands at 1 or beyond (Access reviews' rows on Wed Mar 27: 20; Findings told apart on Tue Mar 19: 1.055), and a check whose state is `passed` stands under 1, on every day for every daily file (state-test O16), but for two facts named apart (ruling 26, below): a `forest` entry at or past 1 carries `aside` (it stood aside for louder findings and said nothing), and a `values` entry is one written band (`numbers.rule`), so the values check can speak of a value never seen while its bands stand under 1. A count's line (`amount`) is a twentieth of the expected rows or its rows' floor, the further (`numbers.limit`, `numbers.floor`). A written band's `used` counts from the value's usual (`numbers.usual`, its last-28 usual as State.file gives it): 0 inside it, 1 at the band's limit (Pen tests' Not assessed on Tue Mar 26: 0.071; see "a written band's room from where the value usually stands"). Null for an unknown id and a day whose files have not arrived |
 
 #### The overview's parts, field by field
 
@@ -462,10 +484,13 @@ How a file's room is measured, check by check (`checks[].numbers`):
   unrounded expected count is not in the record on a day it passed: `expected` is the middle of its rounded range (an
   approximation, said). A count must also leave the range and pass its rows' floor to speak, so this is the nearest
   it could be. Exceptions on Mar 26: 260 against 263, 1.1% off, 0.228.
-- **A written band** (`values`): `{ rule, column, value, label, share, low, high, says }`, the band as it stood that day
-  (WAF's Fail at 15% before Mon Mar 25). `used` = share / high for a band from 0% (all of Larkspur's), (1 − share) /
-  (1 − low) for one to 100%, else the distance from its middle over half its width. Pen tests' Not assessed on Mar 26:
-  2.2% of 5%, 0.434.
+- **A written band** (`values`): `{ rule, column, value, label, share, low, high, usual, says }`, the band as it stood
+  that day (WAF's Fail at 15% before Mon Mar 25), and `usual`, the value's last-28 usual `[low, high]` as State.file
+  gives it (null on the record's first two days). `used` counts from the usual: 0 inside it, 1 at the band's edge on
+  the side the value moved to; for a band from 0% (all of Larkspur's), (share − usual's high) / (high − usual's high),
+  never under 0; the mirror for a band to 100%. With no usual, or a usual at or past that edge: share / high, (1 −
+  share) / (1 − low), else the distance from its middle over half its width, as before. Pen tests' Not assessed on Mar
+  26: 2.2%, its usual 0.7–2.0%, its limit 5%: 0.071.
 - **The whole day** (`forest`): `{ score, cut, middle, days }`. `used` = (score − middle) / (cut − middle), 0 below the
   middle, where `middle` is the median of the file's own recorded scores over the 28 days before (CMDB's sit about
   0.54, Vault's about 0.43: no one middle fits every file). None under seven days before.
@@ -828,7 +853,7 @@ node tools/three-jobs/scripts/core-smoke.cjs      # the runtime, in a browser (n
 
 `state-test.cjs` evaluates `data.js` with a stand-in for `window`, requires both scripts, and walks the eleven journeys
 through the engine. It prints one line a journey, then one line for each defect the review of 2026-11-30 found and
-fixed (R01 to R26), then seventeen for the overview's parts (O1 to O17), and exits 0: 54 lines. Among what the journeys hold: every one of the 60 days, both months' counts,
+fixed (R01 to R26), then eighteen for the overview's parts (O1 to O18), and exits 0: 55 lines. Among what the journeys hold: every one of the 60 days, both months' counts,
 headlines and cards (a card's `waits` null where the data's card has none), the waiting list and the score's reading
 equal the data's own at the record's end; `tryRule` over
 the 14 days equals the trial the data carries; the segments' failing counts add up to the record's own mark for every
@@ -843,7 +868,7 @@ wherever a learned test spoke, the forest speaking exactly where its score passe
 the same state as State.file's, and the record's own examples (Findings' AUC 0.71, CMDB's forest, Backups' new pair,
 Platform impact's share) (O2); a file's 28 days before, each with its state, likeness and ranges (O3); what waits,
 grouped by section, by layer and as product or pipeline, adding up to the day's waiting outputs, with the way from the
-held file to each (O4); what comes, at the clock and at the record's end (O5); short names beside names, one usual, and `State.cell`'s lead, its other findings, what was off and held back and when it went out (O6). The page's first round (O7): Access reviews' empty Wed Mar 27 has eleven checks with nothing to judge (`empty`) and the four about the file as a whole as recorded; how late Mon Mar 11 and Sat Mar 23 reached readers (`lateMinutes`, `lateOwn`); no score, "AUC" or parenthesis of columns in the words State gives; each choice's share on Mon Mar 11, none on an empty file. The fifth round's groundwork (O9 to O12): State.apart on Tue Mar 19 (how sure, 71 in 100; Feb 20 the odd comparison day, found from its values, "in capitals"; every Status share within half a point of its usual; the capitals on Feb 20 only; Scanner's counts and its same mix) and on Tue Feb 20 (its own values in capitals, its January like days from the history), and null where the test did not speak (O9); each learned finding's score against its cut (CMDB 0.001 over, Encryption 0.002) and the values that moved (O10); State.calm on Tue Mar 26 (every file inside its line, the closest call Pen tests' whole day at 0.606, Exceptions' rows at 0.228, the checks by kind with 22 not judged, 13 of 13 out at 05:25), Thu Mar 14's closest Key rotation, null on a paused or unusual day (O11); one state for every check of every daily file on every day in State.tests and State.file (17,820 cells), Mon Mar 11's outputs waiting 3 h everywhere, one grouping of what waits, and a young month's `past.few` (O12); a learned finding's headline from the record's reading (O13); `State.room` on a calm day, an empty file and a told-apart day (O14); every learned test of every watched file, table and step on every day not judged wherever it had nothing to judge, Platform impact's hours on Thu Mar 7 among them (O15, ruling 26); and every daily file on every day, each test whose state is passed under its line and each that spoke at or past it, but the whole-day test that stood aside (Findings Feb 20, Logging Mar 5 and 6) and the values check's new values beside a calm band (Findings Feb 20), Tue Feb 20's told-apart test unusual, the catalogue's one row more under its floor (O16); Tue Feb 20 told as its statuses in capitals, in its brief, its sentence, the cell's lead (`renamed`), State.apart and the verdict, Feb 20 alone, and the rule on the same day respelled (O17, ruling 20).
+held file to each (O4); what comes, at the clock and at the record's end (O5); short names beside names, one usual, and `State.cell`'s lead, its other findings, what was off and held back and when it went out (O6). The page's first round (O7): Access reviews' empty Wed Mar 27 has eleven checks with nothing to judge (`empty`) and the four about the file as a whole as recorded; how late Mon Mar 11 and Sat Mar 23 reached readers (`lateMinutes`, `lateOwn`); no score, "AUC" or parenthesis of columns in the words State gives; each choice's share on Mon Mar 11, none on an empty file. The fifth round's groundwork (O9 to O12): State.apart on Tue Mar 19 (how sure, 71 in 100; Feb 20 the odd comparison day, found from its values, "in capitals"; every Status share within half a point of its usual; the capitals on Feb 20 only; Scanner's counts and its same mix) and on Tue Feb 20 (its own values in capitals, its January like days from the history), and null where the test did not speak (O9); each learned finding's score against its cut (CMDB 0.001 over, Encryption 0.002) and the values that moved (O10); State.calm on Tue Mar 26 (every file inside its line, the closest call Pen tests' whole day at 0.606, Exceptions' rows at 0.228, the checks by kind with 22 not judged, 13 of 13 out at 05:25), Thu Mar 14's closest Key rotation, null on a paused or unusual day (O11); one state for every check of every daily file on every day in State.tests and State.file (17,820 cells), Mon Mar 11's outputs waiting 3 h everywhere, one grouping of what waits, and a young month's `past.few` (O12); a learned finding's headline from the record's reading (O13); `State.room` on a calm day, an empty file and a told-apart day (O14); every learned test of every watched file, table and step on every day not judged wherever it had nothing to judge, Platform impact's hours on Thu Mar 7 among them (O15, ruling 26); and every daily file on every day, each test whose state is passed under its line and each that spoke at or past it, but the whole-day test that stood aside (Findings Feb 20, Logging Mar 5 and 6) and the values check's new values beside a calm band (Findings Feb 20), Tue Feb 20's told-apart test unusual, the catalogue's one row more under its floor (O16); Tue Feb 20 told as its statuses in capitals, in its brief, its sentence, the cell's lead (`renamed`), State.apart and the verdict, Feb 20 alone, and the rule on the same day respelled (O17, ruling 20); a written band's room counted from the value's usual, 0 inside it and 1 at the limit, Pen tests on Tue Mar 26 at 0.071, a floor, both edges and a usual past the limit on the same record rewritten, none of 837 under 0 (O18, the third fix round's ruling 26).
 
 `core-smoke.cjs` serves a page of four small test views on `data.js`, `core.js` and `state.js` and checks what Node
 cannot: mounting, the back and forward buttons, the panel, a sheet with its promise and its focus, keys, a toast with

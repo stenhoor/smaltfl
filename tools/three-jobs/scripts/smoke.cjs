@@ -26,8 +26,8 @@
 // at 1440x900 dark holds at most three sentences outside the headline; and no visible text in the calendar's cells or
 // the panel ends in an ellipsis at 1366x768 and 1180x820. Each says whose element holds what is wrong: the page's own
 // fails; another part's alone (the day cell, Why, What waits, the choice) prints "xfail" with its name. Two on the
-// panel's fit: at 1366x768 the paused morning's What waits ends above the pinned foot; at 1410x990 on Thu Mar 7 at most
-// 64 px stand blank above the foot and nothing is under it. Three of the second round (rulings 3, 6 and 19): a past
+// panel's fit: at 1366x768 the paused morning's What waits ends above the pinned foot; at 1410x990 on Thu Mar 7 nothing
+// is under the foot and What went out is its one line (rulings-5 17). Three of the second round (rulings 3, 6 and 19): a past
 // day's panel at 1440x900 (Mon Mar 11, Thu Mar 7, Tue Mar 19, Tue Mar 12) has no element between the masthead and the
 // headline, and the way back to the day that waits in the masthead; at 1024x768 every paused morning's Decide is inside
 // the first view (8 px clear of the scrolling view's foot) and nothing of the panel is sticky; no title or accessible name on the paused morning says a file's
@@ -70,6 +70,11 @@
 // from 2560 to 1920 with a check open keeps the focus on the check and Escape closes it; Back after Escape returns to the
 // expanded day and Forward undoes it; a file the record does not know opens the day's cause. The second set's case of a
 // day pressed at 3440 and 2560 now wants the address to name that day.
+//
+// The page's rulings of the sixth set (rulings-5 17 to 24), scrollbars taking room: what went out one line where all
+// went out, no week band beside the whole month, each palette's own solid marks, no Month tab beside the whole month,
+// the arrows across a month's edge, the calm list filling the story column, the closest call's label in two lines and
+// the sidebar's foot whole (the block's head says each).
 //
 // The page's rulings of the fifth set (rulings-4 14 to 17), scrollbars taking room, dark: at 1920x1080 the rail's rows
 // in February and March are each one line (glyph, date, the short name of what the headline is about, never cut, and
@@ -491,7 +496,9 @@ const wordsInView = () => {
         await ctx.close();
       }
       await fitCase(1366, 768, null, (m) => say(`today-empty     1366x768-dark What waits ends above the foot · ${m ? m.waitsBottom + ' / ' + m.actTop + (m.fit ? ' (' + m.fit + ')' : '') : '?'}`, m && m.waitsBottom > m.actTop, m));
-      await fitCase(1410, 990, '2024-03-07', (m) => say(`today-empty     1410x990-dark Thu Mar 7: at most 64 px blank above the foot · ${m ? m.blank + (m.waitsFit ? ' (' + m.waitsFit + ')' : '') : '?'}`, m && (m.blank > 64 || m.over > 1), m));
+      // (Thu Mar 7 went out whole: What went out is its one line, rulings-5 17, so the blank above the foot is no
+      // longer filled by the tables' names; nothing stands under the foot and no roomy form is set)
+      await fitCase(1410, 990, '2024-03-07', (m) => say(`today-empty     1410x990-dark Thu Mar 7: nothing under the foot, What went out one line · ${m ? m.blank + (m.waitsFit ? ' (' + m.waitsFit + ')' : '') : '?'}`, m && (m.over > 1 || m.waitsFit === 'roomy'), m));
       // (5) The third round's (rulings 15 and 16). The calendar's grid holds no event bar (what was going on is told by
       // the Timeline, the panel's chip and the hover card); and a young month in a short window: at 1366x768 on
       // today-shift the main view does not scroll (the month before folds to its line) and the key stands above the
@@ -607,8 +614,10 @@ const wordsInView = () => {
           const hovered = await page.evaluate(() => { const c = document.getElementById('k-hovercard'); return c && c.hasAttribute('data-open') ? c.querySelectorAll('.cm-spark').length : 0; }).catch(() => 0);
           sayCase(`today-empty     1410x990-dark Tue Mar 26: 20 marks, one threshold line, no 28-day picture until a mark is hovered${m ? ' · ' + m.marks + ', ' + m.thresh + ', ' + m.sparks + ' then ' + hovered : ''}`,
             !!m && m.marks === 20 && m.thresh === 1 && m.sparks === 0 && hovered === 1, m);
-          sayCase(`today-empty     1410x990-dark Tue Mar 26: the closest call named on screen, its room and its raw value against its line${m ? ' · “' + m.closest + '”' : ''}`,
-            !!m && /Pen tests/.test(m.closest) && /Whole day/.test(m.closest) && /61%/.test(m.closest) && /0\.60 · line 0\.68/.test(m.closest) && m.top === 'pentest_schedule', m);
+          // (rulings-5 23: the label is its name and its room, two lines at most; the check and the raw value are in
+          // the open day and the mark's hover card)
+          sayCase(`today-empty     1410x990-dark Tue Mar 26: the closest call named on screen with its room${m ? ' · “' + m.closest + '”' : ''}`,
+            !!m && /Pen tests/.test(m.closest) && /61%/.test(m.closest) && !/line 0\.68/.test(m.closest) && m.top === 'pentest_schedule', m);
           // ruling 16: beside the month the lane alone (no list of the same files), its three closest named
           sayCase(`today-empty     1410x990-dark Tue Mar 26: the lane alone, its three closest named${m ? ' · ' + ['Pen tests'].concat(m.named).join(', ') + '; ' + m.rows + ' rows' : ''}`,
             !!m && m.rows === 0 && m.named.length === 2 && m.named.includes('EDR') && m.named.includes('WAF'), m);
@@ -852,6 +861,42 @@ const wordsInView = () => {
           return { gone: ['Open', 'Fixed', 'New', 'Re-opened'].filter((t) => labs.includes(t)).length, came: ['ACTIVE', 'FIXED', 'NEW', 'RE-OPENED'].filter((t) => labs.includes(t)).length,
             whole: texts.includes('100%') && texts.includes('0%') }; })()`));
         verdict('today-empty     3440x1270-dark Tue Feb 20: Why draws the swap, four values gone and four in capitals, on 0 to 100%', !(m && m.gone === 4 && m.came === 4 && m.whole), m);
+        // rulings-5, 16: the head says that another column arrived in capitals too (Severity)
+        const hd = await at(3440, 1270, '2024-02-20', new Function('return ' + whyText + ` return (why.querySelector('.wa-what') || {}).textContent || null; })()`));
+        verdict('today-empty     3440x1270-dark Tue Feb 20: Why\'s head says "Shares · Status +1"', !(hd && /Shares · Status \+1$/.test(hd.trim())), hd);
+      }
+      // (7) the third judging's rulings 13 to 16 (rulings-5)
+      for (const [w, hh] of [[3440, 1270], [390, 844]]) {
+        // ruling 13 on Thu Mar 7 (a table's share; its rows did not move): no rows chart, a tick and "rows as usual"; the
+        // share's own picture takes the room (at the owner's window, the value's rows against its usual share of them too)
+        const m = await at(w, hh, '2024-03-07', new Function('return ' + whyText + `
+          const labs = [...why.querySelectorAll('svg text.wa-lab')].map(own);
+          return { usual: texts.includes('rows as usual'), rowsChart: labs.includes('rows') || texts.some((t) => /^usual \\d/.test(t)) || texts.includes('Feb 8'),
+            gap: texts.includes('−1.2 pt'), ring: why.querySelectorAll('svg .wa-odd').length, counts: labs.some((t) => /log-dc results/.test(t)) && texts.includes('129'),
+            h: Math.round(why.querySelector('svg.wa-svg').getBoundingClientRect().height) }; })()`));
+        verdict(`today-empty     ${w}x${hh}-dark Thu Mar 7: the share takes the room, the rows a tick and "rows as usual"` + (m ? ' · ' + m.h + ' px' : ''),
+          !(m && m.usual && !m.rowsChart && m.gap && m.ring >= 1 && (w < 600 || (m.counts && m.h >= 340))), m);
+      }
+      {
+        // ruling 14 on Tue Mar 19: Scanner's four values each a block with the day's ring inside it, "same every day"
+        const m = await at(3440, 1270, '2024-03-19', new Function('return ' + whyText + `
+          const svg = why.querySelector('svg.wa-svg');
+          const head = [...svg.querySelectorAll('text.wa-lab')].find((e) => own(e) === 'Scanner');
+          if (!head) return { head: false };
+          const y = +head.getAttribute('y') - 4;
+          const rings = [...svg.querySelectorAll('circle.wa-dayring')].filter((c) => Math.abs(+c.getAttribute('cy') - y) < 2);
+          const blocks = [...svg.querySelectorAll('rect.wa-uband')].filter((r) => Math.abs(+r.getAttribute('y') + +r.getAttribute('height') / 2 - y) < 2);
+          const inside = rings.filter((c) => blocks.some((r) => +c.getAttribute('cx') >= +r.getAttribute('x') && +c.getAttribute('cx') <= +r.getAttribute('x') + +r.getAttribute('width'))).length;
+          return { head: true, rings: rings.length, blocks: blocks.length, inside, same: texts.includes('same every day') }; })()`));
+        verdict('today-empty     3440x1270-dark Tue Mar 19: Scanner\'s values each a block with the day\'s ring inside, "same every day"', !(m && m.rings === 4 && m.blocks === 4 && m.inside === 4 && m.same), m);
+      }
+      for (const d of ['2024-03-17', '2024-03-10']) {
+        // ruling 15: the whole-day test's 28 days name their axis "to line" and carry a tick at the lowest day's level
+        const m = await at(3440, 1270, d, new Function('return ' + whyText + `
+          const hl = [...why.querySelectorAll('svg text.wa-hl')].map(own);
+          const nums = texts.filter((t) => /^−0\\.\\d\\d$/.test(t)).map((t) => +t.replace('−', '-'));
+          return { name: hl.includes('TO LINE'), low: nums.length ? Math.min(...nums) : null }; })()`));
+        verdict(`today-empty     3440x1270-dark ${d.slice(5)}: the 28 days' axis named "to line", a tick at the lowest day (` + (m ? m.low : '?') + ')', !(m && m.name && m.low !== null && m.low < -0.05), m);
       }
     } finally { await real.close(); }
   }
@@ -1328,9 +1373,14 @@ const wordsInView = () => {
         for (const [w, hh] of [[1024, 768], [390, 844]]) {
           const vw = [];
           await page.setViewportSize({ width: 1920, height: 1080 });
+          // (a fresh page each time: the address is the same, and a check left open by the round before would be
+          // closed by the press; and the press waits for the column to come to rest, which under load takes more
+          // than the three seconds it was given: the case failed now and then whatever had been changed)
+          await page.goto('about:blank');
           await page.goto(base + file + '#today-empty/day/2024-03-11', { waitUntil: 'load' });
+          await page.waitForSelector('[data-part="evidence"] [data-act="check"][data-check="pairs"]', { timeout: 10000 }).catch(() => {});
           await page.waitForTimeout(1100);
-          await page.click('[data-part="evidence"] [data-act="check"][data-check="pairs"]', { timeout: 3000 }).catch(() => vw.push('no Pairs check'));
+          await page.click('[data-part="evidence"] [data-act="check"][data-check="pairs"]', { timeout: 12000 }).catch(() => vw.push('no Pairs check'));
           await page.waitForTimeout(500);
           await page.setViewportSize({ width: w, height: hh });
           await page.waitForTimeout(1800);
@@ -1360,7 +1410,8 @@ const wordsInView = () => {
           const shown = !!(t && t.getBoundingClientRect().width > 2 && cs.position !== 'absolute');
           return { icon: !!b.querySelector('.ico'), shown, size: cs && cs.fontSize, caps: cs && cs.textTransform, mono: cs ? /mono/i.test(cs.fontFamily.split(',')[0]) : null };
         }, sel);
-        for (const [w, hh, hash, sel, phone] of [[1920, 1080, '#today-empty', '.ov-p-head [data-act="side-month"]', false], [1366, 768, '#today-empty', '.ov-p-head [data-act="side-month"]', false],
+        // (beside the whole month the panel's Month tab turns the panel to its Month face: held in the block below)
+        for (const [w, hh, hash, sel, phone] of [
           [1920, 1080, '#today-empty/day/2024-03-27', '[data-act="day-collapse"]', false], [1366, 768, '#today-empty/day/2024-03-11', '[data-act="day-collapse"]', false],
           [390, 844, '#today-empty/day/2024-03-27', '[data-act="day-collapse"]', true]]) {
           await page.setViewportSize({ width: w, height: hh });
@@ -1376,6 +1427,210 @@ const wordsInView = () => {
         say('today-empty     the way back to the month is one control in one form (glyph and "Month", 13 px sans; the glyph alone on a phone)', mw);
         [...new Set(errors)].slice(0, 3).forEach((e) => console.log('        page error: ' + e));
         await ctx.close();
+      }
+    } finally { await real.close(); }
+  }
+
+  // The page's rulings of the sixth set (rulings-5 17 to 24), scrollbars taking room, dark (light where said):
+  // 17 what went out is one line where everything went out (Tue Mar 19, Sun Mar 17, Thu Mar 7, Tue Feb 20 expanded at
+  //    3440x1270 and 1410x990, and Tue Mar 26 beside the month at 1920x1080): no table named, the tick, "13 / 13" and a
+  //    tile a table with its name as its title; the paused morning's box and Mon Mar 11's still name their tables;
+  // 18 where the month stands whole beside the day (3440 open, 1920 beside the panel) no week band is drawn;
+  // 19 each palette's solid marks are its own (Verdigris, Walnut, Pewter differ from Cobalt's), 3:1 on the panel and the
+  //    card, in dark and in light, and the file's month bars are drawn in --lk-mark;
+  // 20 beside the whole month (1920x1080, 1366x768) the panel's Month tab is not shown on the Day face; on a phone it is;
+  // 21 the left arrow on Fri Mar 1 goes to Thu Feb 29 and turns the month, and the right arrow back to Fri Mar 1;
+  // 22 Tue Mar 26 at 3440x1270: the ranked list's rows stand 22 px or more apart and the story column is at most 12% empty;
+  // 23 Tue Mar 26 beside the month at 1920x1080: the closest call's label on the lane is two lines at most;
+  // 24 the sidebar's foot is whole ("Next: Thu Mar 28", no ellipsis) at 1920x1080 and 1410x990.
+  if (wanted('overview') && (!oneScenario || oneScenario === 'today-empty')) {
+    const real = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    const say = (label, wrong) => {
+      if (!wrong.length) { tally.ok++; console.log('ok    ' + label); }
+      else { tally.failed++; failures.push(label); console.log('FAIL  ' + label + '\n        ' + wrong.join('\n        ')); }
+    };
+    const open = async (w, hh, hash, scheme, query) => {
+      const ctx = await real.newContext({ viewport: { width: w, height: hh }, colorScheme: scheme || 'dark', locale: 'en-US', timezoneId: 'UTC', isMobile: w < 600, hasTouch: w < 600 });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e.message).split('\n')[0]));
+      await page.goto(base + file + (query || '') + hash, { waitUntil: 'load' });
+      await page.waitForTimeout(1100);
+      return { ctx, page, errors };
+    };
+    const shown = 'const shown = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), st = getComputedStyle(e); return r.width > 0 && r.height > 0 && st.visibility !== "hidden" && st.display !== "none"; };';
+    const pickedDays = (page) => page.evaluate(() => [...document.querySelectorAll('.ov-grid:not(.ov-bgrid) [data-act=day][aria-pressed="true"]')].map((c) => c.dataset.day).join());
+    try {
+      // 17
+      {
+        const wrong = [];
+        const wentOut = (page) => page.evaluate(`(() => { ${shown}
+          const sec = [...document.querySelectorAll('[data-part="waits"]')].find(shown);
+          if (!sec) return null;
+          const names = [...sec.querySelectorAll('.wd-nname, .wd-nrow, .wd-wrow')].filter(shown).length;
+          const one = [...sec.querySelectorAll('.wd-one')].find(shown);
+          const tiles = one ? [...one.querySelectorAll('.wd-mini .wd-t')] : [];
+          return { names, one: !!one, frac: one ? one.querySelector('.wd-frac').textContent.replace(/\\s+/g, '') : null, tiles: tiles.length, titled: tiles.filter((t) => t.title).length };
+        })()`);
+        for (const [w, hh] of [[3440, 1270], [1410, 990]]) for (const d of ['2024-03-19', '2024-03-17', '2024-03-07', '2024-02-20']) {
+          const { ctx, page, errors } = await open(w, hh, '#today-empty/day/' + d);
+          const m = await wentOut(page);
+          if (!m) wrong.push(`${w} ${d}: no What went out`);
+          else if (m.names || !m.one || m.frac !== '13/13' || m.tiles !== 13 || m.titled !== 13) wrong.push(`${w} ${d}: ${JSON.stringify(m)}`);
+          errors.forEach((e) => wrong.push(`${w} ${d}: page error ${e}`));
+          await ctx.close();
+        }
+        {
+          const { ctx, page } = await open(1920, 1080, '#today-empty');
+          await page.click('.ov-grid:not(.ov-bgrid) [data-act=day][data-day="2024-03-26"]').catch(() => {});
+          await page.waitForTimeout(900);
+          const m = await wentOut(page);
+          if (!m || m.names || !m.one) wrong.push('1920 beside the month, Tue Mar 26: ' + JSON.stringify(m));
+          await ctx.close();
+        }
+        for (const [hash, label] of [['#today-empty/day/2024-03-27/access_reviews', 'the paused morning'], ['#today-empty/day/2024-03-11', 'Mon Mar 11']]) {
+          const { ctx, page } = await open(3440, 1270, hash);
+          const m = await wentOut(page);
+          if (!m || !m.names) wrong.push(`3440 ${label}: its box names no table ${JSON.stringify(m)}`);
+          await ctx.close();
+        }
+        say('today-empty     rulings-5 17: what went out is one line where everything went out; the held boxes still name theirs', wrong);
+      }
+      // 18
+      {
+        const wrong = [];
+        const band = (page) => page.evaluate(() => { const b = document.querySelector('.lk-band'); return b ? { on: b.hasAttribute('data-on'), display: getComputedStyle(b).display } : null; });
+        {
+          const { ctx, page } = await open(3440, 1270, '#today-empty/day/2024-03-26');
+          const b = await band(page);
+          if (b && b.on && b.display !== 'none') wrong.push('3440, Tue Mar 26 open: the week band shows');
+          await ctx.close();
+        }
+        {
+          const { ctx, page } = await open(1920, 1080, '#today-empty');
+          await page.click('.ov-grid:not(.ov-bgrid) [data-act=day][data-day="2024-03-26"]').catch(() => {});
+          await page.waitForTimeout(900);
+          const b = await band(page);
+          if (b && b.on && b.display !== 'none') wrong.push('1920 beside the panel, Tue Mar 26: the week band shows');
+          const lit = await pickedDays(page);
+          if (lit !== '2024-03-26') wrong.push('days picked: ' + lit);
+          await ctx.close();
+        }
+        say('today-empty     rulings-5 18: only the day picked is lit beside the whole month (no week band)', wrong);
+      }
+      // 19
+      {
+        const wrong = [];
+        const marks = {};
+        const KEYS = ['--lk-mark', '--lk-mark-warn', '--lk-mark-bad', '--lk-mark-ink'];
+        for (const scheme of ['dark', 'light']) for (const pal of ['cobalt', 'verdigris', 'walnut', 'pewter']) {
+          const { ctx, page } = await open(3440, 1270, '#today-empty/day/2024-03-27/access_reviews', scheme, '?palette=' + pal);
+          const m = await page.evaluate((KEYS) => {
+            const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true });
+            const px = (c) => { g.clearRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillStyle = c; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+            const lum = (c) => { const [r, gg, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * gg + 0.0722 * b; };
+            const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+            const cs = getComputedStyle(document.documentElement), v = (k) => cs.getPropertyValue(k).trim();
+            const grounds = [px(v('--raise-bg')), px(v('--lk-card'))];
+            const out = {};
+            for (const k of KEYS) out[k] = { rgb: px(v(k)).join(','), worst: Math.min(...grounds.map((gr) => ratio(px(v(k)), gr))) };
+            const bar = document.querySelector('[data-part="evidence"] .evx-day:not([data-tone]) .evx-mbar');
+            out.bar = bar ? px(getComputedStyle(bar).backgroundColor).join(',') : null;
+            return out;
+          }, KEYS);
+          marks[pal + ' ' + scheme] = m;
+          for (const k of KEYS) if (m[k].worst < 3) wrong.push(`${pal} ${scheme} ${k} ${m[k].worst.toFixed(2)} on the panel or the card`);
+          if (m.bar && m.bar !== m['--lk-mark'].rgb) wrong.push(`${pal} ${scheme}: the file's month bar ${m.bar} is not --lk-mark ${m['--lk-mark'].rgb}`);
+          await ctx.close();
+        }
+        for (const scheme of ['dark', 'light']) for (const pal of ['verdigris', 'walnut', 'pewter'])
+          if (marks[pal + ' ' + scheme]['--lk-mark'].rgb === marks['cobalt ' + scheme]['--lk-mark'].rgb) wrong.push(`${pal} ${scheme}: --lk-mark is Cobalt's`);
+        say('today-empty     rulings-5 19: each palette has its own solid marks, 3:1 on its panel and card, dark and light', wrong);
+      }
+      // 20
+      {
+        const wrong = [];
+        const tab = (page) => page.evaluate(`(() => { ${shown} const b = document.querySelector('.ov-p-head [data-act="side-month"]'); return { shown: shown(b), expand: shown(document.querySelector('.ov-p-head [data-act="day-expand"]')) }; })()`);
+        // (rulings-5 20 had the tab hidden beside the whole month, as a control that does nothing. It does something:
+        // it turns the panel to its Month face, the month's score and the days that needed a look. Put back at the
+        // merge, and held here: the tab shows, and a press shows that face.)
+        for (const [w, hh] of [[1920, 1080], [1366, 768]]) {
+          const { ctx, page } = await open(w, hh, '#today-empty');
+          const t = await tab(page);
+          if (!t.shown) wrong.push(`${w}x${hh}: no Month tab beside the month`);
+          if (!t.expand) wrong.push(`${w}x${hh}: no expand arrow`);
+          await page.click('.ov-p-head [data-act="side-month"]').catch(() => wrong.push(`${w}x${hh}: the Month tab cannot be pressed`));
+          await page.waitForTimeout(400);
+          const face = await page.evaluate(() => { const pn = document.querySelector('.ov-panel'); return !!(pn && pn.getAttribute('data-face') === 'month' && pn.querySelector('.ov-score')); });
+          if (!face) wrong.push(`${w}x${hh}: a press on Month does not show the month's face`);
+          await ctx.close();
+        }
+        {
+          const { ctx, page } = await open(390, 844, '#today-empty');
+          const t = await tab(page);
+          if (!t.shown) wrong.push('390x844: no Month tab on a phone');
+          await ctx.close();
+        }
+        say('today-empty     rulings-5 20, withdrawn: the panel keeps its Month tab, which shows the month\'s face', wrong);
+      }
+      // 21
+      {
+        const wrong = [];
+        for (const [w, hh] of [[1920, 1080], [3440, 1270]]) {
+          const { ctx, page } = await open(w, hh, '#today-empty');
+          await page.evaluate(() => { const c = document.querySelector('.ov-grid:not(.ov-bgrid) [data-act=day][data-day="2024-03-01"]'); c.tabIndex = 0; c.focus(); });
+          await page.keyboard.press('ArrowLeft');
+          await page.waitForTimeout(900);
+          const focusOf = () => page.evaluate(() => (document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.day : null) || null);
+          const a = { picked: await pickedDays(page), focus: await focusOf(), feb: await page.evaluate(() => !!document.querySelector('.ov-grid:not(.ov-bgrid) [data-act=day][data-day="2024-02-01"]')) };
+          if (a.picked !== '2024-02-29' || a.focus !== '2024-02-29' || !a.feb) wrong.push(`${w}: ← on Fri Mar 1 gave ${JSON.stringify(a)}`);
+          await page.keyboard.press('ArrowRight');
+          await page.waitForTimeout(900);
+          const b = { picked: await pickedDays(page), focus: await focusOf() };
+          if (b.picked !== '2024-03-01' || b.focus !== '2024-03-01') wrong.push(`${w}: → on Thu Feb 29 gave ${JSON.stringify(b)}`);
+          await ctx.close();
+        }
+        say('today-empty     rulings-5 21: the arrows at a month\'s edge go to the day before or after and turn the month', wrong);
+      }
+      // 22 and 23
+      {
+        const wrong = [];
+        {
+          const { ctx, page } = await open(3440, 1270, '#today-empty/day/2024-03-26');
+          const m = await page.evaluate(() => {
+            const rows = [...document.querySelectorAll('.ov-xcol[data-col="story"] .cm-row')].filter((r) => r.getBoundingClientRect().height);
+            const col = document.querySelector('.ov-xcol[data-col="story"]'); if (!col || rows.length < 3) return null;
+            const cr = col.getBoundingClientRect();
+            let low = cr.top; col.querySelectorAll('*').forEach((e) => { const r = e.getBoundingClientRect(); if (r.height && !e.children.length) low = Math.max(low, r.bottom); });
+            return { pitch: (rows[rows.length - 1].getBoundingClientRect().top - rows[1].getBoundingClientRect().top) / (rows.length - 2), empty: (cr.bottom - low) / cr.height };
+          });
+          if (!m) wrong.push('3440 Tue Mar 26: no ranked list');
+          else { if (m.pitch < 22) wrong.push('rows ' + m.pitch.toFixed(1) + ' px apart'); if (m.empty > 0.12) wrong.push('the story column ' + Math.round(m.empty * 100) + '% empty'); }
+          await ctx.close();
+        }
+        say('today-empty     rulings-5 22: Tue Mar 26 at 3440x1270, the ranked list takes the story column', wrong);
+        const w2 = [];
+        {
+          const { ctx, page } = await open(1920, 1080, '#today-empty');
+          await page.click('.ov-grid:not(.ov-bgrid) [data-act=day][data-day="2024-03-26"]').catch(() => {});
+          await page.waitForTimeout(900);
+          const n = await page.evaluate(() => { const g = document.querySelector('.ov-panel .cm-closest'); return g ? g.querySelectorAll('text').length : -1; });
+          if (n < 1 || n > 2) w2.push('the closest call\'s label is ' + n + ' lines');
+          await ctx.close();
+        }
+        say('today-empty     rulings-5 23: beside the month at 1920x1080 the closest call\'s label is two lines at most', w2);
+      }
+      // 24
+      {
+        const wrong = [];
+        for (const [w, hh] of [[1920, 1080], [1410, 990]]) {
+          const { ctx, page } = await open(w, hh, '#today-empty');
+          const m = await page.evaluate(() => { const b = document.querySelector('.sh-demo-next'); if (!b) return null; const t = b.querySelector('span'); return { text: t.textContent, cut: t.scrollWidth > t.clientWidth + 1 || /…$/.test(t.textContent) }; });
+          if (!m) wrong.push(`${w}: no Next`);
+          else if (m.cut || !/^Next: Thu Mar 28$/.test(m.text.trim())) wrong.push(`${w}: ${JSON.stringify(m)}`);
+          await ctx.close();
+        }
+        say('today-empty     rulings-5 24: the sidebar\'s foot is whole ("Next: Thu Mar 28")', wrong);
       }
     } finally { await real.close(); }
   }
@@ -1611,6 +1866,75 @@ const wordsInView = () => {
         }
         say('today-empty     1410x990-dark the file\'s column: Mon Mar 11 does not scroll; Thu Mar 7 in the same grammar', wrong);
         await ctx.close();
+      }
+      {
+        // the sixth set (rulings-5 1 to 10): every numeral of the month, the frame no wider than its day, "speaks" clear of
+        // it, a quiet day 6 px under the line; the usual 6 px with its names where the values swapped; key entries with no
+        // square but a bad value's; Pairs on the file's rows, 8 px at most; the rows' heads whole; "usual" on every row;
+        // "+N columns"; "9 new"; no sliver of scroll at 1366x768
+        const wrong = [];
+        const look = async (w, hh, addr) => {
+          const ctx = await real.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+          const page = await ctx.newPage();
+          await page.goto(base + file + '#today-empty/day/' + addr, { waitUntil: 'load' });
+          await page.waitForTimeout(1100);
+          const m = await page.evaluate(() => {
+            const ev = document.querySelector('[data-part="evidence"]');
+            if (!ev) return null;
+            const sc = ev.closest('.ov-xcol');
+            const days = [...ev.querySelectorAll('[data-sec="history"] .evx-day')];
+            const here = ev.querySelector('.evx-day[data-here]');
+            const fr = here ? here.getBoundingClientRect() : null, pitch = days.length > 1 ? days[1].getBoundingClientRect().left - days[0].getBoundingClientRect().left : 0;
+            const line = ev.querySelector('.evx-mline'), ly = line ? line.getBoundingClientRect().top : 0;
+            const quietTop = days.filter((b) => !b.hasAttribute('data-spoke')).map((b) => b.querySelector('.evx-mbar')).filter(Boolean).map((x) => Math.round(x.getBoundingClientRect().top));
+            const key = ev.querySelector('.evx-mkey'), kr = key ? key.getBoundingClientRect() : null;
+            const pairs = ev.querySelector('.evx-spoke-pairs .evx-bfill');
+            return {
+              near: ev.querySelectorAll('[data-near]').length,
+              hidden: days.filter((b) => getComputedStyle(b.querySelector('.evx-dom')).visibility === 'hidden').length,
+              wide: fr && pitch ? Math.round(fr.width - pitch) : 0,
+              crossed: fr && kr ? !(kr.bottom <= fr.top || kr.top >= fr.bottom || kr.right <= fr.left || kr.left >= fr.right) : false,
+              closest: quietTop.length ? Math.min(...quietTop) - ly : 99,
+              usualH: [...ev.querySelectorAll('.evx-usualbar')].map((x) => x.offsetHeight),
+              tags: [...ev.querySelectorAll('.evx-tag-u')].map((x) => x.textContent),
+              squares: [...ev.querySelectorAll('.evx-sk')].filter((x) => x.querySelector('i') && !x.querySelector('i[data-bad]')).length,
+              unames: [...ev.querySelectorAll('.evx-uname')].filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.textContent),
+              more: (ev.querySelector('.evx-colmore') || {}).textContent || '',
+              said: [...ev.querySelectorAll('.evx-spoke[data-check="values"] .evx-num')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()),
+              pairs: pairs ? { h: pairs.offsetHeight, f: pairs.getBoundingClientRect().width / pairs.parentElement.getBoundingClientRect().width } : null,
+              cut: [...ev.querySelectorAll('[data-sec="rows"] th > span')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
+              scroll: sc ? sc.scrollHeight - sc.clientHeight : 0,
+            };
+          });
+          await ctx.close();
+          return m;
+        };
+        for (const [w, hh, addr] of [[3440, 1270, '2024-03-27/access_reviews'], [1920, 1080, '2024-03-26/pentest_schedule'], [3440, 1270, '2024-03-01']]) {
+          const m = await look(w, hh, addr);
+          if (!m) { wrong.push(addr + ': no column'); continue; }
+          if (m.near || m.hidden) wrong.push(addr + ' ' + w + ': ' + m.hidden + ' numerals hidden');
+          if (m.wide > 0) wrong.push(addr + ' ' + w + ': the frame is ' + m.wide + ' px wider than a day');
+          if (m.crossed) wrong.push(addr + ' ' + w + ': the frame runs through "speaks"');
+          if (m.closest < 6) wrong.push(addr + ' ' + w + ': a quiet day stands ' + m.closest + ' px from the line');
+          if (m.usualH.some((x) => x !== 6)) wrong.push(addr + ' ' + w + ': the usual bars are ' + m.usualH.join(', ') + ' px');
+          if (m.squares) wrong.push(addr + ' ' + w + ': ' + m.squares + ' key entries with a square');
+          if (m.cut.length) wrong.push(addr + ' ' + w + ': heads cut: ' + m.cut.join(', '));
+        }
+        const f20 = await look(1920, 1080, '2024-02-20/findings');
+        if (!f20 || !f20.unames.some((x) => /^Open/.test(x))) wrong.push('Tue Feb 20: the usual not named under its bar (' + (f20 ? f20.unames.join(', ') : '') + ')');
+        if (!f20 || !f20.said.some((x) => /^9\s*new/.test(x))) wrong.push('Tue Feb 20: Values says ' + (f20 ? f20.said.join(', ') : '?'));
+        if (!f20 || !/^\+\d+ columns?$/.test(f20.more)) wrong.push('Tue Feb 20: the columns not drawn read "' + (f20 ? f20.more : '') + '"');
+        const f19 = await look(3440, 1270, '2024-03-19/findings');
+        if (!f19 || f19.tags.some((x) => x !== 'usual')) wrong.push('Tue Mar 19: the second bars read ' + (f19 ? f19.tags.join(', ') : '?'));
+        const b11 = await look(1920, 1080, '2024-03-11/backup_jobs');
+        if (!b11 || !b11.pairs || b11.pairs.h > 8 || Math.abs(b11.pairs.f - 469 / 1486) > 0.03) wrong.push('Mon Mar 11: Pairs is ' + JSON.stringify(b11 && b11.pairs));
+        for (const addr of ['2024-03-19/findings', '2024-03-27/findings', '2024-03-26/waf', '2024-02-07']) {
+          const m = await look(1366, 768, addr);
+          if (m && m.scroll > 0 && m.scroll < 24) wrong.push(addr + ' 1366: the column scrolls for ' + m.scroll + ' px');
+        }
+        const a27 = await look(1366, 768, '2024-03-27/access_reviews');
+        if (a27 && a27.cut.length) wrong.push('Wed Mar 27 1366: heads cut: ' + a27.cut.join(', '));
+        say('today-empty     the file\'s column, the sixth set: every numeral, the usual readable, keys, Pairs quiet, heads whole, words', wrong);
       }
     } finally { await real.close(); }
   }

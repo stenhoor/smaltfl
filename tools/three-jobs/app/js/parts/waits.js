@@ -35,7 +35,9 @@
  * count with the ticked box (or the kept glyph); decided and gone out since, the band tagged with the day readers had
  * meanwhile and the pipeline two by two. The decision's steps are not drawn here: the day so far's time line (.ov-sofar,
  * home.js) draws them with their hours.
- * A day that went out: one mark, a tick, "13 / 13" and the product's tiles small and whole. Where the page finds room
+ * A day that went out: one mark, a tick, "13 / 13" and the product's tiles small and whole, each tile's name on hover
+ * (its title), the list a press away. Where everything went out that line is all, at every width (rulings-5, 17).
+ * Where something did not and the page finds room
  * to spare (data-fit="roomy" on the section, data-room the px it may take): the reach in its quiet form (ruling 14),
  * every section before the product two by two with no count, then the product's tables named with the dashboard's
  * screen where it reads them, no row counts (they are in each row's title), the day's finding marked with the day's
@@ -223,14 +225,17 @@
       const out = list.filter((x) => x.state === 'published').length;
       const all = out === list.length;
       const said = fmt.n(out) + ' of ' + fmt.n(list.length) + (product ? ' product tables' : ' outputs') + ' published on ' + day.label + '; ' + fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' in all.';
-      const roomy = product ? wentOut(ctx, o, product, all) : null;
+      // where everything went out it is ONE line wherever it stands (rulings-5, 17): the tick, "13 / 13" and the tiles,
+      // each tile's name a hover away and the whole list a press away (Outputs); the names are listed only for what is
+      // held, so the roomy form is drawn only where something did not go out
+      const roomy = product && !all ? wentOut(ctx, o, product, all) : null;
       // a day with no finding (State.calm has it) keeps the one line in a wide column: its ranked list takes the height
       let calm = null; try { calm = State.calm ? State.calm(date) : null; } catch (e) { calm = null; }
       const el = h('div.' + ID + '.' + ID + '-out', { 'data-calm': calm ? '' : null },
         h('button.' + ID + '-one', { type: 'button', 'data-act': 'hold-outputs', 'aria-label': said + ' Open the outputs', onclick: () => go(App, 'outputs', { date }) },
           Kit.icon(all ? 's-normal' : 's-notpublished', { size: 14, cls: ID + '-g' + (all ? ' ' + ID + '-ok' : '') }),
           h('span.' + ID + '-frac', null, h('b', null, fmt.n(out)), h('span.' + ID + '-sl', null, '/'), fmt.n(list.length)),
-          h('span.' + ID + '-mini', { 'aria-hidden': 'true' }, list.map((x) => tileMark(h, Kit, x.state === 'published' ? 'out' : 'kept', 'span', { 'aria-hidden': 'true' }, 7)))),
+          h('span.' + ID + '-mini', { 'aria-hidden': 'true' }, list.map((x) => tileMark(h, Kit, x.state === 'published' ? 'out' : 'kept', 'span', { 'aria-hidden': 'true', 'data-output': x.id, title: x.name + (x.state === 'published' ? ' · went out' : ' · kept back') }, 7)))),
         roomy ? roomy.el : null);
       return watchFit(el, roomy ? roomy.lay : null);
     }

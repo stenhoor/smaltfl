@@ -87,13 +87,14 @@ const { session } = require('../vxkit.cjs');
   await v.say('Decided: eleven outputs went out, filled from Sun Mar 10.', 13);
   await v.ring('.ov-xday .ov-say'); await v.wait(2800);
 
-  // Back to the landing page: nothing waits, so the panel shows March, and Monday's tile is ticked.
+  // Back to the month: Monday stays the day picked (one day is current after the day closes), and its cell is ticked.
   await v.unring();
   await v.tap('[data-act=day-collapse]');
-  await v.p.waitForSelector('[data-act=note][data-day="2024-03-11"]');
+  const monday = '.ov-grid:not(.ov-bgrid) [data-act=day][data-day="2024-03-11"]';
+  await v.p.waitForSelector(monday);
   await v.p.waitForSelector('.toast', { state: 'detached', timeout: 12000 });
-  await v.say('Back on the month, Monday’s tile is ticked: decided.', 14);
-  await v.ring('[data-act=note][data-day="2024-03-11"] >> nth=0'); await v.wait(2400);
+  await v.say('Back on the month, Monday is ticked: decided.', 14);
+  await v.ring(monday); await v.wait(2400);
   await v.unring();
 
   // 8. Two days later: the file sent again.

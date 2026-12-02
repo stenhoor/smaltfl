@@ -1850,8 +1850,7 @@
     out.learned = Array.isArray(f.rows) ? learnedOf(f.id, d) : null;
 
     // each coded column's values that day, and usually
-    const levelFrom = levelsKnown().filter((l) => l.file === f.id && l.from < d).map((l) => l.from).sort().pop() || null;
-    const levelIx = levelFrom ? dayIx(levelFrom) : -1;       // the first day of the latest level accepted before this day
+    const levelIx = levelIxOf(f, d);
     out.values = Object.keys(f.values || {}).map((column) => {
       const col = (f.columns || []).find((c) => c.name === column) || {};
       const judged = {};
@@ -1864,13 +1863,7 @@
         const series = f.values[column][value];
         const n = series[i];
         const share = out.rows ? n / out.rows : null;
-        const shares = [];
-        // once a new level is accepted, a later day's usual is what the days since that level say: the check has
-        // learned it (a day or two give their own range; from three days on, the middle of them)
-        for (let j = Math.max(0, i - 28, levelIx); j < i; j++) { const r = rowsAt(f, j); if (r) shares.push(series[j] / r); }
-        shares.sort((a, b) => a - b);
-        const last28 = shares.length >= 3 ? [quantile(shares, 0.1), quantile(shares, 0.9)]
-          : shares.length && levelIx >= 0 ? [shares[0], shares[shares.length - 1]] : null;
+        const last28 = last28Of(f, series, i, levelIx);
         const j = judged[value] || null;
         // the usual, twice (DATA.md §4): the judge's own range where the day's verdict has one, else the middle of the last 28 days
         const usual = j ? j.usual.slice() : last28;
@@ -1935,6 +1928,25 @@
     }
     return out;
   };
+
+  /** The first day of the latest level accepted for a file before a day (its index), or -1 where none was. */
+  function levelIxOf(f, d) {
+    const levelFrom = levelsKnown().filter((l) => l.file === f.id && l.from < d).map((l) => l.from).sort().pop() || null;
+    return levelFrom ? dayIx(levelFrom) : -1;
+  }
+  /**
+   * A value's usual share over the last 28 days before day i, as [low, high]: the middle of them (10th to 90th
+   * percentile) from three days on, else null. Once a new level is accepted, a later day's usual is what the days since
+   * that level say: the check has learned it (a day or two give their own range). State.file's values and State.room's
+   * written bands both read it, so the two never say two usuals.
+   */
+  function last28Of(f, series, i, levelIx) {
+    const shares = [];
+    for (let j = Math.max(0, i - 28, levelIx); j < i; j++) { const r = rowsAt(f, j); if (r) shares.push(series[j] / r); }
+    shares.sort((a, b) => a - b);
+    return shares.length >= 3 ? [quantile(shares, 0.1), quantile(shares, 0.9)]
+      : shares.length && levelIx >= 0 ? [shares[0], shares[shares.length - 1]] : null;
+  }
 
   /** The new levels accepted by now: the record's, and the session's. */
   function levelsKnown() {
@@ -4089,9 +4101,26 @@
     }
     return { low: r.numbers.low, high: r.numbers.high, says: r.says };
   }
-  /** How much of a band's room a share used: 0 at its middle (at the closed edge where one edge is 0% or 100%), 1 at the limit. */
-  function bandUsed(share, low, high) {
+  /**
+   * How much of a band's room a share used, 1 at the limit. With the value's usual share ([low, high], `last28Of`) the
+   * room counts from where the value usually stands: 0 inside its usual, 1 at the band's edge on the side the value
+   * moved to, never under 0 (a band from 0 to a limit: (share − usual's upper edge) / (limit − usual's upper edge); a
+   * band with a floor: the mirror). Where there is no usual, or the usual already stands at or past that edge, the room
+   * counts as it did before: 0 at the band's middle (at its closed edge where one edge is 0% or 100%).
+   */
+  function bandUsed(share, low, high, usual) {
     if (low <= 0 && high >= 1) return 0;
+    if (usual) {
+      const ul = usual[0], uh = usual[1];
+      if (share >= ul && share <= uh) return 0;
+      if (share > uh) {
+        if (high >= 1) return 0;                             // a floor only: rising is moving away from it
+        if (uh < high) return (share - uh) / (high - uh);
+      } else {
+        if (low <= 0) return 0;                              // a limit only: falling is moving away from it
+        if (ul > low) return (ul - share) / (ul - low);
+      }
+    }
     if (low <= 0) return share / high;
     if (high >= 1) return (1 - share) / (1 - low);
     const mid = (low + high) / 2, half = (high - low) / 2;
@@ -4101,7 +4130,7 @@
   /**
    * One file's room toward speaking on a day, over the checks that ran on it and have numbers in the record: its rows
    * against the judge's expected count (a twentieth off is where a count speaks in a gated flow), each written band
-   * against its limit, the whole-day score from the middle of its own days before to its cut, the told-apart score from
+   * from the value's usual to its limit, the whole-day score from the middle of its own days before to its cut, the told-apart score from
    * chance to 0.7. `used` is the most of them (0 at the middle, 1 where the check would speak), `check` the one that came
    * closest. The per-value "last 28" bands are not a signal and are never used (STATE.md, "State.calm").
    */
@@ -4118,14 +4147,16 @@
       if (expected > 0) out.push({ check: 'amount', used: Math.abs(rows - expected) / line,
         numbers: { rows, expected, range: judged.slice(), off: rows / expected - 1, limit: line / expected, floor: rowsFloor(expected) } });
     }
+    let levelIx;                                             // read once, where a band asks for it
     (f.rules || []).filter((r) => r.kind === 'band').forEach((r) => {
       const b = bandOn(f, r, d);
       const value = (r.values || [])[0];
       const series = f.values && f.values[r.column] && f.values[r.column][value];
       if (!b || !series || !rows) return;
       const share = (series[i] || 0) / rows;
-      out.push({ check: 'values', used: bandUsed(share, b.low, b.high),
-        numbers: { rule: r.id, column: r.column, value, label: valueLabel(f.id, r.column, value), share, low: b.low, high: b.high, says: b.says } });
+      const usual = last28Of(f, series, i, levelIx === undefined ? (levelIx = levelIxOf(f, d)) : levelIx);
+      out.push({ check: 'values', used: bandUsed(share, b.low, b.high, usual),
+        numbers: { rule: r.id, column: r.column, value, label: valueLabel(f.id, r.column, value), share, low: b.low, high: b.high, usual, says: b.says } });
     });
     const L = (DATA.learned || {})[f.id];
     const mode = (f.checks || {});

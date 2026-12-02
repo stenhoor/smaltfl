@@ -69,7 +69,8 @@ button.evx-chip:hover { background: var(--tint-2); }
 .evx-spoke .evx-mvtrack .evx-pband { top: 2px; }
 .evx-spoke .evx-mvtrack .evx-pring { top: 8px; }
 .evx-spoke > .evx-name { grid-column: 1; grid-row: 1; }
-.evx-spoke > .evx-num { grid-column: 2 / 4; grid-row: 1; justify-self: end; display: flex; align-items: baseline; gap: 6px; }
+.evx-spoke > .evx-num { grid-column: 2 / 4; grid-row: 1; justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 6px; max-width: 100%; min-width: 0; }
+.evx-spoke > .evx-num .evx-ref { white-space: normal; text-align: right; }
 .evx-spoke-amount > .evx-picbox { grid-column: 2; grid-row: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .evx-spoke-amount > .evx-num { grid-column: 3; }
 /* a picture's own rows land in the lanes' columns: its label under the name, its bar in the track, its number at the
@@ -117,11 +118,14 @@ button.evx-chip:hover { background: var(--tint-2); }
 .evx-lane > .evx-name { grid-column: 1; grid-row: 1; }
 .evx-lane > .evx-trackbox { grid-column: 2; grid-row: 1; }
 .evx-lane > .evx-num { grid-column: 3; grid-row: 1; }
-.evx-under { grid-column: 1 / 3; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 var(--s-3); padding-left: var(--s-1); min-width: 0; line-height: 14px; }
+/* a band's subject stands on its own lane's row, under the name and inside the row's pitch: the track (and the one line
+   through it) spans the whole row, so that the line runs unbroken from the first lane to the last (rulings-5 8) */
+.evx-under { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 var(--s-3); padding: 0 0 4px var(--s-1); min-width: 0; line-height: 14px; }
 .evx-under:not(:has(.evx-subj)) { display: none; }
 .evx-ulref { display: none; }
-.evx-lane:has(.evx-under .evx-subj) { grid-template-rows: minmax(20px, 1fr) auto; padding-bottom: 4px; }
-.evx-subj { font-family: var(--lk-label); font-size: 11px; font-weight: 400; line-height: 14px; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+.evx-lane:has(.evx-under .evx-subj) { grid-template-rows: minmax(20px, 1fr) auto; max-height: none; }
+.evx-lane:has(.evx-under .evx-subj) > .evx-trackbox, .evx-lane:has(.evx-under .evx-subj) > .evx-num { grid-row: 1 / 3; }
+.evx-subj { font-family: var(--lk-label); font-size: 11px; font-weight: 400; line-height: 14px; letter-spacing: 0; color: var(--muted); overflow-wrap: break-word; }
 .evx-num { display: grid; justify-items: end; align-content: center; padding-right: var(--s-1); min-width: 0; line-height: 18px; text-align: right; }
 .evx-num b { font-family: var(--mono); font-size: var(--t-15); font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .evx-ref { font-family: var(--lk-label); font-size: 11px; font-weight: 400; line-height: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -200,6 +204,13 @@ button.evx-chip:hover { background: var(--tint-2); }
 [data-tone="warn"] .evx-bfill.evx-solid { background: var(--lk-mark-warn); }
 [data-tone="bad"] .evx-bfill.evx-solid { background: var(--lk-mark-bad); }
 [data-tone="ink"] .evx-bfill.evx-solid { background: var(--lk-mark-ink); }
+/* a warning quieter than the hold (Pairs): the warn tint at about 60%, at most 8 px, the expected one a tick; opened, 16 px */
+/* (its edge in the full mark colour, so that the mark still stands 3:1 against its ground, dark and light) */
+.evx-bfill.evx-quiet { background: color-mix(in srgb, var(--lk-mark-warn) 60%, transparent); box-shadow: inset 0 0 0 1px var(--lk-mark-warn); }
+[data-tone="calm"] .evx-bfill.evx-quiet, [data-tone="ink"] .evx-bfill.evx-quiet { background: color-mix(in srgb, var(--lk-mark) 60%, transparent); box-shadow: inset 0 0 0 1px var(--lk-mark); }
+.evx-btick { position: absolute; top: -2px; bottom: -2px; width: 2px; transform: translateX(-1px); background: var(--ink-2); }
+.evx-spoke .evx-pairs .evx-btrack { height: 8px; }
+.evx-pairs.evx-big .evx-btrack { height: 16px; }
 .evx-bzero { position: absolute; left: 0; top: -2px; bottom: -2px; width: 2px; background: var(--ink-2); }
 [data-tone="bad"] .evx-bzero { background: var(--bad); }
 .evx-bgap { position: absolute; top: 0; bottom: 0; border-radius: 3px; border: 1.5px dashed var(--ink-2); }
@@ -274,24 +285,34 @@ button.evx-chip:hover { background: var(--tint-2); }
 .evx-col[hidden] { display: none; }
 .evx-col {
   display: grid; grid-template-columns: 96px 44px minmax(0, 1fr); column-gap: var(--s-3); row-gap: 3px; align-items: center;
-  grid-template-areas: "name . names" "name tagt today" "name tagu usual" ". . key";
+  grid-template-areas: "name . names" "name tagt today" "name tagu usual" ". . unames" ". . key";
 }
 .evx-usualbar, .evx-tag-u { margin-top: 2px; }
 .evx-colname { grid-area: name; align-self: start; font-size: var(--t-13); font-weight: 500; color: var(--ink-2); line-height: 18px; min-width: 0; overflow-wrap: anywhere; padding-top: 14px; }
 .evx-tag { font-family: var(--lk-label); font-size: 11px; font-weight: 400; line-height: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .evx-tag-t { grid-area: tagt; color: var(--ink-2); }
-.evx-tag-u { grid-area: tagu; line-height: 4px; overflow: visible; }
+.evx-tag-u { grid-area: tagu; line-height: 6px; overflow: visible; }
 .evx-names { grid-area: names; position: relative; height: 16px; min-width: 0; }
-.evx-sname {
+.evx-sname, .evx-uname {
   position: absolute; bottom: 0; padding-left: 2px; box-sizing: border-box; overflow: hidden; white-space: nowrap;
   font-size: var(--t-12); line-height: 16px; color: var(--ink-2);
 }
 .evx-sname b, .evx-sk b { font-family: var(--mono); font-weight: 500; color: var(--ink); }
 .evx-today { grid-area: today; position: relative; height: 12px; }
-.evx-usualbar { grid-area: usual; position: relative; height: 4px; }
+.evx-usualbar { grid-area: usual; position: relative; height: 6px; }
+/* the usual's segments named under its bar where today's values are not the usual's (rulings-5 2) */
+.evx-unames { grid-area: unames; position: relative; height: 16px; min-width: 0; }
+.evx-uname { top: 0; bottom: auto; font-family: var(--lk-label); font-size: 11px; color: var(--muted); }
+.evx-uname b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); }
+/* a value's move on its name, in the state's tone */
+.evx-smv { font-family: var(--mono); font-weight: 500; color: var(--ink); }
+.evx-smv[data-tone="warn"] { color: var(--warn); }
+.evx-smv[data-tone="bad"] { color: var(--bad); }
 .evx-seg, .evx-useg { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-right: 2px solid var(--raise-bg); }
 .evx-seg { background: var(--lk-mark); }
 .evx-useg { background: var(--lk-mark-ink); }
+/* the usual's boundaries can be seen: each segment's start a tick in ink, the bar's own height, in the gap's place */
+.evx-useg + .evx-useg::before { content: ""; position: absolute; top: 0; bottom: 0; left: -2px; width: 2px; background: var(--ink-2); }
 :is(.evx-seg, .evx-useg, .evx-sk i)[data-bad] { background-image: repeating-linear-gradient(135deg, rgb(var(--ink-rgb) / .5) 0 1.5px, transparent 1.5px 5px); }
 .evx-seg[data-off] { box-shadow: inset 0 0 0 2px var(--ink); }
 .evx-seg[data-off="warn"] { background-color: var(--lk-mark-warn); box-shadow: inset 0 0 0 2px var(--warn); }
@@ -299,32 +320,33 @@ button.evx-chip:hover { background: var(--tint-2); }
 .evx-segkey { grid-area: key; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-3); padding-top: 3px; min-width: 0; }
 .evx-sks { display: contents; }
 .evx-segkey > .evx-pin:first-of-type { margin-left: auto; }
-.evx-sk { display: none; align-items: center; gap: 4px; font-size: var(--t-12); line-height: 16px; color: var(--ink-2); white-space: nowrap; }
+.evx-sk { display: none; flex-wrap: wrap; align-items: center; gap: 0 4px; max-width: 100%; font-size: var(--t-12); line-height: 16px; color: var(--ink-2); }
+.evx-sk > b, .evx-sk > .evx-smv { white-space: nowrap; }
 .evx-sk[data-need="never"] { display: inline-flex; }
-.evx-sname[data-need="never"] { display: none; }
+.evx-sname[data-need="never"], .evx-uname[data-need="never"] { display: none; }
 .evx-sk i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background-color: var(--lk-mark); }
 /* a name shows over its segment where the section is at least as wide as it needs (its data-need, in steps the script
    knows: js/parts/evidence.js NEED), else it stands in the key */
-@container evx-cols (max-width: 319px) { .evx-sname[data-need="320"] { display: none; } .evx-sk[data-need="320"] { display: inline-flex; } }
-@container evx-cols (max-width: 359px) { .evx-sname[data-need="360"] { display: none; } .evx-sk[data-need="360"] { display: inline-flex; } }
-@container evx-cols (max-width: 399px) { .evx-sname[data-need="400"] { display: none; } .evx-sk[data-need="400"] { display: inline-flex; } }
-@container evx-cols (max-width: 439px) { .evx-sname[data-need="440"] { display: none; } .evx-sk[data-need="440"] { display: inline-flex; } }
-@container evx-cols (max-width: 479px) { .evx-sname[data-need="480"] { display: none; } .evx-sk[data-need="480"] { display: inline-flex; } }
-@container evx-cols (max-width: 519px) { .evx-sname[data-need="520"] { display: none; } .evx-sk[data-need="520"] { display: inline-flex; } }
-@container evx-cols (max-width: 559px) { .evx-sname[data-need="560"] { display: none; } .evx-sk[data-need="560"] { display: inline-flex; } }
-@container evx-cols (max-width: 599px) { .evx-sname[data-need="600"] { display: none; } .evx-sk[data-need="600"] { display: inline-flex; } }
-@container evx-cols (max-width: 639px) { .evx-sname[data-need="640"] { display: none; } .evx-sk[data-need="640"] { display: inline-flex; } }
-@container evx-cols (max-width: 679px) { .evx-sname[data-need="680"] { display: none; } .evx-sk[data-need="680"] { display: inline-flex; } }
-@container evx-cols (max-width: 719px) { .evx-sname[data-need="720"] { display: none; } .evx-sk[data-need="720"] { display: inline-flex; } }
-@container evx-cols (max-width: 759px) { .evx-sname[data-need="760"] { display: none; } .evx-sk[data-need="760"] { display: inline-flex; } }
-@container evx-cols (max-width: 799px) { .evx-sname[data-need="800"] { display: none; } .evx-sk[data-need="800"] { display: inline-flex; } }
-@container evx-cols (max-width: 879px) { .evx-sname[data-need="880"] { display: none; } .evx-sk[data-need="880"] { display: inline-flex; } }
-@container evx-cols (max-width: 959px) { .evx-sname[data-need="960"] { display: none; } .evx-sk[data-need="960"] { display: inline-flex; } }
-@container evx-cols (max-width: 1039px) { .evx-sname[data-need="1040"] { display: none; } .evx-sk[data-need="1040"] { display: inline-flex; } }
-@container evx-cols (max-width: 1119px) { .evx-sname[data-need="1120"] { display: none; } .evx-sk[data-need="1120"] { display: inline-flex; } }
-@container evx-cols (max-width: 1199px) { .evx-sname[data-need="1200"] { display: none; } .evx-sk[data-need="1200"] { display: inline-flex; } }
-@container evx-cols (max-width: 1299px) { .evx-sname[data-need="1300"] { display: none; } .evx-sk[data-need="1300"] { display: inline-flex; } }
-@container evx-cols (max-width: 1399px) { .evx-sname[data-need="1400"] { display: none; } .evx-sk[data-need="1400"] { display: inline-flex; } }
+@container evx-cols (max-width: 319px) { .evx-sname[data-need="320"], .evx-uname[data-need="320"] { display: none; } .evx-sk[data-need="320"] { display: inline-flex; } }
+@container evx-cols (max-width: 359px) { .evx-sname[data-need="360"], .evx-uname[data-need="360"] { display: none; } .evx-sk[data-need="360"] { display: inline-flex; } }
+@container evx-cols (max-width: 399px) { .evx-sname[data-need="400"], .evx-uname[data-need="400"] { display: none; } .evx-sk[data-need="400"] { display: inline-flex; } }
+@container evx-cols (max-width: 439px) { .evx-sname[data-need="440"], .evx-uname[data-need="440"] { display: none; } .evx-sk[data-need="440"] { display: inline-flex; } }
+@container evx-cols (max-width: 479px) { .evx-sname[data-need="480"], .evx-uname[data-need="480"] { display: none; } .evx-sk[data-need="480"] { display: inline-flex; } }
+@container evx-cols (max-width: 519px) { .evx-sname[data-need="520"], .evx-uname[data-need="520"] { display: none; } .evx-sk[data-need="520"] { display: inline-flex; } }
+@container evx-cols (max-width: 559px) { .evx-sname[data-need="560"], .evx-uname[data-need="560"] { display: none; } .evx-sk[data-need="560"] { display: inline-flex; } }
+@container evx-cols (max-width: 599px) { .evx-sname[data-need="600"], .evx-uname[data-need="600"] { display: none; } .evx-sk[data-need="600"] { display: inline-flex; } }
+@container evx-cols (max-width: 639px) { .evx-sname[data-need="640"], .evx-uname[data-need="640"] { display: none; } .evx-sk[data-need="640"] { display: inline-flex; } }
+@container evx-cols (max-width: 679px) { .evx-sname[data-need="680"], .evx-uname[data-need="680"] { display: none; } .evx-sk[data-need="680"] { display: inline-flex; } }
+@container evx-cols (max-width: 719px) { .evx-sname[data-need="720"], .evx-uname[data-need="720"] { display: none; } .evx-sk[data-need="720"] { display: inline-flex; } }
+@container evx-cols (max-width: 759px) { .evx-sname[data-need="760"], .evx-uname[data-need="760"] { display: none; } .evx-sk[data-need="760"] { display: inline-flex; } }
+@container evx-cols (max-width: 799px) { .evx-sname[data-need="800"], .evx-uname[data-need="800"] { display: none; } .evx-sk[data-need="800"] { display: inline-flex; } }
+@container evx-cols (max-width: 879px) { .evx-sname[data-need="880"], .evx-uname[data-need="880"] { display: none; } .evx-sk[data-need="880"] { display: inline-flex; } }
+@container evx-cols (max-width: 959px) { .evx-sname[data-need="960"], .evx-uname[data-need="960"] { display: none; } .evx-sk[data-need="960"] { display: inline-flex; } }
+@container evx-cols (max-width: 1039px) { .evx-sname[data-need="1040"], .evx-uname[data-need="1040"] { display: none; } .evx-sk[data-need="1040"] { display: inline-flex; } }
+@container evx-cols (max-width: 1119px) { .evx-sname[data-need="1120"], .evx-uname[data-need="1120"] { display: none; } .evx-sk[data-need="1120"] { display: inline-flex; } }
+@container evx-cols (max-width: 1199px) { .evx-sname[data-need="1200"], .evx-uname[data-need="1200"] { display: none; } .evx-sk[data-need="1200"] { display: inline-flex; } }
+@container evx-cols (max-width: 1299px) { .evx-sname[data-need="1300"], .evx-uname[data-need="1300"] { display: none; } .evx-sk[data-need="1300"] { display: inline-flex; } }
+@container evx-cols (max-width: 1399px) { .evx-sname[data-need="1400"], .evx-uname[data-need="1400"] { display: none; } .evx-sk[data-need="1400"] { display: inline-flex; } }
 /* an empty file: today a 12 px outline in rose, "0 rows", over the usual at full strength */
 /* an empty file's today: the 12 px bar as an outline, its "0 rows" over its right end where a segment's name stands
    (inside the outline the words were struck through by its edge) */
@@ -378,10 +400,9 @@ button.evx-chip:hover { background: var(--tint-2); }
 .evx-mline {
   position: absolute; left: 0; right: 0; bottom: calc(23px + (100% - 23px - 16px) * var(--line-f, .8)); height: 0; border-top: 1.5px dashed var(--ink-2); opacity: .8; pointer-events: none;
 }
-.evx-mline span {
-  position: absolute; left: 0; bottom: 2px; font-family: var(--lk-label); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2);
-  background: var(--raise-bg); padding-right: 4px;
-}
+/* the line's name, a key at the head's right end (over the plot, clear of every day's frame) */
+.evx-mkey { display: inline-flex; align-items: center; align-self: center; gap: 6px; height: 16px; margin-left: auto; color: var(--ink-2); }
+.evx-mkey i { display: block; width: 18px; height: 0; border-top: 1.5px dashed var(--ink-2); }
 .evx-day {
   display: grid; grid-template-rows: minmax(0, 1fr) 14px; justify-items: center; gap: 4px; min-width: 0; padding: 16px 0 5px; border: 0; border-radius: var(--r-1);
   background: transparent; color: var(--muted); font: inherit; cursor: pointer;
@@ -408,15 +429,21 @@ button.evx-chip:hover { background: var(--tint-2); }
 .evx-day[data-tone="bad"] .evx-mg { color: var(--bad); }
 .evx-day[data-tone="ink"] .evx-mg { color: var(--ink); }
 .evx-dom { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-/* the day on show: a frame a little wider than its day; its two neighbours carry no numeral, so none touches it */
+/* the day on show: a frame as wide as its own day (never wider than a day's pitch, so it covers no neighbour), its
+   numeral in strong ink; every day keeps its numeral */
 .evx-day { position: relative; }
-.evx-day[data-here]::before { content: ""; position: absolute; inset: 0 -4px; border-radius: var(--r-1); box-shadow: inset 0 0 0 1.5px var(--ink-2); background: var(--tint-2); pointer-events: none; }
+.evx-day[data-here]::before { content: ""; position: absolute; inset: 0; border-radius: var(--r-1); box-shadow: inset 0 0 0 1.5px var(--ink-2); background: var(--tint-2); pointer-events: none; }
 .evx-day[data-here] > * { position: relative; }
 .evx-day[data-here] .evx-dom { color: var(--ink); font-weight: 600; }
-.evx-day[data-near] .evx-dom { visibility: hidden; }
+/* days close together (about 16 px a day): the numerals drawn tighter, so that all of them still read */
 @container (max-width: 640px) {
+  .evx-dom { letter-spacing: -.12em; }
+  .evx-day[data-here] .evx-dom { font-weight: 500; }
+}
+/* days closer still (a phone): a Monday's numeral, the first's and the day on show's */
+@container (max-width: 440px) {
   .evx-dom { visibility: hidden; }
-  .evx-day[data-mon]:not([data-near]) .evx-dom, .evx-day[data-here] .evx-dom { visibility: visible; }
+  .evx-day[data-mon] .evx-dom, .evx-day[data-here] .evx-dom { visibility: visible; }
 }
 
 /* -------------------------------------------------------------------------------------------- built from ---- */
@@ -474,7 +501,16 @@ button.evx-node:hover { background: var(--tint-3); }
   .evx-lane { grid-template-rows: minmax(22px, 1fr) auto; padding-bottom: 4px; min-height: 44px; max-height: 58px; }
   .evx-lane > .evx-num :is(.evx-ref, .evx-aside) { display: none; }
   .evx-ulref .evx-aside { margin-right: 6px; line-height: 14px; }
-  .evx-under, .evx-under:not(:has(.evx-subj)) { display: flex; }
+  .evx-under, .evx-under:not(:has(.evx-subj)) { display: flex; grid-column: 1 / 3; padding-bottom: 0; }
+  .evx-lane:has(.evx-under .evx-subj) > :is(.evx-trackbox, .evx-num) { grid-row: 1; }
+  /* the raw value under the name spans the track's column too, so the one line is the lane's own, top to foot of its
+     row (at the track's 70%), and runs unbroken from lane to lane */
+  .evx-lane .evx-line { display: none; }
+  .evx-lane::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 2px; pointer-events: none;
+    left: calc(116px + var(--s-2) + (100% - 116px - 64px - 2 * var(--s-2)) * .7 - 1px); background: var(--ink-2); opacity: .7;
+  }
+  .evx-lane[data-mode="warn"]::after { background: repeating-linear-gradient(to bottom, var(--ink-2) 0 5px, transparent 5px 9px); }
   .evx-ulref { display: inline; }
   .evx-keys { gap: var(--s-2); }
   .evx-nm { font-size: var(--t-13); }
@@ -491,8 +527,18 @@ button.evx-node:hover { background: var(--tint-3); }
 @container evx-cols (max-width: 440px) {
   .evx-col { grid-template-columns: 76px 40px minmax(0, 1fr); column-gap: var(--s-2); }
 }
+/* the rows' heads are never cut: under 560 px of column they drop their glyphs and each column is as wide as the wider
+   of its head and its widest value (the tight form, where a head gives way first, only where that does not fit); a wide
+   column lets the table's columns grow by up to half */
+@container (max-width: 559px) {
+  .evx-rows th .ico { display: none; }
+  .evx-rows:not([data-tight]) tr { grid-template-columns: var(--cols-head); column-gap: var(--s-2); }
+}
+@container (min-width: 900px) {
+  .evx-rows tr { grid-template-columns: var(--cols-wide); }
+}
 @container (max-width: 440px) {
-  .evx-rows tr { grid-template-columns: var(--cols-narrow); }
+  .evx-rows tr, .evx-rows:not([data-tight]) tr { grid-template-columns: var(--cols-narrow); }
   .evx-rows [data-wide] { display: none; }
 }
 /* a phone's page scrolls: the rows' box keeps its three rows */
@@ -509,18 +555,30 @@ button.evx-node:hover { background: var(--tint-3); }
   .evx-rowsec { --evx-rh: 22px; }
   .ov-ev[data-part="evidence"]:is([data-file], [data-subject]) { row-gap: var(--s-2); }
   .evx-lane { min-height: 32px; }
-  .evx-checks .evx-lane:has(.evx-ulref) { min-height: 36px; grid-template-rows: minmax(20px, 1fr) auto; padding-bottom: 2px; }
+  .evx-checks .evx-lane:has(.evx-under .evx-subj) { min-height: 36px; }
   .evx-spokes { padding-bottom: 4px; }
   .evx-col { row-gap: 2px; }
   .evx-groups { padding-top: 4px; }
   .evx-spoke .evx-blab, .evx-spoke .evx-bnum { line-height: 12px; }
   .evx-spoke { padding: 2px 0; }
-  .evx-checks .evx-lane:has(.evx-ulref) { min-height: 34px; }
-  .evx-names { height: 14px; }
-  .evx-sname { line-height: 14px; }
+  .evx-names, .evx-unames { height: 14px; }
+  .evx-sname, .evx-uname { line-height: 14px; }
   .evx-segkey { padding-top: 0; }
   .evx-rows th { height: 22px; }
   .evx-rowsbox { min-height: calc(22px + var(--evx-least) * var(--evx-rh)); }
+}
+/* closed up a step where the column would scroll for a sliver (js/parts/evidence.js fitColumns) */
+.ov-ev[data-part="evidence"][data-snug]:is([data-file], [data-subject]) { row-gap: var(--s-3); }
+.ov-ev[data-part="evidence"][data-snug] .evx-facts { margin-top: calc(-1 * var(--s-1)); }
+@media (max-height: 1040px) {
+  .ov-ev[data-part="evidence"][data-snug]:is([data-file], [data-subject]) { row-gap: 2px; }
+  .ov-ev[data-part="evidence"][data-snug] .evx-facts { margin-top: 0; }
+}
+/* a short window and a narrow column: the lanes as close as they were */
+@media (max-height: 1040px) {
+  @container (max-width: 519px) {
+    .evx-checks .evx-lane { min-height: 34px; padding-bottom: 2px; }
+  }
 }
 /* a tall window (the owner's 3440x1270): the pictures take more of the column before room is left at its foot: taller
    lanes and a taller month (its scale still tops just over the line, so it stays full) */

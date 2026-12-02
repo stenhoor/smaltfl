@@ -390,6 +390,10 @@
   transition: transform 200ms var(--ease), width 200ms var(--ease), height 200ms var(--ease), opacity var(--d-2) var(--ease);
 }
 .lk-brackets, .lk-band { transition: opacity var(--d-2) var(--ease); }
+/* where the month stands whole beside the day (the open day's whole form, and the month beside the day's panel), only
+   the day picked is lit (rulings-5, 18): no week band there, since the picked cell's wash and outline could not stand
+   3:1 against it. The rail keeps it (its small month's week, beside the day it is the week of) */
+.ov-xmonth[data-form="whole"] .lk-band, .ov-stage .lk-band { display: none; }
 :root[data-look="night"] .ov-grid > .ov-day, :root[data-look="night"] .ov-grid > .ov-blank { position: relative; z-index: 1; }
 :root[data-look="night"] .ov-grid > .ov-day:focus-visible { z-index: 2; }
 

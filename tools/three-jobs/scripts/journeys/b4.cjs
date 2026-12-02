@@ -91,9 +91,7 @@ const BAND = `${EV} .pn-band:has([data-rule="${RULE}"])`;
   await v.ring(`${BAND} .pn-flag`, 6); await v.wait(3000); await v.unring();
   await v.tap('[data-act=day-collapse]', { after: 900 });
   await v.say('On the calendar, Monday carries a flag: the change is coming.', 14);
-  await v.hover('[data-act=day][data-day="2024-03-25"]', { after: 2800 });
-  await v.say('The month’s row gets a flag tile for Monday, the day the rule changes.', 15);
-  await v.hover('[data-act=note][data-day="2024-03-25"]', { after: 3200 });
+  await v.hover('[data-act=day][data-day="2024-03-25"]', { after: 3600 });
 
   await v.title('A rule changed with its evidence', 'Tried on 14 days, dated, and written down with its reason.', { stay: true });
   const r = await v.finish(out);

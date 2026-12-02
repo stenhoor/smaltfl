@@ -1010,7 +1010,7 @@ journey('O11', 'month-end', 'a day with no finding: every file’s room toward s
   const ex = c.files.find((f) => f.id === 'exceptions');
   same([ex.rows, ex.check, ex.used], [260, 'amount', 0.228], 'Exceptions: 260 rows, 1.1% off the expected of the 5% a count needs');
   const pen = c.files.find((f) => f.id === 'pentest_schedule').checks.find((x) => x.check === 'values');
-  assert.ok(Math.abs(pen.used - 0.434) < 0.01, 'Pen tests’ written band: Not assessed 2.2% of 5%');
+  assert.ok(Math.abs(pen.used - 0.071) < 0.005, 'Pen tests’ written band: Not assessed 2.2%, its usual 0.7–2.0%, its limit 5%');
   same(c.checks, { written: { ran: 180, asUsual: 180, notJudged: 0, off: 20 }, learned: { ran: 95, asUsual: 95, notJudged: 22, off: 3 } }, 'the checks by kind, not judged apart');
   same([c.out.n, c.out.of, c.out.product.n, c.out.product.of, c.out.product.label], [40, 40, 13, 13, 'Control Posture v1']);
   same([c.wentOut.time, c.wentOut.usual.time, c.wentOut.against], ['05:25', '05:25', 0]);
@@ -1210,6 +1210,49 @@ journey('O17', 'month-end', 'values that went to nothing and came back spelled a
   assert.equal(spaced, 'Findings: status with stray spaces');
   assert.equal(moved, 'Findings: status Fixed almost gone', 'Fixed’s rows under Active: not a spelling');
   return `${c.brief}; ${lead.numbers.renamed.length} statuses each beside its capitals; apart: ${a.reading.said}; spaced: ${spaced}`;
+});
+
+journey('O18', 'month-end', 'a written band’s room counts from where the value usually stands, not from 0', () => {
+  // 0 inside the value's usual (the same last-28 usual State.file gives it), 1 at the band's limit; as it was before
+  // where the record has no usual for the value or the usual already stands at or past the limit
+  const d = '2024-03-26';
+  const band = (id, day) => State.room(id, day).find((x) => x.check === 'values');
+  const pen = band('pentest_schedule', d);
+  const v = State.file('pentest_schedule', d).values.find((x) => x.column === 'status').values.find((x) => x.value === 'not_assessed');
+  same(pen.numbers.usual, v.last28, 'the band’s usual is the value’s own last-28 usual');
+  const [ul, uh] = pen.numbers.usual;
+  assert.ok(pen.numbers.share > uh && pen.numbers.share < pen.numbers.high);
+  assert.equal(pen.used, Math.round((pen.numbers.share - uh) / (pen.numbers.high - uh) * 1000) / 1000, 'from the usual’s upper edge to the limit');
+  assert.ok(Math.abs(pen.used - 0.071) < 0.005, 'Pen tests on Tue Mar 26: about 7% of its room, not 44%');
+  // a value inside its usual has used none of its room
+  const waf = State.room('waf', d).filter((x) => x.check === 'values');
+  waf.forEach((x) => { assert.ok(x.numbers.share >= x.numbers.usual[0] && x.numbers.share <= x.numbers.usual[1]); assert.equal(x.used, 0, `WAF ${x.numbers.value}: inside its usual`); });
+  // the first day of the record has no usual: the share against the limit, as before
+  const first = band('pentest_schedule', DATA.meta.days[0]);
+  same([first.numbers.usual, first.used], [null, Math.round(first.numbers.share / first.numbers.high * 1000) / 1000], 'no usual: as it was');
+  // a band with a floor, a band with both edges, and a usual past the limit, on the same record with the bands rewritten
+  const fresh = () => { const w = {}; new Function('window', fs.readFileSync(path.join(JS, 'data.js'), 'utf8'))(w); return w.DATA; };
+  const rewrite = (data, id, low, high) => { data.files.find((f) => f.id === id).rules.find((r) => r.kind === 'band').numbers = { low, high }; };
+  let floor, both, past;
+  try {
+    const m = fresh();
+    rewrite(m, 'encryption', 0.002, 1);                     // Encryption’s Not assessed fell under its usual, toward a floor
+    rewrite(m, 'pentest_schedule', 0.001, 0.03);            // Pen tests’ rose over its usual, toward the upper edge
+    rewrite(m, 'mfa', 0, 0.01);                              // MFA’s usual stands past the limit: as it was
+    State.load(m); State.start('month-end');
+    floor = band('encryption', d); both = band('pentest_schedule', d); past = band('mfa', d);
+  } finally { State.load(DATA); State.start('month-end'); }
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  assert.ok(floor.numbers.share < floor.numbers.usual[0]);
+  assert.equal(floor.used, r3((floor.numbers.usual[0] - floor.numbers.share) / (floor.numbers.usual[0] - 0.002)), 'a floor: from the usual’s lower edge down to it');
+  assert.equal(both.used, r3((both.numbers.share - both.numbers.usual[1]) / (0.03 - both.numbers.usual[1])), 'both edges: from the nearer edge of the usual');
+  assert.ok(past.numbers.usual[1] >= 0.01 && past.used === r3(past.numbers.share / 0.01) && past.used >= 1, 'a usual past the limit: the share against it, past 1');
+  // every band of every daily file on every day: never under 0, and the check that spoke at 1 or beyond (O14, O16)
+  let n = 0;
+  DATA.meta.days.forEach((day) => DATA.files.filter((f) => Array.isArray(f.rows)).forEach((f) => {
+    (State.room(f.id, day) || []).filter((x) => x.check === 'values').forEach((x) => { n += 1; assert.ok(x.used >= 0, `${f.id} ${day}`); });
+  }));
+  return `Pen tests Mar 26 ${pen.used} (was 0.435); a floor ${floor.used}, both edges ${both.used}, usual past the limit ${past.used}; ${n} bands, none under 0`;
 });
 
 // ----------------------------------------------------------------------------------------------------------- run ----

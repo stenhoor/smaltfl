@@ -20,8 +20,8 @@
  *                 usual for it, 1 where one of its checks would have spoken). The line where a check would speak is drawn
  *                 and named ("speaks"): a threshold is a line, never a band. Marks that would touch are piled upward.
  *                 The closest call is named where it stands by a leader, in INK (nothing on this day needed anyone, so
- *                 nothing here is amber or a triangle): its file, its check with the room, and under them its raw value
- *                 against its line in the label face; the next two closest are named too, each by a leader where it
+ *                 nothing here is amber or a triangle): its file, and under it the room it used ("61%"), two lines at
+ *                 most (rulings-5, 23: its check and raw value are in the open day); the next two closest are named too, each by a leader where it
  *                 fits. A file with no room figure stands apart at the left, a dotted ring, counted.
  *   A FILE        hovering or focusing a mark or a row shows that file's 28 days with the band each day was judged by, its
  *                 rows and the room each of its checks used (a hover card); pressing it opens the file (App.openPanel).
@@ -166,13 +166,15 @@
       const g = s('g', { class: X + '-closest' });
       const boxes = [];                                                  // where words stand, so no two touch
       if (F.label === 3) {
-        const tw = Math.max(nameW, whatW, rawW);
+        // two lines at most (rulings-5, 23): its name, and under it the room it used ("61%"); its check and its raw
+        // value against its line are in the open day, in the file's column, and in the mark's hover card
+        const numW = widthOf(num, '500 12px ' + fonts.mono);
+        const tw = Math.max(nameW, numW);
         // the block starts at the mark and reads to the right, where no file stands (none used more of its room)
         const left = Math.max(0, Math.min(W - tw, top.x - 6));
         g.appendChild(s('text', { x: left.toFixed(1), y: LINE[0], class: X + '-name' }, [name]));
-        g.appendChild(s('text', { x: left.toFixed(1), y: LINE[1], class: X + '-what' }, [what + ' ', s('tspan', { class: X + '-num ' + X + '-val' }, [num])]));
-        if (raw) g.appendChild(s('text', { x: left.toFixed(1), y: LINE[2], class: X + '-raw' }, [raw]));
-        boxes.push({ a: left, z: left + tw, rows: [0, 1, 2] });
+        g.appendChild(s('text', { x: left.toFixed(1), y: LINE[1], class: X + '-what' }, [s('tspan', { class: X + '-num ' + X + '-val' }, [num])]));
+        boxes.push({ a: left, z: left + tw, rows: [0, 1] });
       } else {
         // one line: the raw value after the room where the lane is wide enough for it
         const rawIn = !!raw && nameW + whatW + rawW + sepW * 2 <= W;

@@ -166,7 +166,7 @@
      *  line on one line beside it; in a column under 520 px the raw value stands under the name, whole. */
     function laneRow(t, used, f) {
       const ref = () => h('span.' + X + '-ref', null, h('span', null, f.v), f.ref ? [' · ', h('span', null, f.ref)] : null);
-      return checkBtn('lane' + (f.sub ? '.' + X + '-lane-sub' : ''), t, { 'data-aside': t.aside ? 'true' : null,
+      return checkBtn('lane' + (f.sub ? '.' + X + '-lane-sub' : ''), t, { 'data-aside': t.aside ? 'true' : null, 'data-mode': t.mode || null,
         'aria-label': t.short + (f.sub ? ' ' + f.sub : '') + ': ' + roomPct(used) + ' of its room, ' + f.v + (f.ref ? ', ' + f.ref : '') + ', ' + (t.aside ? 'stood aside' : (t.word || t.state)) },
         [nameOf(t, spoke(t)), h('span.' + X + '-trackbox', null, laneTrack(t, used, false)),
           h('span.' + X + '-under', null, f.sub ? h('span.' + X + '-subj', null, f.sub) : null, h('span.' + X + '-ulref', null, t.aside ? h('span.' + X + '-aside', null, 'aside') : null, ref())),
@@ -249,29 +249,33 @@
         const lifted = x.spoke && !(used > TOP);
         const far = x.spoke || (used !== null && used > TOP);
         const hgt = far ? 100 : used === null ? 0 : Math.max(2.5, Math.min(used, TOP) / TOP * 100);
+        // a day that did not speak never touches the line: its bar ends at least 6 px under it (rulings-5 1)
+        const tall = far ? '100%' : 'min(' + hgt + '%, ' + (100 / TOP) + '% - 6px)';
         const g = glyph[s.state];
-        // a Monday's numeral, and the first's; the day on show's two neighbours never carry one (it would touch its frame)
-        const near = Math.abs(Date.parse(s.d) - Date.parse(o.d)) === 864e5;
-        const mon = !near && (new Date(s.d + 'T12:00:00Z').getUTCDay() === 1 || s.dom === 1);
+        // every day keeps its numeral; where the days stand too close for all of them (a phone), a Monday's and the
+        // first's, and the day on show's
+        const mon = new Date(s.d + 'T12:00:00Z').getUTCDay() === 1 || s.dom === 1;
         const said = fmt.day(s.d) + (s.word ? ', ' + s.word : '') + (top && known(top.used) && !nj ? ', ' + (top.short || 'closest check') + ' used ' + Math.round(top.used * 100) + '% of its room' : '');
         const b = h('button.' + X + '-day', { type: 'button', 'data-act': 'ev-day', 'data-d': s.d, 'data-tone': tone, 'data-here': s.d === o.d ? 'true' : null, 'data-mon': mon ? 'true' : null,
-          'data-near': near ? 'true' : null, 'data-spoke': x.spoke ? 'true' : null, 'data-lifted': lifted ? 'true' : null,
+          'data-spoke': x.spoke ? 'true' : null, 'data-lifted': lifted ? 'true' : null,
           tabindex: s.d === o.d ? '0' : '-1', disabled: s.state === 'toCome' ? true : null, 'aria-current': s.d === o.d ? 'date' : null, 'aria-label': said },
           h('span.' + X + '-plot', null,
             s.state === 'toCome' ? h('i.' + X + '-come') : used === null && !x.spoke ? (nj ? null : h('i.' + X + '-nofig'))
-              : [h('i.' + X + '-mbar', { 'data-far': far ? 'true' : null, style: { height: hgt + '%' } }), far ? h('i.' + X + '-mcut') : null],
+              : [h('i.' + X + '-mbar', { 'data-far': far ? 'true' : null, style: { height: far ? '100%' : 'calc(' + tall + ')' } }), far ? h('i.' + X + '-mcut') : null],
             // a glyph over its bar; a day not judged has no bar, its ring at the foot
-            g ? h('span.' + X + '-mg', { 'data-foot': nj ? 'true' : null, style: { bottom: nj ? '0' : far ? 'calc(100% + 3px)' : 'calc(' + Math.max(hgt, 0) + '% + 3px)' } }, Kit.icon(g, { size: 12 })) : null),
+            g ? h('span.' + X + '-mg', { 'data-foot': nj ? 'true' : null, style: { bottom: nj ? '0' : far ? 'calc(100% + 3px)' : 'calc(' + tall + ' + 3px)' } }, Kit.icon(g, { size: 12 })) : null),
           h('span.' + X + '-dom', null, String(s.dom)));
         Kit.tip(b, said);
         b.addEventListener('click', () => { if (s.d !== o.d && typeof o.openDay === 'function') o.openDay(s.d); });
         return b;
       });
       const strip = h('div.' + X + '-strip', { role: 'group', 'data-rove': '', 'aria-label': o.label + ': room used each day', style: { '--n': String(o.strip.length), '--line-f': String(1 / TOP) } },
-        h('i.' + X + '-mline', { 'aria-hidden': 'true' }, h('span', null, 'speaks')), dayEls);
+        h('i.' + X + '-mline', { 'aria-hidden': 'true' }), dayEls);
       rove(strip, dayEls.filter((b) => !b.disabled));
+      // the line's name stands over the plot, at the head's right end, as a key: clear of any day's frame
       return h('section.' + X + '-sec.' + X + '-month', { 'data-sec': 'history', 'aria-label': 'Its month' },
-        h('div.' + X + '-eyebrow', null, 'Room used', h('span.' + X + '-more', null, o.label)), strip);
+        h('div.' + X + '-eyebrow', null, 'Room used', h('span.' + X + '-more', null, o.label),
+          h('span.' + X + '-mkey', { 'aria-hidden': 'true' }, h('i'), 'speaks')), strip);
     }
 
     /** Escape closes the open check and leaves the day open; what was open before a redraw opens again. */
@@ -420,6 +424,19 @@
       const inCol = all.filter((g) => g.column === col).sort((p, q) => isLead(q) - isLead(p) || gap(q) - gap(p));
       return { g: inCol[0], more: new Set(all.map((g) => g.column)).size - 1 };
     }
+    /** How many new values the record's findings name: the values of their columns that arrived today (a share today,
+     *  none in the usual), else the count each finding says ("New status values: 4"). */
+    function newValues(ev) {
+      const list = ev.filter((e) => e.kind === 'new');
+      if (!list.length) return 0;
+      return list.reduce((n, e) => {
+        const cs = e.columns || [];
+        const got = (file.values || []).filter((c) => cs.indexOf(c.column) >= 0)
+          .reduce((m, c) => m + c.values.filter((v) => (v.share || 0) > 0 && Array.isArray(v.usual) && !(v.usual[1] > 0)).length, 0);
+        const said = /:\s*(\d+)/.exec(e.said || '');
+        return n + (got || (said ? +said[1] : 0));
+      }, 0);
+    }
     const scopeHere = (s) => Math.max(0, s.inScope - s.missing) + (s.out || 0);
     /** The pair a pairs check found, by the values' labels: "Pass × Partial". */
     const pairName = (g) => (g.labels && g.labels[0] ? g.labels[0].join(' ' + TIMES + ' ') : (g.cells && g.cells[0] ? g.cells[0].join(' ' + TIMES + ' ') : ''));
@@ -455,17 +472,18 @@
         bar(s.againstName || 'In scope', s.inScope, X + '-soft'),
         bar('here', here, X + '-solid', s.missing));
     }
-    /** Pairs: the rows its columns predicted against the rows that had the pair today; the pair named in the row. */
+    /** Pairs: the rows its columns predicted (a tick) against the rows that had the pair today, on the scale of the
+     *  file's rows (469 of 1,486 a third of the track), quieter than the hold (rulings-5 4); the pair named in the row. */
     function pairPic(t, big) {
       const g = foundOf(t).find((x) => x.kind === 'pair' && known(x.rows));
       if (!g) return null;
-      const max = Math.max(1, g.rows, g.predicted || 0);
-      const bar = (label, n, cls) => h('div.' + X + '-bar', null,
+      const max = Math.max(1, known(file.rows) ? file.rows : 0, g.rows, g.predicted || 0);
+      const bar = (label, n, tick) => h('div.' + X + '-bar', null,
         h('span.' + X + '-blab', null, label),
-        h('span.' + X + '-btrack', null, n ? h('i.' + X + '-bfill.' + cls, { style: { width: pc(n / max) } }) : h('i.' + X + '-bzero')),
+        h('span.' + X + '-btrack', null, tick ? h('i.' + X + '-btick', { style: { left: pc((n || 0) / max) } }) : n ? h('i.' + X + '-bfill.' + X + '-quiet', { style: { width: pc(n / max) } }) : h('i.' + X + '-bzero')),
         h('b.' + X + '-bnum', null, fmt.n(Math.round(n || 0))));
-      return h('div.' + X + '-bars' + (big ? '.' + X + '-big' : ''), { 'data-tone': toneOf(t), 'aria-hidden': 'true' },
-        bar('expected', g.predicted || 0, X + '-soft'), bar('today', g.rows, X + '-solid'));
+      return h('div.' + X + '-bars.' + X + '-pairs' + (big ? '.' + X + '-big' : ''), { 'data-tone': toneOf(t), 'aria-hidden': 'true' },
+        bar('expected', g.predicted || 0, true), bar('today', g.rows, false));
     }
     /** Shares: each value that moved, an arrow on 0 to 100% from its usual to today, with its points. */
     function sharesPic(t, big) {
@@ -639,7 +657,10 @@
         // spoke, and the record has no figure: its glyph and its count
         const ev = checkOf(t.id).evidence || [];
         const g = foundOf(t)[0];
-        const v = g && known(g.rows) ? fmt.n(g.rows) : String(ev.length || 1), ref = g && known(g.rows) ? noun : ev.length === 1 ? 'finding' : 'found';
+        // what it found counted in the thing found: new values by the values (Tue Feb 20: "9 new"), not by the columns
+        const fresh = newValues(ev);
+        const v = g && known(g.rows) ? fmt.n(g.rows) : fresh ? fmt.n(fresh) : String(ev.length || 1);
+        const ref = g && known(g.rows) ? noun : fresh ? 'new' : ev.length === 1 ? 'finding' : 'found';
         btn = B.checkBtn('spoke.' + X + '-spoke-bare', t, { 'aria-label': t.short + ': ' + v + ' ' + ref + ', ' + (t.word || t.state) },
           [B.nameOf(t, true), B.numOf(v, ref)]);
       }
@@ -715,6 +736,23 @@
       });
     }
     const mid = (v) => (Array.isArray(v.usual) ? (v.usual[0] + v.usual[1]) / 2 : 0);
+    // a value's short name, the same as Why's (js/parts/why.js): where two or more of a column's values share a prefix
+    // that ends in "-" (Scanner's scn-cloud, scn-dc-east), it is left off each; the whole name stays in the title
+    const prefixOf = (labs) => {
+      const withDash = labs.filter((l) => /^[^-\s]+-/.test(l));
+      if (withDash.length < 2) return '';
+      const p0 = withDash[0].split('-')[0] + '-';
+      return withDash.every((l) => l.startsWith(p0) && l.length > p0.length) ? p0 : '';
+    };
+    // how far a value moved, in points, as the shares check says it (else from the middle of its usual)
+    const movedOf = (col, v) => {
+      const sh = tests.find((x) => x.id === 'shares');
+      const g = sh ? foundOf(sh).find((y) => y.column === col && String(y.value) === String(v.value) && known(y.share)) : null;
+      if (g && (known(g.by) || known(g.expected))) return pts(g);
+      if (!Array.isArray(v.usual)) return '';
+      const by = (v.share || 0) - mid(v);
+      return (by < 0 ? MINUS : '+') + Math.round(Math.abs(by) * 100) + ' pt';
+    };
     // the room a segment's name needs, as the width of the values' section at which it fits: the bar is the section less
     // the column's name and the words "today" and "usual" (evidence.css: 96 px names, 140 from 760 px, 76 under 440)
     const NEED = [320, 360, 400, 440, 480, 520, 560, 600, 640, 680, 720, 760, 800, 880, 960, 1040, 1120, 1200, 1300, 1400];
@@ -737,20 +775,31 @@
       // the segments named are today's; on an empty file, the usual's (today has none)
       const nameShare = (v) => (empty ? mid(v) / usualSum : (v.share || 0) / todaySum);
       const saidOf = (v) => (empty ? fmt.pct(mid(v) / usualSum) : (v.shareSaid || fmt.pct(v.share)));
+      const pre = prefixOf(vals.map((v) => String(v.label)));
+      const nm = (v) => (pre && String(v.label).startsWith(pre) ? String(v.label).slice(pre.length) : String(v.label));
+      // today's values are not the usual's (values that arrived, values gone: Tue Feb 20): the usual's own segments are
+      // named under its bar, so that ACTIVE 67% is seen standing over Open 66%
+      const swapped = !empty && vals.some((v) => ((v.share || 0) > 0.005 && mid(v) < 0.0005) || ((v.share || 0) < 0.0005 && mid(v) > 0.005));
       let x0 = 0, n0 = 0, u0 = 0;
-      const names = [], keys = [], segs = [], usual = [];
+      const names = [], keys = [], segs = [], usual = [], unames = [];
       vals.forEach((v) => {
         const w = (v.share || 0) / (todaySum || 1), wu = mid(v) / usualSum, wn = nameShare(v);
         const said = saidOf(v);
+        // a value that moved past its usual carries its move on its name, in the state's tone (rulings-5 2)
+        const mv = !empty && v.off && w > 0 && mid(v) > 0.0005 ? movedOf(c.column, v) : '';
+        const label = nm(v);
         // an empty file's names are the usual's: in the key under the usual's bar, never over today's outline
-        const need = empty ? 'never' : needOf((v.label.length + said.length + 1) * 7 + 14, wn);
+        const need = empty ? 'never' : needOf((label.length + said.length + 1 + (mv ? mv.length + 2 : 0)) * 7 + 14, wn);
         const k = { 'data-bad': bad.has(v.value) ? 'true' : null };
+        const move = mv ? h('span.' + X + '-smv', { 'data-tone': tone }, mv) : null;
         if (!empty && w > 0) segs.push(h('i.' + X + '-seg', Object.assign({ 'data-off': v.off ? tone : null, style: { left: pc(x0), width: pc(w) }, title: v.label + ': ' + said + (v.usualSaid ? ' · usual ' + v.usualSaid : '') }, k)));
-        if (wu > 0) usual.push(h('i.' + X + '-useg', Object.assign({ style: { left: pc(u0), width: pc(wu) } }, k)));
+        if (wu > 0) usual.push(h('i.' + X + '-useg', Object.assign({ style: { left: pc(u0), width: pc(wu) }, title: v.label + ' · usual ' + fmt.pct(mid(v)) }, k)));
+        if (swapped && wu > 0) unames.push(h('div.' + X + '-uname', { 'data-need': needOf((label.length + 5) * 7 + 14, wu), style: { left: pc(u0), width: pc(wu) } }, label + ' ', h('b', null, fmt.pct(mid(v)))));
         if (wn > 0) {
-          // its name over its segment where the section is wide enough; else in the key under the bars
-          names.push(h('div.' + X + '-sname', { 'data-need': need, style: { left: pc(n0), width: pc(wn) } }, v.label + ' ', h('b', null, said)));
-          keys.push(h('div.' + X + '-sk', { 'data-need': need }, h('i', k), v.label + ' ', h('b', null, said)));
+          // its name over its segment where the section is wide enough; else in the key under the bars: a name and its
+          // number, no square (a bad value keeps its hatched square, which can be found)
+          names.push(h('div.' + X + '-sname', { 'data-need': need, style: { left: pc(n0), width: pc(wn) } }, label + ' ', h('b', null, said), move ? ' ' : null, move));
+          keys.push(h('div.' + X + '-sk', { 'data-need': need }, k['data-bad'] ? h('i', k) : null, label + ' ', h('b', null, said), mv ? ' ' : null, mv ? h('span.' + X + '-smv', { 'data-tone': tone }, mv) : null));
         }
         v._at = empty ? null : x0;
         x0 += w; u0 += wu; n0 += wn;
@@ -775,8 +824,10 @@
         empty
           ? h('div.' + X + '-today.' + X + '-zero', { role: 'img', 'aria-label': said, 'data-tone': now ? 'bad' : null }, h('span', null, '0 ' + noun))
           : h('div.' + X + '-today', { role: 'img', 'aria-label': said }, segs, limits),
-        h('span.' + X + '-tag.' + X + '-tag-u', { 'aria-hidden': 'true' }, c.compared ? 'days' : 'usual'),
+        // one word for the second bar: the days a told-apart test compares are the days it calls usual (rulings-5 6)
+        h('span.' + X + '-tag.' + X + '-tag-u', { 'aria-hidden': 'true' }, 'usual'),
         h('div.' + X + '-usualbar', { 'aria-hidden': 'true' }, usual),
+        unames.length ? h('div.' + X + '-unames', { 'aria-hidden': 'true' }, unames) : null,
         keys.length || pins.length ? h('div.' + X + '-segkey', null, h('div.' + X + '-sks', { 'aria-hidden': 'true' }, keys), pins) : null);
       return { el, column: c.column };
     }).filter(Boolean);
@@ -785,7 +836,7 @@
     const cols = colsSorted.slice(0, 4), restN = colsSorted.length - cols.length;
     // "+N": the columns not drawn (a short window draws three, so it says one more there)
     const colsSec = cols.length ? h('section.' + X + '-sec.' + X + '-cols', { 'data-sec': 'columns', 'aria-label': 'Values' },
-      h('div.' + X + '-eyebrow', null, 'Values', h('span.' + X + '-more.' + X + '-colmore', null, restN > 0 ? '+' + restN : '')),
+      h('div.' + X + '-eyebrow', null, 'Values', h('span.' + X + '-more.' + X + '-colmore', null, colsMore(restN))),
       cols.map((x, i) => { x.el.setAttribute('data-n', String(i)); return x.el; })) : null;
 
     // --------------------------------------------------------------------------------- its first rows ----
@@ -822,8 +873,15 @@
       // where the table is narrower than its columns ask for, a column gives way no further than its widest cell (a
       // value is never cut: "2024-02-…" says nothing) and nine characters of its head
       const floorOf = (x) => Math.min(widthOf(x), Math.max(cellOf(x), Math.min(String(x.c.title).length + 3, 9)));
-      const tracks = (list, least) => list.map((x) => 'minmax(' + (least ? least(x) + 'ch' : '0') + ', ' + widthOf(x) + 'ch)').join(' ') + ' minmax(0, 1fr)';
+      // a column as wide as the wider of its head (no glyph: under 560 px of column the heads drop them; the head's sans
+      // letters are about nine tenths of the mono face's) and its widest
+      // value (rulings-5 5); where even that does not fit, the tight form above, where a head gives way before a value
+      const headOf = (x) => Math.max(4, Math.min(24, Math.max(Math.ceil(String(x.c.title).length * 0.9) + 1, cellOf(x))));
+      const tracks = (list, least, most) => list.map((x) => 'minmax(' + (least ? least(x) + 'ch' : '0') + ', ' + (most || widthOf)(x) + 'ch)').join(' ') + ' minmax(0, 1fr)';
       const tmpl = tracks(take, floorOf);
+      const tmplHead = tracks(take, headOf, headOf);
+      // where the column is wide, the columns grow by up to half, so that the table does not stand in its left half
+      const tmplWide = tracks(take, widthOf, (x) => Math.round(widthOf(x) * 1.5));
       // in a narrow column (a phone) four columns: the key, the ones a finding marks, then the rest in order
       const marked = new Set(Object.keys(hot).concat(...pairs.map((p) => p.cols)));
       const pick = take.filter((x) => x.c.role === 'key').concat(take.filter((x) => x.c.role !== 'key' && marked.has(x.c.name)), take.filter((x) => x.c.role !== 'key' && !marked.has(x.c.name))).slice(0, 4);
@@ -838,15 +896,24 @@
         return h('td', { role: 'cell', 'data-wide': wide(x), 'data-role': x.c.role || null, 'data-mark': mark ? 'bad' : null, 'data-tone': mark ? tone : null, title: v }, short(v, x.c));
       })));
       const count = h('span.' + X + '-more', null, Math.min(3, rowEls.length) + ' / ' + fmt.n(sm.total));
-      const box = h('div.' + X + '-rowsbox', null, h('table.' + X + '-rows', { role: 'table', 'aria-label': 'First rows', style: { '--cols': tmpl, '--cols-narrow': tmplNarrow } },
+      const box = h('div.' + X + '-rowsbox', null, h('table.' + X + '-rows', { role: 'table', 'aria-label': 'First rows', style: { '--cols': tmpl, '--cols-head': tmplHead, '--cols-wide': tmplWide, '--cols-narrow': tmplNarrow } },
         h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, take.map((x) => h('th', { role: 'columnheader', scope: 'col', 'data-wide': wide(x), 'data-role': x.c.role || null, title: (ROLE_WORD[x.c.role] || 'Text') + ' · ' + (x.c.means || x.c.title) },
           Kit.icon(ROLE_ICON[x.c.role] || 'file-text', { size: 12 }), h('span', null, x.c.title))))),
         h('tbody', { role: 'rowgroup' }, rowEls)));
       // the count says how many rows stand in view: read again only when the box changes size
       if (root.ResizeObserver) {
         let last = '';
+        let lastW = -1;
         new root.ResizeObserver(() => {
           if (!box.isConnected) return;
+          // under 560 px of column: every head whole where the heads and values fit, else the tight form (read once a width)
+          const tbl = box.firstChild, w = box.clientWidth;
+          if (w !== lastW && tbl) {
+            lastW = w;
+            tbl.removeAttribute('data-tight');
+            const hr = tbl.querySelector('thead tr');
+            if (hr && (hr.scrollWidth > hr.clientWidth + 1 || [...hr.querySelectorAll('th > span')].some((sp) => sp.scrollWidth > sp.clientWidth + 1))) tbl.setAttribute('data-tight', '');
+          }
           // every row back, then those that wrapped out of sight taken off the page (the box keeps its height)
           rowEls.forEach((r) => { r.hidden = false; });
           const out = rowEls.filter((r) => r.offsetLeft > 2 || r.offsetTop + r.offsetHeight > box.clientHeight + 1);
@@ -874,9 +941,12 @@
     // --------------------------------------------------------------------------------------- together ----
     const all = h('div.' + X, { 'data-now': now ? 'true' : null, 'data-calm': tests.some(spoke) ? null : 'true' },
       head, factsEl, checksSec, colsSec, rowsSec, histSec, ab.sec);
-    if (colsSec) fitColumns(colsSec, cols.map((x) => x.el), restN, all);
+    fitColumns(colsSec || histSec || checksSec, colsSec ? cols.map((x) => x.el) : [], restN, all);
     return B.finish(all);
   };
+
+  /** The columns not drawn, counted in columns: "+3 columns" (never a bare "+3"). */
+  const colsMore = (n) => (n > 0 ? '+' + n + (n === 1 ? ' column' : ' columns') : '');
 
   /**
    * The file's values, as many as its column holds at rest: where the column would scroll, the last are left out (the
@@ -887,6 +957,7 @@
   function fitColumns(sec, els, restN, all) {
     if (!root.ResizeObserver) return;
     const more = sec.querySelector('.' + X + '-colmore');
+    const strip = all.querySelector('.' + X + '-strip');
     let key = '', sc = null;
     const fit = () => {
       if (!sec.isConnected || !sc) return;
@@ -894,16 +965,30 @@
       if (k === key) return;
       key = k;
       els.forEach((e) => { e.hidden = false; });
+      if (strip) strip.style.minHeight = '';
+      const evp = sc.querySelector('[data-part="evidence"]');
+      if (evp) evp.removeAttribute('data-snug');
       const det = sc.querySelector('[data-part="evidence"] .' + X + '-detail');
       let over = sc.scrollHeight - sc.clientHeight - (det ? det.offsetHeight + 14 : 0);
       let n = els.length;
       while (over > 0 && n > 1) { n--; over -= els[n].offsetHeight + 12; els[n].hidden = true; }
       const left = restN + els.length - n;
-      if (more) more.textContent = left > 0 ? '+' + left : '';
+      if (more) more.textContent = colsMore(left);
+      // a sliver left (under 24 px, and a little more): the month gives up that height, so that the column does not scroll for it
+      // (rulings-5 10); its days stay at least 40 px tall. A check open may scroll.
+      // first the parts close up a step (data-snug), then the month gives what is still left
+      if (!det && strip) {
+        let rest = sc.scrollHeight - sc.clientHeight;
+        if (rest > 0 && rest < 32 && evp) { evp.setAttribute('data-snug', ''); rest = sc.scrollHeight - sc.clientHeight; }
+        if (rest > 0 && rest < 32) {
+          const hNow = strip.offsetHeight;
+          if (hNow - rest >= 40) strip.style.minHeight = (hNow - rest) + 'px';
+        } else if (rest >= 32 && evp) evp.removeAttribute('data-snug');
+      }
     };
     const ro = new root.ResizeObserver(() => {
       if (!sc) {
-        sc = sec.closest('.ov-xcol');
+        sc = (sec.closest ? sec.closest('.ov-xcol') : null) || (all.closest ? all.closest('.ov-xcol') : null);
         if (!sc) { ro.disconnect(); return; }
         ro.disconnect();
         ro.observe(sc);
@@ -1112,6 +1197,7 @@
     if (!(typeof o.details === 'function' && out)) ab.btn.hidden = true;
     facts.appendChild(h('span.' + X + '-headend', null, ab.btn));
     const all = h('div.' + X, { 'data-now': now ? 'true' : null, 'data-kind': subject.kind }, facts, checksSec, fromSec, histSec, ab.sec);
+    fitColumns(histSec || checksSec, [], 0, all);
     return B.finish(all);
   };
 })(window);

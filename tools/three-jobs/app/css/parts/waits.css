@@ -378,12 +378,13 @@ button.wd-dash:hover .wd-dword { color: var(--ink-2); text-decoration: underline
     .wd-has-wide .wd-tiles, .wd-has-wide .wd-went { display: none; }
   }
 }
-/* the same wide column in a window tall enough for it: what went out is the reach in its quiet form (every section's
+/* the same wide column in a window tall enough for it: where something did not go out (the part draws .wd-roomy only
+   then; a day where everything went out is the one line, rulings-5 17), the reach in its quiet form (every section's
    tiles, the product's tables named in columns) in place of the one line, as the panel draws it where it has room.
    Not on a day with no finding (data-calm): there the ranked list takes the column's height */
 @media (min-height: 1150px) {
   @container wd (min-width: 640px) {
-    .wd-out:not([data-calm]) > .wd-one { display: none; }
+    .wd-out:not([data-calm]):has(> .wd-roomy) > .wd-one { display: none; }
     .wd-out:not([data-calm]) > .wd-roomy { display: grid; }
     .wd-qprod .wd-nlist { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); column-gap: 18px; }
     .wd-qprod .wd-nrow { grid-column: auto; grid-template-columns: 12px minmax(0, 1fr); column-gap: 10px; }

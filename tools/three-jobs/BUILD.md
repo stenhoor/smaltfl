@@ -202,6 +202,13 @@ the owner is still choosing, the next change is one file and going back is one w
   `palettes.json` sets `linkLine` and `palettes.cjs` writes it as `--lk-link-line`, the colour of a `.link`'s underline
   at rest (the look's own value is `transparent`: a chromatic action is underlined on hover alone). `palettes.cjs`
   counts a neutral link with no `linkLine` as a rule problem.
+- Each theme has its own solid marks (`--lk-mark`, `--lk-mark-warn`, `--lk-mark-bad`, `--lk-mark-ink`: the bars and
+  fills the open file's column draws; round 5 rulings-5 19). Cobalt's are the look's own (`look.src.css`, dark and
+  light). `palettes.cjs` makes every other theme's by one rule: `--lk-mark` is the theme's quiet data ink laid over its
+  panel and made solid (as Cobalt's is), amber and rose at their states' hues, the ink mark at the theme's chart ink's
+  hue; each stepped away from the panel and the card until it holds 3:1 on both, in dark and in light, standard and
+  high. It writes them into `palettes.css` (`--lk-mark` with the accents, so Brand blue keeps the look's) and checks
+  them; `build.cjs` prints the worst ratio of every theme's marks and fails below 3:1.
 - To compare looks like for like: `node scripts/look-shots.cjs <id|none> <folder>` takes the same nineteen pictures
   of any of them. `VX_LOOK=<id>` rehearses or records a walkthrough on one; `VX_SCHEME=dark` records in dark.
 - When the look is confirmed it is folded into `tokens.css` and each part's own sheet and script (process/overview-3.md,
