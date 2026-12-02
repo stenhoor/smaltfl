@@ -31,6 +31,13 @@ line between a day and its panel. `index.html?look=none#today-empty` opens the f
 `kiln`, `compose`, `join-beak`, `join-lens`, `join-chip`, `join-crest`, `join-tether`); [BUILD.md](BUILD.md) §6 says
 how a look is built.
 
+The fifth pass ([process/overview-5.md](process/overview-5.md)) took the docked panel off the overview: a day opens
+in place, the story beside the file's column, which is drawn as pictures. Where the view is 1,960 px wide or more (a
+2560 or 3440 window) the day is always open beside the whole month; at 1920 the month becomes a rail while a day is
+open, on a laptop the day's week a strip on top, on a phone the day is the page. A day has an address:
+`index.html#today-empty/day/2024-03-19/findings` opens Tue Mar 19 with Findings' column, `#today-empty/on/2024-03-26`
+picks a day beside the month.
+
 The fourth pass ([process/overview-4.md](process/overview-4.md)) put pictures first on the overview and added
 themes. `index.html?palette=verdigris` (or `walnut`, `pewter`; Cobalt is the default) opens a theme, each with its own
 action colour, selection and data ink; `?accent=brand` puts the brand's smalt and cerulean back over a theme's ground;
@@ -59,7 +66,7 @@ starts a new flow; `T` changes light and dark; `?` lists the keys. `app/gallery.
 | [BUILD.md](BUILD.md), [KIT.md](KIT.md), [CHARTS.md](CHARTS.md), [SHELL.md](SHELL.md) | Whose file is whose, the shared controls, the shared drawings, the frame |
 | `scripts/journeys/` | One walkthrough a journey (`a1` to `c4`), on the video kit below |
 | `site/`, `scripts/captions.cjs`, `scripts/site-shots.cjs`, `scripts/annotate.cjs`, `scripts/tried-shots.cjs`, `scripts/site.cjs` | The page that presents the prototype and its videos, and what builds it (captions from the scripts, pictures from the prototype, then the page with the videos in `out/site/`). The passes told in pictures (the fourth and fifth on the overview) are retaken with `node scripts/site-shots.cjs --only ov4` or `--only ov5` (numbered callouts named by selectors; a callout that finds nothing fails the run), then `node scripts/site.cjs`; `site/before/` and `site/tried/` keep what cannot be taken again |
-| `process/` | The design record: the four directions with their screenshots, the judges' verdicts, the briefs the pieces were built from; a file a pass on a page (`overview-2.md` its layout, `overview-3.md` its look, `overview-4.md` its pictures and themes); `looks/night/` the sources of the look in force |
+| `process/` | The design record: the four directions with their screenshots, the judges' verdicts, the briefs the pieces were built from; a file a pass on a page (`overview-2.md` its layout, `overview-3.md` its look, `overview-4.md` its pictures and themes, `overview-5.md` its day opened in place); `looks/night/` the sources of the look in force |
 
 Check it with `node scripts/state-test.cjs` (the eleven journeys and 26 regressions in the engine),
 `node scripts/core-smoke.cjs`, and `node scripts/smoke.cjs` (every scenario, view and size: no errors, nothing past
