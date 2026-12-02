@@ -18,6 +18,9 @@ can be made at once and pictured side by side. With nothing tried, the page is e
   and every theme tried as a try (`pal-*`; the themes are now `process/looks/night/palettes.json`, written by
   `palettes.cjs` into `app/looks/night/palettes.css`). They open only from a scratch copy of `app/` with the folder put
   back under `tries/` (`try-shots.cjs --app DIR`). The tries left here open on the page as it is.
+- **The fifth pass's three versions of the open file's column** (`ev-lanes`, `ev-tiles`, `ev-profile`, each a try that
+  registers the `evidence` part) are kept, as made and as judged, in `process/tries/overview-5/`; the page's own column,
+  `js/parts/evidence.js`, grew from `ev-lanes` with what the judges asked for from the other two. They open the same way, from a scratch copy of `app/` with the folder put back under `tries/`.
 
 ## Registering a part
 
@@ -38,6 +41,7 @@ window.OverviewParts.why = function (ctx) { /* ... */ };
 | `why` | inside `section.ov-sec[data-part=why]`, under its label "Why" (only on a day that has a cause) | the file, its picture, a sentence |
 | `waits` | inside `section.ov-sec[data-part=waits]`, under its label (What waits, What it held back, What went out, or Outputs on an ordinary day) | squares, or a line |
 | `extra` | `section.ov-sec.ov-extra[data-part=extra]`, after Why (on an ordinary day after the files) and before what waits | nothing: no section |
+| `evidence` | the whole inside of `section.ov-ev[data-part=evidence][data-file]`, the open file's column in the expanded day (`#today-empty/day/2024-03-27/access_reviews`): its head (give the file's name `h3#ov-ev-name`) and everything under it | the page's own part, `js/parts/evidence.js` (js/parts/README.md); a try that registers `evidence` replaces it |
 | `foot` | `div.ov-foot[data-part=foot]`, under both cards and as wide as both (in one column, last); drawn again on every selection and draw | nothing: no space taken |
 | `cellsHead` | `div.ov-cells-head[data-part=cells-head]`, at the foot of the month's head (after "All four flows · 20 files a day"), over the weekday names; asked again when Calendar and Timeline swap | nothing |
 | `cellsFoot` | `div.ov-cells-foot[data-part=cells-foot]`, directly after `.ov-cal` inside the calendar's card, under the grid (a key to the cells' marks); asked again when Calendar and Timeline swap, never in the timeline. The page's own day cell (`js/parts/cell.js`) registers one, the month's key: the month's most telling held day drawn larger with its parts named (USUAL, FOUND, LATE BY, HELD BACK; it does not follow the selected day and stays after a decision), then an entry for every glyph the grid draws at that width and no other (unusual, decided, waits, went out, rule change, sent again, filled, ...: a foot's glyph that gave way in every cell has none) in two short lines, then "All marks" (`button.link[data-act=cells-key]`), which opens the whole key in a popover clear of the key's lines (every glyph with its word, the cell's foot, each kind of thumbnail drawn small from a real day). Where the line runs out the specimen tightens, then an entry gives way (the "how" glyphs, the rarest first, then the flag) and the grid stops drawing that glyph at that width (`data-ct-drop` on `.ov-slot`) | nothing: no wrapper drawn |
@@ -64,6 +68,14 @@ Every part: `h` (the page's element helper: `h('div.my-x', { 'data-x': 1 }, chil
   `waits` also: `kind` (`waits`, `held`, `out` or `ordinary`), `label` (the section's label), `outputs`
   (`State.outputs(date)`, the waiting ones marked), `waited` (the day's `waited`, or null), `waitNames()` (the outputs
   that wait, the product's first). `extra`'s `base()` is empty.
+- `evidence`: `day`, `date`, `id` (the open file's), `file` (`State.file(id, date)`), `cause` (true where the file is
+  the day's cause), `toCause` (a function back to the cause's file, or null), `openFile(id)` (another file's evidence
+  in its place), `openDay(d)` (another day with the same file open). Every check of the file: `State.tests(id, date)`; the room each used toward speaking: `State.room(id,
+  date)`; its learned tests' numbers: `State.learned(id, date)`.
+- Every part's context also has **`expanded`** (true while the day is expanded, and always where the view's room holds
+  the month whole and the day in two columns, 1,960 px or more: there the page has no other form): a part may draw
+  larger there. And **`openFile`**: the id of the file open in the expanded day's second column (on a day with no
+  finding, the closest call's), or null; the page also marks it `aria-current="true"` on `[data-act=calm-file]`.
 - `foot`: `day` (the selected day), `date`, `month`, `face` (`day` or `month`), `mode`, `stacked` (one column).
 - `cellsHead`: `month`, `mode` (`calendar` or `timeline`), `small` (a phone's room).
 - `cellsFoot`: `month`, `mode` (always `calendar`: it is not asked in the timeline), `small` (a phone's room; the page's
@@ -77,7 +89,16 @@ Every part: `h` (the page's element helper: `h('div.my-x', { 'data-x': 1 }, chil
 - `card`: `day` (`State.day` of that date), `date`, `cell` (`State.cell(date)`, or null: its `lead` is the day's lead
   finding as facts a picture is drawn from (whose, which check, which kind of picture, its numbers), `off`, `heldBack`,
   `wentOut`, `say` (the day's one word), STATE.md). Return the card's whole inside (a list of nodes is taken as a
-  fragment); start it with `div.k-hc-top` as the page's does. Null keeps the page's own card.
+  fragment); start it with `div.k-hc-top` as the page's does. Null keeps the page's own card. The card opens beside its
+  day (to the right of Monday to Thursday, to the left of Friday to Sunday, its top at the cell's top), so it never
+  covers the week above.
+- `figure` (not a wrapper: a helper the page asks for its rail's list of the days that needed a look, at 1920): `{ State,
+  App, day, cell }`; return `{ name, num }`: the short name of what the day's headline is about and the one figure that
+  headline is about, one kind of thing a row (round 5 rulings-4 14): a count as its number and noun (`0 rows`,
+  `815 repeats`), a share as how far it stands from its usual in points (`−32 pt`, `+20 pt`; just at its edge, the share
+  itself), a learned test as its short name (`told apart`, `whole day`). Never a raw score, never a check's sentence,
+  never a fallback picture's figure (Tue Feb 20 once read `0 rows` for a file of 7,847 rows). The page's own day cell
+  (`js/parts/cell.js`) gives it from State.cell's lead. A `num` of null leaves the short name alone.
 
 Every number you show comes from `State`, never typed in. A learned test's own figures are in `cause.file.found` (each
 finding's `checks` names the check, `cause.file.checks` says which are `learned` and their `state`).

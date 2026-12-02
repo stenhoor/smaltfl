@@ -78,6 +78,10 @@
   --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(var(--lk-shade-rgb) / .3), 0 8px 18px -8px rgb(0 51 153 / .6);
   /* data ink: the smalt grind, its strong form and its rgb */
   --lk-data: rgb(0 51 153 / .55); --lk-data-strong: rgb(0 51 153 / .55); --lk-data-rgb: 0 51 153;
+  /* marks that stand for a quantity on a panel (a bar of a month, a lane's fill): solid, each at least 3:1 against the
+     panel and the card (round 5 page-round1 "look": the room-used bars, the amber and the Pairs bars were about 1.7:1
+     in light) */
+  --lk-mark: #6685c2; --lk-mark-warn: #a7834d; --lk-mark-bad: #c36a94; --lk-mark-ink: #85898f;
   --lk-tile: #ffffff;
   --lk-lit: inset 0 1px 0 rgb(255 255 255 / .9);
   --lk-tile-lift: 0 0 0 1px rgb(var(--lk-shade-rgb) / .085), 0 1px 2px rgb(var(--lk-shade-rgb) / .05), 0 4px 10px -8px rgb(var(--lk-shade-rgb) / .16);
@@ -135,6 +139,7 @@
   --lk-do: #3a68d8; --lk-do-hi: #3d6bdd; --lk-on-do: #ffffff;
   --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(var(--lk-shade-rgb) / .3), 0 1px 2px rgb(var(--lk-shade-rgb) / .55), 0 4px 10px -6px rgb(58 104 216 / .45);
   --lk-data: rgb(152 184 253 / .55); --lk-data-strong: rgb(152 184 253 / .72); --lk-data-rgb: 152 184 253;
+  --lk-mark: #6276a1; --lk-mark-warn: #8f764c; --lk-mark-bad: #9c6b83; --lk-mark-ink: #7c8087;
   --lk-tile: linear-gradient(180deg, #2a2f3a, #252a34 60%);
   --lk-lit: inset 0 1px 0 rgb(223 230 246 / .09);
   --lk-tile-lift: inset 0 1px 0 rgb(223 230 246 / .1), 0 0 0 1px rgb(180 197 229 / .06), 0 1px 2px rgb(var(--lk-shade-rgb) / .4), 0 4px 10px -8px rgb(var(--lk-shade-rgb) / .6);
@@ -316,6 +321,27 @@
 :root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]):hover,
 :root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]).is-on { --ov-tile: transparent; }
 :root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]) { --ov-tile: var(--lk-tile); --ov-lift: var(--lk-tile-lift); }
+/* The day picked is unmistakable (rulings 5 of the fifth look: "when you click on a day that has no issues it's like not
+   focused"). Besides the brackets, every kind of day picked wears the where-you-are colour: a soft surface of it and an
+   outline of it on the tile. An ordinary day stays flat (no lift, no state mark: picked, not raised); a raised day keeps
+   its tile under the wash; the day that waits keeps its rose field and edge, the outline outside them. And while
+   another day is picked, the day that waits gives up its glow and lift (its rose field and edge stay, so its state is
+   still said), so that two days never both look picked. (rulings-3 18: the wash a clear step stronger than the week's
+   band, .26 of the here colour where it was .14, and a 2 px outline in the here mark, so that a picked day with
+   nothing in it stands out of its week.) */
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]),
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]):hover,
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]).is-on { --ov-edge: inset 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]),
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]):hover,
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]).is-on { --ov-tile: rgb(var(--lk-here-rgb) / .26); }
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]),
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]):hover,
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]).is-on { --ov-tile: linear-gradient(rgb(var(--lk-here-rgb) / .2), rgb(var(--lk-here-rgb) / .2)), var(--lk-tile); }
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-tone="bad"],
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover { --ov-edge: var(--lk-rose-edge), 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="night"] .ov-grid:has(> .ov-day[aria-pressed="true"]:not([data-tone="bad"])) > .ov-day[data-tone="bad"]:not(:hover):not(.is-on) { --ov-tile: var(--lk-rose); --ov-lift: 0 0 0 0 transparent; }
+:root[data-look="night"] .ov-wk-day[aria-pressed="true"]:not([data-tone="bad"]) { --ov-tile: rgb(var(--lk-here-rgb) / .26); --ov-edge: inset 0 0 0 2px var(--lk-here-mark); }
 :root[data-look="night"] .ov-day[aria-pressed="true"] .ov-day-n { color: var(--ink); font-weight: 600; }
 /* the keyboard's place: a solid ring hugging the tile, inside the brackets (never like them) */
 /* the keyboard's place: a solid ring outside the tile with ground between (graphite's), so on the rose cell it
@@ -364,6 +390,10 @@
   transition: transform 200ms var(--ease), width 200ms var(--ease), height 200ms var(--ease), opacity var(--d-2) var(--ease);
 }
 .lk-brackets, .lk-band { transition: opacity var(--d-2) var(--ease); }
+/* where the month stands whole beside the day (the open day's whole form, and the month beside the day's panel), only
+   the day picked is lit (rulings-5, 18): no week band there, since the picked cell's wash and outline could not stand
+   3:1 against it. The rail keeps it (its small month's week, beside the day it is the week of) */
+.ov-xmonth[data-form="whole"] .lk-band, .ov-stage .lk-band { display: none; }
 :root[data-look="night"] .ov-grid > .ov-day, :root[data-look="night"] .ov-grid > .ov-blank { position: relative; z-index: 1; }
 :root[data-look="night"] .ov-grid > .ov-day:focus-visible { z-index: 2; }
 
@@ -429,11 +459,10 @@
 :root[data-look="night"] .ov-p-head .k-tab[data-tab="day"]:has(.lk-date) { padding: 12px 18px 12px 6px; }
 /* the Month tab is a tab (rulings 25): a face of its own with a small calendar before the month's name, so it reads as
    a place to go and not as a second label of the date; where it is chosen its face is where you are */
-:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"] { position: relative; isolation: isolate; margin-left: 6px; padding: 0 12px 0 31px; }
-:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]::before {
-  content: ""; position: absolute; left: 13px; top: calc(50% - 6px); width: 12px; height: 12px; border-radius: 2px;
-  box-shadow: inset 0 0 0 1.5px currentColor; background: linear-gradient(currentColor, currentColor) 0 0 / 100% 4px no-repeat;
-}
+/* one control in one form (rulings-4 17): the calendar glyph and "Month" in the 13 px sans, as the expanded day's Month
+   button says it (home.css); the glyph alone only on a phone */
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"] { position: relative; isolation: isolate; gap: 6px; margin-left: 6px; padding: 0 12px 0 12px;
+  font-family: var(--sans); font-size: var(--t-13); font-weight: 500; letter-spacing: 0; text-transform: none; }
 :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]::after {
   content: ""; position: absolute; left: 2px; right: 0; top: calc(50% - 14px); height: 28px; z-index: -1; border-radius: var(--r-1);
   background: rgb(var(--ink-rgb) / .04); box-shadow: inset 0 0 0 1px var(--hair-2);
@@ -441,7 +470,7 @@
 }
 :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]:hover::after { background: var(--tint-2); box-shadow: inset 0 0 0 1px var(--edge-control); }
 :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"][aria-selected="true"]::after { background: rgb(var(--lk-here-rgb) / .12); box-shadow: inset 0 0 0 1px rgb(var(--lk-here-rgb) / .6); }
-:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"][aria-selected="true"]::before { color: var(--lk-here); }
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"][aria-selected="true"] > .ico { color: var(--lk-here); }
 :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]:focus-visible { outline-offset: -1px; }
 :root[data-look="night"] .ov-p-head .k-tab[aria-selected="true"] { color: var(--ink); }
 :root[data-look="night"] .ov-p-head .k-tab:hover { color: var(--ink); }
@@ -537,7 +566,8 @@
 @container ov (min-width: 860px) {
   :root[data-look="night"] .ov-stage {
     flex: 1 1 auto; max-height: var(--lk-max, none);
-    grid-template-columns: minmax(0, 1fr) clamp(380px, 41%, 492px);
+    /* the panel up to 560 px, the month the rest (rulings-4 16; the view is up to 1,600 wide, home.css) */
+    grid-template-columns: minmax(0, 1fr) clamp(380px, 41%, 560px);
     column-gap: var(--s-5); row-gap: var(--s-3); isolation: isolate;
   }
   /* the month's card: the calendar's one rounded field, from the month's head to its foot; a trace of the light */
@@ -768,18 +798,20 @@
 /* a masthead with less room: tighter, then the state on its own line above the tabs (look.js measures) */
 :root[data-look="night"] .ov-p-head[data-lk-tight] > .k-tabs { gap: var(--s-1); }
 :root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="day"]:has(.lk-date) { padding-right: 12px; padding-left: 4px; }
-:root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="month"] { padding-left: 27px; padding-right: 9px; }
-:root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="month"]::before { left: 10px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="month"] { padding-left: 9px; padding-right: 9px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight] .lk-date { column-gap: 16px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight] .lk-date .lk-dm, :root[data-look="night"] .ov-p-head[data-lk-tight] .lk-date .lk-tail { font-size: 11px; letter-spacing: .01em; }
 /* 2 and 3 (rulings 22 of the second round: one row at 1180 px): the Month tab its calendar glyph alone, a square tab of
    36 px with its word kept for its accessible name; at 3 the minutes beside the pill fold away too (look.js tighten) */
-:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .k-tab[data-tab="month"] { width: 38px; min-width: 38px; padding: 0; }
-:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .k-tab[data-tab="month"]::before { left: calc(50% - 5px); }
-:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .k-tab[data-tab="month"] > span {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+/* (rulings-4 17) the Month tab keeps its word at every level: the glyph alone is a phone's (below), so 2 folds the
+   minutes beside a pill away first and 3 then makes a past day's state its glyph */
+:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .ov-p-clock { display: none; }
+@container ov (max-width: 559.98px) {
+  :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"] { width: 38px; min-width: 38px; padding: 0 0 0 2px; justify-content: center; }
+  :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"] > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
 }
-:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-clock { display: none; }
 /* 3, beside the way back to the day that waits (.ov-p-back): a past day's state is its glyph in its pill, its word kept
    for a screen reader and in its title (the page draws no width rule of its own under this look: one rule, measured) */
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) > span:not(.k-state-how) {
@@ -787,7 +819,7 @@
 }
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) { padding: 0 6px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] .k-tab[data-tab="day"]:has(.lk-date) { padding-right: 4px; }
-:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .k-tab[data-tab="month"] { margin-left: 2px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .k-tab[data-tab="month"] { gap: 5px; margin-left: 2px; padding: 0 7px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] > .ov-p-state { gap: 6px; right: var(--s-4); }
 :root[data-look="night"] .ov-p-head[data-lk-tight="4"] { display: flex; flex-direction: column-reverse; }
 :root[data-look="night"] .ov-p-head[data-lk-tight="4"] > .ov-p-state { position: static; align-self: flex-end; height: 28px; padding: 6px 0 0; }

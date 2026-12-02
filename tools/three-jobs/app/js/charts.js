@@ -331,7 +331,8 @@
         const kept = el.contains(doc.activeElement) && doc.activeElement !== el ? doc.activeElement : null;
         const keptKey = kept ? ['data-d', 'data-key'].map((a) => (kept.hasAttribute(a) ? `[${a}="${kept.getAttribute(a)}"]` : '')).join('') : '';
         const fixed = def.width ? def.width(m, o) : null;
-        const w = Math.max(1, Math.round(fixed || el.clientWidth || def.guess || 320));
+        // (`opts.guess`: the width a caller already knows the drawing will have, so its first paint is not at the guess)
+      const w = Math.max(1, Math.round(fixed || el.clientWidth || o.guess || def.guess || 320));
         st.w = w;
         el.replaceChildren();
         el.setAttribute('aria-label', def.label(m, o));
@@ -353,7 +354,9 @@
         el.appendChild(svg);
         if (def.after) def.after(cx, st.geo, api);
         // the one entrance: marks rise or a line draws the first time it is on the page, never again
-        if (!st.arrived && el.isConnected && el.clientWidth) { st.arrived = true; el.classList.add('ch-in'); root.setTimeout(() => el.classList.remove('ch-in'), 800); }
+        // (`opts.still`: no entrance, for a caller that paints the drawing anew as it fits its room, as Why does, so the
+        // panel comes to rest once drawn)
+        if (!st.arrived && el.isConnected && el.clientWidth) { st.arrived = true; if (!o.still) { el.classList.add('ch-in'); root.setTimeout(() => el.classList.remove('ch-in'), 800); } }
         else if (st.arrived) el.classList.remove('ch-in');
         if (keptKey) { const again = el.querySelector(keptKey); if (again) HTMLElement.prototype.focus.call(again, { preventScroll: true }); }
         lit();
@@ -459,11 +462,16 @@
   // The day against its usual: the days before as a soft shape (each a small bump, summed), the usual range darker,
   // the day a line in its state's tone. What is far outside stands beyond a break in the axis, drawn as a break.
 
+  // `ring`: the day drawn as a ring holding its state's glyph on a stem from the axis (the hero and the card; the mini
+  // keeps a line and a dot); `marks`: the usual as one soft band at most half the plot's height, and the gap from the
+  // day before bracketed with its number (the hero alone, round 5 ruling 1)
   const USUAL = {
-    hero: { h: 120, top: 20, foot: 24, slot: 46, gap: 14, r: 4, want: [3, 5], labels: true, spike: 6 },
-    card: { h: 64, top: 15, foot: 17, slot: 36, gap: 12, r: 3.5, want: [2, 3], labels: true, spike: 4.5 },
-    mini: { h: 24, top: 2, foot: 4, slot: 10, gap: 8, r: 2.5, want: [0, 0], labels: false, spike: 3 },
+    hero: { h: 120, top: 20, foot: 24, slot: 46, gap: 14, r: 4, want: [3, 5], labels: true, spike: 6, ring: 6, marks: true },
+    card: { h: 64, top: 15, foot: 17, slot: 36, gap: 12, r: 3.5, want: [2, 3], labels: true, spike: 4.5, ring: 4.5, marks: false },
+    mini: { h: 24, top: 2, foot: 4, slot: 10, gap: 8, r: 2.5, want: [0, 0], labels: false, spike: 3, ring: 0, marks: false },
   };
+  /** Too few days before to draw as a shape (State.file's past.few, fewer than seven): they are dots on the axis. */
+  const FEW = 7;
 
   /** The width of one day's bump, in rows: Silverman's rule for a smooth estimate, never under a third of a row. */
   function bumpWidth(values) {
@@ -482,11 +490,16 @@
     const past = [];
     if (file.past && file.past.rows) file.past.rows.forEach((v, i) => { if (known(v)) past.push({ v, d: file.past.days[i] }); });
     const m = { file, size, rows, past, usual: file.usual || null, tone: o.tone !== undefined ? o.tone : toneOfFile(file), caption: size === 'hero' && o.caption !== false && !!file.usual };
+    // the glyph inside the day's ring: the state of the check drawn where the caller says (Why), else the file's own
+    m.ring = o.ring || ringOf(file);
     // words where a shape would say nothing: no rows yet, no day to compare with, or every day the same
     if (rows === null) { m.words = [file.word || 'No rows', '']; m.kind = 'none'; return m; }
     if (!past.length) { m.words = [fmt.plural(rows, 'row'), file.fixed ? 'a fixed file' : 'no earlier day to compare with']; m.kind = file.fixed ? 'flat' : 'new'; return m; }
     const all = past.map((p) => p.v), lo = minOf(all), hi = maxOf(all);
     if (lo === hi && rows === lo) { m.words = [fmt.plural(rows, 'row'), file.where || `the same on all ${past.length} days before`]; m.kind = 'flat'; return m; }
+    // a young month (the record keeps no day before Thu Feb 1): two or three days drawn as a smooth shape would claim a
+    // spread nobody measured (Findings on Sat Feb 3 drew two humps), so they are dots on the axis
+    m.few = (file.past && file.past.few === true) || past.length < FEW;
     // the days before that keep together are the shape; a day among them that stood far out is set apart
     const core = m.usual || [lo, hi], reach = 4 * Math.max(core[1] - core[0], 1) + 2;
     const near = (v) => v >= core[0] - reach && v <= core[1] + reach;
@@ -504,7 +517,24 @@
     m.pad = m.flat ? 0.6 : 2.4 * m.bw;
     m.dmin = m.dayOff ? m.bl : Math.min(m.bl, rows);
     m.dmax = m.dayOff ? m.bh : Math.max(m.bh, rows);
+    // the scale holds the usual too where the usual is near the days (it was wider than the plot on Sat Feb 3 and its
+    // stretch of axis ran out of the picture), never so far that the shape would be squeezed to a sliver
+    if (m.usual && known(m.usual[0]) && known(m.usual[1])) {
+      const span = Math.max(m.dmax - m.dmin, 2 * m.pad, 1);
+      m.dmin = Math.min(m.dmin, Math.max(m.usual[0], m.dmin - 3 * span));
+      m.dmax = Math.max(m.dmax, Math.min(m.usual[1], m.dmax + 3 * span));
+    }
+    // the day before, for the gap's bracket: what the day fell or rose by, as the rows over time measure it
+    const last = past[past.length - 1];
+    m.before = last ? { v: last.v, d: last.d } : null;
     return m;
+  }
+  /** The glyph inside the day's ring, from the file's state that day: the pause bars while its day waits, the ticked box
+   *  once that day was decided, the triangle where it was unusual, a dot where it was as usual. */
+  function ringOf(file) {
+    if (!file) return 'fine';
+    if (file.state === 'held' || file.state === 'refused') return file.tone === 'bad' && (!file.day || file.day.outcome === 'waiting') ? 'held' : 'decided';
+    return file.state === 'unusual' ? 'unusual' : 'fine';
   }
 
   /** What stands beyond a break on one side: the days before that were far out there, and the day if it is. */
@@ -522,18 +552,48 @@
   // Drawn in four parts, each given the drawing (cx) and its geometry (g: the lanes, the scale X, the baseline).
   function usualDraw(cx) {
     const { w, h: H, m } = cx, P = USUAL[m.size], lowOff = offSlots(m, -1), highOff = offSlots(m, 1);
-    const g = { P, lowOff, highOff, base: H - P.foot - (m.caption ? 14 : 0), top: P.top, slots: [], breaks: [] };
+    const g = { P, lowOff, highOff, base: H - P.foot - (m.caption ? 14 : 0) - (P.marks && m.usual ? 7 : 0), top: P.top, slots: [], breaks: [] };
     g.x0 = lowOff.length ? lowOff.length * P.slot + P.gap : 0;               // the lane the days before are drawn in
     g.x1 = w - (highOff.length ? highOff.length * P.slot + P.gap : 0);
     g.a = m.dmin - m.pad;
     g.b = m.dmax + m.pad;
     g.per = (g.x1 - g.x0) / (g.b - g.a);                                     // pixels a row
     g.X = (v) => g.x0 + (v - g.a) * g.per;
-    usualShape(cx, g);
+    // the usual's stretch on the scale, kept inside the lane the days are drawn in; at least 3 px, so a usual of one
+    // value (TLS's 815 on Thu Mar 21) is a visible tick
+    if (m.usual) {
+      const u0 = clamp(g.X(m.usual[0]), g.x0, g.x1), u1 = clamp(g.X(m.usual[1]), g.x0, g.x1), uw = Math.max(3, u1 - u0);
+      g.usual = [clamp((u0 + u1) / 2 - uw / 2, g.x0, g.x1 - uw), 0];
+      g.usual[1] = g.usual[0] + uw;
+    }
+    if (m.few) usualDots(cx, g); else usualShape(cx, g);
     usualScale(cx, g);
+    if (P.marks && g.usual) usualBand(cx, g);
     usualBeyond(cx, g);
     usualDay(cx, g);
+    if (P.marks) usualGap(cx, g);
     return g;
+  }
+
+  /** The usual as a thin band on the axis (round 5, rulings-3 ruling 7): 7 px under the baseline, in the data ink at
+   *  3:1, its two ends ticks. Nothing filled stands over the curve: the shape's own stretch between the usual's edges is
+   *  tinted (usualShape), and the band is named under the axis ("usual 1,433–1,441", usualScale). */
+  function usualBand(cx, g) {
+    const { svg } = cx, base = g.base, [a, z] = g.usual;
+    svg.appendChild(rect(n1(a), base + 1, n1(Math.max(3, z - a)), 7, 'ch-uband', { rx: 1.5 }));
+  }
+
+  /** A young month's few days before: a dot each on the axis, stacked where two would touch. */
+  function usualDots(cx, g) {
+    const { svg, m } = cx, { X, base, P } = g, r = Math.max(2.5, P.r - 0.5), placed = [];
+    m.bulk.slice().sort((p, q) => p.v - q.v).forEach((p) => {
+      const x = X(p.v);
+      let k = 0;
+      while (placed.some((q) => q.k === k && Math.abs(q.x - x) < r * 2 + 1)) k++;
+      placed.push({ x, k });
+      svg.appendChild(circle(n1(x), n1(base - r - 1 - k * (r * 2 + 1)), r, 'ch-fewdot'));
+    });
+    g.surface = () => base - r - 1;
   }
 
   /** The days before: each a soft bump, summed; the usual range of it darker. */
@@ -556,11 +616,10 @@
     };
     svg.appendChild(path(d, null, { fill: fade('ch-hump-top', 'ch-hump-foot') }));
     svg.appendChild(path(edge, 'ch-hump-edge'));
-    if (!m.usual) return;
-    const u0 = X(m.usual[0]), u1 = X(m.usual[1]), uw = Math.max(3, u1 - u0), ux = (u0 + u1) / 2 - uw / 2, clip = cx.part();
-    cx.defs().appendChild(s('clipPath', { id: clip }, rect(n1(ux), 0, n1(uw), H)));
+    if (!g.usual) return;
+    const clip = cx.part(), [ux, uz] = g.usual;
+    cx.defs().appendChild(s('clipPath', { id: clip }, rect(n1(ux), 0, n1(uz - ux), H)));
     svg.appendChild(s('g', { 'clip-path': `url(#${clip})` }, path(d, null, { fill: fade('ch-usual-top', 'ch-usual-foot') }), path(edge, 'ch-hump-edge ch-hump-edge-usual')));
-    g.usual = [ux, ux + uw];
   }
 
   /** The scale: a baseline with round numbers under it, the usual stretch of it darker and, on the hero, named. */
@@ -568,19 +627,21 @@
     const { svg, w, m } = cx, { X, base, x0, x1, P } = g;
     svg.appendChild(line(n1(x0), half(base), n1(x1), half(base), 'ch-axis'));
     if (!P.labels) return;
-    if (g.usual) svg.appendChild(line(n1(g.usual[0]), base + 1, n1(g.usual[1]), base + 1, 'ch-usual-axis'));
+    if (g.usual && !P.marks) svg.appendChild(line(n1(g.usual[0]), base + 1, n1(g.usual[1]), base + 1, 'ch-usual-axis'));
     const from = g.lowOff.length ? x0 : 0, to = g.highOff.length ? x1 : w;
     let tk = roundTicks(g.a + 8 / g.per, g.b - 8 / g.per, P.want[0], P.want[1], true).values;
     const room = tk.length ? maxOf(tk.map((v) => textWidth(fmt.n(v)))) + 10 : 0;
     while (tk.length > 1 && X(tk[1]) - X(tk[0]) < room) tk = tk.filter((v, i) => i % 2 === 0);
     tk = tk.filter((v) => { const reach = textWidth(fmt.n(v)) / 2; return X(v) - reach >= from && X(v) + reach <= to; });
+    // (the hero's usual is a band under the axis: its numbers stand under the band)
+    const down = P.marks && g.usual ? 7 : 0;
     tk.forEach((v) => {
-      svg.appendChild(line(half(X(v)), base, half(X(v)), base + 4, 'ch-axis'));
-      svg.appendChild(text(n1(X(v)), base + 15, fmt.n(v), '', { 'text-anchor': 'middle' }));
+      svg.appendChild(line(half(X(v)), base, half(X(v)), base + 4 + down, 'ch-axis'));
+      svg.appendChild(text(n1(X(v)), base + 15 + down, fmt.n(v), '', { 'text-anchor': 'middle' }));
     });
     if (m.caption && g.usual) {
-      const cap = 'usual ' + (m.file.usualSaid || fmt.range(m.usual[0], m.usual[1])), cw = textWidth(cap);
-      svg.appendChild(text(n1(clamp((g.usual[0] + g.usual[1]) / 2, cw / 2, w - cw / 2)), base + 31, cap, '', { 'text-anchor': 'middle' }));
+      const cap = 'usual ' + (m.usual[0] === m.usual[1] ? fmt.n(m.usual[0]) : m.file.usualSaid || fmt.range(m.usual[0], m.usual[1])), cw = textWidth(cap);
+      svg.appendChild(text(n1(clamp((g.usual[0] + g.usual[1]) / 2, cw / 2, w - cw / 2)), base + 31 + down, cap, 'ch-ucap', { 'text-anchor': 'middle' }));
     }
   }
 
@@ -592,7 +653,7 @@
       svg.appendChild(line(n1(l), half(base), n1(r), half(base), 'ch-axis'));
       if (P.labels) {
         svg.appendChild(line(half(sx), base, half(sx), base + 4, 'ch-axis'));
-        svg.appendChild(text(n1(sx), base + 15, fmt.range(slot.lo, slot.hi), '', { 'text-anchor': 'middle' }));
+        svg.appendChild(text(n1(sx), base + 15 + (P.marks && m.usual ? 7 : 0), fmt.range(slot.lo, slot.hi), '', { 'text-anchor': 'middle' }));
       }
       if (!slot.isDay) svg.appendChild(circle(n1(sx), base - P.r + 0.5, P.r - 1, 'ch-stray'));
       g.slots.push({ slot, x: sx, l, r });
@@ -611,19 +672,65 @@
     const own = g.slots.find((x) => x.slot.isDay);
     const tone = m.tone || null, dx = Math.round(own ? own.x : g.X(m.rows)) + (tone ? 0 : 0.5);     // a hairline sits on the half pixel
     g.dayX = dx;
-    svg.appendChild(line(dx, base, dx, P.labels ? 4 : 1, 'ch-dayline', { 'data-tone': tone }));
-    svg.appendChild(circle(dx, base + 0.5, tone ? P.r : P.r - 0.5, 'ch-daydot', { 'data-tone': tone }));
+    if (P.ring) {
+      // the day: a ring holding its state's glyph at the top of a stem from its value on the axis, so it has the
+      // height of the shape beside it (the old curve's strongest trait) and the mark every picture of the day wears
+      const ry = Math.max(P.ring + 4, (P.labels ? 4 : 1) + P.ring + 3);
+      g.ringY = ry;
+      svg.appendChild(line(dx, base, dx, ry + P.ring + 3, 'ch-dayline', { 'data-tone': tone }));
+      svg.appendChild(circle(dx, base + 0.5, 2, 'ch-daydot ch-daydot-foot', { 'data-tone': tone }));
+      svg.appendChild(dayRing(dx, ry, P.ring, m.ring, tone));
+    } else {
+      svg.appendChild(line(dx, base, dx, P.labels ? 4 : 1, 'ch-dayline', { 'data-tone': tone }));
+      svg.appendChild(circle(dx, base + 0.5, tone ? P.r : P.r - 0.5, 'ch-daydot', { 'data-tone': tone }));
+    }
     if (P.labels) {
       const lead = fmt.plural(m.rows, 'row'), rest = f.date ? ' · ' + fmt.wd(f.date) : '';
       const lw = textWidth(lead, 'ch-t-b'), rw = rest ? textWidth(rest) + 4 : 0;
-      const right = dx + 7 + lw + rw <= w, fits = right || dx - 7 - lw - rw >= 0;
-      const side = right || (!fits && dx + 7 + lw <= w) ? 1 : -1;
-      svg.appendChild(text(dx + 7 * side, m.size === 'hero' ? 12 : 11, [tspan(lead, 'ch-t-b ch-t-ink'), fits ? rest : null], 'ch-daylabel', { 'text-anchor': side > 0 ? 'start' : 'end', 'data-tone': tone }));
+      const off = P.ring ? P.ring + 6 : 7;
+      const right = dx + off + lw + rw <= w, fits = right || dx - off - lw - rw >= 0;
+      const side = right || (!fits && dx + off + lw <= w) ? 1 : -1;
+      svg.appendChild(text(dx + off * side, P.ring ? g.ringY + 4 : m.size === 'hero' ? 12 : 11, [tspan(lead, 'ch-t-b ch-t-ink'), fits ? rest : null], 'ch-daylabel', { 'text-anchor': side > 0 ? 'start' : 'end', 'data-tone': tone }));
     }
     // each value the days before took, for the readout
     const by = {};
     m.bulk.forEach((p) => { (by[p.v] = by[p.v] || []).push(p.d); });
     g.values = Object.keys(by).map((v) => ({ v: +v, x: g.X(+v), days: by[v] }));
+  }
+
+  /** This day's ring: a light disc in its tone holding the state's glyph (pause bars, triangle, ticked box or dot), the
+   *  same mark Why puts on every picture of the day. */
+  function dayRing(x, y, r, state, tone) {
+    const g = r * 0.62, kids = [circle(x, y, r + 3, 'ch-dayring')];
+    if (state === 'held') kids.push(rect(n1(x - g * 0.8), n1(y - g), n1(g * 0.6), n1(g * 2), 'ch-dayglyph', { rx: 0.6 }), rect(n1(x + g * 0.2), n1(y - g), n1(g * 0.6), n1(g * 2), 'ch-dayglyph', { rx: 0.6 }));
+    else if (state === 'unusual') kids.push(path(`M${n1(x)},${n1(y - g * 1.15)}L${n1(x + g * 1.1)},${n1(y + g * 0.8)}L${n1(x - g * 1.1)},${n1(y + g * 0.8)}Z`, 'ch-dayglyph'));
+    else if (state === 'decided') kids.push(rect(n1(x - g * 0.9), n1(y - g * 0.9), n1(g * 1.8), n1(g * 1.8), 'ch-dayglyph-s', { rx: 1.2 }), path(`M${n1(x - g * 0.5)},${n1(y)}l${n1(g * 0.38)},${n1(g * 0.4)}l${n1(g * 0.66)},${n1(-g * 0.78)}`, 'ch-dayglyph-s'));
+    else kids.push(circle(x, y, n1(g * 0.75), 'ch-dayglyph'));
+    return s('g', { class: 'ch-dayring-g', 'data-tone': tone || 'ink' }, kids);
+  }
+
+  /** The gap: where the day stands outside its usual, a bracket on the axis from the usual's near edge to the day, with
+   *  its number and what its far end is ("−1,433 to usual" on Wed Mar 27): the picture's reference is the usual, so the
+   *  gap is measured from what it shows (rulings-3, 7). The rows over time measure the fall from the day before. */
+  function usualGap(cx, g) {
+    const { svg, w, m } = cx, { base } = g;
+    const u = m.usual;
+    if (!u || !known(m.rows) || (m.rows >= u[0] && m.rows <= u[1])) return;
+    const edge = m.rows < u[0] ? u[0] : u[1];
+    const bx = m.rows < u[0] ? g.usual[0] : g.usual[1], dx = g.dayX;
+    if (Math.abs(bx - dx) < 12) return;
+    const y = base - 8, tone = m.tone || null;
+    svg.appendChild(path(`M${n1(dx)},${y - 4}v8M${n1(dx)},${y}H${n1(bx)}M${n1(bx)},${y - 4}v8`, 'ch-gap', { 'data-tone': tone }));
+    const num = (m.rows < edge ? '−' : '+') + fmt.n(Math.abs(m.rows - edge)), said = num + ' to usual';
+    const tw = textWidth(num, 'ch-t-b') + textWidth(' to usual') + 4;
+    // the number in the empty stretch between the day and the days before where it fits there (never on the shape),
+    // else over the bracket's middle
+    // (the shape's foot within four bump widths of its outer days is all but flat: the number may stand over it)
+    const near = m.rows < edge ? Math.max(g.X(m.bl) - 4 * g.per * m.bw, g.x0 + 12) : Math.min(g.X(m.bh) + 4 * g.per * m.bw, g.x1 - 12);
+    const free = m.rows < edge ? [dx + 5, Math.min(near, bx)] : [Math.max(near, bx), dx - 5];
+    const mid = free[1] - free[0] >= tw + 4 ? (free[0] + free[1]) / 2 : clamp((dx + bx) / 2, tw / 2 + 2, w - tw / 2 - 2);
+    svg.appendChild(text(n1(mid), y - 6, [tspan(num, 'ch-t-b ch-gapnum'), tspan(' to usual', 'ch-gapword')], '', { 'text-anchor': 'middle', 'data-tone': tone }));
+    g.gap = { x0: Math.min(dx, bx), x1: Math.max(dx, bx), said, edge };
   }
 
   function usualHit(cx, geo, x) {
@@ -637,7 +744,7 @@
     return best ? 'v:' + best.v : null;
   }
   function usualOver(cx, geo, key) {
-    if (key === 'day') { cx.over.appendChild(circle(geo.dayX, geo.base + 0.5, geo.P.r + 3, 'ch-ring')); return; }
+    if (key === 'day') { cx.over.appendChild(known(geo.ringY) ? circle(geo.dayX, geo.ringY, geo.P.ring + 6, 'ch-ring') : circle(geo.dayX, geo.base + 0.5, geo.P.r + 3, 'ch-ring')); return; }
     if (key.slice(0, 4) === 'off:') { const sl = geo.slots[+key.slice(4)]; if (sl) cx.over.appendChild(circle(n1(sl.x), geo.base - geo.P.r + 0.5, geo.P.r + 2, 'ch-ring')); return; }
     if (key.slice(0, 2) !== 'v:') return;
     const g = geo.values.find((p) => 'v:' + p.v === key);
@@ -661,7 +768,10 @@
     const f = m.file, name = [f.name, f.label].filter(Boolean).join(', ');
     const said = f.said || (m.rows === null ? m.words[0] : fmt.plural(m.rows, 'row'));
     const usual = !m.usual || m.kind === 'flat' ? '' : `; usual ${fmt.n(m.usual[0])}${m.usual[1] !== m.usual[0] ? ' to ' + fmt.n(m.usual[1]) : ''}`;
-    return `${name ? name + ': ' : ''}${said}${usual || (m.words && m.words[1] && said.indexOf(m.words[1]) < 0 ? ', ' + m.words[1] : '')}.`;
+    const edge = m.usual && known(m.rows) ? (m.rows < m.usual[0] ? m.usual[0] : m.rows > m.usual[1] ? m.usual[1] : null) : null;
+    const before = edge !== null ? `; ${m.rows < edge ? '−' : '+'}${fmt.n(Math.abs(m.rows - edge))} to the usual's ${m.rows < edge ? 'low' : 'high'} end` : '';
+    const few = m.few ? `; only ${fmt.plural(m.past.length, 'day')} before, drawn as dots` : '';
+    return `${name ? name + ': ' : ''}${said}${usual || (m.words && m.words[1] && said.indexOf(m.words[1]) < 0 ? ', ' + m.words[1] : '')}${before}${few}.`;
   }
 
   Charts.usual = drawing('usual', {

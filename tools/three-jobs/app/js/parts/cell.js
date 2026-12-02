@@ -413,7 +413,9 @@
     if (t.kind === 'count' && m.keys) return [F.n(m.now) + ' rows', F.n(m.usual) + ' keys'];
     if (t.kind === 'count') return [F.n(m.now) + ' rows', 'usual ' + F.n(m.usual)];
     if (t.kind === 'pair') return [m.lead && known(m.lead.rows) ? F.n(m.lead.rows) + ' rows' : null, m.lead && m.lead.neverIn ? 'never seen' : null];
-    if (t.kind === 'apart') return [Math.round(m.auc * 100) + ' in 100', 'chance 50'];
+    // the told-apart score as Why and the file's column say it (rulings-3 4 and 11: "71 · line 70"), no "chance"
+    // (the line is the score less what it passed it by: State.tests' numbers carry `over`, a lead's may not)
+    if (t.kind === 'apart') return [String(Math.round(m.auc * 100)), known(m.over) ? 'line ' + Math.round((m.auc - m.over) * 100) : 'told apart'];
     if (t.kind === 'whole') return [rankOf(m), null];
     return [t.check && t.check.plain ? t.check.plain : null, null];
   }
@@ -944,8 +946,13 @@
     const f = footFacts(State, day, cell);
     let foot = null;
     if (f.late || (f.how && (day.outcome === 'decided' || day.outcome === 'kept'))) {
+      // each number with its own label, as the month's key has them: how late the day's own data reached readers is not
+      // how long its outputs waited (State.cell's heldBack.waited, round 5 rulings-1 G), so it is never left unnamed
+      // beside the held count
+      const cap = (word) => h('span.' + X + '-key-l.' + X + '-hc-l', { 'aria-hidden': 'true' }, word);
       foot = h('div.' + X + '-hc-late', null, h('div.' + X + '-foot', { 'data-late': '' }, f.how && !f.now ? howGlyph(Kit, f.how, f.sent) : null,
-        f.late ? lateNum(h, App, f) : null, f.held ? heldMark(h, Kit, App, f.held, f.now) : null),
+        f.late ? h('span.' + X + '-hc-pair', null, lateNum(h, App, f), cap(f.now ? 'Waiting' : 'Late by')) : null,
+        f.held ? h('span.' + X + '-hc-pair.' + X + '-hc-pair-end', null, heldMark(h, Kit, App, f.held, f.now), cap(f.now ? 'Wait' : 'Held back')) : null),
         f.late ? lateBar(h, App, f, lateScale(State, State.month(day.d.slice(0, 7)))) : null);
     }
     // the card is as wide as what is in it: the kit set its width before asking for the inside, and measures after
@@ -953,6 +960,52 @@
     if (host) host.style.width = '';
     watchCard();
     return [top, h('div.' + X + '-hc', { 'data-tone': tone, 'data-kind': t.kind }, head, body, foot)];
+  };
+
+  // A day's figure, for a list of days (home.js's rail; rulings-4 14): the short name of what the day's headline is about
+  // and the one figure that headline is about, taken from the same lead (State.cell's), never from a fallback picture.
+  // One kind of thing a row: a count as its number and noun ("0 rows", "815 repeats"), a share as how far it stands from
+  // its usual in points, as the headline says it ("−32 pt", "+20 pt"; a share just at its edge as the share itself), a
+  // learned test as its short name ("told apart", "whole day"). Never a raw score; null where the lead holds no figure,
+  // rather than a figure the record does not hold. Null where the day has no lead.
+  const LEARNED_SHORT = { classifier: 'told apart', forest: 'whole day' };
+  function pointsOf(App, share, usual) {
+    if (!known(share) || !usual || !known(usual[0]) || !known(usual[1])) return null;
+    if (share >= usual[0] && share <= usual[1]) return null;
+    const below = share < usual[0], pts = Math.abs(share - (below ? usual[0] : usual[1])) * 100;
+    // under a twentieth of a point the headline says "just under usual": the share itself is the figure
+    if (pts < 0.05) return App.fmt.pct(share, share < 0.01 ? 2 : 1);
+    return (below ? '−' : '+') + (pts >= 10 ? App.fmt.n(Math.round(pts)) : App.fmt.n1(pts)) + ' pt';
+  }
+  P.figure = function (ctx) {
+    const { State, App, day } = ctx;
+    if (!day || !LOOKED[day.outcome]) return null;
+    const cell = ctx.cell || cellOf(State, day.d);
+    const lead = cell && cell.lead;
+    if (!lead) return null;
+    const about = lead.about || {}, check = lead.check || {}, n = lead.numbers || {}, F = App.fmt;
+    const name = about.short || about.name || '';
+    let num = null;
+    if (Array.isArray(n.renamed) && n.renamed.length) {
+      // values that came back spelled another way (Tue Feb 20: the statuses in capitals): the row says how, as the
+      // day's headline does, never the share that only seemed to go
+      const said = String(lead.said || ''), col = String(n.title || n.column || '');
+      num = col && said.toLowerCase().indexOf(col.toLowerCase() + ' ') === 0 ? said.slice(col.length + 1) : said;
+    }
+    else if (LEARNED_SHORT[check.id]) num = LEARNED_SHORT[check.id];
+    else if (check.id === 'amount' && known(n.rows)) num = F.n(n.rows) + ' rows';
+    else if (check.id === 'reconcile' && known(n.rows) && known(n.keys)) num = F.n(n.rows - n.keys) + ' repeats';
+    else if (known(n.share) && n.usual) num = pointsOf(App, n.share, n.usual);
+    if (!num) {
+      // what the headline itself counts: "4 rows break …", "(4 rows)", "up 20 points"
+      const said = String(lead.said || '') + ' ' + String(lead.human || '');
+      const rows = /\(([\d,]+) rows?\)|: ([\d,]+) rows? break/.exec(said);
+      let brief = ''; try { const dd = State.day(day.d); brief = (dd && dd.cause && dd.cause.brief) || ''; } catch (e) { brief = ''; }
+      const pts = /\b(up|down) ([\d.,]+) points?\b/.exec(brief);
+      if (pts) num = (pts[1] === 'down' ? '−' : '+') + pts[2] + ' pt';
+      else if (rows) num = (rows[1] || rows[2]) + ' rows';
+    }
+    return { name, num, kind: check.id || null, tone: TONE(day) };
   };
 
   // While a day's card is open over the calendar, the cells it covers only in part fade, so that no word of theirs

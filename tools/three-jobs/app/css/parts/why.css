@@ -31,6 +31,8 @@
 .wa-rows { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-12); color: var(--ink-2); }
 .wa-rows[hidden] { display: none; }
 .wa-rows b { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* its name, so that the number is never bare (rulings-4, 8) */
+.wa-rows-k { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .wa-spark { flex: none; display: block; }
 
 /* what is drawn: the check's short name, with its state's shape */
@@ -55,6 +57,27 @@
 /* the picture */
 .wa-stage { min-width: 0; }
 .wa-fig { width: 100%; min-width: 0; }
+/* a wide room (760 px or more of Why's own width): the rows over time and their spread side by side */
+.wa-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.wa-half { min-width: 0; }
+/* a comparison day of the told-apart test: a quiet tick; the odd one taller, in its own state's tone */
+.wa-tick { stroke: var(--ink-2); stroke-width: 1.5; stroke-linecap: round; opacity: .75; }
+.wa-tick-odd { stroke-width: 2.5; opacity: 1; }
+.wa-tick-odd.wa-t-warn { stroke: var(--warn); }
+.wa-tick-odd.wa-t-bad { stroke: var(--bad); }
+.wa-tick-odd.wa-t-ink { stroke: var(--ink); }
+/* the stretch of a whole-day test's axis that the lane under it magnifies (a hair over its cut) */
+.wa-zoom { stroke: var(--ink-2); stroke-width: 3; stroke-linecap: round; }
+/* the day has none of a value: an open ring at nothing */
+.wa-none-ring { fill: var(--raise-bg); stroke-width: 1.5; }
+.wa-none-ring.wa-t-ink { stroke: var(--ink-2); }
+.wa-none-ring.wa-t-warn { stroke: var(--warn); }
+.wa-none-ring.wa-t-bad { stroke: var(--bad); }
+/* a word for a value on one side only, or for the odd comparison day: in that day's tone */
+.wa-word { font-weight: 500; }
+.wa-word.wa-t-warn { fill: var(--warn); }
+.wa-word.wa-t-bad { fill: var(--bad); }
+.wa-word.wa-t-ink { fill: var(--ink-2); }
 .wa-svg { display: block; overflow: visible; }
 .wa-band { fill: var(--wa-band); }
 .wa-band-edge { fill: none; stroke: var(--wa-band-edge); stroke-width: 1; }
@@ -165,6 +188,8 @@
 .wa-lab { font-family: var(--sans); font-size: 12px; fill: var(--ink-2); }
 .wa-lab-quiet { fill: var(--muted); }
 .wa-val { font-family: var(--mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* the expanded day: a picture's numbers and names a step larger (why.js draws it with PX 13 and measures at that size) */
+.wa-svg13 .wa-ax, .wa-svg13 .wa-cap, .wa-svg13 .wa-lab, .wa-svg13 .wa-val { font-size: 13px; }
 .wa-val.wa-t-bad { fill: var(--bad); }
 .wa-val.wa-t-warn { fill: var(--warn); }
 .wa-val.wa-t-ink { fill: var(--ink); }
@@ -180,7 +205,6 @@
 
 /* the strip: two labelled groups, a mark a check, the one drawn ringed in cerulean; a name under the marks that spoke */
 .wa-stripbox { margin-top: 2px; padding-top: 6px; box-shadow: inset 0 1px 0 var(--hair); min-width: 0; }
-.wa-stripbox.wa-alone { margin-top: 0; padding-top: 0; box-shadow: none; }
 .wa-strip { position: relative; display: flex; align-items: flex-end; gap: var(--s-4); min-width: 0; }
 .wa-strip.wa-named, .wa-strip.wa-keyed { padding-bottom: 15px; }
 .wa-strip.wa-named2 { padding-bottom: 31px; }
@@ -230,34 +254,26 @@
 .wa-s-held.wa-t-bad { color: var(--bad); }
 .wa-s-notRun, .wa-s-notJudged { color: var(--muted); }
 .wa-mk.wa-s-passed .ico { opacity: .8; }
-.wa-checks-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
-.wa-count { color: var(--muted); white-space: nowrap; }
-
-/* an ordinary day: the day's files, flow by flow, each a small picture of its last 28 days of rows and a press to it */
-.wa-sps { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--g); min-width: 0; --g: 8px; }
-.wa-spg { display: grid; gap: 4px; min-width: 0; flex: 0 0 auto; width: calc(var(--span, 1) * var(--cw, 90px) + (var(--span, 1) - 1) * var(--g)); max-width: 100%; }
-.wa-spg-h { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted); white-space: nowrap; }
-.wa-spg-m { display: grid; grid-template-columns: repeat(var(--span, 1), var(--cw, 90px)); gap: 6px var(--g); }
-.wa-sp {
-  display: grid; align-content: space-between; gap: 2px; min-width: 0; padding: 0; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink-2);
-  font: inherit; font-size: var(--t-12); line-height: 14px; text-align: left; cursor: pointer;
-  transition: background var(--d-2) var(--ease);
-}
-.wa-sp:hover { background: var(--tint-1); }
-.wa-sp:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
-.wa-sp-n { min-width: 0; overflow-wrap: anywhere; }
-.wa-sp-svg { display: block; overflow: visible; }
-
-/* an ordinary day: a check pressed shows a mark a file */
-.wa-files { display: flex; align-items: center; gap: var(--s-2); min-width: 0; margin-top: var(--s-1); }
-.wa-files:empty { display: none; }
-.wa-files-h { flex: none; font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.wa-files-m { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
-.wa-fm { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 18px; }
-
 /* the small form, in a hover card */
 .wa-mini { display: block; overflow: visible; }
 
+/* Round 5, rulings-3 (1 to 7). The told-apart values on one axis: the usual a band that can be seen (the look's data
+   ink, 3:1 against the panel in both schemes, at least 6 px wide), the day as usual a hollow ring 12 px across in ink
+   with the band showing through it; the line a test is held against dashed and named ("warns 70"), a little stronger
+   than a day's own dashed line; the whole day's curve as Spread's (a soft shape, its edge), the day on a stem. */
+.wa-uband { fill: var(--lk-data-strong, var(--ink-2)); }
+.wa-dayring { fill: none; stroke: var(--ink); stroke-width: 1.75; }
+.wa-cap-ink { fill: var(--ink-2); }
+/* a row that says nothing moved: a tick (rulings-4, 10) */
+.wa-ok { fill: none; stroke: var(--ink-2); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.wa-thresh-strong { stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 5 3; }
+.wa-hump { fill: rgb(var(--lk-data-rgb, var(--ink-rgb)) / .18); }
+.wa-hump-edge { fill: none; stroke: var(--lk-data-strong, var(--ink-2)); stroke-width: 1.25; stroke-linejoin: round; }
+.wa-stem { stroke-width: 2; stroke-linecap: round; }
+.wa-stem.wa-t-bad { stroke: var(--bad); }
+.wa-stem.wa-t-warn { stroke: var(--warn); }
+.wa-stem.wa-t-ink { stroke: var(--ink-2); }
+
 @media (prefers-reduced-motion: reduce) {
-  .wa-seg, .wa-mk, .wa-sp { transition: none; }
+  .wa-seg, .wa-mk { transition: none; }
 }

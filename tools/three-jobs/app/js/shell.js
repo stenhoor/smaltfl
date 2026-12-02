@@ -860,8 +860,19 @@
     demo.pick.setAttribute('aria-label', 'Demo scenario: ' + scenario.title);
     demo.next.hidden = !next;
     demo.nextSaid = next ? next.said : '';
-    demo.nextText.textContent = next ? fitted('Next: ' + next.said, demo.nextText) : '';
-    if (next) demo.next.setAttribute('aria-label', 'Next: ' + next.said);
+    // the foot is never cut (rulings-5, 24): "Next:" and the day alone, the file glyph standing for "files arrive"
+    // where that is what comes; the whole sentence is its tip and its accessible name
+    // (the glyph stands beside the words' own element, never inside it: the look measures the rail's last line by its
+    // innermost elements, and the words' line is that line)
+    const was = demo.next.querySelector(':scope > .sh-demo-what');
+    if (was) was.remove();
+    demo.nextText.textContent = '';
+    if (next) {
+      const short = next.dayLabel ? 'Next: ' + next.dayLabel : 'Next: ' + next.said;
+      demo.nextText.textContent = fitted(short, demo.nextText);
+      if (next.dayLabel && next.kind === 'arrive') demo.next.appendChild(Kit.icon('file', { size: 12, cls: 'sh-demo-what' }));
+      demo.next.setAttribute('aria-label', 'Next: ' + next.said);
+    }
   }
 
   /** As much of a sentence as one line of an element shows, cut at a word. The line then holds only what is read

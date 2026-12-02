@@ -8,8 +8,13 @@ it means and where it comes from, then what it does not hold.
 
 - **Nothing is invented or estimated.** A field is the record's own value, the app's own answer (its functions,
   bundled and called), or arithmetic on recorded counts that this page spells out.
-- **The same folder gives the same bytes.** No clock, no network. 518,592 bytes from the build of 2026-11-29 (the limit is
-  520,000; the script stops over it and says which part grew). It was 518,132 until the short names came in
+- **The same folder gives the same bytes.** No clock, no network. 519,497 bytes from the build of 2026-11-29 (the limit is
+  520,000, `BUDGET` in `make-data.mjs`; the script stops over it and says which part grew). It was 518,592 until the
+  classifier's columns were counted (2026-12-01, round 5): `learned[].spoke[].classifier.counted` added 916 bytes on
+  the two days the classifier spoke, and the same run wrote the three learned causes' `human` in the newer words
+  (`State.load` said them so already), 11 bytes fewer. Every other key compares deeply equal to the file before. Made
+  from `dist/site/app/data` of the main checkout, read only, with the main checkout's `node_modules` linked into the
+  worktree for esbuild and the engine (its `.cache/` left out). It was 518,132 until the short names came in
   (2026-12-01): `files[].short` added 460 bytes, 23 values, and the limit did not have to move. Every other key
   compares deeply equal to the file before (the one difference: the 23 new `files[].short`). It was 407,076 under a limit of 450,000 until 2026-12-01,
   when the overview's new parts added 111,056 bytes: `learned` 107,484, `graph` 3,347, `flow.namedAhead` 141 and
@@ -146,7 +151,7 @@ hold: `flow`, `file`, `said`, `human`. From the page (`renderMonth`'s waiting pa
 | `rows` | The dataset's rows that day: `value`, `usual` `[low, high]`, `expected`. The judge's own range for a day like it |
 | `cause` | The finding the head is about: `kind` (`volume`, `share`, `scope`, `new`, `gone`, `pair`, `combo`, `key`…), `check`, `said`, `detail`, `columns`, `values`, `value`, `scale` (`count` or `share`, 0 to 1), `usual`, `expected`, `rows`, `band`, `overwhelming` |
 | `part` | A part that moved by itself: `column`, `value`, `did` (`surged`, `vanished`, `held`), `today`, `usual`, and `rest` |
-| `also[]` | Up to four other findings of the same verdict, same shape as `cause` |
+| `also[]` | Up to four other findings of the same verdict, same shape as `cause`, in the story's order. A fifth is not kept: on Findings Tue Feb 20 the classifier's own finding (AUC 1) is the one left out, so a check's state cannot be read from `also` alone. State gives it back from `learned.findings.classifier.speaks` (STATE.md, "Changed in round 5, ruling 26") |
 
 **`timeline[]`**: `at`, `kind`, `tone` (`ok`, `bad`, `wait` or none), `text` (the app's sentence), `why` (the reason
 someone gave, or why a file was sent again, verbatim). By `kind`:
@@ -324,7 +329,7 @@ verdict told again with them says what the record says, the classifier's own fin
 | `untold[]` | Day places whose verdict can't be told again: no numbers those days. `posture_wide` 13 days, `failing_by_unit` 3: a watched step's claim was told in the engine with the classifier on the step's own table | |
 | `rows.low[]`, `rows.high[]` | A file's: the judge's own range for the day's rows, rounded (what a finding's `numbers.rows.usual` is; `files[].usual` is the map's). Null where the day has none (Findings on Presidents' Day) | app (`claimRanges` → the `trips` metric) |
 | `like` | A file's: the days like each day among the 28 before it, one code a day joined by commas, each a base-36 number whose bit k−1 is set where the day k days before is like it (`likeDays` with the pattern, leaving out the days the history doesn't learn from: a held day not published as is). Empty where the day has no verdict | app (`likeDays`, `learnsFrom`) |
-| `forest.score[]`, `.cut[]`, `.days[]`, `.higher[]` | A file's, every day: the isolation forest's score for the day (0 to 1), the cut it must pass to speak (0.5, or the highest learned day's score), how many earlier days it learned from, and how many of those scored as high or higher. It speaks where `score > cut` | app (`forestEvidence`) |
+| `forest.score[]`, `.cut[]`, `.days[]`, `.higher[]` | A file's, every day: the isolation forest's score for the day (0 to 1), the cut it must pass to speak (0.5, or the highest learned day's score), how many earlier days it learned from, and how many of those scored as high or higher. It speaks where `score > cut`, unless a louder finding of the day names a column it would name, or a count or hours finding was told: then it is past its cut and says nothing (`newsOf`, after `unlikeNews`; Findings Tue Feb 20, Logging Tue Mar 5 and Wed Mar 6) | app (`forestEvidence`) |
 | `forest.why` | A file's: why it couldn't judge, by its words, with the day places (`too few numbers to read: no counted column`: Cloud assets, every day; `the day has no rows`: the three days a file arrived empty) | app |
 | `classifier.auc[]`, `.floor[]`, `.speaks[]`, `.days[]`, `.n` | A file's, every day: the held-out AUC (0.5 chance, 1 told apart every time), the highest AUC random labels reached on the same rows, 1 where it speaks (an AUC of 0.7, four standard errors over chance and 0.05 over the floor: `apartSpeaks`), how many like days it compared with; `n` the rows a side, by day place only where it isn't 200 | app (`apartEvidence`) |
 | `classifier.why` | Why it couldn't judge, by its words, with the day places (`too few rows a side to learn from`: the control catalogue, every day, and the three days a file arrived empty) | app |
@@ -335,7 +340,7 @@ verdict told again with them says what the record says, the classifier's own fin
 | Field | Meaning |
 |---|---|
 | `forest` | `score`, `cut`, `speaks`, `from` and `to` (the first and last day learned from), `scores[]` (every learned day's own score, scored by the trees it was not grown on, in day order, rounded to two places: the strip of ticks the app draws), `top[]` (what set the day apart most: `name`, `columns`, `said` (the app's words, today against the usual), `credit` (the share of the day's companions its splits cut away)) |
-| `classifier` | `auc`, `z` (standard errors over chance), `floor`, `n`, `speaks`, `like[]` (the like days it compared with), `columns[]` (what tells the day's rows apart: `column`, `share` of the AUC lost when its values are shuffled, the largest first) |
+| `classifier` | `auc`, `z` (standard errors over chance), `floor`, `n`, `speaks`, `like[]` (the like days it compared with), `columns[]` (what tells the day's rows apart: `column`, `share` of the AUC lost when its values are shuffled, the largest first), and on a day it spoke (`speaks`) `counted` (below) |
 | `shares[]` | Each finding: `kind` (`share`, `gone`), `said`, `severity`, `was`, `column`, `value`, `share` (0 to 1), `usual` `[low, high]` and `expected` (the judge's), `n` (rows with the value), `of` (the day's rows), `moved` (rows between today's count and the count at its usual share) |
 | `pairs[]` | A new pair (`kind` `pair`): `columns`, `cells` (the values together), `rows`, `predicted` 0, `neverIn` (the days of history it was never seen in, as the finding's sentence names them), `said`, `detail`. A pair beyond what its columns predict (`combo`): `columns`, `cells`, `rows` (together), `predicted` (what the columns' own counts and the usual odds predict), `within` (the rows the judge's range allows), `first` and `second` (rows with each value), `of` (the day's rows) |
 | `shape[]`, `hours[]` | `column`, `quantile`, `value`, `usual`, `expected`; the hours' `got`, `usual`, `from`, `to`, `fall`. Neither spoke on any day |
@@ -346,6 +351,16 @@ Key rotation Mon Mar 18, Backups Mon Mar 11 (shares, a new pair and a pair beyon
 reviews Sun Mar 10, Logging Tue Mar 5 and Wed Mar 6, Exceptions Mon Mar 11; and the steps App owners Fri Feb 16,
 Effective Mon Feb 26, Sat Mar 23, Wed Mar 27 and Thu Mar 28, Posture wide Sat Mar 23 and Wed Mar 27, Platform impact Mon
 Feb 26, Thu Mar 7 and Mon Mar 18, Dim app Fri Feb 16, Failing by unit Fri Feb 16.
+
+**`classifier.counted`** (since 2026-12-01): on a day the classifier spoke, the values of each column it credits,
+counted where `files[].values` has no count of them: `{ values: { <column>: { <day>: { <value>: n } } }, rows?: { <day>:
+n } }`. A coded column is in `files[].values` every day of the record and is not repeated; what is counted here is a
+text column's values (Findings' `scanner`, the scanner's name, on Tue Mar 19 and its like days Sun Feb 18 to Tue Feb 20:
+scn-cloud 4,303 of 8,130 on Mar 19), from each day's own file (the day's run's file by sha256; a like day's first run's,
+the one whose rows the recorder kept), and any column on a like day before the record (Tue Feb 20's like days are Jan
+19 to 21: Status and Severity), from the history the judge read, with that day's rows in `rows`. A text column with
+more than eight values keeps the commonest eight and the rest as `(other)`. *counted*. Two days carry it: Tue Feb 20
+and Tue Mar 19 (the only days it spoke).
 
 **A share every day.** `files[].values` already has each coded value's count each day, and so its share
 (§4); `State.file(id, d).values` its usual range. `spoke[].shares` adds the judge's own range on the days a share spoke.
@@ -404,9 +419,15 @@ failing checks.
   a value the data model doesn't have and a day unlike any before each have a pattern; anything else is the file's
   name, a colon and the app's words. A learned test is said without its score or columns (the page's first round,
   ruling 4): "Rows unlike earlier days: AUC 0.71" is "Findings: rows look unlike earlier days", "Unlike any day:
-  hosting cloud with lifecycle build" is "CMDB: the day as a whole looks unlike earlier days". `data.js` as built
-  before this still carries the older `human`; `State.load` says both kinds plainly either way, the finding's own
+  hosting cloud with lifecycle build" is "CMDB: the day as a whole looks unlike earlier days". `data.js` carries the
+  newer `human` since it was made again on 2026-12-01; `State.load` says both kinds plainly either way, the finding's own
   `said` included, keeping the record's sentence as `app` (STATE.md, "Plain words for a learned test").
+- **A value spelled another way is no value gone** (STATE.md, ruling 20). On Tue Feb 20 the record's `cause` and lead
+  finding say "status fixed almost gone" (`numbers.part.did` `vanished`), and `also[]` lists the new values ACTIVE,
+  FIXED, NEW and RE-OPENED apart: the same rows under names in capitals, as `files[findings].values.status` shows on
+  that day (every lower-case status 0, each capital on about its usual share, none on any earlier day). The record never
+  says the two are one: State finds it from those counts and tells the day as "Findings: status in capitals", keeping
+  the record's sentence as it is in the data.
 - **A choice's share** (STATE.md, State.day's `choices[].share`): where a share held a day, the value's share on the
   day a choice gives readers is `files[f].values[column][value][i] / files[f].rows[i]` for that day, the band the held
   finding's own (`numbers.cause.usual`, or a part's `usual / rows.expected`).
@@ -449,6 +470,10 @@ What the learned checks' numbers do not hold, and why:
 - **The forest's learned days' scores, the classifier's like days, its columns and `z` on a day nothing learned spoke.**
   Left out for size (the day's score, cut, count and AUC, floor, verdict and count are there every day). Any of them is
   the same function called again on the same inputs.
+- **A text column's values on any other day**, and the columns' values the classifier credited on a day it did not
+  speak: counted only where it spoke (`classifier.counted`), for size. So Scanner has no usual share.
+- **Two values together on a day** (a pair's cells every day): only on a day the pairs check spoke. CMDB's cloud with
+  build on Sun Mar 17, which the forest names, can be counted from the files (22 apps) but is not in the data.
 - **The hours.** No file has a time of day (each history's `time` is null): the hours check has nothing to judge.
 - **The shape on a day it was quiet.** A measure's quantiles against a like day's range (`quantile` metrics) are in the
   histories and could be told every day; no shape finding spoke in the two months, and they are left out for size.

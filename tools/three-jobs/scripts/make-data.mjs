@@ -1196,8 +1196,60 @@ function likeMask(likes, day) {
   return mask;
 }
 
+/**
+ * The values of the columns a classifier that spoke credits, counted where data.js has no count of them (DATA.md,
+ * `classifier.counted`): what a page needs to say which values a told-apart day is about (STATE.md, State.apart). A
+ * coded column is counted every day of the record already (`files[].values`, from the run's measures); what is missing
+ * is a text column's values (the scanner's name), counted from the run's own file, and any column on a like day before
+ * the record (January), counted from the history the judge read, with that day's rows. A like day's file is its first
+ * run's, the one whose rows the recorder kept. A text column with more than COUNTED_TOP values keeps the commonest
+ * and says the rest as `(other)`. Null where nothing is missing.
+ */
+const COUNTED_TOP = 8;
+function countedOf(source, run, day, likeDays, columns) {
+  const out = {};
+  const rows = {};
+  const base = baseOf(source)?.file ?? null;
+  const fileOfRun = (r) => {
+    const f = (r?.about.files ?? []).find((x) => lower(x.source) === lower(source));
+    const path = f ? pathBySha.get(`${lower(source)}|${f.sha256}`) : null;
+    return path ? csvOf(path) : null;
+  };
+  const textCounts = (csv, column) => {
+    const at = csv ? csv.columns.indexOf(column) : -1;
+    if (at < 0) return null;
+    const n = {};
+    for (const r of csv.rows) { const v = (r[at] ?? '') === '' ? BLANK : r[at]; n[v] = (n[v] ?? 0) + 1; }
+    const sorted = Object.entries(n).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    const keep = Object.fromEntries(sorted.slice(0, COUNTED_TOP));
+    const rest = sorted.slice(COUNTED_TOP).reduce((s, [, x]) => s + x, 0);
+    if (rest) keep['(other)'] = rest;
+    return keep;
+  };
+  for (const column of columns) {
+    for (const d of [day, ...likeDays]) {
+      let counts = null;
+      if (dayIndex.has(d)) {
+        if (measuresOn(d, source)?.values?.[column]) continue;              // a coded column: files[].values has it
+        counts = textCounts(fileOfRun(d === day ? (rawOf(run) ?? run) : firstRun.get(d)), column);
+      } else if (base) {
+        const k = base.days.indexOf(d);
+        const vh = base.values?.[column];
+        if (k >= 0 && vh?.counts?.[k]) {
+          counts = {};
+          vh.values.forEach((v, j) => { if (vh.counts[k][j]) counts[jsonValue(v)] = vh.counts[k][j]; });
+          if (typeof base.rows?.[k] === 'number') rows[d] = base.rows[k];
+        }
+      }
+      if (counts) (out[column] ??= {})[d] = counts;
+    }
+  }
+  if (!Object.keys(out).length) return null;
+  return Object.keys(rows).length ? { values: out, rows } : { values: out };
+}
+
 const LEARNED = {};
-const learnedCounts = { verdicts: 0, told: 0, classifier: 0, forest: 0, spoke: 0 };
+const learnedCounts ={ verdicts: 0, told: 0, classifier: 0, forest: 0, spoke: 0 };
 /** A series of the record's days, one value a day, null where there is none. */
 const series = () => days.map(() => null);
 for (const id of Object.keys(doc.publish?.watch ?? {})) {
@@ -1254,6 +1306,10 @@ for (const id of Object.keys(doc.publish?.watch ?? {})) {
         out.classifier.auc[i] = r3(fnd.auc); out.classifier.floor[i] = r3(fnd.floor); out.classifier.speaks[i] = e.speaks ? 1 : 0; out.classifier.days[i] = e.days.length;
         if (fnd.n !== C.apart.SAMPLE_KEEP) out.classifier.n[i] = fnd.n;
         if (spoke.length) detail.classifier = { auc: r3(fnd.auc), z: r1(fnd.z), floor: r3(fnd.floor), n: fnd.n, speaks: e.speaks, like: [...e.days], columns: fnd.columns.map((c) => ({ column: c.column, share: r3(c.share) })) };
+        if (spoke.length && e.speaks) {
+          const counted = countedOf(id, run, day, [...e.days], fnd.columns.map((c) => c.column));
+          if (counted) detail.classifier.counted = counted;
+        }
       }
     }
     for (const check of ['shares', 'shape', 'hours', 'pairs']) {

@@ -1,0 +1,589 @@
+/* The open file's column of the expanded day, and a table's or a step's in the same grammar (js/parts/evidence.js says
+   what each part draws). Marks in the look's solid mark colours (--lk-mark, --lk-mark-warn, --lk-mark-bad,
+   --lk-mark-ink: 3:1 against the panel in dark and in light); a state is always a glyph too, never colour alone. Laid
+   out by flex, grid and container queries, so that it follows its column without measuring: in a tall column the lanes,
+   the rows and the month grow, each to a cap, and what is left stays at the foot. */
+.ov-ev[data-part="evidence"]:is([data-file], [data-subject]) {
+  --evx-band: rgb(var(--lk-data-rgb) / .26);              /* a usual: a soft band behind a ring */
+  --evx-name-w: 156px;
+  --evx-num-w: 148px;
+  display: flex; flex-direction: column; row-gap: var(--s-5);
+}
+
+/* the column's own wrapper is no box of its own: its parts stand in the section's flex column */
+.evx { display: contents; }
+/* in a framed column (a height of its own), the section takes the height that is left, and its parts grow into it */
+.ov[data-framed] .ov-xcol > .ov-ev[data-part="evidence"]:is([data-file], [data-subject]) { flex: 1 0 auto; }
+
+/* one heading style: the label face, 11 px, upper case */
+.evx-eyebrow {
+  display: flex; align-items: baseline; gap: var(--s-2); min-width: 0;
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted);
+}
+.evx-more { font-family: var(--mono); font-size: var(--t-12); letter-spacing: 0; text-transform: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.evx-sec { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; flex: none; }
+
+/* ------------------------------------------------------------------------------------------------ the head ---- */
+.evx-head { padding-bottom: 0; }
+.evx-headend { display: inline-flex; align-items: center; gap: var(--s-3); margin-left: auto; }
+.evx-abtn {
+  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-full); background: transparent;
+  color: var(--muted); font: inherit; font-size: var(--t-13); cursor: pointer;
+}
+.evx-abtn:hover, .evx-abtn[aria-expanded="true"] { background: var(--tint-2); color: var(--ink-2); }
+.evx-abtn[hidden] { display: none; }
+
+/* one chip style: a word in the label face, 11 px, and a figure in the mono face, 13 px */
+.evx-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: calc(-1 * var(--s-4)); }
+.evx-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-full);
+  background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink-2); font: inherit; line-height: 28px; white-space: nowrap; cursor: pointer;
+  transition: background var(--d-2) var(--ease);
+}
+.evx-chip.evx-fixed { cursor: default; }
+button.evx-chip:hover { background: var(--tint-2); }
+.evx-chip[aria-expanded="true"] { background: var(--tint-3); box-shadow: inset 0 0 0 1px var(--hair-2); }
+.evx-flab, .evx-gw, .evx-gwhy { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.evx-chip b, .evx-glab b, .evx-nj b { font-family: var(--mono); font-size: var(--t-13); font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.evx-chip .ico { color: var(--muted); }
+
+/* -------------------------------------------------------------------------------------------------- checks ---- */
+/* the section grows to its cap (the sum of its rows' own caps, set by the script), never past it: no gap between rows */
+.evx-checks { container-type: inline-size; gap: 0; flex: 4 0 auto; max-height: var(--cap, none); }
+.evx-checks:has(.evx-detail) { max-height: none; flex-grow: 0; }
+/* with no lane nothing in it can grow: it stands at its own height (an empty file's checks) */
+.evx-checks:not(:has(.evx-lanes)) { flex-grow: 0; }
+.evx-checks:has(.evx-detail) .evx-lanes { flex-grow: 0; }
+/* the lanes' three columns, shared by what spoke above them: the name, the track, the number */
+.evx-scale, .evx-lane, .evx-spoke {
+  display: grid; grid-template-columns: var(--evx-name-w) minmax(0, 1fr) var(--evx-num-w); column-gap: var(--s-3); align-items: center; min-width: 0;
+}
+
+/* what spoke, above the scale's head; the first that held leads */
+.evx-spokes { display: flex; flex-direction: column; gap: 2px; padding-bottom: var(--s-3); flex: none; }
+.evx-spoke { row-gap: 2px; padding: 4px 0; }
+.evx-spoke .evx-blab, .evx-spoke .evx-bnum, .evx-spoke .evx-mvlab { line-height: 16px; }
+.evx-spoke .evx-mvtrack { height: 18px; }
+.evx-spoke .evx-mvtrack::before { top: 8px; }
+.evx-spoke .evx-mvarrow { top: 7px; }
+.evx-spoke .evx-mvtrack .evx-pband { top: 2px; }
+.evx-spoke .evx-mvtrack .evx-pring { top: 8px; }
+.evx-spoke > .evx-name { grid-column: 1; grid-row: 1; }
+.evx-spoke > .evx-num { grid-column: 2 / 4; grid-row: 1; justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 6px; max-width: 100%; min-width: 0; }
+.evx-spoke > .evx-num .evx-ref { white-space: normal; text-align: right; }
+.evx-spoke-amount > .evx-picbox { grid-column: 2; grid-row: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.evx-spoke-amount > .evx-num { grid-column: 3; }
+/* a picture's own rows land in the lanes' columns: its label under the name, its bar in the track, its number at the
+   right edge with the others (scope, pairs: two bars; shares: a value a row) */
+.evx-spoke > .evx-bars, .evx-spoke > .evx-moves, .evx-spoke .evx-bar, .evx-spoke .evx-mv { display: contents; }
+.evx-spoke .evx-blab, .evx-spoke .evx-mvlab { grid-column: 1; justify-self: end; text-align: right; max-width: 100%; }
+.evx-spoke .evx-btrack, .evx-spoke .evx-mvtrack { grid-column: 2; }
+.evx-spoke .evx-bnum { grid-column: 3; padding-right: var(--s-1); }
+/* a bar of what spoke is no taller than a lane's mark */
+.evx-spoke .evx-btrack { height: 10px; }
+/* a check that spoke, pressed: its picture gives way to the open box (drawn there once, larger) */
+.evx-spoke[aria-expanded="true"] > :not(.evx-name):not(.evx-num) { display: none; }
+.evx-spoke-bare { padding: 4px 0; }
+
+.evx-scale { height: 24px; flex: none; }
+.evx-scale > .evx-eyebrow { padding-left: var(--s-1); }
+.evx-axis { position: relative; height: 100%; }
+.evx-usual, .evx-speaks { position: absolute; bottom: 4px; font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap; }
+.evx-usual { left: 0; }
+/* the line's one name, at its place */
+.evx-speaks { transform: translateX(-50%); color: var(--ink-2); }
+.evx-keys { display: inline-flex; justify-content: flex-end; gap: var(--s-3); padding-right: var(--s-1); font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap; align-self: end; padding-bottom: 4px; }
+.evx-key { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); }
+.evx-key i { display: block; width: 0; height: 12px; border-left: 2px solid var(--ink-2); }
+.evx-key[data-mode="warn"] i { border: 0; width: 2px; background: repeating-linear-gradient(to bottom, var(--ink-2) 0 3px, transparent 3px 5px); }
+
+.evx-lanes { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
+.evx-lane, .evx-spoke, .evx-whyrow {
+  position: relative; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; transition: background var(--d-2) var(--ease);
+}
+.evx-lane { flex: 1 0 auto; min-height: 34px; max-height: 60px; padding: 0; }
+.evx-lane:hover, .evx-spoke:hover, .evx-whyrow:hover { background: var(--tint-1); }
+.evx-lane[aria-expanded="true"], .evx-spoke[aria-expanded="true"], .evx-whyrow[aria-expanded="true"] { background: var(--tint-2); }
+.evx :is(button):focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
+.evx-name { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; padding-left: var(--s-1); }
+.evx-nmline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.evx-g { display: inline-grid; flex: none; }
+.evx-nm { font-size: var(--t-15); font-weight: 500; line-height: 20px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evx-lane[data-tone="calm"] .evx-nm { color: var(--ink-2); font-weight: 400; }
+/* the word "aside", beside a whole-day test that stood aside */
+.evx-pctline { display: inline-flex; align-items: baseline; gap: 6px; }
+.evx-aside { flex: none; font-family: var(--lk-label); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); padding: 0 6px; border-radius: var(--r-full); box-shadow: inset 0 0 0 1px var(--hair-2); line-height: 18px; }
+/* under the name: a band's subject as data, and (in a narrow column) the raw value whole */
+.evx-lane > .evx-name { grid-column: 1; grid-row: 1; }
+.evx-lane > .evx-trackbox { grid-column: 2; grid-row: 1; }
+.evx-lane > .evx-num { grid-column: 3; grid-row: 1; }
+/* a band's subject stands on its own lane's row, under the name and inside the row's pitch: the track (and the one line
+   through it) spans the whole row, so that the line runs unbroken from the first lane to the last (rulings-5 8) */
+.evx-under { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 var(--s-3); padding: 0 0 4px var(--s-1); min-width: 0; line-height: 14px; }
+.evx-under:not(:has(.evx-subj)) { display: none; }
+.evx-ulref { display: none; }
+.evx-lane:has(.evx-under .evx-subj) { grid-template-rows: minmax(20px, 1fr) auto; max-height: none; }
+.evx-lane:has(.evx-under .evx-subj) > .evx-trackbox, .evx-lane:has(.evx-under .evx-subj) > .evx-num { grid-row: 1 / 3; }
+.evx-subj { font-family: var(--lk-label); font-size: 11px; font-weight: 400; line-height: 14px; letter-spacing: 0; color: var(--muted); overflow-wrap: break-word; }
+.evx-num { display: grid; justify-items: end; align-content: center; padding-right: var(--s-1); min-width: 0; line-height: 18px; text-align: right; }
+.evx-num b { font-family: var(--mono); font-size: var(--t-15); font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.evx-ref { font-family: var(--lk-label); font-size: 11px; font-weight: 400; line-height: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.evx-plus { font-family: var(--lk-label); font-size: 11px; line-height: 16px; color: var(--ink-2); padding: 0 6px; border-radius: var(--r-full); background: var(--tint-2); }
+/* what spoke has its number at one size; the first that held, the largest in the column */
+:is(.evx-spoke, .evx-whyrow) .evx-num b, .evx-lane:is([data-state="held"], [data-state="unusual"]) .evx-num b { font-size: var(--t-17); }
+:is(.evx-spoke, .evx-whyrow)[data-first] .evx-num b { font-size: var(--t-20); }
+[data-tone="warn"] .evx-g, [data-tone="warn"] .evx-mk[data-spoke] { color: var(--warn); }
+[data-tone="bad"] .evx-g, [data-tone="bad"] .evx-mk[data-spoke] { color: var(--bad); }
+[data-tone="ink"] .evx-g, [data-tone="ink"] .evx-mk[data-spoke] { color: var(--ink); }
+:is(.evx-spoke, .evx-whyrow, .evx-lane)[data-tone="bad"] .evx-num b { color: var(--bad); }
+:is(.evx-spoke, .evx-whyrow, .evx-lane)[data-tone="warn"] .evx-num b { color: var(--warn); }
+
+/* the track of a lane: the usual at its left, the line at 70%, a break before the far side; the room grows with it */
+.evx-trackbox { position: relative; align-self: stretch; display: flex; flex-direction: column; min-width: 0; }
+.evx-track { position: relative; flex: 1 1 auto; min-width: 0; min-height: 24px; }
+.evx-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--chart-axis); }
+.evx-fill { position: absolute; left: 0; top: 50%; height: clamp(8px, 26%, 14px); transform: translateY(-50%); border-radius: 0 var(--r-full) var(--r-full) 0; background: var(--lk-mark); }
+.evx-fill-far { border-radius: var(--r-full); }
+[data-tone="warn"] .evx-fill { background: var(--lk-mark-warn); }
+[data-tone="bad"] .evx-fill { background: var(--lk-mark-bad); }
+[data-tone="ink"] .evx-fill, .evx-track[data-aside] .evx-fill { background: var(--lk-mark-ink); }
+/* the one line: solid through a lane whose check holds the day, dashed through one that only warns */
+.evx-line { position: absolute; top: 0; bottom: 0; width: 2px; transform: translateX(-1px); background: var(--ink-2); opacity: .7; }
+.evx-line[data-mode="warn"] { background: repeating-linear-gradient(to bottom, var(--ink-2) 0 5px, transparent 5px 9px); }
+.evx-brk {
+  position: absolute; top: calc(50% - 8px); width: 7px; height: 16px; transform: translateX(-50%) skewX(-22deg);
+  border-left: 1.5px solid var(--muted); border-right: 1.5px solid var(--muted);
+}
+.evx-mk {
+  position: absolute; top: 50%; width: clamp(11px, 30%, 15px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--lk-data-strong); box-shadow: 0 0 0 2px var(--raise-bg);
+}
+.evx-track[data-aside] .evx-mk { background: var(--ink); }
+.evx-mk[data-spoke] { display: grid; place-items: center; width: 24px; background: var(--raise-bg); border: 1.5px solid currentColor; box-shadow: none; }
+/* a lane pressed: its picture gives way to the open box under it (the name and the number stay) */
+.evx-lane[aria-expanded="true"] .evx-track { visibility: hidden; }
+
+/* the check Why draws beside the column: one compact row, its glyph, its name, an arrow toward Why, its number */
+.evx-whyrow {
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; column-gap: var(--s-3); flex: none;
+  min-height: 32px; max-height: 32px; padding: 0;
+}
+.evx-whyrow > .evx-name { padding-left: var(--s-1); }
+.evx-towhy {
+  display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: var(--r-full); background: var(--tint-2);
+  color: var(--ink-2); font-family: var(--lk-label); font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+}
+.evx-whyrow .evx-num { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; }
+.evx-whyrow .evx-ref { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* a plain track of counts (rows) and the shares' own tracks */
+.evx-ptrack { position: relative; min-height: 34px; }
+.evx-pline { position: absolute; left: 0; right: 0; top: 10px; height: 1px; background: var(--chart-axis); }
+.evx-pband { position: absolute; top: 4px; height: 13px; border-radius: 3px; background: var(--evx-band); }
+.evx-pfill { position: absolute; left: 0; top: 7px; height: 7px; border-radius: 0 4px 4px 0; background: var(--lk-mark); }
+.evx-pring {
+  position: absolute; top: 10px; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--raise-bg); box-shadow: inset 0 0 0 2.5px var(--ink);
+}
+[data-tone="bad"] .evx-pring { box-shadow: inset 0 0 0 2.5px var(--bad); }
+[data-tone="warn"] .evx-pring { box-shadow: inset 0 0 0 2.5px var(--warn); }
+.evx-pend { position: absolute; bottom: 0; font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; }
+.evx-pend-r { transform: translateX(-100%); }
+.evx-ptrack.evx-big { height: 48px; margin-right: var(--s-4); }
+.evx-ptrack.evx-big .evx-pband { height: 17px; }
+
+/* two bars on one scale (scope, pairs): a label, the bar, its number (the open box's larger form is its own grid) */
+.evx-bars { display: grid; gap: 6px; margin-right: var(--s-4); }
+.evx-bar { display: grid; grid-template-columns: 76px minmax(0, 1fr) 64px; column-gap: var(--s-2); align-items: center; }
+.evx-blab { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evx-btrack { position: relative; height: 14px; }
+.evx-bfill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.evx-bfill.evx-soft { background: var(--lk-mark); }
+.evx-bfill.evx-solid { background: var(--lk-mark); }
+[data-tone="warn"] .evx-bfill.evx-solid { background: var(--lk-mark-warn); }
+[data-tone="bad"] .evx-bfill.evx-solid { background: var(--lk-mark-bad); }
+[data-tone="ink"] .evx-bfill.evx-solid { background: var(--lk-mark-ink); }
+/* a warning quieter than the hold (Pairs): the warn tint at about 60%, at most 8 px, the expected one a tick; opened, 16 px */
+/* (its edge in the full mark colour, so that the mark still stands 3:1 against its ground, dark and light) */
+.evx-bfill.evx-quiet { background: color-mix(in srgb, var(--lk-mark-warn) 60%, transparent); box-shadow: inset 0 0 0 1px var(--lk-mark-warn); }
+[data-tone="calm"] .evx-bfill.evx-quiet, [data-tone="ink"] .evx-bfill.evx-quiet { background: color-mix(in srgb, var(--lk-mark) 60%, transparent); box-shadow: inset 0 0 0 1px var(--lk-mark); }
+.evx-btick { position: absolute; top: -2px; bottom: -2px; width: 2px; transform: translateX(-1px); background: var(--ink-2); }
+.evx-spoke .evx-pairs .evx-btrack { height: 8px; }
+.evx-pairs.evx-big .evx-btrack { height: 16px; }
+.evx-bzero { position: absolute; left: 0; top: -2px; bottom: -2px; width: 2px; background: var(--ink-2); }
+[data-tone="bad"] .evx-bzero { background: var(--bad); }
+.evx-bgap { position: absolute; top: 0; bottom: 0; border-radius: 3px; border: 1.5px dashed var(--ink-2); }
+[data-tone="bad"] .evx-bgap { border-color: var(--bad); }
+[data-tone="warn"] .evx-bgap { border-color: var(--warn); }
+.evx-bnum { justify-self: end; font-family: var(--mono); font-size: var(--t-13); line-height: 16px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.evx-bars.evx-big .evx-btrack { height: 24px; }
+
+/* shares that moved: a value a row on 0 to 100%, an arrow from its usual to today */
+.evx-moves { display: grid; gap: 6px; margin-right: var(--s-4); }
+.evx-mv { display: grid; grid-template-columns: 112px minmax(0, 1fr) 64px; column-gap: var(--s-2); align-items: center; }
+.evx-mvlab { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-13); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evx-mvtrack { position: relative; height: 22px; }
+.evx-mvtrack::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 1px; background: var(--chart-axis); }
+.evx-mvarrow { position: absolute; top: 9px; height: 3px; background: currentColor; color: var(--ink-2); }
+[data-tone="warn"] .evx-mvarrow { color: var(--warn); }
+[data-tone="bad"] .evx-mvarrow { color: var(--bad); }
+.evx-moves.evx-big .evx-mvtrack { height: 34px; }
+
+/* ---------------------------------------------------------------------------------------- the two groups ---- */
+.evx-groups { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); padding-top: var(--s-2); flex: none; }
+.evx-group {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: var(--r-full);
+  font: inherit; color: var(--ink-2);
+}
+.evx-glab { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+.evx-ticks { background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--hair); }
+.evx-tickrow { display: inline-flex; align-items: center; gap: 3px; }
+.evx-tick { display: grid; place-items: center; width: 14px; height: 24px; padding: 0; border: 0; border-radius: 3px; background: transparent; cursor: pointer; }
+.evx-tick i { display: block; width: 6px; height: 16px; border-radius: 2px; background: var(--lk-mark); }
+.evx-tick:hover i, .evx-tick[aria-expanded="true"] i { height: 20px; }
+.evx-tick[aria-expanded="true"] { background: var(--tint-3); }
+.evx-nj { border: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--muted); cursor: pointer; white-space: nowrap; }
+.evx-nj b { color: var(--ink-2); }
+.evx-gwhy { text-transform: none; letter-spacing: 0; padding-left: 8px; border-left: 1px solid var(--hair-2); }
+.evx-nj:hover, .evx-nj[aria-expanded="true"] { background: var(--tint-2); color: var(--ink-2); }
+
+/* ------------------------------------------------------------------------------------------ a check opened ---- */
+.evx-detail {
+  display: grid; gap: var(--s-3); margin: 2px 0 var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-2); background: var(--tint-1);
+  box-shadow: inset 0 0 0 1px var(--hair); flex: none;
+}
+.evx-detail[hidden] { display: none; }
+.evx-bigs { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); }
+.evx-big1 { display: grid; gap: 2px; min-width: 0; }
+.evx-big1 b { display: inline-flex; align-items: center; font-family: var(--mono); font-size: var(--t-24); font-weight: 500; line-height: 32px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.evx-big1[data-tone="warn"] b { color: var(--warn); }
+.evx-big1[data-tone="bad"] b { color: var(--bad); }
+.evx-big1 span { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.evx-detail > .evx-why { margin: 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); max-width: 64ch; }
+.evx-biglane { position: relative; padding-bottom: 18px; margin: 0 var(--s-3) 0 var(--s-1); }
+.evx-bigtrack { display: block; height: 44px; }
+.evx-ends span { position: absolute; bottom: 0; transform: translateX(-50%); font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); white-space: nowrap; }
+.evx-ends span:first-child { transform: none; }
+.evx-ends .evx-endr { right: 0; left: auto; transform: none; }
+.evx-lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.evx-lines li { font-size: var(--t-13); line-height: 18px; color: var(--ink-2); max-width: 64ch; }
+.evx-lines li[data-k="look"] { color: var(--muted); }
+.evx-njnames { display: flex; flex-wrap: wrap; gap: 4px var(--s-3); }
+.evx-njname { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-13); color: var(--ink-2); }
+.evx-njname .ico { color: var(--muted); }
+.evx-code { font-family: var(--mono); font-size: var(--t-12); color: var(--ink-2); overflow-wrap: anywhere; }
+/* an opened band: the band and its Change, no sentence (its numbers stand large above it) */
+.evx-detail .pn-band { margin: 0; }
+.evx-detail .pn-band-top { justify-content: flex-end; }
+.evx-detail .pn-band-top > span { display: none; }
+
+/* ----------------------------------------------------------------------------------------------- columns ---- */
+/* a column's values on every day the same way: today the thick bar (12 px), the usual the thin bar under it (4 px),
+   each named at its left; every segment named over it where it fits, else in the key under the bars */
+.evx-cols { container-type: inline-size; container-name: evx-cols; gap: var(--s-3); }
+.evx-col[hidden] { display: none; }
+.evx-col {
+  display: grid; grid-template-columns: 96px 44px minmax(0, 1fr); column-gap: var(--s-3); row-gap: 3px; align-items: center;
+  grid-template-areas: "name . names" "name tagt today" "name tagu usual" ". . unames" ". . key";
+}
+.evx-usualbar, .evx-tag-u { margin-top: 2px; }
+.evx-colname { grid-area: name; align-self: start; font-size: var(--t-13); font-weight: 500; color: var(--ink-2); line-height: 18px; min-width: 0; overflow-wrap: anywhere; padding-top: 14px; }
+.evx-tag { font-family: var(--lk-label); font-size: 11px; font-weight: 400; line-height: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.evx-tag-t { grid-area: tagt; color: var(--ink-2); }
+.evx-tag-u { grid-area: tagu; line-height: 6px; overflow: visible; }
+.evx-names { grid-area: names; position: relative; height: 16px; min-width: 0; }
+.evx-sname, .evx-uname {
+  position: absolute; bottom: 0; padding-left: 2px; box-sizing: border-box; overflow: hidden; white-space: nowrap;
+  font-size: var(--t-12); line-height: 16px; color: var(--ink-2);
+}
+.evx-sname b, .evx-sk b { font-family: var(--mono); font-weight: 500; color: var(--ink); }
+.evx-today { grid-area: today; position: relative; height: 12px; }
+.evx-usualbar { grid-area: usual; position: relative; height: 6px; }
+/* the usual's segments named under its bar where today's values are not the usual's (rulings-5 2) */
+.evx-unames { grid-area: unames; position: relative; height: 16px; min-width: 0; }
+.evx-uname { top: 0; bottom: auto; font-family: var(--lk-label); font-size: 11px; color: var(--muted); }
+.evx-uname b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); }
+/* a value's move on its name, in the state's tone */
+.evx-smv { font-family: var(--mono); font-weight: 500; color: var(--ink); }
+.evx-smv[data-tone="warn"] { color: var(--warn); }
+.evx-smv[data-tone="bad"] { color: var(--bad); }
+.evx-seg, .evx-useg { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-right: 2px solid var(--raise-bg); }
+.evx-seg { background: var(--lk-mark); }
+.evx-useg { background: var(--lk-mark-ink); }
+/* the usual's boundaries can be seen: each segment's start a tick in ink, the bar's own height, in the gap's place */
+.evx-useg + .evx-useg::before { content: ""; position: absolute; top: 0; bottom: 0; left: -2px; width: 2px; background: var(--ink-2); }
+:is(.evx-seg, .evx-useg, .evx-sk i)[data-bad] { background-image: repeating-linear-gradient(135deg, rgb(var(--ink-rgb) / .5) 0 1.5px, transparent 1.5px 5px); }
+.evx-seg[data-off] { box-shadow: inset 0 0 0 2px var(--ink); }
+.evx-seg[data-off="warn"] { background-color: var(--lk-mark-warn); box-shadow: inset 0 0 0 2px var(--warn); }
+.evx-seg[data-off="bad"] { background-color: var(--lk-mark-bad); box-shadow: inset 0 0 0 2px var(--bad); }
+.evx-segkey { grid-area: key; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-3); padding-top: 3px; min-width: 0; }
+.evx-sks { display: contents; }
+.evx-segkey > .evx-pin:first-of-type { margin-left: auto; }
+.evx-sk { display: none; flex-wrap: wrap; align-items: center; gap: 0 4px; max-width: 100%; font-size: var(--t-12); line-height: 16px; color: var(--ink-2); }
+.evx-sk > b, .evx-sk > .evx-smv { white-space: nowrap; }
+.evx-sk[data-need="never"] { display: inline-flex; }
+.evx-sname[data-need="never"], .evx-uname[data-need="never"] { display: none; }
+.evx-sk i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background-color: var(--lk-mark); }
+/* a name shows over its segment where the section is at least as wide as it needs (its data-need, in steps the script
+   knows: js/parts/evidence.js NEED), else it stands in the key */
+@container evx-cols (max-width: 319px) { .evx-sname[data-need="320"], .evx-uname[data-need="320"] { display: none; } .evx-sk[data-need="320"] { display: inline-flex; } }
+@container evx-cols (max-width: 359px) { .evx-sname[data-need="360"], .evx-uname[data-need="360"] { display: none; } .evx-sk[data-need="360"] { display: inline-flex; } }
+@container evx-cols (max-width: 399px) { .evx-sname[data-need="400"], .evx-uname[data-need="400"] { display: none; } .evx-sk[data-need="400"] { display: inline-flex; } }
+@container evx-cols (max-width: 439px) { .evx-sname[data-need="440"], .evx-uname[data-need="440"] { display: none; } .evx-sk[data-need="440"] { display: inline-flex; } }
+@container evx-cols (max-width: 479px) { .evx-sname[data-need="480"], .evx-uname[data-need="480"] { display: none; } .evx-sk[data-need="480"] { display: inline-flex; } }
+@container evx-cols (max-width: 519px) { .evx-sname[data-need="520"], .evx-uname[data-need="520"] { display: none; } .evx-sk[data-need="520"] { display: inline-flex; } }
+@container evx-cols (max-width: 559px) { .evx-sname[data-need="560"], .evx-uname[data-need="560"] { display: none; } .evx-sk[data-need="560"] { display: inline-flex; } }
+@container evx-cols (max-width: 599px) { .evx-sname[data-need="600"], .evx-uname[data-need="600"] { display: none; } .evx-sk[data-need="600"] { display: inline-flex; } }
+@container evx-cols (max-width: 639px) { .evx-sname[data-need="640"], .evx-uname[data-need="640"] { display: none; } .evx-sk[data-need="640"] { display: inline-flex; } }
+@container evx-cols (max-width: 679px) { .evx-sname[data-need="680"], .evx-uname[data-need="680"] { display: none; } .evx-sk[data-need="680"] { display: inline-flex; } }
+@container evx-cols (max-width: 719px) { .evx-sname[data-need="720"], .evx-uname[data-need="720"] { display: none; } .evx-sk[data-need="720"] { display: inline-flex; } }
+@container evx-cols (max-width: 759px) { .evx-sname[data-need="760"], .evx-uname[data-need="760"] { display: none; } .evx-sk[data-need="760"] { display: inline-flex; } }
+@container evx-cols (max-width: 799px) { .evx-sname[data-need="800"], .evx-uname[data-need="800"] { display: none; } .evx-sk[data-need="800"] { display: inline-flex; } }
+@container evx-cols (max-width: 879px) { .evx-sname[data-need="880"], .evx-uname[data-need="880"] { display: none; } .evx-sk[data-need="880"] { display: inline-flex; } }
+@container evx-cols (max-width: 959px) { .evx-sname[data-need="960"], .evx-uname[data-need="960"] { display: none; } .evx-sk[data-need="960"] { display: inline-flex; } }
+@container evx-cols (max-width: 1039px) { .evx-sname[data-need="1040"], .evx-uname[data-need="1040"] { display: none; } .evx-sk[data-need="1040"] { display: inline-flex; } }
+@container evx-cols (max-width: 1119px) { .evx-sname[data-need="1120"], .evx-uname[data-need="1120"] { display: none; } .evx-sk[data-need="1120"] { display: inline-flex; } }
+@container evx-cols (max-width: 1199px) { .evx-sname[data-need="1200"], .evx-uname[data-need="1200"] { display: none; } .evx-sk[data-need="1200"] { display: inline-flex; } }
+@container evx-cols (max-width: 1299px) { .evx-sname[data-need="1300"], .evx-uname[data-need="1300"] { display: none; } .evx-sk[data-need="1300"] { display: inline-flex; } }
+@container evx-cols (max-width: 1399px) { .evx-sname[data-need="1400"], .evx-uname[data-need="1400"] { display: none; } .evx-sk[data-need="1400"] { display: inline-flex; } }
+/* an empty file: today a 12 px outline in rose, "0 rows", over the usual at full strength */
+/* an empty file's today: the 12 px bar as an outline, its "0 rows" over its right end where a segment's name stands
+   (inside the outline the words were struck through by its edge) */
+.evx-zero { box-shadow: inset 0 0 0 1.5px var(--ink-2); border-radius: 2px; }
+.evx-zero[data-tone="bad"] { box-shadow: inset 0 0 0 1.5px var(--bad); }
+.evx-zero span { position: absolute; right: 0; bottom: calc(100% + 2px); font-family: var(--lk-label); font-size: 11px; line-height: 14px; color: var(--ink-2); white-space: nowrap; }
+.evx-zero[data-tone="bad"] span { color: var(--bad); }
+.evx-limit { position: absolute; top: -3px; bottom: -3px; width: 2px; transform: translateX(-1px); background: var(--ink); }
+.evx-pin { height: 22px; padding: 0 8px; gap: 5px; line-height: 22px; }
+.evx-plab { font-size: var(--t-12); color: var(--ink-2); }
+.evx-pin[data-tone="warn"] .ico { color: var(--warn); }
+.evx-pin[data-tone="bad"] .ico { color: var(--bad); }
+.evx-pin[data-tone="calm"] .ico { color: var(--muted); }
+
+/* ------------------------------------------------------------------------------------------------- rows ---- */
+/* whole rows only: the box takes the height it is given, three rows at the least (two in a short window) and eight at
+   most; rows that do not fit wrap into a second column out of sight */
+.evx-rowsec { container-type: inline-size; --evx-rh: 26px; --evx-least: 3; flex: 2 0 auto; max-height: calc(16px + var(--s-3) + 26px + 8 * var(--evx-rh)); }
+.evx-rowsbox { flex: 1 0 0; min-height: calc(26px + var(--evx-least) * var(--evx-rh)); max-height: calc(26px + 8 * var(--evx-rh)); overflow: hidden; min-width: 0; }
+@media (max-height: 1040px) { .evx-rowsec { --evx-least: 2; } }
+.evx-rows { display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; height: 100%; width: 100%; font-family: var(--mono); font-size: var(--t-12); font-variant-numeric: tabular-nums; border-collapse: collapse; }
+.evx-rows thead, .evx-rows tbody { display: contents; }
+.evx-rows tr[hidden] { display: none; }
+.evx-rows tr { display: grid; grid-template-columns: var(--cols); column-gap: var(--s-3); width: 100%; flex: none; box-sizing: border-box; }
+.evx-rows th, .evx-rows td { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.evx-rows th {
+  display: flex; align-items: center; gap: 4px; height: 26px; font-family: var(--sans); font-size: var(--t-12); font-weight: 500; color: var(--muted);
+  border-bottom: 1px solid var(--hair-2);
+}
+/* the rows of the version readers see (an empty file's own has none): named by its day, with the eye */
+.evx-seen { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); white-space: nowrap; }
+.evx-seen .ico { flex: none; }
+.evx-rows th .ico { flex: none; opacity: .8; }
+.evx-rows th span { overflow: hidden; text-overflow: ellipsis; }
+.evx-rows td { height: var(--evx-rh); line-height: var(--evx-rh); color: var(--ink-2); border-bottom: 1px solid var(--hair); }
+.evx-rows [data-role="number"] { text-align: right; justify-content: flex-end; }
+/* a cell of the finding: weight, a rule under it and a tint, never the tint alone */
+.evx-rows td[data-mark="bad"] { font-weight: 600; color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink-2); background: var(--tint-2); padding: 0 4px; border-radius: 2px 2px 0 0; }
+.evx-rows td[data-mark="bad"][data-tone="warn"] { box-shadow: inset 0 -2px 0 var(--warn); }
+.evx-rows td[data-mark="bad"][data-tone="bad"] { box-shadow: inset 0 -2px 0 var(--bad); }
+
+/* ------------------------------------------------------------------------------------------------ the month ---- */
+/* the month as bars of room used: a bar a day, the line once across where the scale puts it (--line), at most 180 px */
+.evx-month { flex: 1 0 auto; max-height: calc(16px + var(--s-3) + 180px); }
+.evx-strip {
+  flex: 1 0 auto; min-height: 76px; max-height: 180px;
+  container-type: inline-size; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px;
+}
+/* the plot of each day is the strip less its 18 px foot of numerals and 16 px top, so the line stands at the same
+   height in every day: at --line of the plot from its foot */
+.evx-mline {
+  position: absolute; left: 0; right: 0; bottom: calc(23px + (100% - 23px - 16px) * var(--line-f, .8)); height: 0; border-top: 1.5px dashed var(--ink-2); opacity: .8; pointer-events: none;
+}
+/* the line's name, a key at the head's right end (over the plot, clear of every day's frame) */
+.evx-mkey { display: inline-flex; align-items: center; align-self: center; gap: 6px; height: 16px; margin-left: auto; color: var(--ink-2); }
+.evx-mkey i { display: block; width: 18px; height: 0; border-top: 1.5px dashed var(--ink-2); }
+.evx-day {
+  display: grid; grid-template-rows: minmax(0, 1fr) 14px; justify-items: center; gap: 4px; min-width: 0; padding: 16px 0 5px; border: 0; border-radius: var(--r-1);
+  background: transparent; color: var(--muted); font: inherit; cursor: pointer;
+}
+.evx-day:disabled { cursor: default; }
+.evx-day:not(:disabled):hover { background: var(--tint-1); }
+.evx-plot { position: relative; justify-self: stretch; min-height: 0; }
+.evx-mbar { position: absolute; left: 50%; bottom: 0; width: min(12px, 64%); transform: translateX(-50%); border-radius: 2px 2px 0 0; background: var(--lk-mark); }
+/* a day that spoke, in its state's colour: rose only while the day waits, strong ink where a held day was decided,
+   amber where it was unusual; a day whose outputs waited, the grey mark */
+.evx-day[data-tone="warn"] .evx-mbar { background: var(--lk-mark-warn); }
+.evx-day[data-tone="bad"] .evx-mbar { background: var(--lk-mark-bad); }
+.evx-day[data-tone="ink"] .evx-mbar { background: var(--ink); }
+.evx-day[data-tone="muted"] .evx-mbar { background: var(--lk-mark-ink); }
+/* a bar cut at the top of the scale: a break across it */
+.evx-mcut { position: absolute; left: 50%; top: 6px; width: min(18px, 96%); height: 4px; transform: translateX(-50%) skewY(-20deg); background: var(--raise-bg); }
+.evx-come, .evx-nofig {
+  position: absolute; left: 50%; bottom: 0; width: min(12px, 64%); height: 10px; transform: translateX(-50%); border-radius: 2px; box-shadow: inset 0 0 0 1px var(--muted);
+}
+.evx-nofig { height: 4px; background: var(--muted); box-shadow: none; }
+.evx-mg { position: absolute; left: 50%; transform: translateX(-50%); display: grid; }
+.evx-mg[data-foot] { color: var(--muted); }
+.evx-day[data-tone="warn"] .evx-mg { color: var(--warn); }
+.evx-day[data-tone="bad"] .evx-mg { color: var(--bad); }
+.evx-day[data-tone="ink"] .evx-mg { color: var(--ink); }
+.evx-dom { font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* the day on show: a frame as wide as its own day (never wider than a day's pitch, so it covers no neighbour), its
+   numeral in strong ink; every day keeps its numeral */
+.evx-day { position: relative; }
+.evx-day[data-here]::before { content: ""; position: absolute; inset: 0; border-radius: var(--r-1); box-shadow: inset 0 0 0 1.5px var(--ink-2); background: var(--tint-2); pointer-events: none; }
+.evx-day[data-here] > * { position: relative; }
+.evx-day[data-here] .evx-dom { color: var(--ink); font-weight: 600; }
+/* days close together (about 16 px a day): the numerals drawn tighter, so that all of them still read */
+@container (max-width: 640px) {
+  .evx-dom { letter-spacing: -.12em; }
+  .evx-day[data-here] .evx-dom { font-weight: 500; }
+}
+/* days closer still (a phone): a Monday's numeral, the first's and the day on show's */
+@container (max-width: 440px) {
+  .evx-dom { visibility: hidden; }
+  .evx-day[data-mon] .evx-dom, .evx-day[data-here] .evx-dom { visibility: visible; }
+}
+
+/* -------------------------------------------------------------------------------------------- built from ---- */
+.evx-from { container-type: inline-size; flex: none; }
+/* the files on top, then what it reads, itself and who reads it in one row, an arrow between each */
+.evx-flow {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "files files files files files" "toreads . . . ." "reads toself self toreaders readers";
+  align-items: start; gap: var(--s-2); min-width: 0;
+}
+.evx-flow:not(:has([data-to="toreads"])) { grid-template-areas: "files files files files files" "toself . . . ." "self toreaders readers . ."; }
+.evx-farrow[data-to="toreads"], .evx-flow:not(:has([data-to="toreads"])) .evx-farrow[data-to="toself"] { margin: 0; transform: rotate(90deg); justify-self: start; padding-left: 4px; }
+.evx-fcol { display: grid; row-gap: 8px; align-content: start; min-width: 0; }
+.evx-fcol > .evx-flab b { font-family: var(--mono); font-size: var(--t-13); font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+.evx-farrow { align-self: start; margin-top: 32px; color: var(--muted); }
+.evx-ftiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 4px; min-width: 0; }
+.evx-ftile {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 32px; padding: 0 4px; border: 0; border-radius: var(--r-1);
+  background: var(--tint-2); color: var(--ink-2); font: inherit; font-size: var(--t-12); line-height: 14px; cursor: pointer;
+}
+.evx-ftile:hover { background: var(--tint-3); }
+.evx-ftile[data-off] { grid-column: 1 / -1; justify-content: flex-start; color: var(--ink); font-weight: 500; }
+.evx-nodes { display: grid; row-gap: 4px; min-width: 0; }
+.evx-node {
+  display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px; padding: 4px 8px; border: 0; border-radius: var(--r-2);
+  background: var(--tint-2); color: var(--ink-2); font: inherit; font-size: var(--t-13); line-height: 16px; text-align: left;
+}
+.evx-node > .ico, .evx-node > .k-state { flex: none; }
+.evx-node > span { min-width: 0; overflow-wrap: break-word; hyphens: none; }
+button.evx-node { cursor: pointer; }
+button.evx-node:hover { background: var(--tint-3); }
+.evx-here { color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--lk-here-mark); }
+.evx-nonode { color: var(--muted); padding: 4px 8px; }
+@container (max-width: 400px) {
+  .evx-flow, .evx-flow:not(:has([data-to="toreads"])) { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; row-gap: var(--s-2); }
+  .evx-flow > * { grid-area: auto !important; }
+  .evx-farrow { margin: 0; transform: rotate(90deg); justify-self: start; padding-left: 8px; }
+}
+
+/* ------------------------------------------------------------------------------------------------- about ---- */
+.evx-aboutsec[hidden] { display: none; }
+.evx-about { display: grid; gap: var(--s-3); }
+
+/* ------------------------------------------------------------------------------------- a column's widths ---- */
+/* a wide column (the owner's window): the names a little wider */
+@container (min-width: 760px) {
+  .evx-scale, .evx-lane, .evx-spoke { grid-template-columns: 180px minmax(0, 1fr) var(--evx-num-w); }
+}
+@container evx-cols (min-width: 760px) {
+  .evx-col { grid-template-columns: 140px 44px minmax(0, 1fr); }
+}
+/* a column under 520 px: the raw value whole under the check's name, the room used alone at the right */
+@container (max-width: 519px) {
+  .evx-scale, .evx-lane, .evx-spoke { grid-template-columns: 116px minmax(0, 1fr) 64px; column-gap: var(--s-2); }
+  .evx-lane { grid-template-rows: minmax(22px, 1fr) auto; padding-bottom: 4px; min-height: 44px; max-height: 58px; }
+  .evx-lane > .evx-num :is(.evx-ref, .evx-aside) { display: none; }
+  .evx-ulref .evx-aside { margin-right: 6px; line-height: 14px; }
+  .evx-under, .evx-under:not(:has(.evx-subj)) { display: flex; grid-column: 1 / 3; padding-bottom: 0; }
+  .evx-lane:has(.evx-under .evx-subj) > :is(.evx-trackbox, .evx-num) { grid-row: 1; }
+  /* the raw value under the name spans the track's column too, so the one line is the lane's own, top to foot of its
+     row (at the track's 70%), and runs unbroken from lane to lane */
+  .evx-lane .evx-line { display: none; }
+  .evx-lane::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 2px; pointer-events: none;
+    left: calc(116px + var(--s-2) + (100% - 116px - 64px - 2 * var(--s-2)) * .7 - 1px); background: var(--ink-2); opacity: .7;
+  }
+  .evx-lane[data-mode="warn"]::after { background: repeating-linear-gradient(to bottom, var(--ink-2) 0 5px, transparent 5px 9px); }
+  .evx-ulref { display: inline; }
+  .evx-keys { gap: var(--s-2); }
+  .evx-nm { font-size: var(--t-13); }
+  .evx-spoke .evx-mvlab, .evx-spoke .evx-blab { font-size: var(--t-12); }
+}
+/* the scale's head in a narrow column: the line's name over the track, the key at the right */
+@container (max-width: 519px) {
+  .evx-scale > .evx-keys .evx-key { gap: 3px; }
+}
+@container (max-width: 440px) {
+  .evx-scale { height: auto; grid-template-rows: 24px auto; }
+  .evx-scale > .evx-keys { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; padding: 0 0 4px var(--s-1); }
+}
+@container evx-cols (max-width: 440px) {
+  .evx-col { grid-template-columns: 76px 40px minmax(0, 1fr); column-gap: var(--s-2); }
+}
+/* the rows' heads are never cut: under 560 px of column they drop their glyphs and each column is as wide as the wider
+   of its head and its widest value (the tight form, where a head gives way first, only where that does not fit); a wide
+   column lets the table's columns grow by up to half */
+@container (max-width: 559px) {
+  .evx-rows th .ico { display: none; }
+  .evx-rows:not([data-tight]) tr { grid-template-columns: var(--cols-head); column-gap: var(--s-2); }
+}
+@container (min-width: 900px) {
+  .evx-rows tr { grid-template-columns: var(--cols-wide); }
+}
+@container (max-width: 440px) {
+  .evx-rows tr, .evx-rows:not([data-tight]) tr { grid-template-columns: var(--cols-narrow); }
+  .evx-rows [data-wide] { display: none; }
+}
+/* a phone's page scrolls: the rows' box keeps its three rows */
+@media (max-width: 560px) {
+  .evx-rowsbox { flex: none; height: calc(26px + 3 * var(--evx-rh)); }
+  .evx-strip { min-height: 120px; }
+}
+
+/* a short window (1410x990 and the like): the parts closer, the month and the rows at their least, three columns of
+   values, so that a held day's column does not scroll */
+@media (max-height: 1040px) {
+  .evx-facts { margin-top: calc(-1 * var(--s-1)); }
+  .evx-strip { min-height: 60px; }
+  .evx-rowsec { --evx-rh: 22px; }
+  .ov-ev[data-part="evidence"]:is([data-file], [data-subject]) { row-gap: var(--s-2); }
+  .evx-lane { min-height: 32px; }
+  .evx-checks .evx-lane:has(.evx-under .evx-subj) { min-height: 36px; }
+  .evx-spokes { padding-bottom: 4px; }
+  .evx-col { row-gap: 2px; }
+  .evx-groups { padding-top: 4px; }
+  .evx-spoke .evx-blab, .evx-spoke .evx-bnum { line-height: 12px; }
+  .evx-spoke { padding: 2px 0; }
+  .evx-names, .evx-unames { height: 14px; }
+  .evx-sname, .evx-uname { line-height: 14px; }
+  .evx-segkey { padding-top: 0; }
+  .evx-rows th { height: 22px; }
+  .evx-rowsbox { min-height: calc(22px + var(--evx-least) * var(--evx-rh)); }
+}
+/* closed up a step where the column would scroll for a sliver (js/parts/evidence.js fitColumns) */
+.ov-ev[data-part="evidence"][data-snug]:is([data-file], [data-subject]) { row-gap: var(--s-3); }
+.ov-ev[data-part="evidence"][data-snug] .evx-facts { margin-top: calc(-1 * var(--s-1)); }
+@media (max-height: 1040px) {
+  .ov-ev[data-part="evidence"][data-snug]:is([data-file], [data-subject]) { row-gap: 2px; }
+  .ov-ev[data-part="evidence"][data-snug] .evx-facts { margin-top: 0; }
+}
+/* a short window and a narrow column: the lanes as close as they were */
+@media (max-height: 1040px) {
+  @container (max-width: 519px) {
+    .evx-checks .evx-lane { min-height: 34px; padding-bottom: 2px; }
+  }
+}
+/* a tall window (the owner's 3440x1270): the pictures take more of the column before room is left at its foot: taller
+   lanes and a taller month (its scale still tops just over the line, so it stays full) */
+@media (min-height: 1200px) {
+  .evx-lane { max-height: 76px; }
+  .evx-month { max-height: calc(16px + var(--s-3) + 280px); }
+  .evx-strip { max-height: 280px; }
+}

@@ -34,12 +34,25 @@
 //   copy-path      the copy button beside a file's path
 //   brief          Brief, where a day was held (the share sheet)
 //   show-tab       a link to another tab of the same subject, with data-tab
+//
+// The overview's expanded day draws a file's evidence with its own part (js/parts/evidence.js); what it takes of the
+// panel's own is exported: a written band with its Change (bandRow, bandPicture), a check's more (checkMore), the rows'
+// table (rowsTable, fileData), and the facts and details of About (fileFacts, fileDetails).
+//
+// window.Panels.subjectEvidence({ kind: 'output' | 'step', id, date }): a published table's or a step's evidence, where
+// the expanded day's cause is that thing, drawn by the same part in the file's grammar (OverviewParts.subjectEvidence):
+// its parts are sections with data-sec (checks, from, history, details), a check is button[data-act=check][data-check].
+// A link inside it walks as the panel's do, through App.openPanel, which the view may claim. Null for a thing there is
+// none of, or a step that is a file.
 (function (root) {
   'use strict';
 
   const App = root.App, State = root.State, Kit = root.Kit, Charts = root.Charts;
   if (!App || !State || !Kit || !Charts) return;
   const h = App.h, fmt = App.fmt;
+  // what the overview's file column (js/parts/evidence.js) draws of the panel's own: a written band with its Change, the
+  // rows' table, and the facts and details of About
+  root.Panels = Object.assign(root.Panels || {}, { bandRow: bandRow, bandPicture: bandPicture, checkMore: checkMore, rowsTable: rowsTable, fileData: fileData, fileFacts: fileFacts, fileDetails: fileDetails });
 
   // ------------------------------------------------------------------------------- what the panel remembers ----
 
@@ -409,19 +422,26 @@
     return items.length ? sec(null, Kit.facts(items)) : null;
   }
 
-  /** The outputs a file feeds, in the groups the pipeline builds them in: a read flow, or a notebook of the estate. */
+  /** The outputs a file holds back, in the one grouping of what waits (State.impact(d).groups, round 5 rulings-1 G: the
+   *  record's sections, the product by its title), the same groups the overview's What waits draws. */
   function outputGroups(ids, date) {
     const want = {};
     ids.forEach((id) => { want[id] = true; });
-    const groups = [];
-    State.outputs(date).list.forEach(function (o) {
-      const name = o.flow ? o.flowName : o.section;
-      let g = groups.find((x) => x.name === name);
-      if (!g) { g = { name: name, list: [], hit: [] }; groups.push(g); }
-      g.list.push(o);
-      if (want[o.id]) g.hit.push(o);
-    });
-    return groups.filter((g) => g.hit.length);
+    let imp = null;
+    try { imp = State.impact(date); } catch (e) { imp = null; }
+    const list = State.outputs(date).list;
+    return ((imp && imp.groups) || []).map((g) => {
+      const all = list.filter((o) => o.section === g.name);
+      return { name: g.label || g.name, list: all, hit: all.filter((o) => want[o.id]) };
+    }).filter((g) => g.hit.length);
+  }
+
+  /** What waits, a row a group (outputGroups): its label, a square an output of it, and how many of them wait. */
+  function waitRows(groups, date) {
+    return h('div.pn-waits', null, groups.map((g) => h('div.pn-waits-row', null,
+      h('span.pn-waits-name', null, g.name),
+      squares(g.list, date),
+      Kit.waits(g.hit.length, g.hit.map((o) => o.name)))));
   }
 
   /** (3) What it holds back, by step, and what readers have meanwhile. */
@@ -441,11 +461,7 @@
       const groups = outputGroups(feeds.waiting, file.date);
       const all = groups.reduce((list, g) => list.concat(g.hit), []);
       return sec(Kit.head('What waits', { size: 'sm', action: Kit.waits(all.length, names(all), { text: 'of ' + fmt.n(total) + ' outputs' }) }),
-        h('div.pn-waits', null, groups.map((g) => h('div.pn-waits-row', null,
-          h('span.pn-waits-name', null, g.name),
-          squares(g.list, file.date),
-          Kit.waits(g.hit.length, names(g.hit))))),
-        readersLine);
+        waitRows(groups, file.date), readersLine);
     }
     const waited = day.waited;
     if (!waited) return readersLine ? sec(null, readersLine) : null;
@@ -702,12 +718,13 @@
   }
 
   function fileChecks(c) {
+    const store = kept;
     const file = c.file, checks = (file.checks || []).slice().sort((p, q) => (CHECK_ORDER[p.state] || 0) - (CHECK_ORDER[q.state] || 0));
-    if (!kept.open) {                                         // as the day leaves them: what stopped it stands open
-      kept.open = {};
-      checks.forEach((k) => { if (k.state === 'held') kept.open[k.id] = true; });
+    if (!store.open) {                                        // as the day leaves them: what stopped it stands open
+      store.open = {};
+      checks.forEach((k) => { if (k.state === 'held') store.open[k.id] = true; });
     }
-    c.open = kept.open;
+    c.open = store.open;
     const count = (state) => checks.filter((k) => k.state === state);
     const tally = ['held', 'unusual', 'notJudged', 'passed'].map(function (state) {
       const list = count(state);
@@ -1148,7 +1165,7 @@
           h('div.k-list', null, foundRow(lead)),
           rest.length ? Kit.fold(fmt.plural(rest.length, 'more finding'), h('div.k-list', null, rest.map(foundRow))) : null) : null,
         waited ? sec(Kit.head(waited.state === 'waiting' ? 'What waits' : 'What waited', { size: 'sm', action: Kit.waits(waited.n, names, { text: 'of ' + fmt.n(waited.of) + ' outputs', quiet: waited.state !== 'waiting' }) }),
-          waited.state === 'waiting' ? squares(State.outputs(day.d).list, day.d) : null,
+          waited.state === 'waiting' ? waitRows(outputGroups(waited.outputs.map((o) => o.id), day.d), day.d) : null,
           day.readers && day.readers.then ? Kit.facts([{ icon: 'eye', text: day.readers.then }]) : null) : null,
         twice.length ? sec(Kit.head('Its versions', { size: 'sm', count: day.versions.length, action: Kit.link('Compare versions', { icon: 'git-compare', act: 'compare', onClick: function () { openSheet('compare', { file: twice[0].file, date: day.d }); } }) }),
           h('div.k-list', null, day.versions.map((v) => Kit.row({ dense: true, mark: h('span.pn-v.mono', null, 'v' + v.v), title: v.went, end: v.when })))) : null,
@@ -1160,6 +1177,23 @@
       foot: foot,
     });
   }
+
+  // ============================================================================ a published table or a step, in place ====
+
+  /**
+   * A published table's or a step's evidence as one column of parts, for the expanded day whose cause is that thing:
+   * Panels.subjectEvidence({ kind: 'output' | 'step', id, date }). Drawn by the overview's file column in the same
+   * grammar (OverviewParts.subjectEvidence, js/parts/evidence.js); the panel gives it its way to walk to a linked thing
+   * and what About says of a table. Returns the column (div.evx, its parts sections with data-sec: checks, from,
+   * history, details) or null for a thing there is none of.
+   */
+  function subjectEvidence(subject) {
+    const P = root.OverviewParts;
+    if (!P || typeof P.subjectEvidence !== 'function') return null;
+    return P.subjectEvidence(subject, { walk: walk, subjectOf: subjectOf, details: (out, day) => safely('details', () => outputDetails({ out: out, day: day })) });
+  }
+
+  root.Panels = Object.assign(root.Panels || {}, { subjectEvidence: subjectEvidence });
 
   // =============================================================================================== registration ====
 

@@ -20,7 +20,9 @@
 .ov {
   container: ov / inline-size;
   display: flex; flex-direction: column; gap: var(--s-4);
-  max-width: 1240px; margin: 0 auto;
+  /* the month and its panel fill their view up to 1,600 px (rulings-4 16: no dead band either side of a 1920 window);
+     the panel takes up to 560 of it, the month the rest */
+  max-width: 1600px; margin: 0 auto;
 }
 .ov-keep { white-space: nowrap; }
 .ov-dot { flex: none; display: inline-block; width: 3px; height: 3px; border-radius: var(--r-full); background: var(--muted); opacity: .6; }
@@ -135,6 +137,9 @@
 
 /* an ordinary day: no tile until it is pointed at */
 .ov-day:hover, .ov-day.is-on { --ov-tile: var(--tint-2); }
+/* just back from the expanded day, under a pointer that has not moved (home.js quietPointer, rulings-4 15): no day is
+   pointed at until it moves, so that the day picked is the one day that stands out */
+.ov[data-quiet] :is(.ov-grid, .ov-tl) { pointer-events: none; }
 .ov-grid[data-lit] .ov-day.is-lit { --ov-tile: var(--tint-3); }
 /* a day that needed someone: raised */
 .ov-day[data-raised] { --ov-tile: var(--raise-bg); --ov-lift: var(--raise); }
@@ -533,6 +538,10 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 .ov-wk-n { font-size: var(--t-15); font-weight: 500; line-height: 20px; color: var(--ink-2); }
 .ov-wk-m { display: grid; place-items: center; height: 14px; }
 .ov-wk-now { width: 4px; height: 4px; border-radius: var(--r-full); background: var(--ink); }
+/* every tile its day's glyph, as the month's cell has it (rulings-3 18): the tick of a day that went out as usual in the
+   second ink, a hollow box for a day still to come */
+.ov-wk-m > .ov-glyph[data-tone="quiet"] { color: var(--ink-2); }
+.ov-wk-later { width: 9px; height: 9px; border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--ink-2); }
 .ov-wk-day:hover { --ov-tile: var(--tint-2); }
 .ov-wk-day[data-raised] .ov-wk-n, .ov-wk-day[data-today] .ov-wk-n { font-weight: 600; color: var(--ink); }
 .ov-wk-day[data-today] { --ov-edge: 0 0 0 1.5px rgb(var(--ink-rgb) / .72); }
@@ -648,7 +657,7 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 
 @container ov (min-width: 860px) {
   .ov-stage {
-    grid-template-columns: minmax(0, 1fr) clamp(360px, 42%, 480px);
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 42%, 560px);
     grid-template-rows: auto 1fr;
     column-gap: var(--ov-gap); row-gap: var(--s-4);
   }
@@ -687,6 +696,147 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 @media (prefers-reduced-motion: reduce) {
   .ov-day, .ov-day::before, .ov-note, .ov-go, .ov-tl-day, .ov-tl-band, .ov-tl-flow > .ico, .ov-wire, .ov-wk-day, .ov-count, .ov-sq, .ov-where, .ov-ms { transition: none; }
 }
+
+/* ──────────────────────────────────── the day, expanded (rulings 2 of the fifth look; home.js "the day, expanded") ──── */
+/* The day over the room beside the month, every fact once. The page grows to 3,120 px (rulings-3 20: at the owner's 3440 window
+   the month and the day reach the masthead's edges, the width going to the day's two columns); the month gives way as far as it
+   must (data-open on .ov: whole, rail, week, phone). Where it is framed (data-framed) the day is as tall as the view
+   (home.js fitOpen sets the stage's height) and each column scrolls on its own; its scrollbar's room is kept whether
+   or not it shows (scrollbar-gutter), so that nothing laid out by width ever changes with it. The view's own scroller
+   keeps the same rule while a day is expanded. */
+.ov[data-open] { max-width: 3120px; }
+.sh-view:has(> .ov[data-open]) { scrollbar-gutter: stable; }
+.ov-xstage { --ov-row: 50px; --ov-row-small: 30px; --ov-row-before: 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); min-width: 0; }
+.ov-xstage[data-form="whole"] { grid-template-columns: 680px minmax(0, 1fr); gap: var(--s-5); }
+.ov-xstage[data-form="rail"] { grid-template-columns: 264px minmax(0, 1fr); gap: var(--s-5); }
+.ov[data-framed] .ov-xstage { min-height: 0; }
+.ov[data-framed] .ov-xstage:is([data-form="whole"], [data-form="rail"]) { grid-template-rows: minmax(0, 1fr); }
+.ov[data-framed] .ov-xstage[data-form="week"] { grid-template-rows: auto minmax(0, 1fr); }
+
+/* the month beside it: the calendar's card, whole or as a rail; the day's week as a strip in the narrower forms. It never
+   draws a scrollbar (a low window scrolls it by the wheel, the keys or a drag) */
+.ov-xmonth { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: var(--r-3);
+  background: var(--lk-card, var(--well)); box-shadow: var(--lk-card-edge, none); overflow: hidden auto; scrollbar-width: none; }
+.ov-xmonth::-webkit-scrollbar { display: none; }
+.ov-xmonth[data-form="whole"] { --ov-row: minmax(84px, 1fr); --ov-row-small: 34px; --lk-row-quiet: minmax(84px, .7fr); padding-bottom: var(--s-3); }
+.ov-xmonth[data-form="whole"] > .ov-slot { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.ov-xmonth[data-form="whole"] .ov-cal { flex: 1 1 auto; grid-template-rows: auto minmax(0, 1fr); }
+:root:not([data-look="night"]) .ov-xmonth[data-form="whole"] { padding: var(--s-4); }
+/* the rail: its own room is a phone's, so the calendar takes its narrow form there (numerals and marks), the day picked
+   still ringed and pressable */
+/* its card as tall as what it holds (rulings E); the day beside it keeps the view's height */
+/* (rulings-3 22) the rail earns its height: as tall as the day beside it, the month on top, then the month's days that
+   needed a look as rows, which take what is left and scroll inside it where they must (their scrollbar's room kept, so
+   nothing is laid out again when it comes) */
+.ov-xmonth[data-form="rail"] { container: ov / inline-size; --ov-row: 44px; --ov-row-small: 28px; --ov-row-before: 34px; --lk-row-quiet: 44px; gap: var(--s-2); padding: var(--s-4) var(--s-3) 0; overflow: hidden; }
+.ov-xmonth[data-form="rail"] > .ov-slot { order: 0; flex: none; }
+.ov-xrail-list { order: 1; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; margin: var(--s-2) calc(var(--s-3) * -1) 0; padding: var(--s-3) var(--s-3) 0; box-shadow: inset 0 1px 0 var(--hair); }
+.ov-xrail-list > .ov-sec-h { flex: none; display: flex; justify-content: space-between; margin-bottom: var(--s-2); }
+.ov-xrail-list > ul { flex: 1 1 auto; min-height: 0; margin: 0 calc(var(--s-2) * -1); padding: 0 0 var(--s-3); list-style: none; overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; }
+/* one kind of thing a row (rulings-4 14): glyph, date, the short name, the figure, on one line; nothing is cut (the name
+   and the figure keep their whole width; the gaps are the give) */
+.ov-rl { display: grid; grid-template-columns: 16px 48px minmax(min-content, 1fr) auto; align-items: center; gap: 6px; width: 100%; min-height: 36px; padding: 2px 6px; border-radius: var(--r-2); text-align: left; font-size: var(--t-13); line-height: 18px; color: var(--ink-2); transition: background-color var(--d-1) var(--ease); }
+.ov-rl:hover { background: var(--tint-2); color: var(--ink); }
+.ov-rl:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: -2px; }
+.ov-rl-d { font-weight: 500; color: var(--ink); white-space: nowrap; }
+.ov-rl-n { white-space: nowrap; }
+.ov-rl-v { font-weight: 600; color: var(--ink); white-space: nowrap; text-align: right; }
+.ov-rl[data-tone="bad"] .ov-rl-v { color: var(--bad); }
+.ov-rl[aria-current="true"] { background: rgb(var(--lk-here-rgb, var(--ink-rgb)) / .16); box-shadow: inset 2px 0 0 var(--lk-here, var(--action)); color: var(--ink); }
+.ov-xrail-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-1); min-height: 32px; }
+.ov-xrail-head .ov-mname { font-size: var(--t-17); line-height: 24px; }
+.ov-xmonth[data-form="rail"] .ov-cal { margin-top: 0; }
+.ov-xmonth:is([data-form="week"], [data-form="phone"]) { padding: var(--s-2) var(--s-3); background: var(--raise-bg); box-shadow: var(--lk-panel-lift, var(--raise)); overflow: visible; }
+.ov-xmonth .ov-wk { display: grid; margin: 0; padding: 0; box-shadow: none; }
+/* the month's name, beside an expanded day, is the way back to the month */
+.ov-mname-btn { display: inline-flex; align-items: center; min-width: 0; margin-left: calc(var(--s-2) * -1); padding: 0 var(--s-2); border-radius: var(--r-1); color: var(--ink); text-align: left; transition: background-color var(--d-1) var(--ease); }
+.ov-mname-btn:hover { background: var(--tint-2); }
+.ov-mname-btn:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: 2px; }
+
+/* the day: one card, its masthead, then its columns */
+.ov-xday { --k-ground: var(--raise-bg); position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  border-radius: var(--r-3); background: var(--lk-panel-top, none), var(--raise-bg); box-shadow: var(--lk-panel-lift, var(--raise)); }
+.ov-xhead { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-height: 64px; padding: var(--s-2) var(--s-5);
+  border-radius: var(--r-3) var(--r-3) 0 0; box-shadow: inset 0 -1px 0 var(--hair); }
+.ov-xday[data-lk-tone="bad"] > .ov-xhead { --muted: var(--ink-2); background: var(--lk-band-rose, var(--bad-wash)); box-shadow: inset 0 2px 0 var(--bad); }
+.ov-xnav { display: flex; align-items: center; gap: 2px; }
+.ov-xdate { display: flex; align-items: center; gap: 10px; margin: 0 var(--s-2) 0 var(--s-1); border-radius: var(--r-1); }
+.ov-xdate:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: 4px; }
+.ov-xdate-n { font-size: var(--t-32); font-weight: 600; line-height: 36px; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ov-xdate-dm { display: grid; font-family: var(--lk-label, var(--mono)); font-size: var(--t-12); font-weight: 500; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.ov-xdate-dm > [data-tone="bad"] { color: var(--ink); }
+.ov-xhead > .ov-p-state { position: static; margin-left: auto; }
+/* the way back to the month: one control in one form (rulings-4 17), the calendar glyph and "Month" in the 13 px sans
+   as the panel's Month tab says it; the glyph alone only on a phone */
+.ov-xhead > [data-act="day-collapse"] { height: 28px; padding: 0 12px 0 10px; font-family: var(--sans); font-size: var(--t-13); font-weight: 500; letter-spacing: 0; text-transform: none; }
+@container ov (max-width: 559.98px) {
+  .ov-xhead > [data-act="day-collapse"] { width: 32px; padding: 0; justify-content: center; }
+  .ov-xhead > [data-act="day-collapse"] > :not(.ico) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.ov-xbody { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
+.ov[data-framed] .ov-xbody { grid-template-rows: minmax(0, 1fr); }
+/* two columns, never three (rulings B of the second set): about half and half on a wide day; where the day's width
+   allows two columns of 560 px, the story is wide enough that Why's own width reaches 760 (its two pictures side by
+   side: 760, the column's padding, its scrollbar's room) while the file's column keeps its 560 */
+.ov-xday[data-cols="2"] .ov-xbody { --ov-story-min: calc(760px + 2 * var(--s-5) + 16px);
+  grid-template-columns: minmax(min(var(--ov-story-min), max(50% - 12px, 100% - 560px)), 1fr) minmax(min(560px, 50%), 1fr); }
+.ov-xcol { position: relative; display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; padding: var(--s-5) var(--s-5) 0; }
+.ov-xcol::after { content: ""; flex: none; height: var(--s-3); }
+.ov-xcol + .ov-xcol { box-shadow: inset 1px 0 0 var(--hair); }
+.ov[data-framed] .ov-xcol { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; }
+/* text blocks stay a readable width; pictures and tables take the column's */
+.ov-xcol .ov-say, .ov-xcol .ov-note-line, .ov-xcol .ov-sq-said, .ov-xcol .pn-said, .ov-xcol .pn-done, .ov-xcol .k-facts, .ov-xcol .k-defs { max-width: 70ch; }
+.ov-xcol > .ov-sec, .ov-xcol > .ov-act, .ov-xcol > .ov-ev { flex: none; }
+/* the choice and its one Decide, straight after Why: it stays in view at the story column's foot while the column
+   scrolls, so what waits and the day's line go under the fold, never the choice; on a phone at the window's foot */
+.ov-xcol > .ov-act { order: 0; padding-top: 0; box-shadow: none; }
+.ov[data-framed] .ov-xcol[data-col="story"] > .ov-act,
+.ov:not([data-framed]) .ov-xcol > .ov-act {
+  position: sticky; bottom: 0; z-index: 2; margin: 0 calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5) var(--s-4);
+  background: var(--raise-bg); box-shadow: inset 0 1px 0 var(--hair);
+}
+.ov:not([data-framed]) .ov-xcol > .ov-act { bottom: var(--sh-tabs, 0px); }
+.ov-xcol > .ov-sofar { padding-top: var(--s-2); }
+/* (rulings-3 23) the story column does not scroll for a sliver: its last line ends on the column's own padding, with no
+   spacer after it (931 in 913 at 1920x1080 before) */
+.ov-xcol[data-col="story"]::after { height: 0; }
+@media (max-height: 1099px) { .ov[data-open] .ov-xcol[data-col="story"] { gap: var(--s-4); } }
+/* a story a sliver too tall for its column (home.js snugStory, rulings-4 17): its gaps a step closer, never a scrollbar
+   for a few pixels */
+.ov[data-open] .ov-xcol[data-col="story"][data-fit="snug"] { gap: var(--s-3); }
+.ov[data-open] .ov-xcol[data-col="story"][data-fit="snug"] > .ov-sofar { padding-top: 0; }
+/* (rulings-3 23) the choice never covers a picture: in a low window (1366x768, 1024x768, a phone) the pinned choice
+   would stand over Why's foot at rest, its ring at 0 and its axis cut. There the frame gives up what repeats or is only
+   air before Why's picture moves under it: the week strip on one line (the weekday beside its numeral), a closer
+   masthead, the story's gaps a step closer, the choice's own padding a step closer. Decided by the window's height, not
+   by a measure, so nothing can flip. */
+@media (max-height: 899px) {
+  .ov[data-open] .ov-xmonth:is([data-form="week"], [data-form="phone"]) { padding: var(--s-1) var(--s-3); }
+  .ov[data-open] .ov-xmonth .ov-wk-day { grid-template-columns: auto auto; grid-template-rows: auto auto; justify-content: center; align-items: baseline; column-gap: 4px; row-gap: 0; padding: 4px 0 2px; }
+  .ov[data-open] .ov-xmonth .ov-wk-day > .ov-wk-m { grid-column: 1 / -1; height: 12px; }
+  .ov[data-open] .ov-xhead { min-height: 52px; padding-top: var(--s-1); padding-bottom: var(--s-1); }
+  .ov[data-open] .ov-xcol[data-col="story"] { gap: var(--s-4); padding-top: var(--s-4); }
+  .ov[data-framed] .ov-xcol[data-col="story"] > .ov-act, .ov:not([data-framed]) .ov-xcol > .ov-act { padding-top: var(--s-2); padding-bottom: var(--s-3); }
+}
+@media (max-height: 899px) and (max-width: 559.98px) {
+  /* a phone: the weekday's three letters do not stand beside the numeral in a seventh of 358 px; they stand over it,
+     the mark beside the numeral */
+  .ov[data-open] .ov-xmonth .ov-wk-day { grid-template-columns: auto auto; column-gap: 3px; }
+  .ov[data-open] .ov-xmonth .ov-wk-day > .ov-wk-w { grid-column: 1 / -1; justify-self: center; }
+  .ov[data-open] .ov-xmonth .ov-wk-day > .ov-wk-m { grid-column: auto; align-self: center; height: 14px; }
+}
+.ov-xcol > .ov-sofar > .k-timeline[hidden] { display: none; }
+
+/* the open file's evidence: its name, its flow, its state; the way back to the day's cause where another file is open */
+.ov-ev { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-4); min-width: 0; }
+.ov-ev-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); min-height: 28px; }
+.ov-ev-head > .ico { color: var(--ink-2); }
+.ov-ev-name { font-size: var(--t-17); font-weight: 600; line-height: 24px; color: var(--ink); }
+.ov-ev-flow { font-size: var(--t-13); color: var(--muted); }
+.ov-ev-head > .link { margin-left: auto; }
+/* the file open is marked on the calm lane and its list (aria-current on [data-act="calm-file"], home.js markOpenFile):
+   the calm part draws the mark */
+@media (prefers-reduced-motion: reduce) { .ov-mname-btn { transition: none; } }
 
 /* The stress picture's tag (?sources=N, index.html): a corner note that the cells show N files, not the record's. */
 .tj-stress {

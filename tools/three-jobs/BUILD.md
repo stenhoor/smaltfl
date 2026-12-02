@@ -44,7 +44,7 @@ Geist and Geist Mono (400, 500, 600) from Google Fonts. Then the stylesheets: `t
 
 | View | Params (all optional) |
 |---|---|
-| `overview` | `{ ym, day, mode: 'calendar' or 'timeline', side: 'day' or 'month' }`. `day` selects a day: the panel beside the calendar is about it; `side` is the panel's tab |
+| `overview` | `{ ym, day, mode: 'calendar' or 'timeline', side: 'day' or 'month', open, tab }`. `day` selects a day: the panel beside the calendar is about it; `side` is the panel's tab. `open` expands that day over the room beside the month (the fifth look, rulings 2): `'day'` with its cause's evidence open, `'file:<id>'` with that file's; `tab` (`checks`, `rows`, `history`) brings that part of the file into view. The expanded day is a step of the history and in the address: `#<scenario>/day/<YYYY-MM-DD>[/<file id>]`; a day picked beside the month is `#<scenario>/on/<YYYY-MM-DD>`, written in place (round 5 rulings-4 15). Where the view's room is 1,960 px or more (`WHOLE_MIN`: the month whole and the day in two columns beside it) the page is always drawn with the day open, `open` or not: the address is never rewritten for the width, a day picked there changes `day` alone, and the parts' `expanded` is true. The day's two columns are the story (headline, Why, the choice with its one Decide, what waits, the day's line) and the open file (on a day with no finding, the closest call's, `State.calm(d).closest.file`, not put in the address; where the cause is a table or a step, `Panels.subjectEvidence`); with nothing for the second, the story alone |
 | `pipeline` | `{ date, level, focus, mode: 'hold' or 'all' }`. `focus` is a node's id |
 | `outputs` | `{ date, output, segment, unit, control }`: each one step further into the data |
 | `status` | `{ ym }` |
@@ -54,7 +54,16 @@ Geist and Geist Mono (400, 500, 600) from Google Fonts. Then the stylesheets: `t
 | `new` | `{ mode: 'catalogue' or 'files' }` |
 
 **The panel**, `App.openPanel(subject)`: `{ kind: 'file' | 'step' | 'output' | 'flow' | 'day', id, date?, tab? }`, `tab`
-one of `summary`, `data`, `checks`, `history`, `details`.
+one of `summary`, `data`, `checks`, `history`, `details`. **A view may claim a subject**: `App.openPanel` first asks the
+view on screen (`claims(subject, opts)` on its def, core.js) and opens no panel where it answers true. The overview
+claims `file` and `day`: it expands the day with that file open (a file asked for on a day not arrived opens on the day
+on show), so on the overview a file's panel never docks; every other view (Pipeline, Outputs, Audit, Status, the
+palette from another view) has no `claims` and docks the panel as before. A view may also say its params in the
+address (`address(params)`, a string after `#scenario/`) and read them back on a reload (`fromAddress(rest)`, the
+home view's, when a scenario lands); `App.before()` is the step before the one on screen.
+The overview's open file is its own part (`OverviewParts.evidence`, parts/evidence.js; round 5 rulings-3 15): the page
+draws it in `section.ov-ev[data-part=evidence][data-file]` and has no other way to draw a file's column. A table's or a
+step's day takes `window.Panels.subjectEvidence(subject)` (panel.js).
 
 **Sheets**, `App.openSheet(name, params)`, each a promise of its result:
 
@@ -193,6 +202,13 @@ the owner is still choosing, the next change is one file and going back is one w
   `palettes.json` sets `linkLine` and `palettes.cjs` writes it as `--lk-link-line`, the colour of a `.link`'s underline
   at rest (the look's own value is `transparent`: a chromatic action is underlined on hover alone). `palettes.cjs`
   counts a neutral link with no `linkLine` as a rule problem.
+- Each theme has its own solid marks (`--lk-mark`, `--lk-mark-warn`, `--lk-mark-bad`, `--lk-mark-ink`: the bars and
+  fills the open file's column draws; round 5 rulings-5 19). Cobalt's are the look's own (`look.src.css`, dark and
+  light). `palettes.cjs` makes every other theme's by one rule: `--lk-mark` is the theme's quiet data ink laid over its
+  panel and made solid (as Cobalt's is), amber and rose at their states' hues, the ink mark at the theme's chart ink's
+  hue; each stepped away from the panel and the card until it holds 3:1 on both, in dark and in light, standard and
+  high. It writes them into `palettes.css` (`--lk-mark` with the accents, so Brand blue keeps the look's) and checks
+  them; `build.cjs` prints the worst ratio of every theme's marks and fails below 3:1.
 - To compare looks like for like: `node scripts/look-shots.cjs <id|none> <folder>` takes the same nineteen pictures
   of any of them. `VX_LOOK=<id>` rehearses or records a walkthrough on one; `VX_SCHEME=dark` records in dark.
 - When the look is confirmed it is folded into `tokens.css` and each part's own sheet and script (process/overview-3.md,

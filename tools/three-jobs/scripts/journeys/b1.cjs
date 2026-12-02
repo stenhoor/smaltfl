@@ -44,11 +44,11 @@ const CHOICE = '[data-part=choice], .ov-rec';                       // the choic
   await v.ring(STRIP, 6); await v.wait(3000);
 
   // 5. What waits: the reach to the product, its held tables named with what readers keep.
-  const named = await has(`${WAITS} .wd-nrow`);
-  await v.say(named ? 'Eleven outputs wait, five in the product. Three of them feed the dashboard, still on Tuesday.'
-    : 'Eleven outputs wait, five in the product. Readers keep Tuesday’s rows meanwhile.', 5);
+  // The caption is a plain literal so that captions.cjs lists it; the window above is tall enough for the names.
+  if (!(await has(`${WAITS} .wd-nrow`))) throw new Error('b1: What waits names no held tables (it needs 940 px of height)');
+  await v.say('Eleven outputs wait, five in the product. Three of them feed the dashboard, still on Tuesday.', 5);
   await v.ring(WAITS);
-  await v.hover(named ? `${WAITS} .wd-nrow` : `${WAITS} [data-act=wd-output]`, { after: 2800 });
+  await v.hover(`${WAITS} .wd-nrow`, { after: 2800 });
 
   // 6. The choice, drawn beside Decide.
   await v.say('Keep Tuesday’s 1,438 apps, or publish today’s none.', 6);

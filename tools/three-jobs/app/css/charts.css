@@ -100,6 +100,22 @@
 .ch-dayline { stroke: var(--ch-tone, var(--chart-ink)); stroke-width: 1; stroke-linecap: round; }
 .ch-dayline[data-tone] { stroke-width: 2; }
 .ch-daydot { fill: var(--ch-tone, var(--chart-ink)); stroke: var(--ch-g); stroke-width: 2; }
+/* the usual as a thin band on the axis (7 px, the data ink at 3:1 against the panel in both schemes), named under it;
+   nothing filled stands over the curve, whose own stretch between the usual's edges is tinted. A young month's days
+   as dots */
+.ch-uband { fill: var(--lk-data-strong, rgb(var(--ink-rgb) / .6)); }
+.ch-ucap { fill: var(--ink-2); }
+.ch-fewdot { fill: var(--chart-ink); stroke: var(--ch-g); stroke-width: 1; }
+/* the day's ring: a light disc in its tone, its state's glyph inside; the foot of its stem a small dot on the axis */
+.ch-dayring-g { --ch-tone: var(--chart-ink); }
+.ch-dayring { fill: color-mix(in srgb, var(--ch-tone) 20%, transparent); stroke: var(--ch-tone); stroke-width: 1.5; }
+.ch-dayglyph { fill: var(--ch-tone); }
+.ch-dayglyph-s { fill: none; stroke: var(--ch-tone); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ch-daydot-foot { stroke-width: 1; }
+/* the gap from the day before: a bracket on the axis in the day's tone, its number above it */
+.ch-gap { fill: none; stroke: var(--ch-tone, var(--chart-ink)); stroke-width: 1.5; stroke-linecap: round; }
+.ch-gapnum { fill: var(--ch-tone, var(--ink)); font-family: var(--mono); font-weight: 600; }
+.ch-gapword { fill: var(--ink-2); }
 .ch-daylabel[data-tone="bad"] .ch-t-ink { fill: var(--bad); }
 .ch-daylabel[data-tone="warn"] .ch-t-ink { fill: var(--warn); }
 

@@ -83,6 +83,8 @@ const spec = JSON.parse(fs.readFileSync(path.join(here, 'palettes.json'), 'utf8'
     p.hair = [alphaOf(t['--hair'], t), alphaOf(t['--hair-2'], t)];
     p.tint = ['--tint-1', '--tint-2', '--tint-3'].map((n) => alphaOf(t[n], t));
     p.lit = hx(t['--lk-lit'], t); p.roseTick = t['--lk-rose-tick'];
+    // the solid marks (a bar of a month, a lane's fill): the look's own, set by hand for Cobalt (rulings-5, 19)
+    p.mark = hx(t['--lk-mark'], t); p.markWarn = hx(t['--lk-mark-warn'], t); p.markBad = hx(t['--lk-mark-bad'], t); p.markInk = hx(t['--lk-mark-ink'], t);
     if (s === 'dark') p.panelLight = hx(t['--lk-panel-top'], t);
   }
 })();
@@ -154,6 +156,38 @@ function greenApart(c, ok, margin) {
 /** The status page's quiet ("went out") bar apart from its decided bar: 15 OKLab, or for a neutral ink a step of lightness. */
 const decidedApart = (outBar, decided, neutral, margin) => (neutral ? Math.abs(okL(outBar) - okL(decided)) * 100 >= R.decidedStep + (margin || 0) : dE(outBar, decided) >= 15 + (margin || 0));
 
+// ──────────────────────────────────────────────────────────────────────────────────────── the solid marks ────
+// The marks that stand for a quantity on a panel (--lk-mark, --lk-mark-warn, --lk-mark-bad, --lk-mark-ink: the file's
+// lanes, its month's bars, a column's values; rulings-5, 19): each theme has its own, in dark and in light, each at
+// least 3:1 against that theme's panel and card. Cobalt's are the look's own (look.src.css, set by eye). Another
+// theme's are made by one rule: --lk-mark is the theme's quiet data ink laid over its panel, made solid (as Cobalt's
+// is), amber and rose at their fixed hues and Cobalt's chroma, the ink mark at the
+// theme's own chart ink hue and Cobalt's (near neutral) chroma; each at Cobalt's lightness where that holds 3:1 on the
+// theme's panel and card, else stepped away from them (lighter by night, darker by day) until it does. A theme may set
+// any of them in palettes.json (mark, markWarn, markBad, markInk) and is then only checked.
+const MARK_KEYS = ['mark', 'markWarn', 'markBad', 'markInk'];
+const MARK_GROUNDS = ['panel', 'card'];
+const MARK_NEED = 3;
+function solveMark(L0, C, H, s, grounds) {
+  const holds = (L) => grounds.every((g) => wcag(rgb([L, C, H]), g) >= MARK_NEED + 0.05);
+  let L = L0;
+  for (let i = 0; i < 120 && !holds(L); i++) L += s === 'dark' ? 0.005 : -0.005;
+  return [+L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
+}
+/** A theme's marks for scheme s (p: its values; base: Cobalt's values for the same scheme). Fills what p lacks. */
+function withMarks(s, p, base) {
+  if (MARK_KEYS.every((k) => p[k] !== undefined)) return p;
+  const grounds = MARK_GROUNDS.map((k) => rgb(p[k]));
+  const out = { ...p };
+  // Cobalt's own mark is its quiet data ink laid over its panel, made solid (#98b8fd at .55 over #1d222c is #617298,
+  // the look's #6276a1; by day #6a7ec5 against #6685c2): every theme's mark is made the same way, so that its bars are
+  // the beige or the steel of its Keep bar and Why's curve
+  if (out.mark === undefined) { const [L, C, H] = lchOf(hexOf(over(rgb(p.data), p.dataA[0], rgb(p.panel)))); out.mark = solveMark(L, C, H, s, grounds); }
+  for (const [k, from] of [['markWarn', base.markWarn], ['markBad', base.markBad]]) if (out[k] === undefined) { const [L, C, H] = lchOf(from); out[k] = solveMark(L, C, H, s, grounds); }
+  if (out.markInk === undefined) { const [L, C] = lchOf(base.markInk), [, , H] = lchOf(p.chart); out.markInk = solveMark(L, C, H, s, grounds); }
+  return out;
+}
+
 // ───────────────────────────────────────────────────────────────────────────────────── the tokens of a theme ────
 const css = (x) => (typeof x === 'string' ? x : `oklch(${x[0]} ${x[1]} ${x[2]})`);
 const t3 = (x) => rgb(x).join(' ');
@@ -189,6 +223,7 @@ function block(s, p) {
     '--lk-do-shadow': D ? `inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 ${a(sh, 0.3)}, 0 1px 2px ${a(sh, 0.55)}, 0 4px 10px -6px ${a(p.btn, 0.45)}`
       : `inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px ${a(sh, 0.3)}, 0 8px 18px -8px ${a(p.btn, 0.6)}`,
     '--lk-data': a(p.data, p.dataA[0]), '--lk-data-strong': a(p.data, p.dataA[1]), '--lk-data-rgb': t3(p.data),
+    '--lk-mark': css(p.mark), '--lk-mark-warn': css(p.markWarn), '--lk-mark-bad': css(p.markBad), '--lk-mark-ink': css(p.markInk),
     '--lk-tile': D ? `linear-gradient(180deg, ${css(p.tileTop)}, ${css(p.tile)} 60%)` : css(p.tile),
     '--lk-lit': `inset 0 1px 0 ${a(p.lit, D ? 0.09 : 0.9)}`,
     '--lk-tile-lift': D ? `inset 0 1px 0 ${a(p.lit, 0.1)}, 0 0 0 1px ${a(p.hairc, Math.min(1, 0.06 * (p.firm || 1) * (p.firm ? 1.6 : 1)))}, 0 1px 2px ${a(sh, 0.4)}, 0 4px 10px -8px ${a(sh, 0.6)}`
@@ -231,9 +266,9 @@ function block(s, p) {
  * ink, with the focus ring and the mark's two colours. Everything else is its ground. */
 const ACCENT = new Set(['--action', '--action-wash', '--on-action', '--on-action-tint', '--action-rgb',
   '--lk-here', '--lk-here-mark', '--lk-here-rgb', '--lk-band',
-  '--lk-do', '--lk-do-hi', '--lk-on-do', '--lk-do-shadow', '--lk-data', '--lk-data-strong', '--lk-data-rgb', '--lk-wave', '--lk-chip', '--lk-link-line']);
+  '--lk-do', '--lk-do-hi', '--lk-on-do', '--lk-do-shadow', '--lk-data', '--lk-data-strong', '--lk-data-rgb', '--lk-wave', '--lk-chip', '--lk-link-line', '--lk-mark']);
 /** The accent keys of the record (what Brand blue takes from the look's own values). */
-const ACCENT_KEYS = ['link', 'linkLine', 'actionWash', 'onAction', 'here', 'hereMark', 'band', 'bandColor', 'btn', 'btnHi', 'onBtn', 'data', 'dataA'];
+const ACCENT_KEYS = ['link', 'linkLine', 'actionWash', 'onAction', 'here', 'hereMark', 'band', 'bandColor', 'btn', 'btnHi', 'onBtn', 'data', 'dataA', 'mark'];
 /** A theme with Brand blue: its ground, the look's own accents (Cobalt's, standard or high). */
 function branded(theme, cobalt) {
   const out = { ...theme, name: theme.name, label: theme.label + ' with Brand blue', brand: true, dark: { ...theme.dark }, light: { ...theme.light } };
@@ -278,6 +313,8 @@ function highOf(theme) {
     }
     const grounds = [p.bg, p.surface, p.card, p.panel, p.tile].map(rgb);
     for (const k of ['bad', 'warn', 'ok']) p[k] = stateOn(p[k], s, grounds, lad.states);
+    // the solid marks are made again on the high ladder's grounds (each theme's own, Cobalt's too)
+    for (const k of MARK_KEYS) delete p[k];
     p.dataA = lad.dataA; p.hair = p.hair.map((v) => Math.min(1, v * lad.hair)); p.tint = p.tint.map((v) => Math.min(1, v * lad.hair));
     p.firm = lad.hair; p.dim = lad.dim;
     // the days to come and every dimmed label: the least opacity that keeps ink-2 at 7:1 on the card and the window
@@ -324,6 +361,9 @@ function highOf(theme) {
       p.data = [+L.toFixed(4), +C.toFixed(4), +H.toFixed(2)];
     }
   }
+  // the marks on the high grounds, from Cobalt's standard marks by the same rule
+  const base = spec.themes.find((t) => t.default);
+  for (const s of ['dark', 'light']) out[s] = withMarks(s, out[s], base[s]);
   return out;
 }
 
@@ -396,6 +436,16 @@ function check(theme, high) {
       const cells = grounds.map((k) => { const v = wcag(over(rgb(p.data), al, g[k]), g[k]); if (DRAWN.includes(k) && v < 3) fails.push(`${theme.name}${high ? ' high' : ''} ${s} ${nm} on ${k} ${f(v)}`); return f(v) + (v < 3 && DRAWN.includes(k) ? ' **FAIL**' : ''); });
       tbl.push(`| ${nm} (${al} of ${hexOf(rgb(p.data))}) | 3:1 | ${cells.join(' | ')} |`);
     }
+    // the solid marks (rulings-5, 19): each 3:1 on the panel and the card; --lk-mark in the data ink's family (its hue
+    // within 12 degrees where the data ink has a hue); amber and rose marks at their states' hues
+    for (const [k, nm] of [['mark', 'mark'], ['markWarn', 'mark, amber'], ['markBad', 'mark, rose'], ['markInk', 'mark, ink']]) {
+      if (p[k] === undefined) { problems.push(`${s} ${nm} not set`); continue; }
+      row(`${nm} (${hexOf(rgb(p[k]))})`, rgb(p[k]), MARK_NEED, MARK_GROUNDS);
+    }
+    if (p.mark !== undefined && lchOf(p.data)[1] > R.neutral && hueGap(lchOf(p.mark)[2], lchOf(p.data)[2]) > 12)
+      problems.push(`${s} mark (H ${lchOf(p.mark)[2].toFixed(0)}) is not in the data ink's family (H ${lchOf(p.data)[2].toFixed(0)})`);
+    for (const [k, st] of [['markWarn', 'warn'], ['markBad', 'bad']]) if (p[k] !== undefined && hueGap(lchOf(p[k])[2], lchOf(p[st])[2]) > 20)
+      problems.push(`${s} ${k} (H ${lchOf(p[k])[2].toFixed(0)}) is not at its state's hue (H ${lchOf(p[st])[2].toFixed(0)})`);
     const btn = rgb(p.btn), band = over(rgb(p.bandColor || p.hereMark), p.band, g.card), rband = roseBand(s, g.panel, p);
     one(`the button's label (${css(p.onBtn)} on ${hexOf(btn)})`, wcag(rgb(p.onBtn), btn), 4.5, 'button');
     one(`the button (${hexOf(btn)}) on the panel`, wcag(btn, g.panel), 3, 'panel');
@@ -532,6 +582,8 @@ function main() {
   let md = `# Contrast tables of the night look's themes\n\nWritten by process/looks/night/palettes.cjs from palettes.json. WCAG 2 ratios (4.5:1 text, 3:1 marks); APCA Lc (APCA-W3 0.0.98G-4g${apcaOk ? ', checked against its published examples' : ', NOT verified'}); OKLab distances x100; colour vision simulated with Machado, Oliveira and Fernandes (2009), severity 1.0, in linear sRGB (colorspacious 1.1.2's matrices; cb.cjs tests the simulation against colorspacious's output). Cobalt's standard values are the look's own, read from look.src.css's token blocks (palettes.json keeps only its gradients). Each theme is checked with its own accents and with Brand blue (the look's own accents over its ground); a failure of the look's own smalt (on Cobalt, or with Brand blue) is reported as the look's and not counted.\n`;
   let std = '', hi = '', allP = [], allF = [], allL = [];
   const summary = [];
+  // every theme's solid marks (rulings-5, 19): Cobalt's are the look's own; the others are made from them
+  for (const t of spec.themes) for (const sc of ['dark', 'light']) t[sc] = withMarks(sc, t[sc], spec.themes.find((x) => x.default)[sc]);
   const cobalt = spec.themes.find((t) => t.default), cobaltH = highOf(cobalt);
   const Tc = tokensOf(cobalt), Hc = tokensOf(cobaltH);
   const accentDiff = (s) => Object.fromEntries(Object.entries(split(Hc[s])[1]).filter(([k, v]) => Tc[s][k] !== v));
@@ -586,5 +638,23 @@ ${hi}`);
   process.exitCode = allP.length || allF.length ? 1 : 0;
 }
 
-module.exports = { spec, rgb, lchOf, hexOf, parseHex, over, wcag, dE, linOf, ofLin, simulate, CVD, VISION, highOf };
+/** The solid marks of every theme, standard and high, dark and light, against their panel and card (rulings-5, 19):
+ *  the build of the look prints it (build.cjs). Returns { lines, fails }. Cobalt's are read from look.src.css afresh. */
+function marksReport() {
+  const lines = [], fails = [];
+  const base = spec.themes.find((t) => t.default);
+  for (const t0 of spec.themes) {
+    const t = { ...t0, dark: withMarks('dark', { ...t0.dark }, base.dark), light: withMarks('light', { ...t0.light }, base.light) };
+    for (const [th, hi] of [[t, false], [highOf(t), true]]) for (const sc of ['dark', 'light']) {
+      const p = th[sc];
+      const worst = MARK_KEYS.map((k) => [k, Math.min(...MARK_GROUNDS.map((g) => wcag(rgb(p[k]), rgb(p[g]))))]);
+      const bad = worst.filter(([, v]) => v < MARK_NEED);
+      bad.forEach(([k, v]) => fails.push(`${t.name}${hi ? ' high' : ''} ${sc} ${k} ${v.toFixed(2)}`));
+      lines.push(`${(t.name + (hi ? ' high' : '')).padEnd(15)} ${sc.padEnd(5)} ` + worst.map(([k, v]) => `${k} ${hexOf(rgb(p[k]))} ${v.toFixed(2)}`).join('  '));
+    }
+  }
+  return { lines, fails };
+}
+
+module.exports = { spec, rgb, lchOf, hexOf, parseHex, over, wcag, dE, linOf, ofLin, simulate, CVD, VISION, highOf, marksReport };
 if (require.main === module) main();

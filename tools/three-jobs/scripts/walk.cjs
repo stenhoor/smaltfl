@@ -1,7 +1,7 @@
 // walk.cjs: drive the prototype as a person would and take screenshots on the way, in one browser session.
 //
 //   node scripts/walk.cjs [--app DIR] [--page index.html] [--scenario today-empty] [--w 1440] [--h 900]
-//                         [--scheme light|dark] [--scale 1|2] [--out DIR] [--reduced] [--lenient] STEP...
+//                         [--scheme light|dark] [--scale 1|2] [--out DIR] [--reduced] [--lenient] [--scrollbars] STEP...
 //
 // Steps run in order. Each is one argument (quote it):
 //   shot:NAME              the window, to OUT/NAME.png, with one JSON line of measures
@@ -14,7 +14,8 @@
 //   fill:SELECTOR=TEXT     (the first = outside [brackets] and quotes divides them: fill:[data-act=search]=scope)
 //   wait:MS                waitfor:SELECTOR      gone:SELECTOR
 //   eval:JS                run in the page; what it returns is printed
-//   go:SCENARIO            another scenario; the page starts again
+//   go:SCENARIO            another scenario; the page starts again. A scenario with a place in it opens there, as a
+//                          reload does: go:today-empty/day/2024-03-19/findings is that day expanded, Findings open
 //   size:WxH               scheme:light|dark     back (the browser's button)
 //
 // A shot's measures: visible words in the window (hidden, covered and folded text left out); cellWords, the visible
@@ -108,11 +109,12 @@ const measure = (w) => {
   const has = (k) => { const i = a.indexOf(k); if (i < 0) return false; a.splice(i, 1); return true; };
   const app = path.resolve(take('--app', path.join(__dirname, '../app'))), page = take('--page', 'index.html');
   let scenario = take('--scenario', ''), w = +take('--w', 1440), h = +take('--h', 900), scheme = take('--scheme', 'light');
-  const scale = +take('--scale', 1), out = path.resolve(take('--out', path.join(process.cwd(), 'shots'))), reduced = has('--reduced'), lenient = has('--lenient');
+  const scale = +take('--scale', 1), out = path.resolve(take('--out', path.join(process.cwd(), 'shots'))), reduced = has('--reduced'), lenient = has('--lenient'), scrollbars = has('--scrollbars');
   if (!a.length) { console.error('usage: walk.cjs [options] STEP... (see the head of this file)'); process.exit(2); }
   fs.mkdirSync(out, { recursive: true });
   const errs = []; const { server, base } = await serve(app, errs);
-  const b = await chromium.launch();
+  // --scrollbars: scrollbars that take room, as a Windows browser draws them (Playwright hides them by default)
+  const b = await chromium.launch(scrollbars ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {});
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: scheme, reducedMotion: reduced ? 'reduce' : 'no-preference', hasTouch: w < 600, isMobile: w < 600, locale: 'en-US', timezoneId: 'UTC' });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
   const p = await ctx.newPage();

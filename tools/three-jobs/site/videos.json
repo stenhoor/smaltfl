@@ -8,7 +8,9 @@
     "scenario": "new-catalogue",
     "steps": [
       "A quiet morning: today went out on its own, every check passed.",
-      "I want certificates about to expire. N starts a new flow.",
+      "Each cell is a small picture of what its day found. Pointing shows it larger.",
+      "Tue Mar 19: a learned test told its rows from earlier days 71 times in 100. A coin gets 50.",
+      "Now, certificates about to expire. N starts a new flow.",
       "Three ways in. Someone may have made this one already.",
       "Certificates. Dashed is where it would sit: it reads inventory and evidence feeds.",
       "Its first run gives 51 certificates expiring soon, and a count by issuer.",
@@ -89,13 +91,15 @@
     "sub": "Wed Mar 27, 05:40 · a file arrived empty",
     "scenario": "today-empty",
     "steps": [
-      "Today is paused, and one line says why: access reviews arrived empty.",
-      "Zero rows this morning, where every day before had well over a thousand.",
-      "Eleven of forty outputs wait. Readers still see Tuesday, Mar 26.",
-      "I decide with D. Keeping Tuesday’s rows is already picked.",
-      "Readers keep Tuesday’s 1,438 apps; nothing goes out for today.",
+      "Today is paused: access reviews arrived empty.",
+      "1,438 rows yesterday, none today. The fall is ringed and measured.",
+      "Flip to Spread: the usual days sit together, today’s zero far off.",
+      "Two written rules held it: rows and scope. The learned tests had nothing to judge.",
+      "Eleven outputs wait, five in the product. Three of them feed the dashboard, still on Tuesday.",
+      "Keep Tuesday’s 1,438 apps, or publish today’s none.",
+      "I decide with D. Keeping Tuesday is already picked.",
       "Before I press it, it says what happens: eleven outputs stay on Tuesday.",
-      "Redrawn: readers keep Tuesday, and who decided, when and why is on record."
+      "Readers keep Tuesday; nothing waits now. Who decided is the mark on the day’s time line."
     ]
   },
   {
@@ -106,26 +110,27 @@
     "sub": "Mon Mar 11, 08:00 · Backups looks wrong; first a fill, then the corrected file",
     "scenario": "today-mislabel",
     "steps": [
-      "Today is paused: only 64% of backup rows say completed, where 94–97% is usual.",
-      "I want to see what it holds back.",
+      "Today is paused: Completed fell 30 points to 64%, and Partial rose to 33%.",
+      "See why opens the day wide: the story, and the Backups file beside it.",
+      "I want to see what it holds back, so I open the day in Pipeline.",
       "One file holds 11 of 40 outputs; the rose path runs to what waits.",
       "The other 29 went out as usual.",
       "Replay the morning, one step at a time.",
       "It arrived, stopped at its check, eleven outputs wait, and a decision is due.",
-      "Its panel opened on the cause: 33% partial, where 0.4–1.5% is usual.",
-      "The rows: a job that completed on Sunday says partial today.",
+      "Back on the day, its check opens on the numbers: 33% partial, where 0.4–1.5% is usual.",
+      "The rows: the last job says partial, the cell the finding is about.",
       "A third of backups can’t finish partly overnight. It’s the export, so I decide.",
       "Fill Monday from Sunday’s good rows, each one marked as filled.",
       "The reason goes on the record, and the foot says what will happen.",
       "Decided: eleven outputs went out, filled from Sun Mar 10.",
-      "In March’s list, Monday’s backups now say filled.",
+      "Back on the month, Monday is ticked: decided.",
       "Wednesday morning: a corrected file for Monday waits for a decision.",
-      "Monday’s story: held, filled from Sunday, then sent again.",
+      "Monday’s time line: held, filled from Sunday, then sent again.",
       "477 of 1,486 rows differ, all in one column.",
       "Partial as first sent, completed as sent again: the export’s mistake, fixed.",
       "Publish it, with the sender’s own words as the reason.",
-      "Monday now stands on its own rows: decided, corrected.",
-      "And March’s list now says Monday’s backups were corrected."
+      "Corrected: Monday stands on its own rows, 47 hours after it arrived.",
+      "On the month, Monday’s cell reads 47 h: its rows reached readers two days late."
     ]
   },
   {
@@ -136,23 +141,23 @@
     "sub": "Tue Mar 5, 08:25 · a learned check held the day; the business had changed",
     "scenario": "today-shift",
     "steps": [
-      "Today is paused: the mix of pipelines in the Logging file moved.",
+      "Today is paused: in the Logging file, log-dc fell 35 points and log-east rose 20.",
       "Someone wrote down what was going on: log pipelines move to the cloud.",
-      "The Logging file shows the move, pipeline by pipeline.",
-      "Data centres fell to 8.2% from about 43%; east and west took the rest.",
-      "The data is right. The check only knows the old mix, so it stopped.",
+      "The Logging file opens beside the day, its checks on one scale.",
+      "Data centres fell to 8.2% from about 43%; east rose to 53%.",
+      "The data is right. The check knows the old mix: 35% of rows moved, and it holds at 25%.",
       "So I publish as is: readers get the file as it arrived.",
       "The reason goes on the record: the migration was planned.",
       "Before I press it: eleven outputs go out with the file as it arrived.",
-      "Published as is. Readers see today, and the decision is on record.",
+      "Published as is: readers see today. The decision is the last mark on the day’s time line.",
       "Wednesday pauses again: the check still expects the old mix.",
-      "This time I go to the file’s checks and accept the new level.",
+      "This time I go to the file’s check and accept the new level.",
       "It holds a day when a quarter of rows move. Here 35% did.",
+      "Yesterday is in the week above: held the same way, and published as is.",
       "Only the flow’s owner may accept a new level, and that is me.",
-      "It remembers yesterday was held the same way, and published as is.",
       "Why: the migration is done. From today, this mix is the usual.",
       "Thursday went out with no pause: nothing waits, nothing to decide.",
-      "One table downstream still shows the move: marked unusual, and published."
+      "Its cell shows why: one table downstream still has the move, marked unusual and published."
     ]
   },
   {
@@ -166,7 +171,7 @@
       "A quiet Friday: every file arrived and nothing waits for us.",
       "The control board tightened WAF’s standard. Let’s find its rule.",
       "The file and its rule both come up. Open the file.",
-      "Its checks: a day holds when more than 15% of apps fail.",
+      "Its band: fail is 3.8% today, and a day holds when more than 15% of apps fail.",
       "Try the new limit, a tenth, on the last 14 days.",
       "None would have paused. The most was 4.0%, on Thu Mar 21.",
       "How tight could it go? Drag it down to 3%.",
@@ -175,9 +180,8 @@
       "It starts Monday, Mar 25. Days before keep the old rule.",
       "The standard changed, so it’s a business change. Write why.",
       "Record it: the change, who made it, when, and why.",
-      "WAF’s checks now say what applies from Monday.",
-      "On the calendar, Monday carries a flag: the change is coming.",
-      "In March’s list, its note keeps the reason and who made the change."
+      "WAF’s band now says what applies from Monday: a tenth.",
+      "On the calendar, Monday carries a flag: the change is coming."
     ]
   },
   {
@@ -189,6 +193,7 @@
     "scenario": "month-end",
     "steps": [
       "March is over, but Wed Mar 27 still waits for a decision.",
+      "Not keen on the blue? The user menu swaps the theme. Verdigris, then back.",
       "The status page answers first: one day paused, 30 of 31 published.",
       "So yes: quote 93.8, as published Sun Mar 31, with these two notes.",
       "Every day has a bar, and each one that needed someone says what was done.",
@@ -203,9 +208,9 @@
     "sub": "Mon Apr 1 · a why, answered with its evidence",
     "scenario": "month-end",
     "steps": [
-      "The panel’s March tab holds the month’s score.",
+      "The panel’s Month tab holds the month’s score.",
       "March’s score held steady: 93.8, up 0.3 since the first.",
-      "On the calendar, the 28th was a decided day: a fifteenth control arrived.",
+      "Its cell says Thu Mar 28 was restated: the control catalogue gained one.",
       "A leader asks why coverage fell on the 28th. I ask it the same way.",
       "Coverage over March: one step down on Thursday, with its reason written on it.",
       "It fell 8.3 points when a fifteenth control was declared. The score didn’t move.",
@@ -250,9 +255,9 @@
       "Pass 0, fail 0: nobody failed, there are simply no rows.",
       "Meanwhile readers still see Tuesday’s 1,438 rows, not a zero.",
       "This month only today is held. Sun Mar 10 was merely unusual.",
-      "To be sure, I open the file itself and look at its rows.",
-      "No rows arrived today. Tuesday’s rows, what readers see, sit just above.",
-      "The day’s brief puts the cause first, ready for my reply.",
+      "To be sure, I open the file itself and look at what arrived.",
+      "The CMDB lists 1,438 applications to review. Here: none.",
+      "From the day’s pipeline, its brief puts the cause first, ready for my reply.",
       "Copied as text. It goes straight back to the leader."
     ]
   }

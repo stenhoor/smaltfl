@@ -3,6 +3,7 @@
 //
 //   node scripts/tried-shots.cjs overview-3 look:kiln look:glass join:join-beak ...
 //   node scripts/tried-shots.cjs overview-4 --from DIR
+//   node scripts/tried-shots.cjs overview-5 --from DIR
 //
 // overview-3: a look is the whole window on the paused morning, taken from app/looks/ while they still fit; a join is a
 // cut of it (the selected day, the gutter, the panel's left part), and a second cut with a decided day selected in
@@ -10,6 +11,9 @@
 // overview-4: copied, cut and shrunk (ImageMagick's convert, to JPEG) from the judges' pictures of each candidate, which
 // were taken on the page of their round (DIR holds judge/<id>/ and judge2/<id>/, the round's working folder). The list
 // is TRIED below; site/content.json names the same files.
+// overview-5: the three versions of the open file's column, from the pictures the judges ranked them by (DIR holds
+// <version>/decided-1920x1080-col.png, the round's ev/ folder: Mon Mar 11's column at 1920x1080, twice the pixels),
+// shrunk whole. The list is TRIED5 below.
 const path = require('node:path'), fs = require('node:fs'), { execFileSync } = require('node:child_process');
 const here = path.join(__dirname, '..');
 const [pass, ...entries] = process.argv.slice(2);
@@ -30,10 +34,13 @@ const TRIED = [].concat(
   ['pal-cobalt-soft', 'pal-verdigris', 'pal-walnut', 'pal-pewter', 'pal-contrast', 'pal-plum', 'pal-deepsea', 'pal-graphite', 'pal-kiln'].map((id) => ['judge', id, 'paused.png', 720, null]),
 );
 
+// ['' (no round folder), id: its folder, picture, width, crop]
+const TRIED5 = ['ev-lanes', 'ev-tiles', 'ev-profile'].map((id) => ['', id, 'decided-1920x1080-col.png', 420, null]);
+
 if (entries[0] === '--from') {
   const from = entries[1];
-  if (!from || !fs.existsSync(from)) { console.error('--from takes the round\'s working folder (it holds judge/ and judge2/)'); process.exit(2); }
-  for (const [round, id, pic, width, crop] of TRIED) {
+  if (!from || !fs.existsSync(from)) { console.error('--from takes the round\'s working folder (it holds judge/ and judge2/, or the versions\' folders)'); process.exit(2); }
+  for (const [round, id, pic, width, crop] of (pass === 'overview-5' ? TRIED5 : TRIED)) {
     const src = path.join(from, round, id, pic), to = path.join(out, id + '.jpg');
     if (!fs.existsSync(src)) { console.log('MISSING', src); continue; }
     execFileSync('convert', [src].concat(crop ? ['-crop', crop, '+repage'] : [], ['-resize', width + 'x', '-strip', '-quality', '80', to]));

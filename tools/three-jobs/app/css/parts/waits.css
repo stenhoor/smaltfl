@@ -50,6 +50,8 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-reach { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .wd-reach > .wd-prod { align-self: center; }
 .wd-arr { display: flex; align-items: center; flex: none; }
+/* the pipeline and its arrow as one piece: the arrow points from the pipeline's middle wherever the piece stands */
+.wd-lead { display: flex; align-items: center; gap: inherit; flex: none; min-width: 0; }
 .wd-arr-svg { display: block; fill: none; stroke: var(--muted); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
 
 .wd-pipe { display: flex; flex-direction: column; gap: 2px; flex: none; min-width: 0; }
@@ -299,3 +301,92 @@ button.wd-dash:hover .wd-dword { color: var(--ink-2); text-decoration: underline
 [data-fit="compact"] .wd-band { gap: 2px; padding: 2px 3px; }
 [data-fit="compact"] .wd-band .wd-tag { display: none; }
 [data-fit="compact"] .wd-band .wd-t { width: 7px; height: 9px; aspect-ratio: auto; flex: none; }
+
+/* ------------------------------------------------------------------------------- a wide column (ruling 19) ---- */
+/* where what waits has a wide column of its own (the expanded day's story column, 640 px or more; never the day's panel
+   beside the month), it grows before room is left empty under it: the product's box across the column, every tile
+   larger, the named tables at 15 px. Drawn from the part's own width by the style sheet alone (a container query), so
+   nothing is measured and nothing can swing. Across the column at any height; larger only in a window tall enough
+   (1150 px), where the column has the room under it */
+/* a column of 440 px or more (the open day's story column at 1410 px): the product's box takes the room the pipeline
+   leaves, its held tables named at 13 px in columns with air between them, and its foot clear of the dashboard's line */
+@container wd (min-width: 440px) {
+  .wd-prod, .wd-past .wd-prod { flex: 1 1 auto; max-width: none; }
+  .wd-prod { padding-bottom: 8px; gap: 4px; }
+  .wd-named { padding: 4px 8px 6px; gap: 2px; }
+  .wd-named .wd-nlist { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); column-gap: 12px; row-gap: 4px; }
+  .wd-named .wd-nrow { grid-column: auto; grid-template-columns: 8px minmax(0, 1fr); column-gap: 6px; }
+  .wd-nname { font-size: var(--t-13); line-height: 16px; }
+  .wd-dash { line-height: 16px; }
+}
+/* 640 px or more (the open day's story column): the pipeline's boxes at the top of the reach, level with the product's
+   box, never centred against it with room above them */
+@container wd (min-width: 640px) {
+  .wd-reach { gap: 8px; align-items: flex-start; }
+  .wd-reach > .wd-prod { align-self: stretch; }
+  .wd-named .wd-nlist { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+}
+@media (min-height: 1150px) {
+@container wd (min-width: 640px) {
+  .wd-reach { gap: 10px; align-items: flex-start; }
+  .wd-arr-svg { width: 22px; height: 14px; }
+  .wd-pipe, .wd-two .wd-pipe { display: grid; grid-template-columns: auto auto; align-items: start; gap: 6px; }
+  .wd-box, .wd-two .wd-box { gap: 6px; padding: 7px 10px 9px; }
+  .wd-lab { line-height: 16px; }
+  .wd-cnt { font-size: var(--t-13); line-height: 16px; gap: 3px; }
+  .wd-marks, .wd-two .wd-marks { grid-template-columns: repeat(var(--wd-cols), 11px); gap: 5px; }
+  .wd-marks .wd-t, .wd-two .wd-marks .wd-t { width: 11px; height: 14px; border-radius: 2px; }
+  .wd-two .wd-marks .wd-tmark { grid-column: auto; width: 11px; height: 14px; }
+  .wd-two .wd-marks .wd-tmark svg { width: 12px; height: 12px; }
+  .wd-prod, .wd-past .wd-prod { flex: 1 1 auto; max-width: none; gap: 8px; padding: 10px 14px 12px; }
+  .wd-pname { font-size: var(--t-15); line-height: 20px; }
+  .wd-pfrac { height: 24px; line-height: 24px; font-size: var(--t-15); }
+  .wd-pfrac b, .wd-quiet .wd-pfrac b { font-size: var(--t-24); line-height: 24px; }
+  .wd-named { padding: 8px 12px 10px; gap: 6px; }
+  .wd-nhead { font-size: var(--t-13); line-height: 16px; }
+  .wd-tag { font-size: var(--t-13); line-height: 16px; }
+  .wd-nlist, .wd-qprod .wd-nlist { grid-template-columns: 12px minmax(0, 1fr); column-gap: 10px; row-gap: 6px; }
+  .wd-nrow .wd-t, .wd-band .wd-t, .wd-fresh .wd-t, .wd-rest .wd-t { width: 12px; height: 15px; }
+  .wd-nname { font-size: var(--t-15); line-height: 20px; }
+  .wd-dg { width: 14px; height: 14px; }
+  /* the held tables in columns across the box, as a day that went out names its tables */
+  .wd-named .wd-nlist { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 18px; row-gap: 6px; }
+  .wd-named .wd-nrow { grid-column: auto; grid-template-columns: 12px minmax(0, 1fr); column-gap: 10px; }
+  .wd-band { gap: 5px; padding: 4px 8px; }
+  .wd-went { gap: 8px; padding-left: 12px; }
+  .wd-wcount .wd-g { width: 14px; height: 14px; }
+  .wd-fresh { gap: 5px; }
+  .wd-dash { font-size: var(--t-13); line-height: 18px; padding-left: 12px; }
+  .wd-dash .wd-dg { width: 15px; height: 15px; }
+  .wd-dash b { font-size: var(--t-15); }
+  /* a day that went out: the one mark larger */
+  .wd-frac { font-size: var(--t-15); line-height: 20px; }
+  .wd-mini { gap: 5px; }
+  .wd-mini .wd-t { width: 11px; height: 14px; }
+}
+}
+/* a day decided: every table of the product named, drawn only in a wide column of a tall window (below) */
+.wd-wnamed { display: none; }
+.wd-wlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; min-width: 0; }
+.wd-wrow { grid-column: auto; grid-template-columns: 12px minmax(0, 1fr); column-gap: 10px; }
+.wd-wrow .wd-nname { color: var(--ink-2); }
+.wd-wrow[data-held] .wd-nname { color: var(--ink); font-weight: 500; }
+@media (min-height: 1150px) {
+  @container wd (min-width: 640px) {
+    .wd-has-wide .wd-wnamed { display: grid; gap: 8px; padding: 8px 12px 10px; border-radius: 5px; background: var(--wd-ground-hi); }
+    .wd-has-wide .wd-wnamed > .wd-tag { justify-self: start; }
+    .wd-has-wide .wd-tiles, .wd-has-wide .wd-went { display: none; }
+  }
+}
+/* the same wide column in a window tall enough for it: where something did not go out (the part draws .wd-roomy only
+   then; a day where everything went out is the one line, rulings-5 17), the reach in its quiet form (every section's
+   tiles, the product's tables named in columns) in place of the one line, as the panel draws it where it has room.
+   Not on a day with no finding (data-calm): there the ranked list takes the column's height */
+@media (min-height: 1150px) {
+  @container wd (min-width: 640px) {
+    .wd-out:not([data-calm]):has(> .wd-roomy) > .wd-one { display: none; }
+    .wd-out:not([data-calm]) > .wd-roomy { display: grid; }
+    .wd-qprod .wd-nlist { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); column-gap: 18px; }
+    .wd-qprod .wd-nrow { grid-column: auto; grid-template-columns: 12px minmax(0, 1fr); column-gap: 10px; }
+  }
+}
