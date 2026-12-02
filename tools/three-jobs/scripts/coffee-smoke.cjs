@@ -181,12 +181,15 @@ const look = ({ w, sizes, weights, home }) => {
     await page.click('[data-act=cf-take]'); await settle(page);
     got = await page.evaluate(() => ({ taken: State.taken(), solid: [...document.querySelectorAll('[data-act=cf-tile][data-taken]')].map((t) => t.dataset.file), name: (document.querySelector('.cf-file-name') || {}).textContent,
       head: document.querySelector('.cf-headline b').textContent, toast: [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | ') }));
+    say('on the first morning the headline counts what waits, before and after a take', /^Eight files are waiting\.$/.test(before.trim()) && /^Seven of eight files waiting\.$/.test(got.head.trim()) ? [] : [JSON.stringify({ before, after: got.head })]);
     say('Take it in takes the source and opens the next file', got.taken.join() === 'web_orders' && got.solid.join() === other && got.name && got.name !== other && got.head !== before && /taken in/.test(got.toast) ? [] : [JSON.stringify(got)]);
     say('the toast after a take says “not checked”', /not checked/.test(got.toast) ? [] : ['toast: ' + got.toast]);
     // Next brings Thu Oct 2's files: a second column of tiles
     await page.click('[data-act=demo-next]'); await settle(page);
     got = await page.evaluate(() => ({ today: State.today().d, days: [...new Set([...document.querySelectorAll('[data-act=cf-tile]')].map((t) => t.closest('.cf-cell').dataset.day))] }));
     say('Next brings Thu Oct 2’s files, a second column', got.today === '2025-10-03' && got.days.includes('2025-10-02') && got.days.includes('2025-10-01') ? [] : [JSON.stringify(got)]);
+    const led = await page.evaluate(() => document.querySelector('.cf-headline b').textContent.trim());
+    say('on a later morning the headline leads with what came: new files, then what waits', /^[A-Z][a-z]+ new files?, \d+ waiting\.$/.test(led) ? [] : [led]);
     got = await page.evaluate(() => {
       const open = document.querySelector('.cf-tile[data-open]'), f = State.arrived().find((x) => x.name === (open && open.dataset.file));
       const head = open && document.querySelector('.cf-dayh[data-day="' + open.closest('.cf-cell').dataset.day + '"]');

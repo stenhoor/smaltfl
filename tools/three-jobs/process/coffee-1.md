@@ -295,6 +295,32 @@ across sources (a product code is values in the tills' files and an id in the wh
 holds); the themes other than Cobalt, where the look's own "where you are" colour is not a blue; the phone's legend on
 one line.
 
+### The third look
+
+The same three once more (`process/workflows/coffee-judge-3.js`), on the page after the second pass:
+
+| Lens | First | Second | Third |
+|---|---|---|---|
+| The owner's eyes | 5.5 | 6.5 | 7 |
+| A first morning | 6 | 7 | 7.5 |
+| The craft | 5 | 6.5 | 7.5 |
+
+No blocker; all three said yes to the morning. "The second pass made the page hold"; "polished but not exciting, with
+no moment as strong as Larkspur's paused day". What was half done, and is now done: the amber nought of a file with
+no rows showed only in a wide column (it shows at every size, inside the paper in a slim one); on a number's card a
+decade's name ran into a long end ("10k47,440": a decade is now named only where the two ends leave it room); a time
+said its first value but not its pattern (the pattern of its date is a chip, amber where it is not year first:
+`DD.MM.YYYY`, `M/D/YYYY · 12h`); a slim column was a row of identical marks (each keeps a small bar of its rows); after
+the first morning the headline counted the whole backlog (it leads with what came: "Eight new files, 112 waiting.");
+a file opened from the search left the focus on the page (it goes to the file's tile); a sender's name that would be
+cut gives way whole; the first rows fade at the right where they are cut; the bar's key says what it measures
+("rows, of its largest"); a header-only file's nought is large.
+
+Left from the third look, by choice or for the walk: a file with one row or none leaves its panel mostly empty; a
+taken-in row could stand out more at 3440; a count column's zeros are not counted on its card as a number's are; a
+file sent again does not say whether its bytes differ from the first; the open tile under keyboard focus carries its
+brackets and the focus ring at once; on a laptop after a fortnight the newest day keeps its rows but not its time.
+
 ### A first flow, tried in a scratch folder
 
 Nothing in the page is loaded from this. So that the first flow can be added with the owner without hitting a wall,
@@ -321,7 +347,7 @@ These are for the maintainers to weigh once the walk has shown which matter; non
 
 ### Checks
 
-`node scripts/coffee-smoke.cjs` (59 cases): the page at 3440x1270, 1920x1080, 1410x990, 1366x768 and 390x844, dark and
+`node scripts/coffee-smoke.cjs` (61 cases): the page at 3440x1270, 1920x1080, 1410x990, 1366x768 and 390x844, dark and
 light, with scrollbars hidden and taking room: no page error, nothing past the window's edge, the type scale, one
 filled button, no sentence at rest but the headline; then its acts, the folder after fourteen and thirty mornings,
 the colours' jobs, the bars, the file that did not come, the key carried from a source's first file, a file past the
@@ -361,8 +387,7 @@ Decisions left for the owner, each built one way for now:
 
 ## What is left
 
-- A third look was not taken: the second found no blocker, and what it named is fixed and held by the checks.
+- What the third look left is listed under it above; nothing in it stops the morning.
 - A unit on money columns, what a row is in words, and a time's zone wait for the screen that describes a source.
-- In a slim column a file is a small paper mark; a bar a day there would turn each row into its own small chart.
 - One walkthrough is recorded for the coffee company (`scripts/journeys/d1.cjs`, the first morning); the moments
   after it are to be captured as they are built.

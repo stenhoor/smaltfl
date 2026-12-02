@@ -56,7 +56,8 @@ Nothing is kept across a reload, and nothing in the browser's storage.
 
 ## The overview, "Let's get started"
 
-One headline; the folder at the left; one file open at the right; one filled button.
+One headline (on the first morning what waits; on a later one what came that morning, then what waits); the folder at
+the left; one file open at the right; one filled button.
 
 **Colour has four jobs, and none is said by colour alone.** A file that waits is cerulean (a dashed paper, softly
 filled), and so are the dot for what came this morning and the brackets round the open file. A file taken in is solid,
@@ -69,8 +70,9 @@ been found sound.
 (`plan()`): the newest days wide (the paper, the rows, the size, the time it came), then narrower (the paper and the
 rows), then slim marks; the days to come are a faint tail, with the place where a source's first file will stand.
 From a source's second file on, each of its files has a bar: its rows against that source's largest so far, on an even
-scale, so a short file among full ones shows at a glance (no bar while every file of a source has the same rows). A
-file with its header alone has an empty paper and an amber nought. A file that was due by its source's cadence and has
+scale, so a short file among full ones shows at a glance (no bar while every file of a source has the same rows; a
+slim column keeps a small bar under its mark, so a row of old days reads as its own chart). A file with its header
+alone has an empty paper and an amber nought, at every size. A file that was due by its source's cadence and has
 not come is an amber paper struck through, where its tile would stand, and the folder's key counts them. The folder takes the width it needs (22 to 45% of the page,
 half on a laptop) and the open file the rest. Over the first fourteen mornings it never scrolls sideways; past what
 fits, and on a phone, the days scroll inside its box, which opens on the newest, the names fixed. The arrow keys move
@@ -80,8 +82,9 @@ across the tiles (one tab stop); Enter opens.
 large numbers, how it is written among them, and the sender's own reason where it came late or again; what names a
 row, said once at the head of the columns and drawn on its own cards (amber with its repeats where it does not hold,
 with what does hold in this file beside it); a card a column in the file's order, its kind one of seven
-words (id, values, number, time, date, text, list) and its picture drawn from "A column's shape" below; then its first
-rows as they are in the file. *Take it in* takes the file's source in for the session: the toast and the folder say
+words (id, values, number, time, date, text, list) and its picture drawn from "A column's shape" below (a time says its
+first value as written and the pattern of its date, amber where that is not year first); then its first rows as they
+are in the file. *Take it in* takes the file's source in for the session: the toast and the folder say
 "taken in" and "not checked yet", since nothing is judged.
 
 Hooks (`data-act`): `cf-tile` (with `data-file`), `cf-take`, `cf-done`, `cf-col` (with `data-col`). Another part of the
@@ -135,6 +138,6 @@ see it arrive.
 ## Checks
 
     node scripts/coffee-smoke.cjs          # the page at five windows, dark and light, scrollbars hidden and taking room;
-                                           # its acts, the folder over fourteen and thirty mornings, the keyboard, the phone (59 cases)
+                                           # its acts, the folder over fourteen and thirty mornings, the keyboard, the phone (61 cases)
     node scripts/coffee-search-smoke.cjs   # Search or ask: focus, keys, what it finds, what it opens (20 cases)
     node scripts/served.cjs                # opens coffee/index.html with the rest of the folder

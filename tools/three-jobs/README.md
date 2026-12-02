@@ -87,7 +87,7 @@ outside its own folder, nothing kept in the browser outside its own keys, and th
 address. `node scripts/walk.cjs` drives the page and takes screenshots with measures (words,
 `cellWords`, `cellNames`, sentences); `node scripts/try-shots.cjs none OUT` takes the overview's standard pictures
 (`--palette`, `--sources N --off K`, `--only`); `node process/looks/night/palettes.cjs` checks the themes.
-The coffee company's page has its own: `node scripts/coffee-smoke.cjs` (59 cases: every size, its acts, the folder over
+The coffee company's page has its own: `node scripts/coffee-smoke.cjs` (61 cases: every size, its acts, the folder over
 a fortnight of mornings, the keyboard, the phone), `node scripts/coffee-search-smoke.cjs` (20) and
 `node scripts/make-coffee.mjs --data DIR --check` (`app/coffee/` is what the pin makes).
 

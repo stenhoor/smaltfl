@@ -181,9 +181,14 @@
        6.5,
        7,
        6.5
+      ],
+      "round3": [
+       7,
+       7.5,
+       7.5
       ]
      },
-     "line": "Round 1 before the fixes, round 2 after them. No blocker left."
+     "line": "Three looks, a fix round after each. No blocker since the second."
     }
    ],
    "overrule": [
