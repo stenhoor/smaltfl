@@ -1,0 +1,236 @@
+/* coffee.css: the coffee company's own pages (coffee/views/start.js, coffee/views/empty.js). Prefix .cf-.
+
+   Tokens only: the kit's surfaces and the look's own (--lk-card, --lk-tile, --lk-mark, --lk-here-mark, --lk-label).
+   Data marks are the look's solid mark colour (--lk-mark), 3:1 against the card in both schemes; a file waiting is that
+   mark hollow and dashed, a file taken in the same mark solid, so a state is never told by colour alone. Where you are
+   (the file open) is the look's cerulean corners. Nothing here is rose: nothing waits for a decision.
+
+   Layout. Base, a phone: the headline, the folder (it scrolls sideways inside its own box), the file, the page
+   scrolling. From 960 px the page fills the view's height (the view host is then the scroller and has a height of its
+   own): the folder at the left and the file at the right, each scrolling on its own, their scrollbars' room kept so
+   that nothing laid out by width changes when one comes. The folder's own room (a container) decides how much a
+   source's label and a day's column say. */
+
+/* the label face: short labels, uppercase */
+.cf-label { font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.cf-mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* the rail's flows, none yet (js/shell.js draws the line) */
+.sh-flows-none { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; padding: 0 var(--s-2); color: var(--muted); font-size: var(--t-13); }
+
+/* ───────────────────────────────────────────────────────────────────────────────────────────────── the page ── */
+.cf { display: flex; flex-direction: column; gap: var(--s-4); max-width: 3120px; margin: 0 auto; min-width: 0; }
+.cf-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-2) var(--s-5); min-width: 0; }
+.cf-headline { margin: 0; }
+.cf-headline > span { display: block; font-size: var(--t-17); font-weight: 500; letter-spacing: -0.01em; margin-top: 4px; }
+.cf-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-width: 0; }
+
+.cf-folder, .cf-file { position: relative; min-width: 0; border-radius: var(--r-3); background: var(--lk-card, var(--well)); box-shadow: var(--lk-card-edge, 0 0 0 1px var(--hair)); }
+.cf-folder { display: flex; flex-direction: column; container: cf-folder / inline-size; padding: var(--s-4) 0 var(--s-3); }
+.cf-file { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-4); }
+
+@media (min-width: 960px) {
+  .sh-view:has(> .cf) { scrollbar-gutter: stable; }
+  .cf { height: 100%; }
+  .cf-stage { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .cf-file { overflow: hidden auto; scrollbar-gutter: stable; scrollbar-width: thin; overscroll-behavior: contain; padding: var(--s-5) var(--s-5) var(--s-6); }
+  .cf-folder { min-height: 0; }
+}
+/* from a wide view the two stand side by side, both as tall as the view */
+@media (min-width: 1360px) {
+  .cf-stage { grid-template-columns: minmax(520px, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); gap: var(--s-5); }
+  .cf-folder { overflow: hidden; }
+}
+@media (min-width: 2400px) {
+  .cf-stage { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); }
+}
+
+/* a section's head: its title, its figures, its key */
+.cf-sec-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); padding: 0 var(--s-4) var(--s-3); }
+.cf-sec-t { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-15); font-weight: 600; color: var(--ink); }
+.cf-sec-t > .ico { color: var(--muted); }
+.cf-figs { display: inline-flex; align-items: baseline; gap: var(--s-4); }
+.cf-fig { display: inline-flex; align-items: baseline; gap: 6px; }
+.cf-fig > b { font-family: var(--mono); font-size: var(--t-15); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cf-legend { display: inline-flex; align-items: center; gap: var(--s-4); margin-left: auto; }
+.cf-key { display: inline-flex; align-items: center; gap: 6px; }
+
+
+/* ──────────────────────────────────────────────────────────────────────────────────────────────── the folder ── */
+.cf-grid-scroll { flex: 1 1 auto; min-height: 0; overflow: auto hidden; scrollbar-width: thin; overscroll-behavior-x: contain; padding: 0 var(--s-4); }
+@media (min-width: 1360px) { .cf-grid-scroll { overflow: auto; scrollbar-gutter: stable; } }
+.cf-grid {
+  --cf-lab: 132px; --cf-colw: 14px; --cf-on: 30px; --cf-row: 52px; --cf-pw: 14px; --cf-ph0: 12px; --cf-ph1: 18px;
+  display: grid; grid-auto-rows: auto; align-items: stretch; min-width: 0;
+}
+@container cf-folder (min-width: 600px) { .cf-grid { --cf-lab: 196px; --cf-colw: 16px; --cf-on: 28px; --cf-row: 54px; --cf-pw: 17px; --cf-ph0: 14px; --cf-ph1: 22px; } }
+@container cf-folder (min-width: 900px) { .cf-grid { --cf-lab: 240px; --cf-colw: 26px; --cf-on: 44px; --cf-row: 70px; --cf-pw: 22px; --cf-ph0: 16px; --cf-ph1: 28px; } }
+@container cf-folder (min-width: 1300px) { .cf-grid { --cf-lab: 270px; --cf-colw: 34px; --cf-on: 60px; --cf-row: 74px; --cf-pw: 26px; --cf-ph0: 16px; --cf-ph1: 36px; } }
+
+/* the corner and the days' heads stay at the top while the rows scroll */
+.cf-corner, .cf-dayh { position: sticky; top: 0; z-index: 2; background: var(--lk-card, var(--well)); }
+.cf-corner { left: 0; z-index: 3; display: flex; align-items: flex-end; padding: 0 var(--s-2) 6px 0; }
+.cf-dayh { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding: 0 0 6px; box-shadow: inset 0 -1px 0 var(--hair); }
+.cf-dayh > .cf-label { font-size: 11px; }
+.cf-dayn { font-family: var(--mono); font-size: var(--t-13); font-weight: 500; line-height: 18px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cf-dayh[data-weekend] .cf-dayn { color: var(--muted); }
+@container cf-folder (max-width: 899px) { .cf-dayh:not([data-in]):not([data-today]) > .cf-label { visibility: hidden; } .cf-dayh:not([data-in]) .cf-dayn { font-size: var(--t-12); } }
+.cf-dayh[data-today] { box-shadow: inset 0 -2px 0 var(--ink-2); }
+.cf-dayh[data-today] .cf-dayn { color: var(--ink); font-weight: 600; }
+
+/* a group: its name over its rows */
+.cf-group { position: sticky; left: 0; display: flex; align-items: center; gap: var(--s-2); padding: var(--s-4) 0 var(--s-1); }
+.cf-group-n { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
+
+/* a source: its name, who sends it, how its files are written */
+.cf-src { position: sticky; left: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px var(--s-2);
+  min-height: var(--cf-row); padding: 6px var(--s-3) 6px 0; background: var(--lk-card, var(--well)); box-shadow: inset 0 -1px 0 var(--hair); }
+.cf-src-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-13); font-weight: 500; line-height: 18px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-src-tick { flex: none; color: var(--ok); }
+.cf-src-meta { grid-column: 1; display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.cf-src-meta > .cf-label { overflow: hidden; text-overflow: ellipsis; }
+.cf-src-n { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+@container cf-folder (max-width: 599px) { .cf-src-n { display: none; } }
+
+/* how a file is written: chips of the thing itself */
+.cf-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.cf-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: var(--r-1); background: var(--tint-2); box-shadow: inset 0 0 0 1px var(--hair);
+  font-family: var(--mono); font-size: var(--t-12); font-weight: 500; line-height: 1; color: var(--ink-2); white-space: pre; }
+.cf-chips-sm { flex-wrap: wrap; justify-content: flex-end; max-width: 72px; }
+.cf-chips-sm > .cf-chip { height: 18px; padding: 0 5px; }
+
+/* a day of a source: its tiles, or a place */
+.cf-cell { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; min-height: var(--cf-row); padding: 6px 1px 6px; box-shadow: inset 0 -1px 0 var(--hair); }
+.cf-cell[data-weekend], .cf-dayh[data-weekend] { background-color: var(--tint-1); }
+.cf-cell[data-in] { background-image: linear-gradient(rgb(var(--lk-data-rgb, var(--action-rgb)) / .05), rgb(var(--lk-data-rgb, var(--action-rgb)) / .05)); }
+.cf-keep { flex: none; }
+.cf-cell[data-today] { box-shadow: inset 0 -1px 0 var(--hair), inset 1px 0 0 var(--hair-2); }
+
+/* a file: a paper, hollow and dashed while it waits, solid once taken in; its height its rows */
+.cf-tile { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 22px; padding: 4px 3px 0; border-radius: var(--r-1);
+  color: var(--muted); cursor: pointer; transition: background-color var(--d-1) var(--ease); }
+.cf-tile:hover { background: var(--tint-2); }
+.cf-tile:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: 1px; }
+.cf-paper { display: block; width: var(--cf-pw, 14px); height: calc(var(--cf-ph0, 12px) + var(--cf-ph1, 18px) * var(--r, .5)); overflow: visible; transition: transform var(--d-2) var(--ease); }
+.cf-paper[data-small] { width: calc(var(--cf-pw, 14px) * .72); height: calc((var(--cf-ph0, 12px) + var(--cf-ph1, 18px) * var(--r, .5)) * .8); }
+.cf-key .cf-paper { width: 10px; height: 14px; }
+.cf-paper-body { fill: none; stroke: var(--lk-mark, var(--chart-ink)); stroke-width: 1.5; stroke-dasharray: 3 2; stroke-linejoin: round; }
+.cf-paper-fold { fill: none; stroke: var(--lk-mark, var(--chart-ink)); stroke-width: 1.25; stroke-linejoin: round; }
+.cf-paper[data-taken] .cf-paper-body { fill: var(--lk-mark, var(--chart-ink)); stroke-dasharray: none; }
+.cf-paper[data-taken] .cf-paper-fold { stroke: var(--lk-card, var(--surface)); }
+.cf-tile-n { font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; line-height: 14px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+@container cf-folder (max-width: 599px) { .cf-tile-n { display: none; } .cf-tile { padding-bottom: 2px; } }
+.cf-tile-v { position: absolute; top: -6px; right: -4px; font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; line-height: 14px; color: var(--ink-2); }
+.cf-tile-late { position: absolute; top: -4px; left: -3px; color: var(--ink-2); background: var(--lk-card, var(--well)); border-radius: var(--r-full); }
+.cf-tile[data-open] .cf-tile-n { color: var(--ink); }
+/* the file open: the look's corners round it, over a wash (where you are) */
+.cf-tile[data-open] { background: rgb(var(--lk-here-rgb, var(--action-rgb)) / .12); }
+.cf-tile[data-open]::after { content: ""; position: absolute; inset: -3px; pointer-events: none; --c: var(--lk-here-mark, var(--action)); --a: 7px; --t: 2px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--a) var(--t), linear-gradient(var(--c), var(--c)) top left / var(--t) var(--a),
+    linear-gradient(var(--c), var(--c)) top right / var(--a) var(--t), linear-gradient(var(--c), var(--c)) top right / var(--t) var(--a),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--a) var(--t), linear-gradient(var(--c), var(--c)) bottom left / var(--t) var(--a),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--a) var(--t), linear-gradient(var(--c), var(--c)) bottom right / var(--t) var(--a);
+  background-repeat: no-repeat; }
+
+/* a day still to come, or one that came without a file: a faint place where a file would stand */
+.cf-place { display: inline-grid; place-items: center; width: 14px; height: 18px; margin-bottom: 2px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--muted); }
+.cf-place[data-due] { box-shadow: none; outline: 1.5px dashed var(--edge-control); outline-offset: -1.5px; }
+.cf-place[data-later] { width: 4px; height: 4px; margin-bottom: calc(var(--cf-ph0, 12px) / 2); border-radius: var(--r-full); box-shadow: none; background: var(--edge-control); opacity: .7; }
+.cf-key > .cf-place[data-later] { margin: 0 3px; }
+.cf-place[data-first] { width: 22px; height: 26px; box-shadow: none; outline: 1.5px dashed var(--muted); outline-offset: -1.5px; }
+
+/* a file's facts, on hover */
+.cf-hc-facts { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); font-size: var(--t-12); color: var(--muted); }
+.cf-hc-facts b { color: var(--ink); font-weight: 600; }
+.cf-hc-facts .ico { vertical-align: -2px; }
+
+/* ────────────────────────────────────────────────────────────────────────────────────────────────── the file ── */
+.cf-file-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); }
+.cf-file-id { display: grid; gap: 4px; min-width: 0; }
+.cf-file-name { font-size: var(--t-17); font-weight: 500; line-height: 24px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-file-src { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-3); min-width: 0; }
+.cf-file-srcname { font-size: var(--t-13); font-weight: 500; color: var(--ink-2); }
+.cf-taken { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); }
+.cf-taken > .cf-label { color: var(--ok); }
+.cf-late { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
+
+.cf-facts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3) var(--s-5); padding: var(--s-3) 0; box-shadow: inset 0 1px 0 var(--hair), inset 0 -1px 0 var(--hair); }
+.cf-fact { display: inline-flex; flex-direction: column; gap: 2px; }
+.cf-fact > b { font-family: var(--mono); font-size: var(--t-20); font-weight: 600; line-height: 26px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cf-facts > .cf-chips { margin-left: auto; align-self: center; }
+
+.cf-sub-h { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.cf-sub-n { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
+
+/* the header line: every column's kind in its order, what names a row lifted and joined over it */
+.cf-hdr-wrap { display: grid; gap: 0; }
+.cf-arch { position: relative; height: 40px; }
+.cf-arch-svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 14px; overflow: visible; }
+.cf-arch-line { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-linejoin: round; }
+.cf-arch-tag { position: absolute; top: 0; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: var(--r-full);
+  background: var(--raise-bg); box-shadow: var(--raise); font-size: var(--t-12); color: var(--ink-2); white-space: nowrap; }
+.cf-arch-tag[data-side="start"] { transform: translateX(-12px); }
+.cf-arch-tag[data-side="end"] { transform: translateX(12px); }
+.cf-arch-tag > b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.cf-hdr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; }
+.cf-hseg { display: grid; place-items: center; height: 28px; border-radius: var(--r-1); background: var(--tint-2); color: var(--muted); cursor: pointer; transition: background-color var(--d-1) var(--ease); }
+.cf-hseg:hover { background: var(--tint-3); color: var(--ink); }
+.cf-hseg:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: 1px; }
+.cf-hseg[data-key] { background: var(--ink-2); color: var(--surface); }
+.cf-hseg[data-blanks] { background-image: repeating-linear-gradient(135deg, var(--hair-2) 0 1.5px, transparent 1.5px 5px); }
+
+/* every column as what it holds */
+.cf-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: var(--s-2); }
+.cf-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px 10px; border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--lk-tile-lift, var(--raise)); }
+.cf-col:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: 2px; }
+.cf-col[data-key] { box-shadow: var(--lk-tile-lift, var(--raise)), inset 0 0 0 1.5px var(--ink-2); }
+.cf-col-h { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cf-col-i { flex: none; min-width: 16px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
+.cf-col-name { min-width: 0; font-size: var(--t-13); font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-col-key { flex: none; color: var(--ink); }
+.cf-col-kind { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex: none; color: var(--muted); }
+.cf-col-pic { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cf-pic { display: block; width: 100%; height: 40px; overflow: visible; }
+.cf-pic-base { stroke: var(--chart-axis); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cf-pic-bar { fill: var(--lk-mark, var(--chart-ink)); }
+.cf-pic-rest { fill: none; stroke: var(--lk-mark, var(--chart-ink)); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
+.cf-pic-blank { fill: url(#cf-hatch); stroke: var(--lk-mark, var(--chart-ink)); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.cf-col-foot { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); min-width: 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.cf-col-foot > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-col-axis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; justify-items: center; }
+.cf-col-hours { color: var(--muted); }
+.cf-val { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; }
+.cf-val > .cf-mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.cf-val > b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.cf-val > .ico { align-self: center; color: var(--ok); }
+.cf-neg { color: var(--ink); font-weight: 500; }
+.cf-big { display: flex; align-items: center; gap: var(--s-2); min-height: 40px; color: var(--muted); }
+.cf-big > b { font-size: var(--t-17); font-weight: 600; color: var(--ink); }
+.cf-blanks { display: flex; align-items: center; gap: var(--s-2); }
+.cf-blank-bar { flex: 1 1 auto; height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--lk-mark, var(--chart-ink)) calc(var(--fill) * 100%), transparent 0),
+              repeating-linear-gradient(135deg, var(--lk-mark, var(--chart-ink)) 0 1.5px, transparent 1.5px 4px); }
+.cf-blank-n { display: inline-flex; align-items: baseline; gap: 4px; flex: none; }
+.cf-blank-n > b { font-family: var(--mono); font-size: var(--t-12); font-weight: 600; color: var(--ink); }
+.cf-hatch { position: absolute; width: 0; height: 0; }
+.cf-hatch-line { stroke: var(--lk-mark, var(--chart-ink)); stroke-width: 1.5; }
+
+/* the first rows, as they are in the file */
+.cf-rows { min-width: 0; }
+.cf-rows .k-table td { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+
+/* ───────────────────────────────────────────────────────────────────────────────────────────── empty views ── */
+.cf-empty { display: grid; justify-items: center; align-content: center; gap: var(--s-3); min-height: min(70vh, 640px); padding: var(--s-6) var(--s-4); text-align: center; }
+.cf-e-pic { width: min(100%, 360px); height: auto; overflow: visible; }
+.cf-e-said { margin: 0; font-size: var(--t-20); font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.cf-e-card { fill: var(--tint-1); stroke: var(--edge-control); stroke-width: 1.5; }
+.cf-e-first { stroke: var(--lk-mark, var(--edge-control)); fill: rgb(var(--lk-here-rgb, var(--action-rgb)) / .06); }
+.cf-e-ghost { fill: var(--tint-1); stroke: var(--hair-2); stroke-width: 1.25; }
+.cf-e-head { fill: var(--tint-2); }
+.cf-e-cell { fill: none; stroke: var(--hair-2); stroke-width: 1.25; }
+.cf-e-line { stroke: var(--edge-control); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.cf-e-dash { stroke-dasharray: 5 4; }
+.cf-e-dot { fill: var(--hair-2); }
+.cf-e-plus { stroke: var(--lk-mark, var(--edge-control)); stroke-width: 2; stroke-linecap: round; fill: none; }
+.k-sheet .cf-empty { min-height: 0; padding: var(--s-4) 0; }

@@ -1,0 +1,101 @@
+<!doctype html>
+<!--
+  The coffee company's page (COFFEE.md): Smalt Coffee & Tea on its first morning, nothing taken in, the files that have
+  arrived waiting in a folder. It shares the prototype's styles, look, icons, core, kit, charts and frame (../css,
+  ../looks/night, ../js) and keeps its own state, data and views here (state.js, waiting.js, files/, views/,
+  coffee.css). Open it as coffee/index.html (#start where the address names nothing); it works from file:// as from
+  the site, since every piece of data is a script.
+-->
+<html lang="en" data-company="coffee">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smalt Coffee &amp; Tea · smaltfl prototype</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23003399'/%3E%3Cpath d='M6 14.6a5 5 0 0 1 6 0 5 5 0 0 0 6 0M6 9.4a5 5 0 0 1 6 0 5 5 0 0 0 6 0' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+  // The theme someone chose, before the first paint, so that dark never flashes (the same keys as Larkspur's page).
+  try {
+    var kept = localStorage.getItem('three-jobs:theme');
+    if (kept === 'light' || kept === 'dark') document.documentElement.setAttribute('data-theme', kept);
+  } catch (e) { /* no storage here: the system's scheme decides */ }
+  // The look in force (looks/night), its colour theme, contrast and accent, as Larkspur's page reads them.
+  document.documentElement.setAttribute('data-look', 'night');
+  var PALETTES = ['cobalt', 'verdigris', 'walnut', 'pewter'], keptPalette = null, keptContrast = null, keptAccent = null;
+  try { keptPalette = localStorage.getItem('three-jobs:palette'); keptContrast = localStorage.getItem('three-jobs:contrast'); keptAccent = localStorage.getItem('three-jobs:accent'); } catch (e) { /* the defaults */ }
+  var palette = /[?&]palette=([A-Za-z0-9-]+)/.exec(location.search), contrast = /[?&]contrast=([a-z]+)/.exec(location.search), accent = /[?&]accent=(brand|own)\b/.exec(location.search);
+  var paletteNow = palette && PALETTES.indexOf(palette[1]) >= 0 ? palette[1] : PALETTES.indexOf(keptPalette) >= 0 ? keptPalette : 'cobalt';
+  var contrastNow = contrast && (contrast[1] === 'high' || contrast[1] === 'standard') ? contrast[1] : keptContrast === 'high' ? 'high' : 'standard';
+  if (paletteNow !== 'cobalt') document.documentElement.setAttribute('data-palette', paletteNow);
+  if (contrastNow === 'high') document.documentElement.setAttribute('data-contrast', 'high');
+  if ((accent ? accent[1] : keptAccent) === 'brand') document.documentElement.setAttribute('data-accent', 'brand');
+  window.__palette = { asked: !!palette, contrastAsked: !!contrast, accentAsked: !!accent };
+  // What the line said once on a public address names here, and where the working demo is from this page.
+  window.__told = { what: 'a fictional company', demo: '../../app/' };
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/kit.css">
+<link rel="stylesheet" href="../css/charts.css">
+<link rel="stylesheet" href="../css/shell.css">
+<link rel="stylesheet" href="../looks/night/look.css">
+<link rel="stylesheet" href="../looks/night/palettes.css">
+<link rel="stylesheet" href="coffee.css">
+</head>
+<body>
+<noscript><p style="margin:24px;font:15px/1.5 system-ui,sans-serif">A design prototype of smaltfl’s next interface, on made-up data. It needs JavaScript.</p></noscript>
+
+<div class="sh-app" id="sh-app">
+  <aside class="sh-rail" id="sh-rail" aria-label="Smalt Coffee &amp; Tea">
+    <div class="sh-wait" aria-hidden="true">
+      <div class="sh-wait-row sh-wait-head"><i class="k-skel sh-wait-mark"></i><i class="k-skel k-skel-line sh-wait-name"></i></div>
+      <i class="k-skel sh-wait-field"></i>
+    </div>
+  </aside>
+  <header class="sh-top" id="sh-top">
+    <div class="sh-wait sh-wait-row sh-wait-head" aria-hidden="true"><i class="k-skel sh-wait-mark"></i><i class="k-skel k-skel-line sh-wait-name"></i></div>
+  </header>
+  <main class="sh-pane" id="sh-pane">
+    <header class="sh-bar" id="sh-bar"><div class="sh-wait" aria-hidden="true"><i class="k-skel k-skel-line sh-wait-name"></i></div></header>
+    <div class="sh-body" id="sh-body" data-panel-mode="side">
+      <div class="sh-view" id="sh-view" data-mode="page">
+        <div class="sh-wait sh-wait-page" aria-hidden="true"><i class="k-skel sh-wait-title"></i><i class="k-skel k-skel-line sh-wait-line"></i></div>
+      </div>
+      <div class="sh-state" id="sh-state" role="status"></div>
+      <div class="sh-ghost" id="sh-ghost" aria-hidden="true" inert></div>
+      <div class="sh-veil" id="sh-veil"></div>
+      <aside class="sh-dock" id="sh-dock" aria-label="Details">
+        <button class="sh-b sh-grab" id="sh-grab" type="button" aria-label="Close"></button>
+        <div class="sh-panel" id="sh-panel"></div>
+      </aside>
+    </div>
+  </main>
+  <nav class="sh-tabs" id="sh-tabs" aria-label="Views">
+    <div class="sh-wait sh-wait-tabs" aria-hidden="true"><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i></div>
+  </nav>
+</div>
+
+<div class="sh-overlay" id="sh-overlay">
+  <div class="sh-dialog" id="sh-dialog">
+    <button class="sh-b sh-grab" id="sh-sheet-grab" type="button" aria-label="Close"></button>
+    <div class="sh-sheet" id="sh-sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
+  </div>
+</div>
+<div class="sh-toasts" id="sh-toasts"></div>
+
+<script src="../js/icons.js"></script>
+<script src="../js/core.js"></script>
+<script src="../js/kit.js"></script>
+<script src="../js/charts.js"></script>
+<script src="waiting.js"></script>
+<script src="state.js"></script>
+<script src="views/start.js"></script>
+<script src="views/empty.js"></script>
+<script src="../looks/night/look.js"></script>
+<script src="../js/companies.js"></script>
+<script src="../js/shell.js"></script>
+</body>
+</html>

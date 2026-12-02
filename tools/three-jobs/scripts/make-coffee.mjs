@@ -4,7 +4,7 @@
 // daily files with late, missing and odd days planted in them. The prototype's second company (app/coffee/) starts
 // from nothing with those files waiting in a folder. This script writes, into app/coffee/:
 //
-//   waiting.js           window.COFFEE: the sources (what each is, its dialect, its columns) and every file of the
+//   waiting.js           window.COFFEE: the sources (what each is, its columns, how its first file is written) and every file of the
 //                        window as it arrives (source, day, version, name, bytes, rows, exported, arrived, why)
 //   files/<source>.js    window.COFFEE_FILES[source]: for each file of the first days (--days, 14), its first lines as
 //                        they are in the file and its shape, column by column, counted here from the whole file
@@ -258,9 +258,6 @@ const sources = order.map((id) => {
 const files = deliveries.slice().sort((a, b) => (a.arrived_at < b.arrived_at ? -1 : a.arrived_at > b.arrived_at ? 1 : a.file < b.file ? -1 : 1))
   .map((d) => [order.indexOf(d.source), d.day, d.version, path.basename(d.file), d.bytes, d.rows, d.exported_at, d.arrived_at, d.on_time ? 1 : 0, d.why || '']);
 
-const waiting = { made: { repo: PIN.repo, commit: PIN.commit, tier: PIN.tier, seed: PIN.seed, generator: (loads.smaltset && loads.smaltset.version) || null },
-  company: 'Smalt Coffee & Tea', from: days[0], to: days[days.length - 1], shapesTo: days[Math.min(DAYS, days.length) - 1], sources, files };
-
 const perSource = {};
 for (const d of deliveries) {
   if (!firstDays.has(d.day)) continue;
@@ -268,6 +265,14 @@ for (const d of deliveries) {
   if (createHash('sha256').update(buf).digest('hex') !== d.sha256) throw new Error(d.file + ' is not the file the list names (sha256)');
   (perSource[d.source] = perSource[d.source] || {})[path.basename(d.file)] = describe(buf, loads.sources[d.source].format);
 }
+// how each source writes its files, as its first file counted shows it (the folder's chips: ";" "1,5" "CRLF" "BOM")
+for (const s of sources) {
+  const first = Object.keys(perSource[s.id] || {}).sort()[0];
+  if (first) s.dialect = perSource[s.id][first].dialect;
+}
+
+const waiting = { made: { repo: PIN.repo, commit: PIN.commit, tier: PIN.tier, seed: PIN.seed, generator: (loads.smaltset && loads.smaltset.version) || null },
+  company: 'Smalt Coffee & Tea', from: days[0], to: days[days.length - 1], shapesTo: days[Math.min(DAYS, days.length) - 1], sources, files };
 
 const banner = '// Made by scripts/make-coffee.mjs from ' + PIN.repo + ' at ' + PIN.commit.slice(0, 12) + ' (tier ' + PIN.tier + ', seed ' + PIN.seed + '). Do not edit: run the script.\n';
 const outputs = { 'waiting.js': banner + 'window.COFFEE = ' + JSON.stringify(waiting) + ';\n' };

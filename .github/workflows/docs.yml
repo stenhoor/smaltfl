@@ -61,6 +61,7 @@ jobs:
           for f in index.html js/data.js js/state.js js/shell.js js/views/home.js css/home.css looks/night/look.css looks/night/palettes.css; do
             test -f docs/.vitepress/dist/three-jobs/$f
           done
+          test -f docs/.vitepress/dist/three-jobs/coffee/index.html
       - uses: actions/configure-pages@v5
         with:
           enablement: true
