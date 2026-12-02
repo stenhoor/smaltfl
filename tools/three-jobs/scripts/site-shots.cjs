@@ -243,7 +243,7 @@ const M5 = {
   caps: { parts: [['[data-part=why] .wa-lab', 0], ['[data-part=why] .wa-lab', 3], ['[data-part=why] .wa-tick-odd', 1], ['[data-part=why] .wa-none-ring', 'all']], pad: 5, side: 'l' },
   todayVals: { parts: [['[data-part=why] .wa-dayring', 1], ['[data-part=why] .wa-dayring', 4], ['[data-part=why] .wa-val', 0], ['[data-part=why] .wa-val', 3]], pad: 5, side: 'r' },
   swap: { parts: [['[data-part=why] .wa-tick-odd', 1], ['[data-part=why] .wa-dayring', 1]], pad: 7, side: 'tr' },
-  scanner: { sel: ['[data-part=why] .wa-m-other'], all: true, pad: 7, side: 'tr' },
+  scanner: { parts: [['[data-part=why] .wa-cap-ink', 1]], pad: 6, side: 'tr' },   // Scanner's row: its first block to its words "same every day"
   score: { parts: [['[data-part=why] .wa-thresh', 0], ['[data-part=why] .wa-odd', 0]], pad: 8, side: 'tr' },
   // E, the file's column (parts/evidence.js hooks: [data-act=check], [data-sec=...], td[data-mark=bad], .evx-detail,
   // .evx-bigs; and its classes .evx-whyrow, .evx-lane, .evx-tickrow, .evx-stack, .evx-strip, .evx-bars, undocumented)
@@ -251,13 +251,14 @@ const M5 = {
   pairs: { sel: [EV('[data-act=check][data-check=pairs]')], pad: 3, side: 'l' },
   lanes: { sel: [EV('.evx-lane')], all: true, pad: 3, side: 'l' },
   ticks: { sel: [EV('.evx-tickrow')], pad: 4, side: 'b' },
-  values: { sel: [EV('[data-sec=columns] .evx-stack')], pad: 4, side: 'l' },
+  values: { sel: [EV('[data-sec=columns] .evx-col')], pad: 4, side: 'l' },              // the first column's values: today's bar over its usual, named
   marked: { sel: [EV('td[data-mark=bad]')], all: true, pad: 3, side: 'l' },
   month: { sel: [EV('[data-sec=history] .evx-strip')], pad: 4, side: 'tl' },
   bigs: { sel: [EV('.evx-bigs')], pad: 4, side: 'l' },
   bigPic: { sel: [EV('.evx-detail .evx-bars')], pad: 4, side: 'l' },
-  scopeBars: { sel: [EV('.evx-bars')], pad: 5, side: 'l' },
+  scopeBars: { sel: [EV('.evx-spoke .evx-btrack')], all: true, pad: 5, side: 'l' },     // Scope's two bars (the tracks: their box has no size where the column is narrow)
   njGroup: { sel: [EV('[data-act=check-group]')], pad: 3, side: 'r' },
+  seen: { sel: [EV('[data-sec=rows]')], pad: 4, side: 'tl' },                           // an empty file: the rows readers still see
   from: { sel: [EV('[data-sec=from]')], pad: 4, side: 'tl' },
   subMonth: { sel: [EV('[data-sec=history]')], pad: 4, side: 'tl' },
 };
@@ -275,7 +276,7 @@ const OV5 = [
   // a phone the day is the page
   Object.assign({}, OWN5, { scenario: XD('2024-03-27'), w: 1920, h: 1080, scale: 2, frames: [{ raw: 'ov5-rail', outs: [
     { name: 'ov5-rail', show: 560, marks: mk5('rail') },
-    { name: 'ov5-empty', show: 420, crop: EVCOL, marks: mk5('scopeBars', 'njGroup') }] }] }),
+    { name: 'ov5-empty', show: 420, crop: EVCOL, marks: mk5('scopeBars', 'njGroup', 'seen') }] }] }),
   Object.assign({}, OWN5, { scenario: XD('2024-03-27'), w: 1410, h: 990, frames: [{ raw: 'ov5-week', outs: [
     { name: 'ov5-week', show: 560, marks: mk5('week') }] }] }),
   Object.assign({}, OWN5, { scenario: XD('2024-03-27'), w: 390, h: 844, scale: 2, frames: [{ raw: 'ov5-phone', outs: [

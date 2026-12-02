@@ -93,7 +93,7 @@
      "wide": true,
      "main": {
       "shot": "ov5-calm",
-      "alt": "Tue Mar 26 open at 3440 by 1270: the day picked washed and framed in the month; the twenty files ranked by how close each came, one dashed line down all the rows, Pen tests first at 61%; Pen tests' own column open beside it.",
+      "alt": "Tue Mar 26 open at 3440 by 1270: the day picked the one cell lit in the month; the twenty files ranked by how close each came, one dashed line down all the rows, Pen tests first at 61%; Pen tests' own column open beside it.",
       "key": {
        "picked": "Day picked",
        "ranked": "Ranked by room",
@@ -140,7 +140,7 @@
      "quote": "\u2026what about them is odd or off?",
      "main": {
       "shot": "ov5-moved",
-      "alt": "Why on Tue Mar 19: Status's values on one axis from 0 to 100%. ACTIVE, FIXED, NEW and RE-OPENED stand on Feb 20 only, today a ring at 0; today's Open, Fixed, New and Re-opened on their usual; ACTIVE's tick and Open's ring at the same place; Scanner one row, the same every day; the score's 28 days against the line at 70, today 71.",
+      "alt": "Why on Tue Mar 19: Status's values on one axis from 0 to 100%. ACTIVE, FIXED, NEW and RE-OPENED stand on Feb 20 only, today a ring at 0; today's Open, Fixed, New and Re-opened inside their usual; ACTIVE's tick and Open's ring at the same place; Scanner one row, each value inside its usual, the same every day; the score's 28 days against the line at 70, today 71.",
       "key": {
        "caps": "Feb 20 only",
        "todayVals": "Today as usual",
@@ -166,13 +166,13 @@
      "quote": "\u2026images and visuals that dive into details\u2026",
      "main": {
       "shot": "ov5-file",
-      "alt": "Backups' column on Mon Mar 11 at 1920 by 1080: Shares one row pointing to Why; Pairs drawn as expected 0 against today 469; the measured checks as lanes on one scale against one line; five passed as ticks; Status's values as one bar over the usual; the first rows with Partial and pass marked; the month as bars against its line.",
+      "alt": "Backups' column on Mon Mar 11 at 1920 by 1080: Shares one row pointing to Why; Pairs drawn quietly, 469 of the file's 1,486 rows against 0 expected; the measured checks as lanes on one scale against one line; five passed as ticks; Last job's values today over the usual, Completed 64% marked \u221230 pt; the first rows with Partial and pass marked; the month as bars against its line, every day numbered, day 11 to the top.",
       "key": {
        "whyrow": "Points to Why",
-       "pairs": "Pairs, drawn",
+       "pairs": "Pairs, quieter",
        "lanes": "One scale",
        "ticks": "Passed: ticks",
-       "values": "Values bar",
+       "values": "Today over usual",
        "marked": "Finding's cells",
        "month": "Month vs line"
       }
@@ -199,10 +199,11 @@
       {
        "shot": "ov5-empty",
        "label": "Empty file \u00b7 Mar 27",
-       "alt": "Access reviews on Wed Mar 27: Scope as two bars, CMDB 1,438 and here 0; eleven checks not judged as one group, file empty.",
+       "alt": "Access reviews on Wed Mar 27: Scope as two bars, CMDB 1,438 and here 0; eleven checks not judged as one group, file empty; today's empty bar over the usual; and the rows readers still see, Tue Mar 26's.",
        "key": {
         "scopeBars": "Scope: two bars",
-        "njGroup": "11, grouped"
+        "njGroup": "11, grouped",
+        "seen": "Rows readers see"
        }
       },
       {
@@ -246,7 +247,7 @@
     "On a wide window the day is always open.",
     "Two columns, never three.",
     "The file's month counts room used, not rows.",
-    "Beside the month, the day's panel is as it was.",
+    "An empty file shows the rows readers still see.",
     "A day published as unusual stays a comparison day: a question for the maintainers."
    ]
   },
