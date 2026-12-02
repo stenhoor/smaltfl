@@ -1,6 +1,256 @@
 {
  "passes": [
   {
+   "id": "overview-5",
+   "form": "pictures",
+   "tag": "Fifth pass \u00b7 the overview",
+   "title": "One day, opened",
+   "lead": "Your four points, at your window. Numbers mark where to look.",
+   "scenario": "today-empty",
+   "open": "Open the prototype",
+   "exhibits": [
+    {
+     "id": "drill",
+     "title": "One place",
+     "quote": "\u2026expand the day sidebar\u2026 put all the info together",
+     "wide": true,
+     "main": {
+      "shot": "ov5-drill",
+      "alt": "The paused morning, Wed Mar 27, at 3440 by 1270: the month whole at the left, then the day open across the rest of the window in two columns, the story with Why and the one Decide, and the file's column with its checks, values and month.",
+      "key": {
+       "xmonth": "Month stays whole",
+       "xstory": "The story",
+       "xfile": "The file",
+       "decide": "One Decide"
+      }
+     },
+     "before": {
+      "shot": "ov5b-drill",
+      "label": "Before",
+      "alt": "The same morning before: the month and the day's panel an island in the middle of the window, the file's panel docked at the far right edge, the row count drawn in both.",
+      "key": {
+       "island": "Page an island",
+       "away": "780 px away",
+       "twice": "Said twice"
+      }
+     },
+     "more": [
+      {
+       "shot": "ov5-rail",
+       "label": "1920 \u00d7 1080",
+       "alt": "At 1920 by 1080 the month is a rail: a small month and under it the month's days that needed a look, a row each, Wed Mar 27 marked.",
+       "key": {
+        "rail": "Days needing look"
+       }
+      },
+      {
+       "shot": "ov5-week",
+       "label": "1410 \u00d7 990",
+       "alt": "At 1410 by 990 the month is a week strip over the open day.",
+       "key": {
+        "week": "Week strip"
+       }
+      },
+      {
+       "shot": "ov5-phone",
+       "label": "Phone",
+       "narrow": true,
+       "alt": "On a phone the day is the page, the week on top, Decide in the first view.",
+       "key": {
+        "week": "Week on top"
+       }
+      }
+     ]
+    },
+    {
+     "id": "curve",
+     "title": "The curve",
+     "quote": "\u2026the distribution we use to have\u2026",
+     "main": {
+      "shot": "ov5-curve",
+      "alt": "Why on the paused morning: the rows over 28 days and, beside them, the earlier days as a smooth curve, the usual tinted under it and a thin band on the axis, today a ring at 0 on a stem past a break, the gap bracketed as \u22121,433 to usual.",
+      "key": {
+       "curve": "Smooth curve",
+       "uband": "Usual band",
+       "dayring": "Today: 0",
+       "gapnum": "Gap to usual"
+      }
+     },
+     "before": {
+      "shot": "ov5b-curve",
+      "label": "Before",
+      "alt": "Spread before: two histogram bars, today's 0 far to the left.",
+      "key": {
+       "bars": "Two bars"
+      }
+     },
+     "full": true
+    },
+    {
+     "id": "calm",
+     "title": "A calm day",
+     "quote": "\u2026not focused and feels like it's glitching out",
+     "wide": true,
+     "main": {
+      "shot": "ov5-calm",
+      "alt": "Tue Mar 26 open at 3440 by 1270: the day picked washed and framed in the month; the twenty files ranked by how close each came, one dashed line down all the rows, Pen tests first at 61%; Pen tests' own column open beside it.",
+      "key": {
+       "picked": "Day picked",
+       "ranked": "Ranked by room",
+       "rline": "One line",
+       "closest": "Closest call",
+       "openFile": "Its file, open"
+      }
+     },
+     "before": {
+      "shot": "ov5b-calm",
+      "label": "Before",
+      "alt": "The same day before: twenty small pictures, each on its own scale.",
+      "key": {
+       "twenty": "Twenty scales"
+      },
+      "tall": true
+     },
+     "more": [
+      {
+       "shot": "ov5-calm-list",
+       "label": "Close up",
+       "alt": "The ranked list close up: Pen tests first at 61%, its raw value 0.60 against its line 0.68, the other nineteen under it, one dashed line down all the rows.",
+       "key": {
+        "ranked": "Ranked by room",
+        "rline": "One line",
+        "closest": "Closest call"
+       },
+       "wide": true
+      },
+      {
+       "shot": "ov5-calm-panel",
+       "label": "Beside the month \u00b7 1410",
+       "alt": "The same day in its panel beside the month at 1410 by 990: every file a mark on one lane, the closest ringed and the three closest named.",
+       "key": {
+        "laneTop": "Closest call",
+        "lane3": "Three named"
+       }
+      }
+     ]
+    },
+    {
+     "id": "moved",
+     "title": "What moved",
+     "quote": "\u2026what about them is odd or off?",
+     "main": {
+      "shot": "ov5-moved",
+      "alt": "Why on Tue Mar 19: Status's values on one axis from 0 to 100%. ACTIVE, FIXED, NEW and RE-OPENED stand on Feb 20 only, today a ring at 0; today's Open, Fixed, New and Re-opened on their usual; ACTIVE's tick and Open's ring at the same place; Scanner one row, the same every day; the score's 28 days against the line at 70, today 71.",
+      "key": {
+       "caps": "Feb 20 only",
+       "todayVals": "Today as usual",
+       "swap": "Same place",
+       "scanner": "Same every day",
+       "score": "71 \u00b7 warns 70"
+      }
+     },
+     "before": {
+      "shot": "ov5b-moved",
+      "label": "Before",
+      "alt": "Tue Mar 19 before: a hundred marks and bars of share of difference, Status 61%, Scanner 39%.",
+      "key": {
+       "importance": "Importance, not values"
+      },
+      "tall": true
+     },
+     "full": true
+    },
+    {
+     "id": "file",
+     "title": "The file",
+     "quote": "\u2026images and visuals that dive into details\u2026",
+     "main": {
+      "shot": "ov5-file",
+      "alt": "Backups' column on Mon Mar 11 at 1920 by 1080: Shares one row pointing to Why; Pairs drawn as expected 0 against today 469; the measured checks as lanes on one scale against one line; five passed as ticks; Status's values as one bar over the usual; the first rows with Partial and pass marked; the month as bars against its line.",
+      "key": {
+       "whyrow": "Points to Why",
+       "pairs": "Pairs, drawn",
+       "lanes": "One scale",
+       "ticks": "Passed: ticks",
+       "values": "Values bar",
+       "marked": "Finding's cells",
+       "month": "Month vs line"
+      }
+     },
+     "before": {
+      "shot": "ov5b-file",
+      "label": "Before",
+      "alt": "The column as first merged: the rules as sentences, then a row each for eleven checks not judged.",
+      "key": {
+       "sentences": "Rules as sentences",
+       "rowEach": "A row each"
+      }
+     },
+     "more": [
+      {
+       "shot": "ov5-file-open",
+       "label": "Pairs, opened",
+       "alt": "Pairs pressed: 469 Pass \u00d7 Partial, 0 expected, never in 223 days, large; then the picture, larger.",
+       "key": {
+        "bigs": "Large numbers",
+        "bigPic": "Drawn larger"
+       }
+      },
+      {
+       "shot": "ov5-empty",
+       "label": "Empty file \u00b7 Mar 27",
+       "alt": "Access reviews on Wed Mar 27: Scope as two bars, CMDB 1,438 and here 0; eleven checks not judged as one group, file empty.",
+       "key": {
+        "scopeBars": "Scope: two bars",
+        "njGroup": "11, grouped"
+       }
+      },
+      {
+       "shot": "ov5-table",
+       "label": "A table \u00b7 Mar 7",
+       "alt": "Platform impact on Thu Mar 7, a table's day in the same grammar: the files it is built from, what it reads, and its month against its line.",
+       "key": {
+        "from": "Built from",
+        "subMonth": "Its month"
+       }
+      }
+     ]
+    }
+   ],
+   "tried": [
+    {
+     "title": "The file's column",
+     "lead": "Four judges, the same order",
+     "items": [
+      {
+       "shot": "ev-lanes",
+       "name": "Lanes",
+       "rank": "1st",
+       "tag": "Chosen",
+       "picked": true
+      },
+      {
+       "shot": "ev-tiles",
+       "name": "Tiles",
+       "rank": "2nd"
+      },
+      {
+       "shot": "ev-profile",
+       "name": "Profile",
+       "rank": "3rd"
+      }
+     ]
+    }
+   ],
+   "overrule": [
+    "On a wide window the day is always open.",
+    "Two columns, never three.",
+    "The file's month counts room used, not rows.",
+    "Beside the month, the day's panel is as it was.",
+    "A day published as unusual stays a comparison day: a question for the maintainers."
+   ]
+  },
+  {
    "id": "overview-4",
    "form": "pictures",
    "tag": "Fourth pass \u00b7 the overview",

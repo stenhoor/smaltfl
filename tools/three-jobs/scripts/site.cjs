@@ -11,7 +11,8 @@
 // page in a document of its own. Its last line is the list of files, as JSON.
 //
 // A pass with "form": "pictures" is told in pictures (picturesOf below): run scripts/site-shots.cjs first, which takes
-// the numbered pictures and writes site/shots/overview-4.json, the callouts each carries; its key is printed from that.
+// the numbered pictures and writes site/shots/overview-<n>.json (one a pass), the callouts each carries; its key is
+// printed from those.
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 
 const a = process.argv.slice(2);
@@ -117,7 +118,8 @@ const passOf = (p) => `<section class="wrap pass" id="pass-${p.id}">
 // callouts numbered ON it (scripts/site-shots.cjs takes them and writes site/shots/overview-4.json: which callouts each
 // picture carries, in their order, and what they measured), the page before it small, the owner's words it answers,
 // and a key of a few words a number. Then small galleries of what was tried, and what is the owner's to overrule.
-const marksOf = (() => { try { return JSON.parse(fs.readFileSync(path.join(here, 'site/shots/overview-4.json'), 'utf8')); } catch (e) { return {}; } })();
+// every pass's manifest (site/shots/overview-<n>.json), merged: the pictures' names do not repeat across passes
+const marksOf = (() => { const all = {}; try { for (const f of fs.readdirSync(path.join(here, 'site/shots'))) if (/^overview-\d+\.json$/.test(f)) Object.assign(all, JSON.parse(fs.readFileSync(path.join(here, 'site/shots', f), 'utf8'))); } catch (e) { /* no pictures yet */ } return all; })();
 const shotFile = (name) => `shots/${name}.jpg`;
 const img = (name, alt, cls) => `<a class="zoom${cls ? ' ' + cls : ''}" href="${shotFile(name)}" target="_blank" rel="noopener" aria-label="${esc(alt || name)}: open full size"><img src="${shotFile(name)}" alt="${esc(alt || '')}" loading="lazy"></a>`;
 // The key of a picture: only the callouts the picture carries, numbered as on it; "{h}" is a measure of the callout.
@@ -240,9 +242,14 @@ function exhibitOf(x, i) {
   const main = x.main ? `<figure class="ex-main">${img(x.main.shot, x.main.alt)}</figure>` : '';
   const wh = x.wheel ? `<figure class="ex-main ex-wheel">${wheel(true)}</figure>` : '';
   const key = x.main ? keyOf(x.main.shot, x.main.key) : x.wheelKey ? `<ol class="key">${x.wheelKey.map((t, j) => `<li><span class="kn" aria-hidden="true">${j + 1}</span>${esc(t)}</li>`).join('')}</ol>` : '';
-  const before = x.before ? `<figure class="ex-before"><figcaption><span class="was">${esc(x.before.label || 'Before')}</span></figcaption>${img(x.before.shot, x.before.alt)}${keyOf(x.before.shot, x.before.key)}</figure>` : '';
-  const body = main || wh ? `<div class="ex-body">${main}${wh}<div class="ex-side">${key}${before}</div></div>` : '';
-  const more = (x.more || []).length ? `<div class="ex-more">${x.more.map((m) => `<figure${m.narrow ? ' class="narrow"' : ''}><figcaption>${esc(m.label)}</figcaption>${img(m.shot, m.alt)}${keyOf(m.shot, m.key)}</figure>`).join('')}</div>` : '';
+  const before = x.before ? `<figure class="ex-before${x.before.tall ? ' tall' : ''}"><figcaption><span class="was">${esc(x.before.label || 'Before')}</span></figcaption>${img(x.before.shot, x.before.alt)}${keyOf(x.before.shot, x.before.key)}</figure>` : '';
+  // wide: a very wide window (3440 px), shown across the whole column; the key and the before stand under it side by side
+  const body = main || wh ? `<div class="ex-body${x.wide ? ' ex-wide' : x.full ? ' ex-wide ex-full' : ''}">${main}${wh}<div class="ex-side">${key}${before}</div></div>` : '';
+  // a wide one (a close-up cut from a very wide window) stands across the column before the small ones
+  const fig = (m) => `<figure${m.narrow ? ' class="narrow"' : m.wide ? ' class="wide"' : ''}><figcaption>${esc(m.label)}</figcaption>${img(m.shot, m.alt)}${keyOf(m.shot, m.key)}</figure>`;
+  const wideMore = (x.more || []).filter((m) => m.wide), smallMore = (x.more || []).filter((m) => !m.wide);
+  const more = (wideMore.length ? `<div class="ex-more ex-more-wide">${wideMore.map(fig).join('')}</div>` : '')
+    + (smallMore.length ? `<div class="ex-more">${smallMore.map(fig).join('')}</div>` : '');
   // two pictures side by side, each with its own small label (a theme both ways, a setting both ways, a size each)
   const duos = (x.duos || []).length ? `<div class="ex-duos">${x.duos.map((d) => `<figure class="duo"><figcaption>${esc(d.label)}</figcaption><div class="duo-2">${[d.a, d.b].map((s) => `<div class="duo-1">${img(s.shot, s.alt || d.label + ': ' + s.label)}<span class="duo-l${s.now ? ' now' : ''}">${esc(s.label)}</span></div>`).join('')}</div></figure>`).join('')}</div>` : '';
   const judged = x.judged ? `<figure class="ex-judged">${judgedChart(x.judged)}<figcaption class="jd-key"><span class="jd-k"><i class="jd-r1"></i>Round 1</span>${x.judged.round3 && x.judged.round2 ? '<span class="jd-k"><i class="jd-rm"></i>Round 2</span>' : ''}${x.judged.round3 ? '<span class="jd-k"><i class="jd-r2"></i>Round 3</span>' : x.judged.round2 ? '<span class="jd-k"><i class="jd-r2"></i>Round 2</span>' : ''}</figcaption>${x.line ? `<p class="jd-line">${esc(x.line)}</p>` : ''}</figure>` : '';
@@ -259,8 +266,8 @@ const picturesOf = (p) => `<section class="wrap pass pics" id="pass-${p.id}">
   <div class="after"><a class="btn" href="app/index.html#${p.scenario}">${esc(p.open)} ${arrow}</a></div>
   ${p.exhibits.map(exhibitOf).join('\n  ')}
   <h3 class="sub tried-h">What was tried</h3>
-  ${(p.tried || []).map((g) => `<div class="tg"><h4>${esc(g.title)}</h4><div class="tried${g.tall ? ' tall' : ''}">
-    ${g.items.map((x) => `<figure${x.picked ? ' class="picked"' : ''}><div class="shot">${img(x.shot, x.name, 'flat')}</div><figcaption><b>${esc(x.name)}</b><span class="rd">Round ${x.round}</span>${x.tag ? `<span class="chip pick">${esc(x.tag)}</span>` : ''}${x.try ? `<a class="open" href="app/index.html?try=${encodeURIComponent(x.try)}#${p.scenario}">Open it</a>` : ''}</figcaption></figure>`).join('\n    ')}
+  ${(p.tried || []).map((g) => `<div class="tg"><h4>${esc(g.title)}</h4>${g.lead ? `<p class="tg-lead">${esc(g.lead)}</p>` : ''}<div class="tried${g.tall ? ' tall' : ''}${g.items.length <= 3 ? ' three' : ''}">
+    ${g.items.map((x) => `<figure${x.picked ? ' class="picked"' : ''}><div class="shot">${img(x.shot, x.name, 'flat')}</div><figcaption><b>${esc(x.name)}</b>${x.round ? `<span class="rd">Round ${x.round}</span>` : x.rank ? `<span class="rd">${esc(x.rank)}</span>` : ''}${x.tag ? `<span class="chip pick">${esc(x.tag)}</span>` : ''}${x.try ? `<a class="open" href="app/index.html?try=${encodeURIComponent(x.try)}#${p.scenario}">Open it</a>` : ''}</figcaption></figure>`).join('\n    ')}
   </div></div>`).join('\n  ')}
   ${p.overrule ? `<div class="overrule"><h3>Yours to overrule</h3><ol>${p.overrule.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}
 </section>`;

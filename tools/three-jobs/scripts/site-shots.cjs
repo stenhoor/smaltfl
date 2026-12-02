@@ -1,9 +1,9 @@
 // site-shots.cjs: take the pictures the presenting page shows (site/shots/), from the prototype as it is now, and put
 // the numbered callouts of the picture-led passes on them. One command takes them all again:
 //
-//   node scripts/site-shots.cjs [--only old|ov4]
+//   node scripts/site-shots.cjs [--only old|ov4|ov5]
 //
-// Two kinds of picture:
+// Three kinds of picture:
 //   OLD   the pictures the earlier passes and the page's head show (home-…, change-…), in light and dark, as before:
 //         each a walk of scripts/walk.cjs at twice the window's pixels.
 //   OV4   the fourth pass on the overview (site/content.json, "overview-4"), told in pictures. Each is a walk; at its
@@ -16,6 +16,9 @@
 //         and what they measured (the key may quote a measure: "{h}" is the height in the window's pixels).
 //         The pictures of the page as it was are kept in site/before/ (they cannot be taken again) and get their
 //         callouts here too, in their own pixels.
+//   OV5   the fifth pass ("overview-5"), in OV4's own way, at the owner's window (3440x1270) and the sizes below it,
+//         every walk with scrollbars that take room; its manifest is site/shots/overview-5.json. `--only ov5` retakes
+//         the whole pass alone, after the app changes again.
 const path = require('node:path'), fs = require('node:fs'), { execFileSync } = require('node:child_process');
 const { annotate, pngSize } = require('./annotate.cjs');
 const here = path.join(__dirname, '..'), out = path.join(here, 'site/shots'), raw = path.join(here, 'out/site-raw');
@@ -207,6 +210,113 @@ const BEFORE = [
   { src: B('overview-4-quiet-panel-dark.png'), name: 'ov4w-quiet', show: 420, marks: [] },
 ];
 
+// ---------------------------------------------------------------------------------------------------- OV5 ----
+// The fifth pass on the overview (site/content.json, "overview-5"): one day, opened in place, at the owner's window
+// (3440x1270, Edge on Windows: every walk here draws scrollbars that take room, --scrollbars). Callouts as in OV4, by
+// selectors of the page as it is: the hooks app/js/parts/README.md and the parts' heads name, and a few classes of the
+// pictures themselves (the comment beside each says which). A day is opened by its address (walk.cjs takes a scenario
+// with a place in it: today-empty/day/2024-03-19/findings), so no picture depends on a click landing.
+const XD = (d, rest) => 'today-empty/day/' + d + (rest ? '/' + rest : '');
+const EV = (c) => '[data-part=evidence] ' + c;
+const M5 = {
+  // A, the expanded day (views/home.js): the month, the story column, the file's column, the one Decide
+  xmonth: { sel: ['.ov-xmonth'], pad: 6, side: 'tr' },
+  xstory: { sel: ['.ov-xcol[data-col=story] .ov-say'], pad: 8, side: 'tl' },          // the story column's head: its headline (the column itself fills the window's height)
+  xfile: { sel: ['[data-part=evidence] .ov-ev-head'], pad: 8, side: 'tl' },            // the file's column: its head
+  decide: { sel: ['[data-act=decide]'], pad: 5, side: 'r' },
+  rail: { sel: ['[data-act=rail-day]'], all: true, pad: 6, side: 'r' },               // the rail's list: the month's days that needed a look
+  week: { sel: ['[data-act=week-day]'], all: true, pad: 6, side: 'b' },                // the week strip over the day
+  // B, Why's curve (charts.js classes, undocumented): the shape, the usual's band on the axis, the day's ring, the gap
+  curve: { sel: ['[data-part=why] .ch-hump-edge'], all: true, pad: 4, side: 'tr' },
+  uband: { sel: ['[data-part=why] .ch-uband'], pad: 5, side: 'r' },
+  dayring: { sel: ['[data-part=why] .ch-dayring-g'], pad: 6, side: 'l' },
+  gapnum: { sel: ['[data-part=why] .ch-gapnum'], pad: 4, side: 't' },
+  // C, the calm day (parts/calm.js hooks .cm-row, .cm-rline, .cm-mk, .cm-closest, .cm-name2; the picked cell by aria-pressed)
+  picked: { sel: ['.ov-grid [data-act=day][aria-pressed=true]'], pad: 4, side: 'tr' },
+  closest: { sel: ['.cm-row[data-top]'], pad: 3, side: 'l' },
+  rline: { sel: ['.cm-rline'], thin: true, pad: 6, side: 'b' },
+  ranked: { sel: ['.cm-row:not([data-top])'], all: true, pad: 3, side: 'l' },
+  openFile: { sel: [EV('.ov-ev-head')], pad: 8, side: 'tl' },
+  laneTop: { sel: ['.cm-mk[data-top]'], pad: 6, side: 'b' },
+  lane3: { sel: ['.cm-closest, .cm-name2'], all: true, pad: 4, side: 'tl' },
+  // D, the told-apart day (parts/why.js classes, undocumented): the first .wa-tick-odd and .wa-dayring are the key's
+  caps: { parts: [['[data-part=why] .wa-lab', 0], ['[data-part=why] .wa-lab', 3], ['[data-part=why] .wa-tick-odd', 1], ['[data-part=why] .wa-none-ring', 'all']], pad: 5, side: 'l' },
+  todayVals: { parts: [['[data-part=why] .wa-dayring', 1], ['[data-part=why] .wa-dayring', 4], ['[data-part=why] .wa-val', 0], ['[data-part=why] .wa-val', 3]], pad: 5, side: 'r' },
+  swap: { parts: [['[data-part=why] .wa-tick-odd', 1], ['[data-part=why] .wa-dayring', 1]], pad: 7, side: 'tr' },
+  scanner: { sel: ['[data-part=why] .wa-m-other'], all: true, pad: 7, side: 'tr' },
+  score: { parts: [['[data-part=why] .wa-thresh', 0], ['[data-part=why] .wa-odd', 0]], pad: 8, side: 'tr' },
+  // E, the file's column (parts/evidence.js hooks: [data-act=check], [data-sec=...], td[data-mark=bad], .evx-detail,
+  // .evx-bigs; and its classes .evx-whyrow, .evx-lane, .evx-tickrow, .evx-stack, .evx-strip, .evx-bars, undocumented)
+  whyrow: { sel: [EV('.evx-whyrow')], pad: 3, side: 'r' },
+  pairs: { sel: [EV('[data-act=check][data-check=pairs]')], pad: 3, side: 'l' },
+  lanes: { sel: [EV('.evx-lane')], all: true, pad: 3, side: 'l' },
+  ticks: { sel: [EV('.evx-tickrow')], pad: 4, side: 'b' },
+  values: { sel: [EV('[data-sec=columns] .evx-stack')], pad: 4, side: 'l' },
+  marked: { sel: [EV('td[data-mark=bad]')], all: true, pad: 3, side: 'l' },
+  month: { sel: [EV('[data-sec=history] .evx-strip')], pad: 4, side: 'tl' },
+  bigs: { sel: [EV('.evx-bigs')], pad: 4, side: 'l' },
+  bigPic: { sel: [EV('.evx-detail .evx-bars')], pad: 4, side: 'l' },
+  scopeBars: { sel: [EV('.evx-bars')], pad: 5, side: 'l' },
+  njGroup: { sel: [EV('[data-act=check-group]')], pad: 3, side: 'r' },
+  from: { sel: [EV('[data-sec=from]')], pad: 4, side: 'tl' },
+  subMonth: { sel: [EV('[data-sec=history]')], pad: 4, side: 'tl' },
+};
+const mk5 = (...ids) => ids.map((id) => Object.assign({ id }, M5[id]));
+const OWN5 = { scenario: 'today-empty', scheme: 'dark', w: 3440, h: 1270, scale: 1, scrollbars: true };
+const WHY5 = { sel: ['[data-part=why]'], pad: 14 };
+const EVCOL = { sel: ['[data-part=evidence]'], pad: 10, grow: [0, 0, 0, 22] };   // room at its left for the discs
+const OV5 = [
+  // the paused morning at the owner's window, twice its pixels: the whole page, and Why's curve cut from it
+  Object.assign({}, OWN5, { scale: 2, frames: [{ raw: 'ov5-paused', outs: [
+    { name: 'ov5-drill', show: 1120, marks: mk5('xmonth', 'xstory', 'xfile', 'decide') },
+    { name: 'ov5-curve', show: 1080, crop: WHY5, marks: mk5('curve', 'uband', 'dayring', 'gapnum') },
+  ] }] }),
+  // the same morning, narrower: the month a rail (1920; the empty file's column cut from it), a week strip (1410); on
+  // a phone the day is the page
+  Object.assign({}, OWN5, { scenario: XD('2024-03-27'), w: 1920, h: 1080, scale: 2, frames: [{ raw: 'ov5-rail', outs: [
+    { name: 'ov5-rail', show: 560, marks: mk5('rail') },
+    { name: 'ov5-empty', show: 420, crop: EVCOL, marks: mk5('scopeBars', 'njGroup') }] }] }),
+  Object.assign({}, OWN5, { scenario: XD('2024-03-27'), w: 1410, h: 990, frames: [{ raw: 'ov5-week', outs: [
+    { name: 'ov5-week', show: 560, marks: mk5('week') }] }] }),
+  Object.assign({}, OWN5, { scenario: XD('2024-03-27'), w: 390, h: 844, scale: 2, frames: [{ raw: 'ov5-phone', outs: [
+    { name: 'ov5-phone', show: 260, marks: mk5('week') }] }] }),
+  // a calm day, open at the owner's window; and beside the month at 1410, where its panel draws the lane
+  // (a close-up of the ranked list cut from the same window, its callouts numbered as on the whole)
+  Object.assign({}, OWN5, { scenario: XD('2024-03-26'), scale: 2, frames: [{ raw: 'ov5-calm', outs: [
+    { name: 'ov5-calm', show: 1120, marks: mk5('picked', 'ranked', 'rline', 'closest', 'openFile') },
+    { name: 'ov5-calm-list', show: 1080, crop: { sel: ['.cm-row, .cm-rline'], all: true, pad: 30, grow: [36, 0, -14, 0] }, marks: mk5('ranked', 'rline', 'closest') }] }] }),
+  Object.assign({}, OWN5, { w: 1410, h: 990, scale: 2, frames: [{ lead: ["click:.ov-grid [data-act=day][data-day='2024-03-26']", 'wait:600'], raw: 'ov5-calm1410', outs: [
+    { name: 'ov5-calm-panel', show: 560, crop: { sel: ['.ov-panel'], frac: [0, 0, 1, 0.62], pad: 0 }, marks: mk5('laneTop', 'lane3') }] }] }),
+  // the told-apart day: Why's values on one axis and the score against its line
+  Object.assign({}, OWN5, { scenario: XD('2024-03-19', 'findings'), scale: 2, frames: [{ raw: 'ov5-mar19', outs: [
+    { name: 'ov5-moved', show: 1080, crop: WHY5, marks: mk5('caps', 'todayVals', 'swap', 'scanner', 'score') }] }] }),
+  // the file's column on Mon Mar 11 at 1920 (twice the pixels), then a check opened on its large numbers
+  Object.assign({}, OWN5, { scenario: XD('2024-03-11'), w: 1920, h: 1080, scale: 2, frames: [
+    { raw: 'ov5-mar11', outs: [{ name: 'ov5-file', show: 520, crop: EVCOL, marks: mk5('whyrow', 'pairs', 'lanes', 'ticks', 'values', 'marked', 'month') }] },
+    { lead: ['click:[data-part=evidence] [data-act=check][data-check=pairs]', 'waitfor:[data-part=evidence] .evx-detail .evx-bigs', 'wait:300'], raw: 'ov5-mar11-open', outs: [
+      { name: 'ov5-file-open', show: 420, crop: { sel: [EV('[data-sec=checks]')], pad: 10, grow: [0, 0, 0, 22] }, marks: mk5('bigs', 'bigPic') }] },
+  ] }),
+  // a table's day: the same grammar for Platform impact on Thu Mar 7
+  Object.assign({}, OWN5, { scenario: XD('2024-03-07'), w: 1920, h: 1080, scale: 2, frames: [{ raw: 'ov5-mar07', outs: [
+    { name: 'ov5-table', show: 420, crop: EVCOL, marks: mk5('from', 'subMonth') }] }] }),
+];
+// The page as the owner saw it (site/before/overview-5-…, cut from the pass's own pictures of the page as it was; their
+// own pixels). drill: the window at 3440x1270, 1x; spread, quiet, unusual: the day's panel cut from its middle (at 760,250, 750,60 and 750,60 of the 2200 px centre), 1x; file: the
+// file's column as it was first merged, at 1920x1080, 2x. A twin ring carries the number of the one before it.
+const BEFORE5 = [
+  { src: B('overview-5-drill-dark.png'), name: 'ov5b-drill', show: 1120, marks: [
+    { id: 'island', box: [1015, 76, 1244, 1014], pad: 4 },
+    { id: 'away', box: [2262, 560, 770, 70], pad: 0 },
+    { id: 'twice', box: [1786, 340, 452, 250], pad: 4 },
+    { id: 'twice', twin: true, box: [3046, 236, 380, 160], pad: 4 },
+  ] },
+  { src: B('overview-5-spread-dark.png'), name: 'ov5b-curve', show: 420, crop: [18, 30, 474, 320], marks: [{ id: 'bars', box: [158, 130, 160, 196], pad: 4, side: 'r' }] },
+  { src: B('overview-5-quiet-dark.png'), name: 'ov5b-calm', show: 420, crop: [18, 20, 494, 720], marks: [{ id: 'twenty', box: [36, 202, 452, 458], pad: 4, side: 'br' }] },
+  { src: B('overview-5-unusual-dark.png'), name: 'ov5b-moved', show: 420, crop: [18, 20, 494, 440], marks: [{ id: 'importance', box: [276, 240, 188, 140], pad: 4, side: 'r' }] },
+  { src: B('overview-5-file-dark.png'), name: 'ov5b-file', show: 420, marks: [
+    { id: 'sentences', box: [62, 360, 1205, 500], pad: 4 }, { id: 'rowEach', box: [62, 880, 1205, 520], pad: 4 }] },
+];
+
 // In the page: each picture's cut and the places of its callouts, in the window's pixels.
 function measure(specs) {
   // thin: a rule (an SVG line) is drawn though one of its sides is 0
@@ -226,6 +336,13 @@ function measure(specs) {
       const a = find(m.between[0]), b = find(m.between[1]), y = find(m.between[2]);
       if (!a || !b || !y || b.left - a.right < 8) return null;
       r = { left: a.right + 3, right: b.left - 3, top: y.top, bottom: y.bottom };
+    } else if (m.parts) {
+      // parts: [[selector, nth | 'all'], ...], the union of each one's match (a rule is drawn though one side is 0)
+      thin = true; const rs = [];
+      for (const [s, k] of m.parts) { nth = k === 'all' ? 0 : k; const g = find(s, k === 'all'); if (!g) { rs.length = 0; break; } rs.push(g); }
+      thin = false; nth = 0;
+      if (!rs.length) return null;
+      r = union(rs);
     } else {
       thin = !!m.thin; nth = m.nth || 0; r = find(m.sel, m.all); thin = false; nth = 0;
       if (!r && m.fallback) { r = find(m.fallback.sel); if (r) m = Object.assign({}, m, m.fallback); }
@@ -239,21 +356,23 @@ function measure(specs) {
   };
   return { __measured: true, w: innerWidth, h: innerHeight, outs: specs.map((o) => ({
     crop: o.crop ? place(o.crop) : null,
-    marks: o.marks.map((m) => { const b = place(m); return b && { id: m.id, box: b, bracket: !!m.bracket, side: m.side, out: m.out, dot: !!m.dot, h: Math.round(b[3] - 2 * (m.pad || 0)) }; }).filter(Boolean),
+    marks: o.marks.map((m) => { const b = place(m); return b && { id: m.id, box: b, bracket: !!m.bracket, side: m.side, out: m.out, dot: !!m.dot, twin: !!m.twin, h: Math.round(b[3] - 2 * (m.pad || 0)) }; }).filter(Boolean),
   })) };
 }
 
-async function ov4() {
+// One pass's pictures: its walks, its befores, and the manifest it writes (site/shots/<file>).
+async function takePass(walks, befores, file) {
   const lost = [];
   const manifest = {}, browser = await require('playwright').chromium.launch();
   const finish = async (o, file, scale, crop, marks) => {
     const { w, h } = pngSize(file);
     const c = crop ? [crop[0] * scale, crop[1] * scale, crop[2] * scale, crop[3] * scale] : [0, 0, w, h];
     const cw = Math.min(c[2], w - Math.max(0, c[0]));
-    const ann = marks.map((m, i) => { const n = o.bare ? null : i + 1;
+    let k = 0;
+    const ann = marks.map((m) => { const n = o.bare ? null : m.twin ? k : ++k;
       // a measured place carries its own pad (in M, in the window's pixels): the ring then sits 1 px out from it, so that
       // it rings its thing and not the words beside it; a place given by hand (a before) keeps annotate's own pad
-      return m.box ? { n, box: m.box.map((v) => v * scale), bracket: m.bracket, side: m.side, out: m.out, dot: m.dot, pad: o.src ? undefined : 1 } : { n, x: m.x * scale, y: m.y * scale, r: m.r * scale, side: m.side }; });
+      return m.box ? { n, box: m.box.map((v) => v * scale), bracket: m.bracket, side: m.side, out: m.out, dot: m.dot, pad: o.src ? m.pad : 1 } : { n, x: m.x * scale, y: m.y * scale, r: m.r * scale, side: m.side }; });
     // a callout that falls outside the picture's cut is as lost as one not found
     const outside = ann.filter((m) => { const b = m.box || [m.x - m.r, m.y - m.r, 2 * m.r, 2 * m.r];
       return b[0] + b[2] <= c[0] || b[1] + b[3] <= c[1] || b[0] >= c[0] + c[2] || b[1] >= c[1] + c[3]; });
@@ -261,11 +380,11 @@ async function ov4() {
     const target = path.join(out, o.name + '.jpg');
     await annotate(file, target, { crop: c, marks: ann, scale: cw / o.show, width: Math.min(cw, Math.round(o.show * 2.4)), quality: 86 }, browser);
     const size = pngSize(file);
-    manifest[o.name] = { marks: o.bare ? [] : marks.map((m) => m.id), measures: Object.fromEntries(marks.filter((m) => m.h).map((m) => [m.id, { h: m.h }])), src: path.relative(here, file), size: [size.w, size.h] };
+    manifest[o.name] = { marks: o.bare ? [] : marks.filter((m) => !m.twin).map((m) => m.id), measures: Object.fromEntries(marks.filter((m) => m.h).map((m) => [m.id, { h: m.h }])), src: path.relative(here, file), size: [size.w, size.h] };
     console.log(o.name.padEnd(22), marks.map((m) => m.id).join(' ') || '(no callouts)');
   };
   try {
-    for (const wk of OV4) {
+    for (const wk of walks) {
       const steps = [];
       wk.frames.forEach((f) => {
         steps.push(...(f.lead || []));
@@ -273,7 +392,7 @@ async function ov4() {
         steps.push('shot:' + f.raw);
       });
       const said = execFileSync('node', ['scripts/walk.cjs', '--page', wk.page || 'index.html', '--scenario', wk.scenario, '--scheme', wk.scheme, '--w', String(wk.w), '--h', String(wk.h),
-        '--scale', String(wk.scale), '--lenient', '--out', raw].concat(steps), { cwd: here, encoding: 'utf8', maxBuffer: 64e6 });
+        '--scale', String(wk.scale), '--lenient', '--out', raw].concat(wk.scrollbars ? ['--scrollbars'] : [], steps), { cwd: here, encoding: 'utf8', maxBuffer: 64e6 });
       const measured = [];
       for (const line of said.split('\n')) {
         let m; try { m = JSON.parse(line); } catch (e) { continue; }
@@ -293,9 +412,9 @@ async function ov4() {
         }
       }
     }
-    for (const b of BEFORE) await finish(b, b.src, 1, b.crop, b.marks);
+    for (const b of befores) await finish(b, b.src, 1, b.crop, b.marks);
   } finally { await browser.close(); }
-  fs.writeFileSync(path.join(out, 'overview-4.json'), JSON.stringify(manifest, null, 1));
+  fs.writeFileSync(path.join(out, file), JSON.stringify(manifest, null, 1));
   // A callout that found nothing is a page that changed under the picture: the run fails, loudly, naming each.
   if (lost.length) {
     console.error('\nFAILED: ' + lost.length + ' picture(s) lost a callout or a cut; fix the selector in M:\n  ' + lost.join('\n  '));
@@ -304,7 +423,7 @@ async function ov4() {
 }
 
 (async () => {
-  if (only !== 'ov4') for (const scheme of ['light', 'dark']) {
+  if (!only || only === 'old') for (const scheme of ['light', 'dark']) {
     for (const [scenario, steps] of WALKS) {
       const args = ['scripts/walk.cjs', '--scenario', scenario, '--scheme', scheme, '--scale', '2', '--out', out].concat(steps.map((s) => s.replace('NAME', scheme)));
       const said = execFileSync('node', args, { cwd: here, encoding: 'utf8' });
@@ -312,6 +431,7 @@ async function ov4() {
       if (errors) { console.error(scenario, scheme, errors[0]); process.exitCode = 1; }
     }
   }
-  if (only !== 'old') await ov4();
+  if (!only || only === 'ov4') await takePass(OV4, BEFORE, 'overview-4.json');
+  if (!only || only === 'ov5') await takePass(OV5, BEFORE5, 'overview-5.json');
   for (const f of fs.readdirSync(out).sort()) console.log(f, Math.round(fs.statSync(path.join(out, f)).size / 1024) + ' KB');
 })().catch((e) => { console.error(e); process.exit(1); });
