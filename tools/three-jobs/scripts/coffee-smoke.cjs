@@ -281,14 +281,14 @@ const look = ({ w, sizes, weights, home }) => {
                 fxBars: [...document.querySelectorAll('[data-act=cf-tile][data-file^="fx_rates"] .cf-tile-bar')].length, hourlyBars: [...document.querySelectorAll('[data-act=cf-tile][data-file^="pos_hourly"] .cf-tile-bar')].length,
                 tall: sc.scrollHeight - sc.clientHeight };
             });
-            say('after 13 mornings the folder says what came and what did not: one file not come (Tills, Europe, Fri Oct 10), four with no rows, the newest with their times, no bar where a source never differs, its rows whole',
+            say('after 13 mornings the folder says what came and what did not: the file that did not come, the files with no rows, the newest with their times, no bar where a source never differs, its rows whole',
               seen.miss === 1 && seen.europe && /Fri Oct 10/.test(seen.missLabel || '') && /1/.test(seen.key || '') && seen.zero === 4 && /^wholesale_orders/.test(seen.zeroFile || '') && seen.times >= 8 && seen.fxBars === 0 && seen.hourlyBars > 0 && seen.tall <= 1 ? [] : [JSON.stringify(seen)]);
             // a source's key is its first file's, measured on every later one: the late wholesale file names its rows as the first did
             await page.click('[data-act=cf-tile][data-file="wholesale_orders_2025-10-10.csv"]'); await settle(page);
             await page.waitForSelector('.cf-keyline', { timeout: 10000 });
             const late = await page.evaluate(() => ({ key: document.querySelector('.cf-keyline').textContent.replace(/\s+/g, ' ').trim(), amber: document.querySelector('.cf-keyline').hasAttribute('data-repeats'), why: (document.querySelector('.cf-file-why') || {}).textContent,
               keyed: [...document.querySelectorAll('.cf-col[data-key]')].map((c) => c.dataset.col) }));
-            say('the late wholesale file is named as its source’s first file was (account + line, 231 of 231), with the sender’s reason in its head',
+            say('a late file is named as its source’s first file was, with the sender’s reason in its head',
               /account \+ line/.test(late.key) && /231 of 231/.test(late.key) && !late.amber && late.keyed.join() === 'account,line' && /gateway/.test(late.why || '') ? [] : [JSON.stringify(late)]);
           }
           if (n === 30) {

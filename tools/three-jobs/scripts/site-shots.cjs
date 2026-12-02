@@ -1,7 +1,7 @@
 // site-shots.cjs: take the pictures the presenting page shows (site/shots/), from the prototype as it is now, and put
 // the numbered callouts of the picture-led passes on them. One command takes them all again:
 //
-//   node scripts/site-shots.cjs [--only old|ov4|ov5]
+//   node scripts/site-shots.cjs [--only old|ov4|ov5|coffee]
 //
 // Three kinds of picture:
 //   OLD   the pictures the earlier passes and the page's head show (home-…, change-…), in light and dark, as before:
@@ -19,6 +19,10 @@
 //   OV5   the fifth pass ("overview-5"), in OV4's own way, at the owner's window (3440x1270) and the sizes below it,
 //         every walk with scrollbars that take room; its manifest is site/shots/overview-5.json. `--only ov5` retakes
 //         the whole pass alone, after the app changes again.
+//   COFFEE the coffee company's first pass ("coffee-1"): its page, coffee/index.html#start, in OV5's way (dark, scrollbars
+//         that take room, 3440x1270 and the sizes below it); a state is reached by pressing tiles, Take it in, Next (as
+//         many mornings as asked, each waited for: State.today().d moves) and Control+k. Its manifest is
+//         site/shots/coffee-1.json; `--only coffee` retakes it alone. Pictures: site/shots/coffee-*.jpg.
 const path = require('node:path'), fs = require('node:fs'), { execFileSync } = require('node:child_process');
 const { annotate, pngSize } = require('./annotate.cjs');
 const here = path.join(__dirname, '..'), out = path.join(here, 'site/shots'), raw = path.join(here, 'out/site-raw');
@@ -318,6 +322,96 @@ const BEFORE5 = [
     { id: 'sentences', box: [62, 360, 1205, 500], pad: 4 }, { id: 'rowEach', box: [62, 880, 1205, 520], pad: 4 }] },
 ];
 
+// ------------------------------------------------------------------------------------------------- COFFEE ----
+// The coffee company's first pass (site/content.json, "coffee-1"): "Let's get started", Smalt Coffee & Tea's first
+// morning (app/coffee/index.html, COFFEE.md). Callouts by the hooks and classes of app/coffee/views/start.js and
+// views/search.js (cf-tile with data-file, cf-take, cf-col with data-col; .cf-…) and the frame's [data-act=…].
+const CT = (file, inner) => `[data-act=cf-tile][data-file="${file}"]` + (inner ? ' ' + inner : '');
+const D1 = (src, ext) => src + '_2025-10-01.' + (ext || 'csv');
+const COL = (name, inner) => `.cf-file .cf-col[data-col="${name}"]` + (inner ? ' ' + inner : '');
+// press Next n times, each morning waited for (the day moves, then the page settles)
+const NEXT = (n) => `eval:(async()=>{for(let i=0;i<${n};i++){const d=State.today().d;document.querySelector('[data-act=demo-next]').click();while(State.today().d===d)await new Promise(r=>setTimeout(r,50));await new Promise(r=>setTimeout(r,350));}return State.today().d})()`;
+const MC = {
+  // A, the first morning: the page whole
+  headline: { sel: ['.cf-headline > b', '.cf-headline'], pad: 2, grow: [0, 0, -5, 0], side: 'r' },          // the sentence alone (the company's disc stands above it)
+  folder: { sel: ['.cf-folder'], frac: [0, 0, 1, 0.94], pad: 4, side: 'tr' },        // its foot left clear for Next's disc
+  file: { sel: ['.cf-file'], pad: 4, side: 'tr' },
+  take: { sel: ['[data-act=cf-take]'], pad: 6, side: 'r' },
+  next: { sel: ['[data-act=demo-next]'], pad: 4, side: 'tr' },
+  company: { sel: ['[data-act=flow-menu]'], pad: 4, side: 'r' },
+  // B, the folder
+  waiting: { sel: [CT(D1('pos_hourly'))], pad: 3, side: 'b' },
+  newWord: { sel: ['.cf-dayh[data-fresh] .cf-dayh-new'], pad: 1, side: 'r', out: 1.1 },              // the dot and NEW
+  amber: { sel: ['.cf-src[data-source=pos_europe] .cf-chips'], pad: 3, side: 'b', out: 0.9 },
+  amber2: { sel: ['.cf-src[data-source=web_orders] .cf-chips'], pad: 3, side: 'b', out: 0.9, twin: true },
+  amber3: { sel: ['.cf-src[data-source=fx_rates] .cf-chips'], pad: 3, side: 'b', out: 0.9, twin: true },
+  nums: { sel: [CT(D1('wholesale_orders'), '.cf-tile-nums')], pad: 3, side: 'b' },
+  at: { sel: [CT(D1('crm_customers'), '.cf-tile-at')], pad: 3, side: 't' },
+  monday: { sel: ['.cf-place[data-first]'], all: true, pad: 5, side: 'l' },
+  // B, after Next: the bars (the full one is the source's largest so far) and the legend
+  barFull: { sel: [CT('pos_americas_2025-10-02.csv', '.cf-tile-bar')], pad: 3, side: 't' },        // 947: the largest so far
+  barShort: { sel: [CT('pos_apac_2025-10-02.csv', '.cf-tile-bar')], pad: 3, side: 't' },           // 273 of 330
+  barKey: { sel: ['.cf-legend .cf-bar-key'], pad: 3, side: 'b', out: 1.3 },
+  // C, the open file
+  name: { parts: [['.cf-file-name', 0], ['[data-act=cf-take]', 0]], pad: 6, side: 'r' },
+  facts: { sel: ['.cf-facts .cf-fact'], all: true, pad: 6, side: 'r' },
+  written: { sel: ['.cf-fact-written'], pad: 5, side: 'r' },
+  keyline: { sel: ['.cf-keyline'], pad: 4, side: 'r', out: 1.1 },
+  keycards: { sel: ['.cf-file .cf-col[data-key]'], all: true, pad: 3, side: 'tr', twin: true },
+  logNum: { sel: [COL('unit_price', '.cf-col-pic')], pad: 3, side: 'b', out: 1.1 },
+  zeros: { sel: [COL('tax', '.cf-zeros')], pad: 3, side: 'l' },
+  blanks: { sel: [COL('member', '.cf-blanks')], pad: 3, side: 'b' },
+  time: { sel: [COL('timestamp', '.cf-col-foot')], pad: 3, side: 'b', out: 1.3 },
+  nested: { sel: [COL('lines')], pad: 2, side: 'tr' },
+  years: { sel: [COL('created_at')], pad: 2, side: 'tr' },
+  rates: { sel: ['.cf-file .cf-col[data-col]:not([data-col=Date])'], all: true, pad: 3, side: 'tr' },
+  // D, after a press, and the search
+  toast: { sel: ['.toast'], pad: 4, side: 'r' },
+  srcDone: { sel: ['.cf-src[data-source=pos_europe] .cf-src-done'], pad: 3, side: 'tr', out: 0.8 },
+  solid: { sel: [CT(D1('pos_europe'))], pad: 3, side: 'r' },
+  count: { sel: ['.cf-headline > b', '.cf-headline'], pad: 2, grow: [0, 0, -5, 0], side: 'r' },
+  input: { sel: ['.ask-input'], pad: 4, side: 'tr' },
+  hit: { sel: ['[data-act=ask-row][data-kind=file]'], pad: 2, side: 'r' },
+};
+const mkc = (...ids) => ids.map((id) => Object.assign({ id }, MC[id]));
+const OWNC = { page: 'coffee/index.html', scenario: 'start', scheme: 'dark', w: 3440, h: 1270, scale: 2, scrollbars: true };
+const FOLDER = { sel: ['.cf-folder'], pad: 12, grow: [0, 0, 0, 0] };
+const FILE = { sel: ['.cf-file > *'], all: true, pad: 14 };
+// a file's head, facts and cards (its first rows left out): the small pictures of other files
+const FILEHEAD = { sel: ['.cf-file .cf-file-top, .cf-file .cf-facts, .cf-file .cf-sub-h, .cf-file .cf-cols'], all: true, pad: 14 };
+const COFFEE = [
+  Object.assign({}, OWNC, { frames: [
+    { raw: 'cf-first', outs: [
+      { name: 'coffee-page', show: 1120, marks: mkc('headline', 'folder', 'file', 'take', 'next', 'company') },
+      { name: 'coffee-folder', show: 560, crop: FOLDER, marks: mkc('waiting', 'newWord', 'amber', 'amber2', 'amber3', 'nums', 'at', 'monday') },
+      { name: 'coffee-file', show: 1120, crop: FILE, marks: mkc('name', 'facts', 'keyline', 'keycards', 'logNum', 'zeros', 'blanks', 'time') },
+    ] },
+    { lead: ['click:' + CT(D1('web_orders', 'ndjson')), 'waitfor:.cf-file .cf-col[data-col=lines]'], raw: 'cf-web', outs: [
+      { name: 'coffee-web', show: 1080, crop: FILEHEAD, marks: mkc('keyline', 'nested') }] },
+    { lead: ['click:' + CT(D1('pos_europe')), 'waitfor:.cf-file .cf-col[data-col]'], raw: 'cf-europe', outs: [
+      { name: 'coffee-europe', show: 1080, crop: FILEHEAD, marks: mkc('written') }] },
+    { lead: ['click:' + CT(D1('crm_customers')), 'waitfor:.cf-file .cf-col[data-col=created_at]'], raw: 'cf-customers', outs: [
+      { name: 'coffee-customers', show: 1080, crop: FILEHEAD, marks: mkc('years') }] },
+    { lead: ['click:' + CT(D1('fx_rates')), 'waitfor:.cf-file .cf-col[data-col=USD]'], raw: 'cf-fx', outs: [
+      { name: 'coffee-fx', show: 1080, crop: FILEHEAD, marks: mkc('rates') }] },
+    { lead: [NEXT(1), 'waitfor:.cf-tile .cf-tile-bar'], raw: 'cf-next1', outs: [
+      { name: 'coffee-next1', show: 540, crop: FOLDER, marks: mkc('barFull', 'barShort', 'barKey') }] },
+  ] }),
+  // the laptop, the same first morning (no picture goes past the second morning: what the later days bring is the
+  // owner's to meet in the walk, not on this page)
+  Object.assign({}, OWNC, { w: 1410, h: 990, frames: [{ raw: 'cf-laptop', outs: [
+    { name: 'coffee-laptop', show: 540, marks: [] }] }] }),
+  // after a press of Take it in on the European tills; then the search, "tills" typed
+  Object.assign({}, OWNC, { w: 1920, h: 1080, frames: [
+    { lead: ['click:' + CT(D1('pos_europe')), 'waitfor:.cf-file [data-act=cf-take]', 'click:[data-act=cf-take]', 'waitfor:.toast'], raw: 'cf-taken', outs: [
+      { name: 'coffee-taken', show: 1080, marks: mkc('toast', 'srcDone', 'solid', 'count') }] },
+    { lead: ['press:Control+k', 'waitfor:.ask-input', 'type:tills', 'waitfor:[data-act=ask-row][data-kind=file]'], raw: 'cf-search', outs: [
+      { name: 'coffee-search', show: 540, marks: mkc('input', 'hit') }] },
+  ] }),
+  Object.assign({}, OWNC, { w: 390, h: 844, frames: [{ raw: 'cf-phone', outs: [{ name: 'coffee-phone', show: 260, marks: [] }] }] }),
+  Object.assign({}, OWNC, { scheme: 'light', w: 1410, h: 990, frames: [{ raw: 'cf-light', outs: [{ name: 'coffee-light', show: 540, marks: [] }] }] }),
+];
+
 // In the page: each picture's cut and the places of its callouts, in the window's pixels.
 function measure(specs) {
   // thin: a rule (an SVG line) is drawn though one of its sides is 0
@@ -434,5 +528,6 @@ async function takePass(walks, befores, file) {
   }
   if (!only || only === 'ov4') await takePass(OV4, BEFORE, 'overview-4.json');
   if (!only || only === 'ov5') await takePass(OV5, BEFORE5, 'overview-5.json');
+  if (!only || only === 'coffee') await takePass(COFFEE, [], 'coffee-1.json');
   for (const f of fs.readdirSync(out).sort()) console.log(f, Math.round(fs.statSync(path.join(out, f)).size / 1024) + ' KB');
 })().catch((e) => { console.error(e); process.exit(1); });
