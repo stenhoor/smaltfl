@@ -353,14 +353,15 @@ const keyCaps = (key) => key.split('+').filter(Boolean).map((k) => (/^Arrow/.tes
  * Serve `root`, open index.html#<scenario> and start recording.
  * Options: name (the files' name), scenario, w and h (1440 by 900), scheme ('light' or 'dark'), fps (60), crf (18),
  * chapterAt ('tl', 'tr', 'bl' or 'br'), timeout (ms a helper waits for its element, 10000), locale ('en-US'),
- * timezone ('UTC').
+ * timezone ('UTC'), page (the page to open under root: 'index.html'; the coffee company's is 'coffee/index.html').
  */
 async function session(root, opts = {}) {
   const { name = 'walkthrough', scenario = '', w = 1440, h = 900, scheme = process.env.VX_SCHEME || 'light' } = opts;   // VX_SCHEME=dark records in the dark scheme
   const fps = +(process.env.VX_FPS || opts.fps || 60) > 30 ? 60 : 30, step = 1 / fps, crf = +(process.env.VX_CRF || opts.crf || 18);   // the browser draws 60 a second: every frame, or every other
   const SNAP = process.env.VX_SNAP, NOVID = process.env.VX_NOVIDEO === '1';
   root = path.resolve(root);
-  if (!fs.existsSync(path.join(root, 'index.html'))) throw new Error('vxkit: no index.html in ' + root);
+  const pageFile = opts.page || 'index.html';
+  if (!fs.existsSync(path.join(root, pageFile))) throw new Error('vxkit: no ' + pageFile + ' in ' + root);
   const errs = [], { server, base } = await serve(root, errs);
   const tmp = path.join(os.tmpdir(), 'vx-' + name);                 // where the frames wait for the encode
   fs.rmSync(tmp, { recursive: true, force: true }); if (!NOVID) fs.mkdirSync(tmp, { recursive: true });
@@ -376,7 +377,7 @@ async function session(root, opts = {}) {
   p.on('pageerror', (e) => errs.push(e.message));
   // VX_LOOK=<id> opens the page with a look under trial (app/looks/<id>/); it is kept for the tab, so reloads keep it.
   const look = process.env.VX_LOOK ? '?look=' + encodeURIComponent(process.env.VX_LOOK) : '';
-  await p.goto(base + 'index.html' + look + (scenario ? '#' + scenario : ''), { waitUntil: 'load' });
+  await p.goto(base + pageFile + look + (scenario ? '#' + scenario : ''), { waitUntil: 'load' });
 
   // One call into the overlay; a page that is reloading is waited for.
   const vx = async (fn, ...args) => {
