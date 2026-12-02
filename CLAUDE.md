@@ -17,7 +17,7 @@ match smaltdb's `CLAUDE.md`.
 | `npm run test:slow` | The month-long engine runs `npm test` leaves out (`SLOW` in `vitest.config.ts`: `test/estate-flow.test.ts`, about 90 s). CI runs it in a job beside `test`, and `npm run test:isolated` (every file in a fresh module graph) in another | Changes to the runtime, the gates or the estate |
 | `npm run test:tour` | The tour's answer key (`test/larkspur-tour.test.ts`, ADR 0023): Larkspur's tour, February and March, made at the demo's scale as the build makes it (`scripts/data/make.mjs`), a quarter of an hour. `SMALTFL_TOUR_WORK=<folder>` checks a month made already (the build's cache), in half a second: what CI runs, on the data its tour demo is built from (a step of the tour's first shard, `.github/workflows/demo.yml`) | Changes to the judge, the recorder, the generator or the tour's story |
 | `npm run build` | `dist/`: the core (`index.js`), the runtime plugin (`plugin/index.js`) and their declarations | Packaging checks |
-| `npm run docs:dev` | The site (VitePress, `docs/`, the brand kit copied unchanged into `docs/.vitepress/theme/`); `.github/workflows/docs.yml` deploys it to GitHub Pages with Larkspur's tour at `/app/` (the demo, ADR 0023), Evidence feeds' own page at `/feeds/` (a flow the estate reads, on the tour's files, ADR 0026 §6), Larkspur's planted month at `/larkspur/` (ADR 0020), the control estate at `/estate/` and the sign-ins at `/signins/` (each build writes `index.html` beside `page.html`) | Docs and site changes |
+| `npm run docs:dev` | The site (VitePress, `docs/`, the brand kit copied unchanged into `docs/.vitepress/theme/`); `.github/workflows/docs.yml` deploys it to GitHub Pages with Larkspur's tour at `/app/` (the demo, ADR 0023), Evidence feeds' own page at `/feeds/` (a flow the estate reads, on the tour's files, ADR 0026 §6), Larkspur's planted month at `/larkspur/` (ADR 0020), the control estate at `/estate/` and the sign-ins at `/signins/` (each build writes `index.html` beside `page.html`); beside them the three-jobs prototype at `/three-jobs/`, `tools/three-jobs/app` copied as it is (static pages, no engine: a design under review, not the app) | Docs and site changes |
 | `npm run bench` | The scenario benchmarks in `bench/`, written to `bench/results/node.json` | Changes that could affect speed |
 | `npm run build:app` | The app in `dist/app` on Larkspur (`examples/larkspur/`, its notebooks expanded, shipped as `data/flow.json`, its days generated from its seed); `-- --variant tour --out dist/app-tour` for its tour, February and March, the demo (ADR 0023, the data list's `variants`; its scenes listed on the month screen from `scenes.json`); `-- --flow examples/security-signins/flow.json --out dist/app-signins` for the sign-ins (its generator's `--demo` days from the data list's `generateArgs`); `-- --flow examples/larkspur/feeds/flow.json --out dist/app-feeds` for Evidence feeds' own page; `--page id=address[=name]` names the pages of the site that share a flow with it (ADR 0026 §6). Bundles are named by content (`bundles.json`). A generated flow's days, histories and samples are kept in `node_modules/.cache/smaltfl/data/<hash of what makes them>/`: after a change to the app alone the build takes seconds, not minutes (the docs deploy caches the same folder, and CI keeps each by its hash for every run on every branch, `tools/browser/store.cjs`). `--data-key` prints that hash and stops; `--data-only` makes the data and stops | Changes to `src/app` |
 | `npm run regress` | The browser regression, in minutes ([ADR 0025](docs/adr/0025-the-browser-regression-in-minutes.md)): builds the five demos (their data cached; up to three side by side where it has to be made) and runs every stop set (`tools/browser/sets.json`) once on a phone, as many at once as there are cores, checking each stop's layout at the other sizes by resizing the page; one table of what passed, nine minutes on four cores (543 s with ADR 0027's stops, where 33 sets took seven and a half). `-- overview tour` runs those sets; `-- overview --full --shots all` replays a set at every size with its screenshots; `-- --demos tour --shard 1/2` runs one shard of a demo's sets, as CI does; `-- --list` says what each set costs. CI runs it on every push, a demo a pipeline and its sets dealt over shards, and replays every set at every size on main | Before a PR that touches `src/app`; the set a change touches, `--full`, while iterating |
@@ -786,18 +786,27 @@ release (smaltty ADR 0030).
   the day's decision sheet, `openDecision`; a file's rows open beside the map from the file the day's recorded run read,
   fetched and checked against its hash and read as CSV, `mapRows`, `recordedRunOn`; an output opens beside it too; each
   card on its day a tap further, `openCard`, `pendingLook`), `renderDataModelMap`; Ctrl K and "/" open the map's search
-  from any view. A file's view says each link as a sentence about one row, the same at either end (`linkOf`, `incOf`,
-  `rowNounOf`: "Each application is owned by a unit"; a control's evidence one card, "13 controls check applications"),
-  what it feeds counted once ("Feeds 15 outputs"), and its rows against the days before (`nowBars`, `distOf`, `distH`:
-  the days a smooth shape, each a soft bump, its usual part darker, the day a line through it in its state's colour,
-  "✓ Normal" and where it sits counted in words, a lone day a dot; a file the same every day said in words; the model's
-  `past`; docs/research/ui-rows-distribution.md). Larkspur's display file draws a control's evidence
+  from any view. A file's view names its regions (`REGION`: Looks up, Looked up by, Used by): a lookup is a dashed line,
+  its card a sentence about one row the same at either end with its key (`linkOf`, `incOf`, `rowNounOf`; "13 evidence
+  files name an application"); what is built from it its data products (`DmOutput.product`, `via`), each held or
+  published, opened in place (`usedSaid`, `prodDetail`, the columns it takes from `host.uses`); the control it is
+  evidence for under its name (`openControl`: what the file says of it on the day, the catalogue's row, what it maps
+  to); every column with its rules as chips marked by what breaking each does (`DmColumn.rules`, `DmDataset.fileRules`,
+  `checkShape`; `colChips`, `RULE_MARK`), a column opened in place with its values in the day's rows (`colDetail`,
+  `dayRows`); and its rows against the days before and where the judge tells them (`nowBars`, `distOf`, `distH`; the
+  days a smooth shape from the lowest to the highest, the judge's normal band under it with the zones where a day is
+  unusual or pauses, `rowBounds` and the page's `rowBoundsOn`; "✓ Normal · within 5% of the expected 8,158"; without
+  bounds the usual part darker; docs/research/ui-rows-distribution.md). Opening the columns, a column or a product
+  lengthens its box in place (`render(false, true)`); the map says which day it shows (`dayWhy`). Larkspur's display file draws a control's evidence
   among the controls (a feed `checks` the kind its rows entry names, a file of findings or exceptions only names it). A link into the rules and files (a check, a
   change, the register) opens that view (`toRulesView`); the Data model tab opens the map. `tour.cjs` reads text inside
   a shown shadow root (`deep`: `__deepAll`, a selector starting at the host matched inside; `__deepText`), and a stop's
   `"view": "ontology/rules"` opens the rules and files; `tools/browser/stops/proposals.json` walks the map first.
 - `tools/`: not part of the package or the tests. `tools/explorer/` is the Data model explorer prototype and its review
-  rounds, kept as the design record (no longer published: its map is the app's Data model view). `tools/browser/` drives the built app at phone, tablet or desktop size (`tour.cjs`, `TOUR_DEVICE`;
+  rounds, kept as the design record (no longer published: its map is the app's Data model view). `tools/three-jobs/` is the
+  three-jobs prototype (the app's next interface by the engineer's job, on a record made ahead of Larkspur's March:
+  plain HTML, CSS and JavaScript, its own checks in `scripts/`, tools/three-jobs/README.md), published by the docs
+  deploy at `/three-jobs/`; nothing in it changes `src/app`. `tools/browser/` drives the built app at phone, tablet or desktop size (`tour.cjs`, `TOUR_DEVICE`;
   with stop sets and `expect` checks, colour-blind and slicing helpers);
   `tools/judges/` holds the Workflow scripts that judged the views in rounds (tools/README.md).
 - The browser regression in minutes (ADR 0025). The tour waits for the page, never a fixed time: the app says when it

@@ -1,0 +1,336 @@
+@import url('https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600&display=swap');
+
+/* looks/editorial/look.css: "Typeset". Type and data ink carry the page.
+
+   Colour, one job each:
+     ink, ink-2, muted     what is read; graphite with a trace of smalt, never black
+     paper                 the ground, the pane and the panel: one ladder (ground, panel, raised card, floating)
+     smalt  --action       "do this": the one filled button, links
+     cerulean --lk-here    "where you are": the selected day, the chip, the active tab, the place in the rail
+     rose   --bad          "waits now", and nothing else
+     amber  --warn         unusual (a mark); green --ok where something is confirmed (a mark)
+     kiln   --lk-focus     the keyboard's focus ring, nothing else
+     smalt grinds          data that counts things (ticks, squares, the usual's area), by lightness, quiet
+   Type: Geist for what is read, Martian Mono for short labels (eyebrows, weekday heads, dates, times), tabular
+   numerals wherever a number stands, a 4 px rhythm. */
+
+/* ───────────────────────────────────────────────────────────────────────────────────────────── light ──── */
+:root[data-look="editorial"] {
+  --lk-brand: "Martian Mono", var(--mono);
+  --r-1: 6px; --r-2: 8px; --r-3: 12px;
+
+  --bg: #eef1f7; --surface: #f4f6fa; --sunk: #e7ebf2; --well: #f4f6fa; --line: #d2d8e3; --edge-control: #7a8399;
+  --muted: #586074; --ink-2: #3c4457; --ink: #131722;
+  --action: #003399; --action-wash: #e2e8f5; --on-action: #ffffff; --on-action-tint: rgb(255 255 255 / .16); --action-rgb: 0 51 153;
+  --bad: #a3195b; --bad-wash: #f9e4ee; --warn: #8a5a12; --warn-wash: #f7eedc; --ok: #1d6b3a; --ok-wash: #e1f0e6;
+  --ink-rgb: 19 23 34; --bad-rgb: 163 25 91; --warn-rgb: 138 90 18; --ok-rgb: 29 107 58;
+  --hair: rgb(16 30 70 / .09); --hair-2: rgb(16 30 70 / .145);
+  --tint-1: rgb(16 30 70 / .035); --tint-2: rgb(16 30 70 / .06); --tint-3: rgb(16 30 70 / .095);
+  --raise-bg: #ffffff; --float-bg: #ffffff;
+  --raise: 0 0 0 1px rgb(16 30 70 / .085), 0 1px 2px rgb(16 30 70 / .06), 0 6px 14px -8px rgb(16 30 70 / .2);
+  --float: 0 0 0 1px rgb(16 30 70 / .09), 0 2px 4px rgb(16 30 70 / .05), 0 16px 40px -10px rgb(16 30 70 / .26);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(0 31 102 / .35), 0 0 0 1px rgb(0 31 102 / .4);
+  --glass: rgb(255 255 255 / .9); --scrim: rgb(16 22 40 / .32);
+  --dim: .44;
+  --chart-ink: rgb(19 23 34 / .78); --chart-mid: rgb(47 91 183 / .44); --chart-soft: rgb(47 91 183 / .14);
+  --chart-grid: rgb(16 30 70 / .07); --chart-axis: rgb(16 30 70 / .2); --chart-label: #586074;
+
+  --lk-here: #0b6a91; --lk-here-mark: #0e7fae; --lk-here-rgb: 14 127 174;
+  --lk-focus: #e5622f;
+  --lk-wave: #003399;
+  --lk-grind: 47 91 183;                    /* smalt-500: data that counts */
+  --lk-grind-hi: 0 51 153;                  /* smalt-700: the line or edge of such data */
+  --lk-panel-lift: 0 0 0 1px rgb(16 30 70 / .08), 0 1px 2px rgb(16 30 70 / .04), 0 24px 48px -28px rgb(16 30 70 / .28);
+  --lk-top-light: inset 0 1px 0 rgb(255 255 255 / 0);
+  --lk-paused: linear-gradient(180deg, rgb(163 25 91 / .13), rgb(163 25 91 / .07));
+  --lk-beam: 163 25 91;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────────────── dark (twice) ──── */
+@media (prefers-color-scheme: dark) {
+  :root[data-look="editorial"]:not([data-theme="light"]) {
+    --bg: #0f1218; --surface: #11141b; --sunk: #1b202b; --well: #11141b; --line: #3c4353; --edge-control: #8a93a8;
+    --muted: #97a0b5; --ink-2: #c4cbdb; --ink: #e9ecf3;
+    --action: #9db4f5; --action-wash: #1d2641; --on-action: #0e1220; --on-action-tint: rgb(14 18 32 / .12); --action-rgb: 157 180 245;
+    --bad: #ff86b5; --bad-wash: #3d1f31; --warn: #e3b55f; --warn-wash: #312711; --ok: #67d391; --ok-wash: #13291c;
+    --ink-rgb: 233 236 243; --bad-rgb: 255 134 181; --warn-rgb: 227 181 95; --ok-rgb: 103 211 145;
+    --hair: rgb(200 214 255 / .075); --hair-2: rgb(200 214 255 / .13);
+    --tint-1: rgb(200 214 255 / .04); --tint-2: rgb(200 214 255 / .065); --tint-3: rgb(200 214 255 / .1);
+    --raise-bg: #181d28; --float-bg: #1f2533;
+    --raise: 0 0 0 1px rgb(200 214 255 / .08), inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .35), 0 8px 18px -10px rgb(0 0 0 / .6);
+    --float: 0 0 0 1px rgb(200 214 255 / .12), inset 0 1px 0 rgb(255 255 255 / .06), 0 2px 4px rgb(0 0 0 / .3), 0 18px 44px -8px rgb(0 0 0 / .65);
+    --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 1px 2px rgb(0 0 0 / .45), 0 0 0 1px rgb(0 0 0 / .25);
+    --glass: rgb(17 20 27 / .9); --scrim: rgb(4 6 12 / .6);
+    --dim: .36;
+    --chart-ink: rgb(233 236 243 / .82); --chart-mid: rgb(123 151 212 / .5); --chart-soft: rgb(123 151 212 / .16);
+    --chart-grid: rgb(200 214 255 / .07); --chart-axis: rgb(200 214 255 / .2); --chart-label: #97a0b5;
+    --lk-here: #5cbde8; --lk-here-mark: #5cbde8; --lk-here-rgb: 92 189 232;
+    --lk-focus: #ff8a5c;
+    --lk-wave: #9db4f5;
+    --lk-grind: 123 151 212;
+    --lk-grind-hi: 157 180 245;
+    --lk-panel-lift: 0 0 0 1px rgb(200 214 255 / .09), 0 30px 60px -30px rgb(0 0 0 / .7);
+    --lk-top-light: inset 0 1px 0 rgb(255 255 255 / .055);
+    --lk-paused: linear-gradient(180deg, rgb(255 134 181 / .22), rgb(255 134 181 / .11));
+    --lk-beam: 255 134 181;
+  }
+}
+:root[data-look="editorial"][data-theme="dark"] {
+  --bg: #0f1218; --surface: #11141b; --sunk: #1b202b; --well: #11141b; --line: #3c4353; --edge-control: #8a93a8;
+  --muted: #97a0b5; --ink-2: #c4cbdb; --ink: #e9ecf3;
+  --action: #9db4f5; --action-wash: #1d2641; --on-action: #0e1220; --on-action-tint: rgb(14 18 32 / .12); --action-rgb: 157 180 245;
+  --bad: #ff86b5; --bad-wash: #3d1f31; --warn: #e3b55f; --warn-wash: #312711; --ok: #67d391; --ok-wash: #13291c;
+  --ink-rgb: 233 236 243; --bad-rgb: 255 134 181; --warn-rgb: 227 181 95; --ok-rgb: 103 211 145;
+  --hair: rgb(200 214 255 / .075); --hair-2: rgb(200 214 255 / .13);
+  --tint-1: rgb(200 214 255 / .04); --tint-2: rgb(200 214 255 / .065); --tint-3: rgb(200 214 255 / .1);
+  --raise-bg: #181d28; --float-bg: #1f2533;
+  --raise: 0 0 0 1px rgb(200 214 255 / .08), inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .35), 0 8px 18px -10px rgb(0 0 0 / .6);
+  --float: 0 0 0 1px rgb(200 214 255 / .12), inset 0 1px 0 rgb(255 255 255 / .06), 0 2px 4px rgb(0 0 0 / .3), 0 18px 44px -8px rgb(0 0 0 / .65);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 1px 2px rgb(0 0 0 / .45), 0 0 0 1px rgb(0 0 0 / .25);
+  --glass: rgb(17 20 27 / .9); --scrim: rgb(4 6 12 / .6);
+  --dim: .36;
+  --chart-ink: rgb(233 236 243 / .82); --chart-mid: rgb(123 151 212 / .5); --chart-soft: rgb(123 151 212 / .16);
+  --chart-grid: rgb(200 214 255 / .07); --chart-axis: rgb(200 214 255 / .2); --chart-label: #97a0b5;
+  --lk-here: #5cbde8; --lk-here-mark: #5cbde8; --lk-here-rgb: 92 189 232;
+  --lk-focus: #ff8a5c;
+  --lk-wave: #9db4f5;
+  --lk-grind: 123 151 212;
+    --lk-grind-hi: 157 180 245;
+  --lk-panel-lift: 0 0 0 1px rgb(200 214 255 / .09), 0 30px 60px -30px rgb(0 0 0 / .7);
+  --lk-top-light: inset 0 1px 0 rgb(255 255 255 / .055);
+  --lk-paused: linear-gradient(180deg, rgb(255 134 181 / .22), rgb(255 134 181 / .11));
+  --lk-beam: 255 134 181;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════ everywhere ════ */
+
+/* Kiln is the keyboard's place, and nothing else. */
+:root[data-look="editorial"] :focus-visible,
+:root[data-look="editorial"] .is-focus { outline-color: var(--lk-focus); }
+
+/* Numbers stand in columns. */
+:root[data-look="editorial"] body { font-variant-numeric: tabular-nums; }
+
+/* The frame: one level fewer. The pane is no card inside the window; rail and pane share the ground, one rule
+   between them. */
+@media (min-width: 960px) {
+  :root[data-look="editorial"] .sh-pane { margin: 0; border-radius: 0; box-shadow: inset 1px 0 0 var(--hair); }
+  :root[data-look="editorial"] .sh-rail-h {
+    padding-top: var(--s-6); font-family: var(--lk-brand); font-size: var(--t-12); font-weight: 500; line-height: 16px;
+    letter-spacing: .06em; text-transform: uppercase;
+  }
+  :root[data-look="editorial"] .sh-search { background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--hair-2); }
+}
+
+/* The mark: the Twin (look.js puts the brand's own paths in), smalt waves, the cerulean chip. */
+:root[data-look="editorial"] .sh-mark[data-lk="twin"] { background: none; box-shadow: none; }
+:root[data-look="editorial"] .lk-twin { display: block; width: 24px; height: 24px; overflow: visible; }
+:root[data-look="editorial"] .lk-wave { fill: var(--lk-wave); }
+:root[data-look="editorial"] .lk-chip { fill: var(--lk-here-mark); }
+
+/* Where you are, in the rail: ink on a tint, the cerulean chip at the left edge. */
+:root[data-look="editorial"] .sh-row { position: relative; }
+:root[data-look="editorial"] .sh-row[aria-current] { background: var(--tint-2); }
+:root[data-look="editorial"] .sh-row[aria-current]::before {
+  content: ""; position: absolute; left: -6px; top: 50%; width: 3px; height: 14px; margin-top: -7px;
+  border-radius: 1.5px; background: var(--lk-here-mark);
+}
+:root[data-look="editorial"] .sh-tab::before { background: var(--lk-here-mark); }
+
+/* The bar: the page's name, then the day in the brand's mono, as a breadcrumb. */
+:root[data-look="editorial"] .sh-bar-sub { font-family: var(--lk-brand); font-size: var(--t-12); letter-spacing: .04em; text-transform: uppercase; }
+
+/* Tabs: the active one is where you are. */
+:root[data-look="editorial"] .k-tabs-line { background: var(--lk-here-mark); border-radius: 1px; }
+:root[data-look="editorial"] .ch-selected { stroke: var(--lk-here-mark); }
+
+/* The one filled button: a little more presence, the smalt fill lit from above. */
+:root[data-look="editorial"] .btn-primary { font-weight: 600; letter-spacing: .005em; }
+:root[data-look="editorial"] .btn-primary kbd { font-family: var(--lk-brand); }
+:root[data-look="editorial"] kbd { font-family: var(--lk-brand); }
+
+/* ── drawings: data in the smalt grinds, words in mono ── */
+:root[data-look="editorial"] .ch {
+  --ch-quiet: rgb(var(--lk-grind) / .5);
+}
+:root[data-look="editorial"] .ch-t { font-family: var(--lk-brand); font-size: 10px; letter-spacing: 0; }
+:root[data-look="editorial"] .ch-t-m, :root[data-look="editorial"] .ch-t-l { font-family: var(--sans); }
+:root[data-look="editorial"] .ch-t.ch-daylabel { font-family: var(--sans); font-size: 11px; }
+:root[data-look="editorial"] .ch-tk-m { fill: rgb(var(--lk-grind) / .72); }
+:root[data-look="editorial"] .ch-tk-i { fill: rgb(var(--ink-rgb) / .82); }
+:root[data-look="editorial"] .ch-tk-f { fill: rgb(var(--lk-grind) / .26); }
+:root[data-look="editorial"] .ch-sq { fill: rgb(var(--lk-grind) / .2); stroke: rgb(var(--lk-grind) / .68); stroke-width: 1; }
+:root[data-look="editorial"] .ch-sq-w { fill: rgb(var(--bad-rgb) / .16); stroke: var(--bad); stroke-width: 1.5; }
+:root[data-look="editorial"] .ch-hump-top { stop-color: rgb(var(--lk-grind)); stop-opacity: .2; }
+:root[data-look="editorial"] .ch-hump-foot { stop-color: rgb(var(--lk-grind)); stop-opacity: .02; }
+:root[data-look="editorial"] .ch-usual-top { stop-color: rgb(var(--lk-grind)); stop-opacity: .5; }
+:root[data-look="editorial"] .ch-usual-foot { stop-color: rgb(var(--lk-grind)); stop-opacity: .1; }
+:root[data-look="editorial"] .ch-hump-edge { stroke: rgb(var(--lk-grind) / .55); }
+:root[data-look="editorial"] .ch-hump-edge-usual { stroke: rgb(var(--lk-grind-hi) / .9); stroke-width: 1.5; }
+:root[data-look="editorial"] .ch-usual-axis { stroke: rgb(var(--lk-grind-hi) / .9); stroke-width: 2; }
+:root[data-look="editorial"] .ch-trace { stroke: rgb(var(--lk-grind-hi) / .9); }
+:root[data-look="editorial"] .ch-area-top { stop-color: rgb(var(--lk-grind)); stop-opacity: .26; }
+:root[data-look="editorial"] .ch-area-foot { stop-color: rgb(var(--lk-grind)); stop-opacity: 0; }
+:root[data-look="editorial"] .ch-band { fill: rgb(var(--lk-grind) / .08); }
+:root[data-look="editorial"] .ch-usualbar { fill: rgb(var(--lk-grind) / .28); }
+:root[data-look="editorial"] .ch-dayline[data-tone] { stroke-width: 2; }
+/* the beam under the day's line (look.js): its state's hue, fading upward */
+:root[data-look="editorial"] .lk-beam { pointer-events: none; }
+:root[data-look="editorial"] .lk-beam .lk-beam-foot { stop-color: rgb(var(--lk-beam)); stop-opacity: .26; }
+:root[data-look="editorial"] .lk-beam .lk-beam-top { stop-color: rgb(var(--lk-beam)); stop-opacity: 0; }
+:root[data-look="editorial"] .lk-beam[data-tone="warn"] .lk-beam-foot { stop-color: rgb(var(--warn-rgb)); stop-opacity: .22; }
+:root[data-look="editorial"] .lk-beam[data-tone="ink"] .lk-beam-foot { stop-color: rgb(var(--ink-rgb)); stop-opacity: .12; }
+
+/* ═══════════════════════════════════════════════════════════════════════════════════ the overview ════ */
+
+:root[data-look="editorial"] .ov-stage { --ov-gap: var(--s-6); }
+
+/* ── the month's head ── */
+:root[data-look="editorial"] .ov-mname { font-size: var(--t-24); line-height: 32px; letter-spacing: -0.025em; }
+:root[data-look="editorial"] .ov-counts { font-size: var(--t-15); }
+:root[data-look="editorial"] .ov-count:first-child { color: var(--ink); }
+:root[data-look="editorial"] .ov-count[data-count="waits"] > .ico { color: var(--bad); }
+:root[data-look="editorial"] .ov-covers { font-size: var(--t-13); line-height: 20px; }
+
+/* ── the calendar: a finely set table ── */
+:root[data-look="editorial"] .ov-dow {
+  padding-bottom: var(--s-2); font-family: var(--lk-brand); font-size: var(--t-12); font-weight: 400; line-height: 16px;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+:root[data-look="editorial"] .ov-cal { gap: 0; }
+:root[data-look="editorial"] .ov-grid {
+  border-radius: 0; background: transparent;
+  box-shadow: 0 -1px 0 var(--hair-2), 0 1px 0 var(--hair-2);
+}
+:root[data-look="editorial"] .ov-day-n { font-size: var(--t-13); line-height: 16px; font-variant-numeric: tabular-nums; }
+:root[data-look="editorial"] .ov-day-now { font-size: var(--t-12); font-weight: 600; }
+:root[data-look="editorial"] .ov-day::before { border-radius: var(--r-2); }
+/* raised: a crisp card, lit along its top in dark */
+:root[data-look="editorial"] .ov-day[data-raised] { --ov-lift: var(--raise); }
+/* today: a hairline ring in ink */
+:root[data-look="editorial"] .ov-day[data-today] { --ov-edge: 0 0 0 1px rgb(var(--ink-rgb) / .5); }
+/* the day that waits: the one wash on the page, rose in one hue, the edge lit */
+:root[data-look="editorial"] .ov-day[data-tone="bad"]::before { background: var(--lk-paused), var(--raise-bg); }
+:root[data-look="editorial"] .ov-day[data-tone="bad"],
+:root[data-look="editorial"] .ov-day[data-tone="bad"]:hover,
+:root[data-look="editorial"] .ov-day[data-tone="bad"].is-on,
+:root[data-look="editorial"] .ov-day[data-tone="bad"][data-today] { --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .7); --ov-lift: var(--lk-top-light); }
+:root[data-look="editorial"] .ov-day[data-tone="bad"] .ov-day-n { color: var(--bad); }
+
+/* the day selected: where you are, in cerulean. A ring at 2 px outside the tile, the numeral, and the brand's chip
+   beside it; the panel's Day tab repeats the numeral and the chip. A wash of the same hue on an ordinary day. */
+:root[data-look="editorial"] .ov-day[aria-pressed="true"] { z-index: 1; }
+:root[data-look="editorial"] .ov-day[aria-pressed="true"],
+:root[data-look="editorial"] .ov-day[aria-pressed="true"]:hover,
+:root[data-look="editorial"] .ov-day[aria-pressed="true"].is-on { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="editorial"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]) { --ov-tile: rgb(var(--lk-here-rgb) / .1); --ov-lift: 0 0 0 0 transparent; }
+:root[data-look="editorial"] .ov-day[aria-pressed="true"][data-tone="bad"] { --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .7); }
+:root[data-look="editorial"] .ov-day::after {
+  content: ""; position: absolute; inset: 0; border-radius: calc(var(--r-2) + 3px); pointer-events: none;
+  box-shadow: 0 0 0 2px var(--lk-here-mark); opacity: 0; transform: scale(1.04);
+  transition: opacity var(--d-2) var(--ease), transform var(--d-3) var(--ease);
+}
+:root[data-look="editorial"] .ov-day[aria-pressed="true"]::after { opacity: 1; transform: none; }
+:root[data-look="editorial"] .ov-day[aria-pressed="true"] .ov-day-n { color: var(--lk-here); font-weight: 600; }
+:root[data-look="editorial"] .ov-day[aria-pressed="true"][data-tone="bad"] .ov-day-n { color: var(--ink); }
+:root[data-look="editorial"] .ov-day[aria-pressed="true"] .ov-day-n::after,
+:root[data-look="editorial"] .lk-date .lk-n::after {
+  content: ""; display: inline-block; vertical-align: 1px; width: 4px; height: 8px; margin-left: 4px;
+  border-radius: 1.5px; background: var(--lk-here-mark);
+}
+:root[data-look="editorial"] .ov-day:focus-visible { outline-style: solid; outline-width: 2px; outline-offset: 2px; border-radius: calc(var(--r-2) + 3px); }
+
+/* the week strip (one column) and the timeline: the same cerulean state */
+:root[data-look="editorial"] .ov-wk-w { font-family: var(--lk-brand); font-size: var(--t-12); letter-spacing: .06em; text-transform: uppercase; }
+:root[data-look="editorial"] .ov-wk-day[data-tone="bad"] { --ov-tile: rgb(var(--bad-rgb) / .16); --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .7); }
+:root[data-look="editorial"] .ov-wk-day[aria-pressed="true"],
+:root[data-look="editorial"] .ov-wk-day[aria-pressed="true"][data-today],
+:root[data-look="editorial"] .ov-wk-day[aria-pressed="true"][data-tone="bad"][data-today] { --ov-edge: 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="editorial"] .ov-wk-day[aria-pressed="true"][data-tone="bad"] { --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .7), 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="editorial"] .ov-wk-day[aria-pressed="true"] .ov-wk-n { color: var(--lk-here); }
+:root[data-look="editorial"] .ov-tl-day[aria-pressed="true"],
+:root[data-look="editorial"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="editorial"] .ov-tl { background: transparent; box-shadow: 0 -1px 0 var(--hair-2), 0 1px 0 var(--hair-2); border-radius: 0; }
+:root[data-look="editorial"] .ov-tl-dom, :root[data-look="editorial"] .ov-tl-lab { font-variant-numeric: tabular-nums; }
+:root[data-look="editorial"] .ov-note[aria-current="true"] { box-shadow: inset 2px 0 0 var(--lk-here-mark); }
+
+/* ── the panel: one surface, rules inside, no box in a box ── */
+:root[data-look="editorial"] .ov-panel { border-radius: var(--r-3); background: var(--raise-bg); box-shadow: var(--lk-panel-lift), var(--lk-top-light); }
+:root[data-look="editorial"] .ov-panel-in { gap: var(--s-4); }
+:root[data-look="editorial"] .ov-face { gap: var(--s-4); }
+/* on the morning that waits, the panel's top carries the faintest wash of rose: what waits is seen first */
+:root[data-look="editorial"] .ov-panel[data-lk-tone="bad"][data-lk-face="day"] { background: linear-gradient(180deg, rgb(var(--bad-rgb) / .075), rgb(var(--bad-rgb) / 0) 200px), var(--raise-bg); }
+/* the weekday head of the selected day: where you are, in the table's head too (look.js marks it) */
+:root[data-look="editorial"] .ov-dow > span { position: relative; transition: color var(--d-2) var(--ease); }
+:root[data-look="editorial"] .ov-dow > span[data-lk-here] { color: var(--lk-here); }
+
+/* its head: the Day tab set as a date (look.js), the Month tab a mono label, the state at the right */
+:root[data-look="editorial"] .ov-p-head .k-tabs { align-items: flex-end; gap: var(--s-3); overflow: visible; }
+:root[data-look="editorial"] .ov-p-head .k-tabs-line { display: none; }
+:root[data-look="editorial"] .ov-p-head .k-tab {
+  height: auto; min-height: 36px; padding: var(--s-2) var(--s-1) var(--s-3); border-radius: var(--r-1) var(--r-1) 0 0;
+  font-family: var(--lk-brand); font-size: var(--t-12); font-weight: 500; line-height: 16px; letter-spacing: .06em; text-transform: uppercase;
+}
+:root[data-look="editorial"] .ov-p-head .k-tab::after {
+  content: ""; position: absolute; left: var(--s-1); right: var(--s-1); bottom: -1px; height: 2px; border-radius: 1px;
+  background: var(--lk-here-mark); transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--d-3) var(--ease);
+}
+:root[data-look="editorial"] .ov-p-head .k-tab[aria-selected="true"]::after { transform: none; }
+:root[data-look="editorial"] .lk-date { display: grid; grid-template-columns: auto auto; grid-template-rows: 16px 16px; column-gap: var(--s-3); align-items: center; text-align: left; }
+:root[data-look="editorial"] .lk-date .lk-n {
+  grid-column: 1; grid-row: 1 / span 2; font-family: var(--sans); font-size: var(--t-32); font-weight: 600; line-height: 32px;
+  letter-spacing: -0.035em; text-transform: none; color: var(--ink); font-variant-numeric: tabular-nums;
+}
+:root[data-look="editorial"] .lk-date .lk-n::after { width: 5px; height: 11px; margin-left: 6px; vertical-align: 2px; border-radius: 2px; }
+:root[data-look="editorial"] .lk-date .lk-dm { grid-column: 2; grid-row: 1; color: var(--ink-2); }
+:root[data-look="editorial"] .lk-date .lk-tail { grid-column: 2; grid-row: 2; color: var(--muted); }
+:root[data-look="editorial"] .lk-date-1 .lk-dm { grid-row: 1 / span 2; }
+:root[data-look="editorial"] .lk-date .lk-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root[data-look="editorial"] .k-tab:not([aria-selected="true"]) .lk-date .lk-n { color: var(--muted); }
+:root[data-look="editorial"] .k-tab:not([aria-selected="true"]) .lk-date .lk-n::after { background: rgb(var(--lk-here-rgb) / .35); }
+:root[data-look="editorial"] .k-tab:not([aria-selected="true"]) .lk-date .lk-dm { color: var(--muted); }
+:root[data-look="editorial"] .ov-p-head .k-tab[data-tab="day"]:hover .lk-n { color: var(--ink); }
+:root[data-look="editorial"] .ov-p-state { top: var(--s-3); bottom: auto; height: 24px; }
+:root[data-look="editorial"] .ov-p-clock { font-family: var(--lk-brand); font-size: var(--t-12); letter-spacing: .02em; }
+/* the head settles in once where the selection changed */
+@keyframes lk-settle { from { opacity: 0; transform: translateY(4px); } }
+:root[data-look="editorial"] .ov-p-head.lk-in .lk-date { animation: lk-settle var(--d-3) var(--ease) both; }
+
+/* the pinned line: a rule, not a box */
+:root[data-look="editorial"] .ov-pin { padding: 0 0 var(--s-3); border-radius: 0; background: none; box-shadow: inset 0 -1px 0 var(--hair); font-size: var(--t-13); }
+
+/* the headline: the verdict at 32 on the morning that waits, its second tone at 24 */
+:root[data-look="editorial"] .ov-say { gap: var(--s-3); }
+:root[data-look="editorial"] .ov-headline { font-size: var(--t-32); line-height: 36px; letter-spacing: -0.03em; }
+:root[data-look="editorial"] .ov-headline > span { display: block; margin-top: var(--s-1); font-size: var(--t-24); line-height: 32px; letter-spacing: -0.022em; font-weight: 500; }
+:root[data-look="editorial"] .ov-headline[data-size="past"] { font-size: var(--t-24); line-height: 32px; letter-spacing: -0.025em; }
+:root[data-look="editorial"] .ov-headline[data-size="past"] > span { font-size: var(--t-20); line-height: 28px; letter-spacing: -0.015em; }
+:root[data-look="editorial"] .ov-lead { font-size: var(--t-15); line-height: 24px; }
+
+/* parts: an eyebrow in mono over a hairline rule */
+:root[data-look="editorial"] .ov-face > .ov-sec:not(:first-child),
+:root[data-look="editorial"] .ov-act,
+:root[data-look="editorial"] .ov-score { padding-top: var(--s-4); box-shadow: inset 0 1px 0 var(--hair); }
+:root[data-look="editorial"] .ov-sec { gap: var(--s-3); }
+:root[data-look="editorial"] .ov-sec-h, :root[data-look="editorial"] .ov-notes-sub {
+  font-family: var(--lk-brand); font-size: var(--t-12); font-weight: 500; line-height: 16px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+}
+:root[data-look="editorial"] .ov-sec-top { min-height: 16px; }
+:root[data-look="editorial"] .ov-where > b { font-size: var(--t-17); line-height: 24px; letter-spacing: -0.01em; }
+/* the rhythm: every block a multiple of 4 px tall (a test picture overlays the lines) */
+:root[data-look="editorial"] .ov-where { min-height: 28px; line-height: 24px; }
+:root[data-look="editorial"] .ov-sq { padding-bottom: 5px; }
+:root[data-look="editorial"] .ov-rec { display: flex; line-height: 20px; }
+:root[data-look="editorial"] .ov-rec .k-will { flex-wrap: wrap; line-height: 20px; }
+:root[data-look="editorial"] .ov-sofar-sum { min-height: 32px; }
+:root[data-look="editorial"] .ov-pic-said, :root[data-look="editorial"] .ov-sq-said { font-size: var(--t-13); line-height: 20px; }
+:root[data-look="editorial"] .ov-sofar-t, :root[data-look="editorial"] .ov-note-day, :root[data-look="editorial"] .ov-fl-c {
+  font-family: var(--lk-brand); font-size: var(--t-12); letter-spacing: .02em;
+}
+:root[data-look="editorial"] .ov-fig-n { font-size: var(--t-32); line-height: 36px; letter-spacing: -0.035em; }
+
+/* ── motion: nothing moves for anyone who asked for stillness ── */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="editorial"] .ov-day::after, :root[data-look="editorial"] .ov-p-head .k-tab::after { transition: none; transform: none; }
+  :root[data-look="editorial"] .ov-p-head.lk-in .lk-date { animation: none; }
+}

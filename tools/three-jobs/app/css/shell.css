@@ -1,0 +1,555 @@
+/* shell.css: the frame (prefix .sh-). js/shell.js fills it; SHELL.md says how a view uses it.
+
+   What is here: the page's own layout, the rail, the pane and its bar, the phone's two bars, where the four hosts
+   sit (view, panel, sheet, toasts) with their surfaces, sizes and arrivals, the frame's own two sheets (Keyboard
+   shortcuts, More), and the shapes that stand in the frame until the scripts have run (.sh-wait).
+   What is not: buttons, keys, chips, menus, tooltips, skeletons, and what is inside a panel, a sheet or a toast.
+   Those are the kit's (css/kit.css): no rule here names one of its classes.
+
+   Phone rules are the base. From 720 px a sheet is a centred dialog; from 960 px the rail shows, the window stops
+   scrolling and the panel sits over the view's right side; from 1360 px a panel asked for at the side stands beside
+   the view. Tokens only (css/tokens.css). */
+
+:root {
+  /* The frame's measures. --sh-top and --sh-tabs are what the phone's two bars cover (nothing from 960 px): a view
+     that pins something to the window's top or foot keeps clear of them with these. --sh-pad is the room at the
+     sides of a page: the bar keeps to it too, so its title stands over the page's left edge and its last button
+     over the right one. */
+  --sh-rail: 232px; --sh-panel: 400px; --sh-bar: 48px; --sh-pad: var(--s-4);
+  --sh-top: 52px; --sh-tabs: calc(60px + env(safe-area-inset-bottom, 0px));
+  /* What a scrollbar takes from a box here (shell.js measures it; nothing where scrollbars lie over the page). */
+  --sh-scroll: 0px;
+  /* What the view on screen asked to keep clear along its foot (Shell.panelMode's foot): a floating panel and the
+     toasts stand above it. */
+  --sh-foot: 0px;
+}
+
+/* ------------------------------------------------------------------------------------------------- the page ---- */
+
+.sh-app { display: flex; flex-direction: column; min-height: 100dvh; }
+.sh-rail { display: none; }
+
+/* The frame's own bare controls: rows and bars that fill their place, so their focus ring sits inside. */
+.sh-b { border-radius: var(--r-1); }
+.sh-b:focus-visible { outline-offset: -2px; }
+
+/* For the keyboard: past the rail and the bar, straight to the view. Out of sight until its button has the focus. */
+.sh-skip {
+  position: fixed; left: var(--s-2); top: var(--s-2); z-index: var(--z-pop);
+  transform: translateY(-200%); transition: transform var(--d-2) var(--ease);
+}
+.sh-skip:focus-within { transform: none; }
+
+/* Until js/shell.js has drawn the frame: the shape of what is coming, in the kit's skeleton, each bar where its
+   row will stand. It shows only where the scripts take a while to arrive (a page that starts at once never
+   flashes it). */
+.sh-wait { display: grid; gap: var(--s-1); animation: sh-fade var(--d-3) var(--ease) .35s both; }
+.sh-wait-row { display: flex; align-items: center; gap: var(--s-2); height: 28px; padding: 0 var(--s-2); }
+.sh-wait-head { height: 40px; gap: var(--s-3); }
+.sh-wait-ico { flex: none; width: 16px; height: 16px; }
+.sh-wait-mark { flex: none; width: 24px; height: 24px; }
+.sh-wait-word { flex: none; width: 72px; }
+.sh-wait-row:nth-child(even) > .sh-wait-word { width: 96px; }
+.sh-wait-row:nth-child(3n) > .sh-wait-word { width: 56px; }
+.sh-wait-name { flex: none; width: 104px; }
+.sh-wait-field { height: 32px; margin: var(--s-1) 0 var(--s-2); }
+.sh-wait-gap { height: 40px; }
+.sh-top > .sh-wait { padding-left: var(--s-1); }
+.sh-wait-page { gap: var(--s-2); max-width: 560px; }
+.sh-wait-title { width: 72%; height: 28px; margin-bottom: var(--s-2); }
+.sh-wait-line { width: 88%; }
+.sh-wait-line + .sh-wait-line { width: 40%; }
+.sh-wait-tabs { grid-column: 1 / -1; grid-auto-flow: column; align-items: center; justify-items: center; }
+
+/* The flow's mark. */
+.sh-mark {
+  display: grid; place-items: center; flex: none; width: 24px; height: 24px;
+  border-radius: var(--r-1); background: var(--action); color: var(--on-action); box-shadow: var(--btn-shadow);
+}
+
+/* ------------------------------------------------------------------------------------- the phone's top bar ---- */
+
+.sh-top {
+  position: sticky; top: 0; z-index: var(--z-bar);
+  display: flex; align-items: center; gap: var(--s-1); height: var(--sh-top); padding: 0 var(--s-2) 0 var(--s-3);
+  background: var(--glass); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--hair);
+}
+.sh-top-flow {
+  display: flex; align-items: center; gap: var(--s-3); min-width: 0; height: 40px; padding: 0 var(--s-2) 0 var(--s-1);
+  transition: background-color var(--d-1) var(--ease);
+}
+.sh-top-flow > .ico { color: var(--muted); }
+.sh-top-names { display: flex; flex-direction: column; min-width: 0; line-height: 16px; }
+.sh-top-name { font-size: var(--t-13); font-weight: 600; letter-spacing: -.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-top-date { font-size: var(--t-12); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sh-top-space { flex: 1; }
+.sh-top-btn {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; color: var(--ink-2);
+  transition: background-color var(--d-1) var(--ease);
+}
+.sh-top-btn:active, .sh-top-flow:active, .sh-top-btn[aria-expanded="true"], .sh-top-flow[aria-expanded="true"] { background: var(--tint-2); }
+
+/* ---------------------------------------------------------------------------------------- the phone's tabs ---- */
+
+.sh-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar);
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: var(--sh-tabs); padding: 0 var(--s-1) env(safe-area-inset-bottom, 0px);
+  background: var(--glass); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+  border-top: 1px solid var(--hair);
+}
+.sh-tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1);
+  font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); border-radius: var(--r-2);
+  transition: color var(--d-1) var(--ease), background-color var(--d-1) var(--ease);
+}
+.sh-tab[aria-current] { color: var(--ink); }
+.sh-tab::before {
+  content: ""; position: absolute; top: -1px; left: calc(50% - 10px); width: 20px; height: 2px;
+  border-radius: 0 0 var(--r-full) var(--r-full); background: var(--ink);
+  transform: scaleX(0); transition: transform var(--d-2) var(--ease);
+}
+.sh-tab[aria-current]::before { transform: none; }
+.sh-tab:active { background: var(--tint-2); }
+.sh-tab-ico { position: relative; display: grid; }
+/* A day waits: the one rose mark of the tabs. It arrives when a day starts to wait and fades once none does. */
+.sh-tab-dot {
+  position: absolute; top: -2px; right: -5px; width: 8px; height: 8px;
+  border-radius: var(--r-full); background: var(--bad); box-shadow: 0 0 0 2px var(--surface);
+  transition: opacity var(--d-2) var(--ease);
+}
+.sh-tab-dot[hidden] { display: none; }
+.sh-tab-dot[data-arriving], .sh-count[data-arriving] { animation: sh-fade var(--d-3) var(--ease); }
+.sh-tab-dot[data-leaving], .sh-count[data-leaving] { opacity: 0; }
+
+/* ------------------------------------------------------------------------------------------------ the pane ---- */
+
+.sh-pane {
+  flex: 1; min-width: 0; display: flex; flex-direction: column;
+  background: var(--surface); padding-bottom: var(--sh-tabs);
+}
+
+/* The bar. On a phone it is a row under the top bar, there only when the view has something to say in it; what
+   does not fit beside the sub line goes to a second line, at its right end. */
+.sh-bar {
+  display: none; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3);
+  min-height: 44px; padding: var(--s-2) var(--sh-pad); border-bottom: 1px solid var(--hair);
+}
+.sh-bar[data-row] { display: flex; }
+.sh-bar-title { flex: none; font-size: var(--t-15); font-weight: 600; line-height: 20px; letter-spacing: -.01em; white-space: nowrap; }
+.sh-bar-sep { flex: none; width: 1px; height: 16px; background: var(--hair-2); }
+/* The sub line and the actions are cut where the bar runs out of room, never laid over each other: so each keeps a
+   little room around what it holds, for a focus ring. */
+.sh-bar-sub {
+  display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; margin: calc(var(--s-1) * -1); padding: var(--s-1);
+  overflow: hidden; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* As text it sits on the title's baseline (13 px beside 15), and ends in an ellipsis where the bar is tight. */
+.sh-bar[data-sub-text] > .sh-bar-sub { display: block; margin: 0; padding: 1px 0 0; text-overflow: ellipsis; }
+.sh-bar-space { flex: 1; }
+.sh-bar-actions {
+  display: flex; align-items: center; justify-content: flex-end; flex: 1 0 auto; flex-wrap: wrap; gap: var(--s-1);
+  max-width: calc(100% + 2 * var(--s-1)); margin: calc(var(--s-1) * -1); padding: var(--s-1);
+}
+/* On a phone the tabs say which view it is, and today's date is in the top bar. */
+.sh-bar[data-tabbed] > .sh-bar-title, .sh-bar[data-sub="today"] > .sh-bar-sub, .sh-bar[data-sub="none"] > .sh-bar-sub { display: none; }
+.sh-bar[data-tabbed] > .sh-bar-sep, .sh-bar:not([data-sub="own"]) > .sh-bar-sep { display: none; }
+.sh-bar-rule, .sh-bar-own { display: none; }
+
+.sh-body { position: relative; flex: 1; min-height: 0; display: flex; }
+
+/* The view host. 'page': a column with room around it, which the view fills. 'canvas': edge to edge. Its own
+   layers stay its own, so nothing a view raises can cover the panel. */
+.sh-view { position: relative; flex: 1; min-width: 0; padding: var(--s-4) var(--sh-pad) var(--s-6); isolation: isolate; }
+.sh-view[data-mode="canvas"] { padding: 0; overflow: clip; }
+.sh-view[data-missing], .sh-view[data-error] { display: none; }
+
+/* A view nobody built yet, and a view that could not be drawn: the kit's empty state, in the middle. */
+.sh-state { display: none; flex: 1; min-width: 0; place-items: center; padding: var(--s-5) var(--s-4); }
+.sh-view[data-missing] ~ .sh-state, .sh-view[data-error] ~ .sh-state { display: grid; }
+.sh-state-why { display: block; margin-top: var(--s-2); font-size: var(--t-12); color: var(--muted); overflow-wrap: anywhere; }
+
+/* A change of view: the one that comes fades in, over the one that leaves where the frame kept it (.sh-ghost). */
+.sh-body[data-arrive] > .sh-view, .sh-body[data-arrive] > .sh-state { animation: sh-fade var(--d-2) var(--ease) both; }
+.sh-ghost { display: none; }
+
+/* ----------------------------------------------------------------------------------------------- the panel ---- */
+
+/* Below 960 px the panel is a sheet from the bottom, on a veil. */
+.sh-veil {
+  position: fixed; inset: 0; z-index: var(--z-panel); background: var(--scrim);
+  opacity: 0; visibility: hidden; transition: opacity var(--d-2) var(--ease), visibility 0s linear var(--d-2);
+}
+.sh-body:has(> .sh-dock > .sh-panel[data-open]) > .sh-veil { opacity: 1; visibility: visible; transition: opacity var(--d-3) var(--ease), visibility 0s; }
+
+.sh-dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-panel);
+  display: flex; flex-direction: column; max-height: 86dvh; margin: 0 auto; overflow: hidden;
+  border-radius: var(--r-3) var(--r-3) 0 0; background: var(--float-bg); box-shadow: var(--float);
+  /* Closed: it fades where it stands (150 ms), then steps back to where it will arrive from. */
+  opacity: 0; visibility: hidden; transform: translateY(12px);
+  transition: opacity var(--d-2) var(--ease), visibility 0s linear var(--d-2), transform 0s linear var(--d-2);
+}
+.sh-dock:has(> .sh-panel[data-open]) {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity var(--d-3) var(--ease), transform var(--d-3) var(--ease), visibility 0s;
+}
+/* What the panel holds fills the host and scrolls inside itself; anything plainer scrolls with the host. */
+.sh-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.sh-panel:focus { outline: none; }      /* it takes the focus only so that Esc, pressed in one of its fields, has somewhere to go */
+.sh-panel > *, .sh-sheet > * { min-height: 0; }
+
+/* The handle of a sheet from the bottom: it closes on a tap. */
+.sh-grab { display: grid; place-items: center; flex: none; width: 100%; height: 20px; border-radius: var(--r-3) var(--r-3) 0 0; }
+.sh-grab::before {
+  content: ""; width: 36px; height: 4px; border-radius: var(--r-full); background: var(--tint-3);
+  transition: background-color var(--d-1) var(--ease);
+}
+.sh-grab:focus-visible::before { background: var(--muted); }
+
+/* ----------------------------------------------------------------------------------------------- the sheet ---- */
+
+.sh-overlay {
+  position: fixed; inset: 0; z-index: var(--z-sheet); display: flex; align-items: flex-end; justify-content: center;
+  background: var(--scrim);
+  opacity: 0; visibility: hidden; transition: opacity var(--d-2) var(--ease), visibility 0s linear var(--d-2);
+}
+.sh-overlay:has(.sh-sheet[data-open]) { opacity: 1; visibility: visible; transition: opacity var(--d-3) var(--ease), visibility 0s; }
+.sh-dialog {
+  display: flex; flex-direction: column; width: 100%; max-height: 86dvh; overflow: hidden;
+  border-radius: var(--r-3) var(--r-3) 0 0; background: var(--float-bg); box-shadow: var(--float);
+  transform: translateY(8px); transition: transform 0s linear var(--d-2);
+}
+.sh-dialog:has(> .sh-sheet[data-open]) { transform: none; transition: transform var(--d-3) var(--ease); }
+.sh-sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.sh-sheet:focus { outline: none; }
+
+/* ---------------------------------------------------------------------------------------------- the toasts ---- */
+
+/* Below 960 px a toast stands over the top bar, where no content is under it (ruling 21): never over the page's
+   sections, the panel's foot or a sheet's, nor over the tabs one presses next. The bar's name and its two buttons are
+   back when it goes (6 to 8 s); a newer toast stands under the last. From 960 px it stands in the bar (below). */
+.sh-toasts {
+  position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 6px); bottom: auto; z-index: var(--z-toast);
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: 0 var(--s-2);
+  pointer-events: none;
+}
+.sh-toasts > .toast { max-width: 100%; }
+
+@keyframes sh-fade { from { opacity: 0; } }
+@keyframes sh-fade-out { to { opacity: 0; } }
+
+/* ---------------------------------------------------------------------------------------- the frame's rows ---- */
+
+/* A row of the rail and of the More sheet: a mark, a name, something at its end. */
+.sh-row {
+  display: flex; align-items: center; gap: var(--s-2); width: 100%; height: 28px; padding: 0 var(--s-2);
+  font-size: var(--t-13); font-weight: 500; line-height: 18px; color: var(--ink-2); white-space: nowrap;
+  transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
+}
+.sh-row > .ico { color: var(--muted); transition: color var(--d-1) var(--ease); }
+.sh-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sh-row[data-lit] { background: var(--tint-2); color: var(--ink); }
+.sh-row:active { background: var(--tint-3); }
+.sh-row[aria-current] { background: var(--tint-3); color: var(--ink); }
+.sh-row[aria-current] > .ico { color: var(--ink); }
+
+/* ------------------------------------------------------------------------------------ the frame's two sheets ---- */
+
+/* Keyboard shortcuts: what it does at the left, its keys at the right. */
+.sh-keys { display: grid; }
+.sh-keys > li { display: flex; align-items: center; gap: var(--s-3); height: 36px; }
+.sh-keys > li + li { box-shadow: inset 0 1px 0 var(--hair); }
+.sh-keys-what { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-keys-set { display: flex; align-items: center; flex: none; gap: var(--s-2); }
+.sh-keys-or { font-size: var(--t-12); color: var(--muted); }
+
+/* More: the views the tabs leave out, the theme, and the prototype's own control. */
+.sh-more { display: grid; gap: var(--s-1); margin: 0 calc(var(--s-2) * -1); }
+.sh-more .sh-row { height: 44px; gap: var(--s-3); padding: 0 var(--s-2); font-size: var(--t-15); border-radius: var(--r-2); }
+.sh-more .sh-row > .ico:last-child { color: var(--muted); }
+.sh-more-line {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px;
+  margin-top: var(--s-2); padding-top: var(--s-2); box-shadow: inset 0 1px 0 var(--hair);
+  font-size: var(--t-15); font-weight: 500; color: var(--ink-2);
+}
+
+/* A flow's day in the rail (shell.js monthOf): the month's head strip's shapes and roles (home.css .ov-sm), smaller.
+   As usual a thin quiet bar; unusual the amber triangle; decided (kept back too) the ticked box, outlined, as everywhere
+   on the page (rulings 13 of the second round); not judged a dashed ring; waited on another flow a hollow bar; to come a faint dot. The day that waits now
+   stands on the cell's rose tile with its edge; today otherwise is underlined as in the head strip. The day selected
+   wears the cell's cerulean brackets over a faint wash; the day pointed at a quiet lift. */
+.sh-m-quiet { fill: var(--muted); opacity: .7; }
+.sh-m-muted { fill: none; stroke: var(--muted); stroke-width: 1; }
+.sh-m-warn { fill: var(--warn); }
+.sh-m-bad { fill: var(--bad); }
+/* decided: the ticked box, outlined, as on the page (home.css .ov-sm[data-mark="decided"]) */
+.sh-m-ink { fill: none; stroke: var(--ink-2); stroke-width: .95; }
+.sh-m-tick { fill: none; stroke: var(--ink-2); stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; }
+.sh-m-unjudged { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 1.3 1.3; }
+.sh-m-none { fill: var(--muted); opacity: .45; }
+.sh-m-now { fill: var(--lk-rose, var(--bad-wash)); stroke: var(--bad); stroke-width: 1; }
+.sh-m-today { fill: var(--ink-2); }
+.sh-m-hover { fill: rgb(var(--ink-rgb) / .14); }
+.sh-m-sel-wash { fill: rgb(var(--lk-here-rgb, var(--action-rgb)) / .16); }
+.sh-m-sel-br { fill: none; stroke: var(--lk-here-mark, var(--action)); stroke-width: 1.3; stroke-linecap: square; }
+
+/* The colour theme's swatch: a tiny overview in the theme, in the scheme on screen (palettes.css writes --sw-<id>-*):
+   its ground lit from its corner, a week of day tiles (one in "where you are", today on its rose tile), and the raised
+   panel with its rose masthead and its filled button. */
+.sh-sw {
+  position: relative; flex: none; width: 44px; height: 28px; overflow: hidden; border-radius: 6px;
+  background: radial-gradient(70px 40px at 0% 0%, var(--sw-l, var(--surface)), var(--sw-g, var(--bg)) 80%);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.sh-sw-cells { position: absolute; left: 4px; top: 7px; display: grid; grid-template-columns: repeat(3, 5px); grid-auto-rows: 6px; gap: 2px; }
+.sh-sw-cells > i { display: block; border-radius: 1.5px; background: color-mix(in srgb, var(--sw-p, var(--raise-bg)) 78%, var(--sw-e, var(--line))); }
+.sh-sw-cells > .sh-sw-sel { background: none; opacity: 1; box-shadow: 0 0 0 1px var(--sw-h, var(--action)); }
+.sh-sw-cells > .sh-sw-now { opacity: 1; background: var(--sw-f, var(--bad-wash)); box-shadow: inset 0 0 0 1px var(--sw-r, var(--bad)); }
+.sh-sw-panel {
+  position: absolute; top: 4px; right: 4px; bottom: 4px; width: 15px; overflow: hidden; border-radius: 3px;
+  background: var(--sw-p, var(--raise-bg)); box-shadow: 0 0 0 1px var(--sw-e, var(--line));
+}
+.sh-sw-band { position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--sw-f, var(--bad-wash)); box-shadow: inset 0 -1px 0 var(--sw-r, var(--bad)); }
+.sh-sw-do { position: absolute; left: 2px; bottom: 3px; width: 8px; height: 4px; border-radius: 2px; background: var(--sw-d, var(--action)); }
+.sh-sw[data-pal="cobalt"] { --sw-g: var(--sw-cobalt-ground); --sw-p: var(--sw-cobalt-panel); --sw-d: var(--sw-cobalt-do); --sw-h: var(--sw-cobalt-here); --sw-r: var(--sw-cobalt-rose); --sw-f: var(--sw-cobalt-field); --sw-e: var(--sw-cobalt-edge); --sw-l: var(--sw-cobalt-light); }
+.sh-sw[data-pal="verdigris"] { --sw-g: var(--sw-verdigris-ground); --sw-p: var(--sw-verdigris-panel); --sw-d: var(--sw-verdigris-do); --sw-h: var(--sw-verdigris-here); --sw-r: var(--sw-verdigris-rose); --sw-f: var(--sw-verdigris-field); --sw-e: var(--sw-verdigris-edge); --sw-l: var(--sw-verdigris-light); }
+.sh-sw[data-pal="walnut"] { --sw-g: var(--sw-walnut-ground); --sw-p: var(--sw-walnut-panel); --sw-d: var(--sw-walnut-do); --sw-h: var(--sw-walnut-here); --sw-r: var(--sw-walnut-rose); --sw-f: var(--sw-walnut-field); --sw-e: var(--sw-walnut-edge); --sw-l: var(--sw-walnut-light); }
+.sh-sw[data-pal="pewter"] { --sw-g: var(--sw-pewter-ground); --sw-p: var(--sw-pewter-panel); --sw-d: var(--sw-pewter-do); --sw-h: var(--sw-pewter-here); --sw-r: var(--sw-pewter-rose); --sw-f: var(--sw-pewter-field); --sw-e: var(--sw-pewter-edge); --sw-l: var(--sw-pewter-light); }
+.k-menu-item > .sh-sw { margin-left: -2px; }
+.sh-menu-group { display: grid; }
+/* the Accent rows and line stand only on a theme other than Cobalt (shell.js sets hidden) */
+.sh-menu-group[hidden], .k-menu-head[hidden], .sh-more-line[hidden] { display: none; }
+.sh-who-pop { max-height: calc(100vh - 2 * var(--s-3)); overflow-y: auto; }
+
+/* The themes in the More sheet: one radio group, a row a theme, its swatch, its name, the tick on the chosen one. */
+.sh-more-block > .sh-more-line { margin-bottom: var(--s-1); }
+.sh-pals { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.sh-pal {
+  display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-2); border-radius: var(--r-2);
+  font-size: var(--t-15); font-weight: 500; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--hair-2);
+  transition: background-color var(--d-1) var(--ease), box-shadow var(--d-1) var(--ease);
+}
+.sh-pal-name { flex: 1; min-width: 0; text-align: left; }
+.sh-pal-tick { visibility: hidden; color: var(--lk-here, var(--action)); }
+.sh-pal[aria-checked="true"] { color: var(--ink); background: rgb(var(--lk-here-rgb, var(--action-rgb)) / .1); box-shadow: inset 0 0 0 1.5px var(--lk-here-mark, var(--action)); }
+.sh-pal[aria-checked="true"] > .sh-pal-tick { visibility: visible; }
+.sh-pal:active { background: var(--tint-3); }
+
+/* The prototype's own control: quiet, and set apart from the product by a dashed rule that carries its name. */
+.sh-demo { display: grid; gap: 2px; min-width: 0; }
+.sh-demo-h {
+  display: flex; align-items: center; gap: var(--s-2); padding: 0 0 2px var(--s-2); white-space: nowrap;
+  font-size: var(--t-12); line-height: 16px; color: var(--muted);
+}
+.sh-demo-h::after { content: ""; flex: 1; border-top: 1px dashed var(--hair-2); }
+.sh-demo-pick, .sh-demo-next {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 28px; padding: 0 var(--s-2);
+  font-size: var(--t-12); line-height: 16px; color: var(--muted); white-space: nowrap;
+  transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
+}
+.sh-demo-pick { font-weight: 500; color: var(--ink-2); }
+.sh-demo-pick > span, .sh-demo-next > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sh-demo-pick > .ico, .sh-demo-next > .ico { color: var(--muted); }
+.sh-demo-pick[aria-expanded="true"] { background: var(--tint-2); color: var(--ink); }
+.sh-demo-pick:active, .sh-demo-next:active { background: var(--tint-3); }
+.sh-demo-next[hidden] { display: none; }
+/* The way back to the page that presents the prototype: a link dressed as the control's other lines. */
+.sh-demo-back { text-decoration: none; }
+.sh-demo-back:hover { background: var(--tint-2); color: var(--ink-2); }
+/* On a public address, once: what this page is (shell.js, tellOnce). It stands in the toasts' place, as a toast that
+   stays until it is answered; where the room is narrow its three parts wrap. */
+.sh-told {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px var(--s-3);
+  max-width: 100%; box-sizing: border-box; padding: 6px 6px 6px 14px; pointer-events: auto;
+  border-radius: var(--r-2); background: var(--float-bg); color: var(--ink-2); box-shadow: var(--float);
+  font-size: var(--t-13); line-height: 18px;
+}
+.sh-told b { font-weight: 600; color: var(--ink); }
+.sh-told .link { font-size: var(--t-13); }
+.sh-told-ok { height: 28px; padding: 0 var(--s-3); font-size: var(--t-13); font-weight: 500; color: var(--ink); background: var(--tint-2); }
+.sh-told-ok:hover { background: var(--tint-3); }
+/* In the More sheet it has room: the scenario is the kit's select, Next a full line. */
+.sh-demo[data-in="more"] { gap: var(--s-2); margin-top: var(--s-4); }
+.sh-demo[data-in="more"] > .sh-demo-h { padding-left: 0; }
+.sh-demo-field { display: grid; }
+.sh-demo[data-in="more"] > .sh-demo-next { width: auto; height: 36px; margin: 0 calc(var(--s-2) * -1); font-size: var(--t-13); }
+
+/* ------------------------------------------------------------------------------------- from 720 px: a dialog ---- */
+
+@media (min-width: 720px) {
+  :root { --sh-pad: var(--s-5); }
+  .sh-view { padding: var(--s-5) var(--sh-pad) var(--s-7); }
+  .sh-view[data-mode="canvas"] { padding: 0; }
+  .sh-dialog:has(> .sh-sheet > [data-size="narrow"]) { width: min(400px, 100%); }
+
+  /* The panel's sheet keeps a reading width. */
+  .sh-dock { max-width: 640px; }
+
+  .sh-overlay { align-items: center; padding: var(--s-5); }
+  .sh-dialog { width: min(560px, 100%); max-height: min(720px, 100%); border-radius: var(--r-3); }
+  .sh-dialog:has(> .sh-sheet > [data-size="wide"]) { width: min(880px, 100%); }
+  .sh-dialog > .sh-grab { display: none; }
+}
+
+/* ------------------------------------------------------------- from 960 px: the rail, and a window that stays ---- */
+
+@media (min-width: 960px) {
+  :root { --sh-top: 0px; --sh-tabs: 0px; --sh-pad: var(--s-6); }
+  html, body { height: 100%; overflow: hidden; }
+
+  .sh-app { display: grid; grid-template-columns: var(--sh-rail) minmax(0, 1fr); height: 100dvh; min-height: 0; }
+  .sh-top, .sh-tabs { display: none; }
+
+  /* The rail: on the page's own tone. */
+  .sh-rail { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: var(--s-3) var(--s-2) var(--s-2) var(--s-3); }
+  .sh-flow { display: flex; align-items: center; gap: var(--s-3); flex: none; height: 40px; padding: 0 var(--s-2); transition: background-color var(--d-1) var(--ease); }
+  /* The flow's name stands on the baseline of the bar's title, across the pane's edge. */
+  .sh-flow-name { flex: 1; min-width: 0; padding-top: 1px; font-size: var(--t-13); font-weight: 600; letter-spacing: -.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sh-flow > .ico, .sh-who > .ico { color: var(--muted); }
+  .sh-flow[aria-expanded="true"], .sh-who[aria-expanded="true"] { background: var(--tint-2); }
+  .sh-flow:active, .sh-who:active { background: var(--tint-3); }
+
+  /* Search or ask: it looks like the field it opens. */
+  .sh-search {
+    display: flex; align-items: center; gap: var(--s-2); flex: none; height: 32px; margin: var(--s-2) 0 var(--s-3); padding: 0 6px 0 var(--s-2);
+    background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge-control);
+    font-size: var(--t-13); color: var(--muted); transition: color var(--d-1) var(--ease), box-shadow var(--d-1) var(--ease), background-color var(--d-1) var(--ease);
+  }
+  .sh-search > span:first-of-type { flex: 1; white-space: nowrap; }
+  .sh-search:active { background: var(--well); }
+  .sh-search:focus-visible { outline-offset: 2px; }
+
+  /* The views and the flows: the kit's scroll area (Kit.scroll), with room at its sides for a focus ring. */
+  .sh-rail-mid { margin: 0 calc(var(--s-1) * -1); padding: 0 var(--s-1) var(--s-2); scrollbar-width: none; }
+  .sh-nav, .sh-flows { display: grid; gap: var(--s-1); }
+  .sh-nav-item { position: relative; }
+  .sh-nav-item:has(> .sh-count:not([hidden])) > .sh-row { padding-right: var(--s-7); }
+
+  /* The days that wait: the one rose mark of the rail's views. It opens the day's pipeline. */
+  .sh-count {
+    position: absolute; top: 5px; right: var(--s-2); display: grid; border-radius: var(--r-full);
+    transition: box-shadow var(--d-1) var(--ease), opacity var(--d-2) var(--ease);
+  }
+  .sh-count[hidden] { display: none; }
+  /* its rose wash keeps an edge on every theme's paper (a wash alone is 1.1:1 to a light ground) */
+  .sh-count > .k-state[data-wash] { box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .5); }
+  .sh-count:active { box-shadow: 0 0 0 1px var(--bad); }
+  .sh-count:focus-visible { outline-color: var(--bad); outline-offset: 1px; }
+
+  .sh-rail-h { padding: var(--s-5) var(--s-2) var(--s-2); font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); }
+
+  /* A flow it reads: its state mark and its name, and under the name its month, a mark a day (the four flows read as
+     four rows of the calendar). The strip is a glance, not a control: the row is the target. */
+  .sh-flow-mark { display: grid; place-items: center; flex: none; width: 16px; height: 16px; pointer-events: none; }
+  .sh-flow-row { flex-wrap: wrap; align-content: center; row-gap: 3px; height: auto; min-height: 44px; padding-top: 5px; padding-bottom: 6px; }
+  .sh-flow-row > .sh-row-name { flex: 1 1 0; }
+  .sh-strip { display: block; flex: 0 0 100%; padding-left: calc(16px + var(--s-2)); line-height: 0; pointer-events: none; }
+  .sh-strip:empty { display: none; }
+  .sh-month { display: block; width: 100%; max-width: 100%; height: auto; overflow: visible; }
+
+  .sh-rail-foot { flex: none; display: grid; gap: var(--s-2); padding-top: var(--s-2); }
+  .sh-who { display: flex; align-items: center; gap: var(--s-3); width: 100%; height: 44px; padding: 0 var(--s-2); transition: background-color var(--d-1) var(--ease); }
+  .sh-who-names { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 16px; }
+  .sh-who-name { font-size: var(--t-13); font-weight: 500; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sh-who-role { font-size: var(--t-12); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* The pane: one raised surface, inset from the window. */
+  .sh-pane {
+    margin: var(--s-2) var(--s-2) var(--s-2) 0; padding-bottom: 0; min-height: 0; overflow: hidden;
+    border-radius: var(--r-3); box-shadow: 0 0 0 1px var(--hair-2);
+  }
+  /* One line, at the page's own sides. Where it cannot hold everything, shell.js makes the frame's own two buttons
+     icons; what still does not fit is cut from the end of the sub line (it fades out), then of the actions. */
+  .sh-bar, .sh-bar[data-row] {
+    display: flex; flex: none; flex-wrap: nowrap; height: var(--sh-bar); min-height: 0;
+    padding: 0 var(--sh-pad); gap: var(--s-3);
+  }
+  .sh-bar[data-tabbed] > .sh-bar-title { display: block; }
+  .sh-bar[data-sub] > .sh-bar-sub { display: inline-flex; flex: 0 1000 auto; }
+  .sh-bar[data-sub-text] > .sh-bar-sub { display: block; }
+  .sh-bar[data-sub] > .sh-bar-sep { display: block; }
+  .sh-bar[data-sub="none"] > .sh-bar-sub, .sh-bar[data-sub="none"] > .sh-bar-sep { display: none; }
+  .sh-bar[data-cut]:not([data-sub-text]) > .sh-bar-sub {
+    -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--s-6)), transparent);
+    mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--s-6)), transparent);
+  }
+  .sh-bar-actions { flex: 0 1 auto; flex-wrap: nowrap; justify-content: flex-start; min-width: 0; max-width: none; overflow: hidden; }
+  .sh-bar-rule { display: block; flex: none; width: 1px; height: 16px; background: var(--hair-2); }
+  .sh-bar-actions:empty, .sh-bar-actions:empty + .sh-bar-rule { display: none; }
+  .sh-bar-own { display: flex; align-items: center; flex: none; gap: var(--s-1); }
+
+  /* The view scrolls by itself. Its scrollbar stands in the right-hand padding, so both sides stay 32 px. */
+  .sh-view { overflow: hidden auto; padding: var(--s-5) calc(var(--sh-pad) - var(--sh-scroll)) var(--s-7) var(--sh-pad); scrollbar-gutter: stable; }
+  .sh-view[data-mode="canvas"] { overflow: hidden; padding: 0; scrollbar-gutter: auto; }
+
+  /* The panel floats over the view's right side, clear of the pane's edges. */
+  .sh-veil, .sh-dock > .sh-grab { display: none; }
+  .sh-dock {
+    position: absolute; top: var(--s-3); right: var(--s-3); bottom: calc(var(--s-3) + var(--sh-foot)); left: auto;
+    width: var(--sh-panel); max-width: calc(100% - 2 * var(--s-3)); max-height: none; margin: 0;
+    border-radius: var(--r-3); transform: translateX(12px);
+  }
+
+  .sh-toasts { top: auto; left: var(--sh-rail); right: var(--s-2); bottom: calc(var(--s-5) + var(--sh-foot)); flex-direction: column-reverse; }
+  /* Clear of an open panel, so a toast stands over the view it speaks of. */
+  .sh-app:has(.sh-panel[data-open]) ~ .sh-toasts {
+    top: auto; right: calc(var(--s-2) + var(--sh-panel)); bottom: calc(var(--s-5) + var(--sh-foot)); flex-direction: column-reverse;
+  }
+  /* Where the bar has the room (shell.js measures its spacer: --sh-toast-l, --sh-toast-w), a toast stands in the bar,
+     between its title and its actions, where nothing is under it: never over the calendar's key or the panel's foot
+     (ruling 21). It is centred in the bar's 48 px; a second line runs into the view's top padding, still empty. */
+  .sh-toasts[data-in-bar], .sh-app:has(.sh-panel[data-open]) ~ .sh-toasts[data-in-bar] {
+    top: calc(var(--s-2) + (var(--sh-bar) - 40px) / 2); bottom: auto; left: var(--sh-toast-l); right: auto; width: var(--sh-toast-w);
+    padding: 0; flex-direction: column; align-items: center;
+  }
+  .sh-toasts[data-in-bar] > .toast { max-width: 100%; }
+
+  .sh-more .sh-row { height: 36px; font-size: var(--t-13); }
+  .sh-more-line { min-height: 36px; font-size: var(--t-13); }
+  .sh-pal { min-height: 36px; font-size: var(--t-13); }
+
+  /* The view that leaves, kept for the time the next one takes to fade in. */
+  #sh-ghost[data-on] { display: block; position: absolute; z-index: 1; overflow: hidden; pointer-events: none; animation: sh-fade-out var(--d-2) var(--ease) both; }
+  #sh-ghost[data-mode="page"] { padding: var(--s-5) calc(var(--sh-pad) - var(--sh-scroll)) var(--s-7) var(--sh-pad); scrollbar-gutter: stable; }
+  #sh-ghost *, #sh-ghost *::before, #sh-ghost *::after { animation: none; transition: none; }
+}
+
+/* --------------------------------------------- from 1360 px: a panel asked for at the side stands beside the view ---- */
+
+@media (min-width: 1360px) {
+  .sh-body[data-panel-mode="side"] > .sh-dock {
+    top: 0; right: 0; bottom: 0; max-width: none;
+    border-radius: 0; background: var(--surface); box-shadow: -1px 0 0 var(--hair);
+  }
+  .sh-view[data-beside], .sh-view[data-beside] ~ .sh-state { margin-right: var(--sh-panel); }
+}
+
+/* --------------------------------------------------------------------- pointing, where a pointer can hover ---- */
+
+@media (hover: hover) {
+  .sh-grab:hover::before { background: var(--muted); }
+  .sh-row:hover { background: var(--tint-2); color: var(--ink); }
+  .sh-row:hover > .ico { color: var(--ink-2); }
+  .sh-row[aria-current]:hover { background: var(--tint-3); }
+  .sh-row[aria-current]:hover > .ico { color: var(--ink); }
+  .sh-row:active { background: var(--tint-3); }
+  .sh-demo-pick:hover, .sh-demo-next:hover { background: var(--tint-2); color: var(--ink); }
+  .sh-demo-pick:active, .sh-demo-next:active { background: var(--tint-3); }
+  .sh-flow:hover, .sh-who:hover { background: var(--tint-2); }
+  .sh-flow:active, .sh-who:active { background: var(--tint-3); }
+  .sh-search:hover { color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--ink-2); }
+  .sh-count:hover { box-shadow: 0 0 0 1px rgb(var(--bad-rgb) / .5); }
+  .sh-count:active { box-shadow: 0 0 0 1px var(--bad); }
+}
+
+/* ------------------------------------------------------------------------------------------- reduced motion ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-dock, .sh-dock:has(> .sh-panel[data-open]), .sh-dialog, .sh-dialog:has(> .sh-sheet[data-open]) { transform: none; }
+  .sh-tab::before, .sh-skip { transition: none; }
+  .sh-tab-dot[data-arriving], .sh-count[data-arriving] { animation: none; }
+  .sh-body[data-arrive] > .sh-view, .sh-body[data-arrive] > .sh-state { animation: none; }
+  #sh-ghost[data-on] { display: none; }
+}

@@ -1,0 +1,129 @@
+/* tries/cell-bar/try.css: one number and one proportion bar in each calendar day (try.js says what each part means).
+   Colours by role only; the tints below are made from tokens, each with its job. */
+
+[data-try~="cell-bar"] {
+  /* as usual: the page's data colour, as it is (3.5:1 on the ground in dark and light: a mark, so at least 3:1);
+     what is not as usual leads by rising above it, not by the as-usual part fading */
+  --cb-fine: var(--lk-data, var(--chart-mid));
+  /* decided: pale ink, hatched (the hatch is the shape that says decided, not the colour) */
+  --cb-decided: var(--ink-2);
+  /* a day to come: the bar's outline only, at 3:1 or more in both schemes */
+  --cb-later: color-mix(in srgb, var(--edge-control) 75%, transparent);
+}
+
+/* the part's wrapper fills the tile (the page's ::before sits at 3 px) and is the size the cell's layout reads */
+[data-try~="cell-bar"] .ov-day > .cb {
+  position: absolute; inset: 3px; container: cb / size; pointer-events: none;
+}
+[data-try~="cell-bar"] .cb-in {
+  display: flex; flex-direction: column; height: 100%; min-width: 0; padding: 5px 6px 6px 8px; text-align: left;
+}
+
+/* the numeral, the flag and the glyph */
+[data-try~="cell-bar"] .cb-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; height: 16px; flex: none; }
+[data-try~="cell-bar"] .cb-top > .ov-day-top { min-width: 0; }
+[data-try~="cell-bar"] .cb-top > .ov-glyph { flex: none; }
+
+/* the headline: a number, its word, what was off */
+[data-try~="cell-bar"] .cb-head { display: none; flex-direction: column; min-width: 0; margin-top: 4px; flex: none; }
+[data-try~="cell-bar"] .cb-n {
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  font-size: var(--t-20); font-weight: 500; line-height: 22px; color: var(--ink); letter-spacing: -.01em;
+}
+[data-try~="cell-bar"] .cb-w { display: none; font-size: var(--t-12); font-weight: 500; line-height: 15px; color: var(--ink-2); white-space: nowrap; }
+[data-try~="cell-bar"] .cb-head[data-tone="unusual"] > .cb-w { color: var(--warn); }
+[data-try~="cell-bar"] .cb-head[data-tone="held"] > .cb-w { color: var(--bad); }
+[data-try~="cell-bar"] .cb-head[data-tone="decided"] > .cb-w { color: var(--ink-2); }
+[data-try~="cell-bar"] .cb-name { display: none; min-width: 0; font-size: var(--t-12); font-weight: 400; line-height: 15px; color: var(--muted); white-space: nowrap; }
+[data-try~="cell-bar"] .cb-name-t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+[data-try~="cell-bar"] .cb-name > .cb-more { flex: none; margin-left: .3em; font-family: var(--mono); }
+[data-try~="cell-bar"] .cb-more { color: var(--muted); }
+[data-try~="cell-bar"] .cb-more-line, [data-try~="cell-bar"] .cb-out {
+  display: none; font-size: var(--t-12); line-height: 15px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none;
+}
+[data-try~="cell-bar"] .cb-more-line { margin-top: 2px; color: var(--ink-2); }
+[data-try~="cell-bar"] .cb-more-line[data-tone="bad"] { color: var(--bad); font-weight: 500; }
+[data-try~="cell-bar"] .cb-more-line .num, [data-try~="cell-bar"] .cb-out .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+[data-try~="cell-bar"] .cb-gap { flex: 1 1 0; min-height: 0; }
+
+/* the foot: the files judged, and Today */
+[data-try~="cell-bar"] .cb-foot { display: none; align-items: center; justify-content: space-between; gap: 4px; height: 14px; margin-bottom: 4px; flex: none; }
+[data-try~="cell-bar"] .cb-judged {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: var(--t-12); line-height: 14px; color: var(--muted);
+}
+[data-try~="cell-bar"] .cb-tick { color: var(--muted); }
+/* the count of files judged: said where some file was not judged; where all were, from 128 px (a bare tick under it) */
+[data-try~="cell-bar"] .cb-jn { display: none; }
+[data-try~="cell-bar"] .cb-jn[data-short] { display: inline; }
+[data-try~="cell-bar"] .cb-today { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 14px; color: var(--lk-here, var(--ink)); }
+[data-try~="cell-bar"] .ov-day[data-tone="bad"] .cb-today { color: var(--bad); }
+
+/* the bar: 4 px, full width; what is not as usual rises above it after a notch, each in its own shape */
+[data-try~="cell-bar"] .cb-bar { display: flex; align-items: flex-end; gap: 0; height: 10px; flex: none; min-width: 0; }
+[data-try~="cell-bar"] .cb-seg { display: block; flex: 1 1 0; min-width: 4px; height: 4px; border-radius: 1px; }
+[data-try~="cell-bar"] .cb-seg[data-s="fine"] { background: var(--cb-fine); }
+[data-try~="cell-bar"] .cb-seg:not([data-s="fine"]) { margin-left: 2px; min-width: 6px; }
+[data-try~="cell-bar"] .cb-seg:first-child { margin-left: 0; }
+[data-try~="cell-bar"] .cb-seg[data-s="unusual"] { height: 8px; background: var(--warn); }
+[data-try~="cell-bar"] .cb-seg[data-s="decided"] {
+  height: 8px; box-shadow: inset 0 0 0 1px var(--cb-decided);
+  background: repeating-linear-gradient(135deg, var(--cb-decided) 0 1px, transparent 1px 3px);
+}
+[data-try~="cell-bar"] .cb-seg[data-s="held"] { height: 10px; background: var(--bad); }
+[data-try~="cell-bar"] .cb-seg[data-s="notJudged"] { box-shadow: inset 0 0 0 1px var(--muted); background: transparent; }
+[data-try~="cell-bar"] .cb-bar[data-empty] { height: 4px; box-shadow: inset 0 0 0 1px var(--cb-later); border-radius: 1px; align-self: stretch; }
+[data-try~="cell-bar"] .cb:not([data-here]) .cb-bar[data-empty] { opacity: .9; }
+
+/* the page's own TODAY and strip are not drawn by this part (it returns its own inside) */
+
+/* ─── by the cell's height ─────────────────────────────────────────────────────────────────────────────── */
+/* the phone and the month before: the numeral, the glyph, the bar */
+@container cb (min-height: 58px) {
+  [data-try~="cell-bar"] .cb-head { display: flex; }
+}
+@container cb (min-height: 100px) {
+  [data-try~="cell-bar"] .cb-w { display: block; }
+  [data-try~="cell-bar"] .cb-foot { display: flex; }
+}
+@container cb (min-height: 128px) {
+  [data-try~="cell-bar"] .cb-in { padding: 7px 8px 8px 9px; }
+  [data-try~="cell-bar"] .cb-head { margin-top: 8px; }
+  [data-try~="cell-bar"] .cb-more-line { display: block; }
+  [data-try~="cell-bar"] .cb-jn { display: inline; }
+}
+@container cb (min-height: 156px) {
+  [data-try~="cell-bar"] .cb-n { font-size: var(--t-24); line-height: 28px; }
+  [data-try~="cell-bar"] .cb-out { display: block; }
+}
+/* the name of what was off: where a name mostly fits (88 px wide) or the cell has a line to spare (128 px tall);
+   at 1440x900 (82x118) the number and its word stand alone, within the page's words, and the card names it */
+@container cb (min-height: 100px) and (min-width: 88px) {
+  [data-try~="cell-bar"] .cb-name { display: flex; }
+}
+@container cb (min-height: 128px) {
+  [data-try~="cell-bar"] .cb-name { display: flex; }
+}
+/* under 76 px wide a name would be cut to a few letters: the number and its word stand alone (the card names it);
+   under 72 px the flag gives way to the state's glyph */
+@container cb (max-width: 75px) {
+  [data-try~="cell-bar"] .cb-name { display: none; }
+}
+@container cb (max-width: 71px) {
+  [data-try~="cell-bar"] .cb-top:has(> .ov-glyph) .ov-day-flag { display: none; }
+}
+/* today's foot holds TODAY too: under 100 px wide its count gives way (the tick stays) */
+@container cb (max-width: 99px) {
+  [data-try~="cell-bar"] .ov-day[data-today] .cb-jn:not([data-short]) { display: none; }
+}
+/* a narrow cell (the phone's 48 px): the numeral and the glyph side by side still, the bar under them */
+@container cb (max-width: 52px) {
+  [data-try~="cell-bar"] .cb-in { padding: 4px 4px 5px 5px; }
+  [data-try~="cell-bar"] .cb-head { display: none; }
+  [data-try~="cell-bar"] .cb-top { gap: 1px; }
+  /* no room for both: the state's glyph keeps its place, the flag is in the day's name for a screen reader and its card */
+  [data-try~="cell-bar"] .cb-top:has(> .ov-glyph) .ov-day-flag { display: none; }
+}
+[data-try~="cell-bar"] .cb[data-small] .cb-in { padding: 3px 6px 5px 8px; }
+[data-try~="cell-bar"] .cb[data-small] .cb-head { display: none; }

@@ -1,0 +1,274 @@
+@import url('https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600&display=swap');
+
+/* Kiln, at full strength: smalt's own family palette, each colour with one job.
+     graphite with a trace of smalt   the ground and its ladder of surfaces (ground, well, raised, floating)
+     smalt                            do this: the one filled button, links
+     deep cerulean (smaltfl's own)    where you are: the selected day, the active tab, the place in the rail, the chip
+     rose                             waits now, and nothing else; the most saturated thing on the paused morning
+     amber, green                     state marks only (unusual, confirmed)
+     kiln orange                      the keyboard's focus ring, and nothing else
+     the smalt grinds, quiet          data that counts things (ticks, squares, the usual band)
+   Martian Mono speaks for short labels: eyebrows, weekday heads, dates, times. Crisp and mostly flat: one quiet light
+   of smalt behind the panel's head, lit top edges on what is raised, drop shadows only on what floats. */
+
+:root[data-look="kiln"] {
+  --brand: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* light: a cool paper ground, a sunk well, white raised surfaces */
+  color-scheme: light;
+  --bg: #eef1f7; --surface: #f4f6fa; --sunk: #e6eaf2; --well: #e8ecf4; --line: #d3d9e6; --edge-control: #7a849b;
+  --raise-bg: #ffffff; --float-bg: #ffffff;
+  --muted: #586178; --ink-2: #3a4357; --ink: #121826;
+  --action: #003399; --action-wash: #e1e7f6; --on-action: #ffffff; --on-action-tint: rgb(255 255 255 / .14);
+  --bad: #a3195b; --bad-wash: #fae3ed; --warn: #8a5a12; --warn-wash: #f7eddb; --ok: #1d6b3a; --ok-wash: #e1efe5;
+  --ink-rgb: 18 26 48; --bad-rgb: 163 25 91; --warn-rgb: 138 90 18; --ok-rgb: 29 107 58; --action-rgb: 0 51 153;
+  --hair: rgb(18 26 48 / .08); --hair-2: rgb(18 26 48 / .13);
+  --tint-1: rgb(18 26 48 / .03); --tint-2: rgb(18 26 48 / .055); --tint-3: rgb(18 26 48 / .085);
+  --raise: 0 0 0 1px rgb(18 26 48 / .08), 0 1px 2px rgb(18 26 48 / .06);
+  --float: 0 0 0 1px rgb(18 26 48 / .08), 0 2px 4px rgb(18 26 48 / .05), 0 16px 40px -10px rgb(18 26 48 / .22);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 1px 2px rgb(0 31 102 / .3), 0 4px 12px -4px rgb(0 51 153 / .35);
+  --glass: rgb(244 246 250 / .9); --scrim: rgb(18 26 48 / .32);
+  --chart-ink: rgb(18 26 48 / .76); --chart-mid: rgb(18 26 48 / .34); --chart-soft: rgb(18 26 48 / .11);
+  --chart-grid: rgb(18 26 48 / .07); --chart-axis: rgb(18 26 48 / .16); --chart-label: #586178;
+
+  --lk-here: #0b6a91;            /* cerulean as text and ring (6:1 on white) */
+  --lk-here-mark: #0e7fae;       /* cerulean as a chip */
+  --lk-here-rgb: 14 127 174;
+  --lk-focus: #c2491c;           /* kiln, darkened to hold 4.5:1 on the light ground */
+  --lk-wave: #003399;            /* the Twin's waves */
+  --lk-data-rgb: 47 91 183;      /* smalt-500: what counts things */
+  --lk-tick: rgb(47 91 183 / .34);
+  --lk-sq: rgb(47 91 183 / .2);
+  --lk-light: rgb(47 91 183 / .09);
+  --lk-lit: inset 0 1px 0 rgb(255 255 255 / .9);
+  --lk-panel: 0 0 0 1px rgb(18 26 48 / .07), 0 1px 2px rgb(18 26 48 / .05), 0 12px 32px -16px rgb(18 26 48 / .18);
+  --lk-ring-gap: var(--well);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look="kiln"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11141c; --surface: #11141c; --sunk: #0d1016; --well: #161a24; --line: #39415a; --edge-control: #7c86a0;
+    --raise-bg: #1d2231; --float-bg: #252b3c;
+    --muted: #949db3; --ink-2: #c4cadb; --ink: #e9ebf0;
+    --action: #9db4f5; --action-wash: #212a44; --on-action: #0d1120; --on-action-tint: rgb(13 17 32 / .12);
+    --bad: #ff86b5; --bad-wash: #43263d; --warn: #e3b55f; --warn-wash: #332910; --ok: #67d391; --ok-wash: #13291c;
+    --ink-rgb: 222 229 250; --bad-rgb: 255 134 181; --warn-rgb: 227 181 95; --ok-rgb: 103 211 145; --action-rgb: 157 180 245;
+    --hair: rgb(170 190 245 / .085); --hair-2: rgb(170 190 245 / .14);
+    --tint-1: rgb(200 214 255 / .035); --tint-2: rgb(200 214 255 / .06); --tint-3: rgb(200 214 255 / .095);
+    --raise: 0 0 0 1px rgb(170 190 245 / .09), inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .25);
+    --float: 0 0 0 1px rgb(170 190 245 / .13), inset 0 1px 0 rgb(255 255 255 / .06), 0 2px 4px rgb(0 0 0 / .3), 0 18px 44px -8px rgb(0 0 0 / .6);
+    --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 1px 2px rgb(0 0 0 / .4), 0 6px 16px -6px rgb(157 180 245 / .35);
+    --glass: rgb(17 20 28 / .88); --scrim: rgb(5 7 12 / .6);
+    --chart-ink: rgb(222 229 250 / .8); --chart-mid: rgb(222 229 250 / .36); --chart-soft: rgb(222 229 250 / .12);
+    --chart-grid: rgb(222 229 250 / .065); --chart-axis: rgb(222 229 250 / .17); --chart-label: #949db3;
+
+    --lk-here: #5cbde8; --lk-here-mark: #5cbde8; --lk-here-rgb: 92 189 232;
+    --lk-focus: #ff8a5c;
+    --lk-wave: #9db4f5;
+    --lk-data-rgb: 157 180 245;
+    --lk-tick: rgb(123 151 212 / .42);
+    --lk-sq: rgb(123 151 212 / .26);
+    --lk-light: rgb(47 91 183 / .14);
+    --lk-lit: inset 0 1px 0 rgb(255 255 255 / .055);
+    --lk-panel: 0 0 0 1px rgb(170 190 245 / .1), inset 0 1px 0 rgb(255 255 255 / .06), 0 24px 48px -28px rgb(0 0 0 / .7);
+    --lk-ring-gap: #161a24;
+  }
+}
+
+:root[data-look="kiln"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11141c; --surface: #11141c; --sunk: #0d1016; --well: #161a24; --line: #39415a; --edge-control: #7c86a0;
+  --raise-bg: #1d2231; --float-bg: #252b3c;
+  --muted: #949db3; --ink-2: #c4cadb; --ink: #e9ebf0;
+  --action: #9db4f5; --action-wash: #212a44; --on-action: #0d1120; --on-action-tint: rgb(13 17 32 / .12);
+  --bad: #ff86b5; --bad-wash: #43263d; --warn: #e3b55f; --warn-wash: #332910; --ok: #67d391; --ok-wash: #13291c;
+  --ink-rgb: 222 229 250; --bad-rgb: 255 134 181; --warn-rgb: 227 181 95; --ok-rgb: 103 211 145; --action-rgb: 157 180 245;
+  --hair: rgb(170 190 245 / .085); --hair-2: rgb(170 190 245 / .14);
+  --tint-1: rgb(200 214 255 / .035); --tint-2: rgb(200 214 255 / .06); --tint-3: rgb(200 214 255 / .095);
+  --raise: 0 0 0 1px rgb(170 190 245 / .09), inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .25);
+  --float: 0 0 0 1px rgb(170 190 245 / .13), inset 0 1px 0 rgb(255 255 255 / .06), 0 2px 4px rgb(0 0 0 / .3), 0 18px 44px -8px rgb(0 0 0 / .6);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 1px 2px rgb(0 0 0 / .4), 0 6px 16px -6px rgb(157 180 245 / .35);
+  --glass: rgb(17 20 28 / .88); --scrim: rgb(5 7 12 / .6);
+  --chart-ink: rgb(222 229 250 / .8); --chart-mid: rgb(222 229 250 / .36); --chart-soft: rgb(222 229 250 / .12);
+  --chart-grid: rgb(222 229 250 / .065); --chart-axis: rgb(222 229 250 / .17); --chart-label: #949db3;
+
+  --lk-here: #5cbde8; --lk-here-mark: #5cbde8; --lk-here-rgb: 92 189 232;
+  --lk-focus: #ff8a5c;
+  --lk-wave: #9db4f5;
+  --lk-data-rgb: 157 180 245;
+  --lk-tick: rgb(123 151 212 / .42);
+  --lk-sq: rgb(123 151 212 / .26);
+  --lk-light: rgb(47 91 183 / .14);
+  --lk-lit: inset 0 1px 0 rgb(255 255 255 / .055);
+  --lk-panel: 0 0 0 1px rgb(170 190 245 / .1), inset 0 1px 0 rgb(255 255 255 / .06), 0 24px 48px -28px rgb(0 0 0 / .7);
+  --lk-ring-gap: #161a24;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════ the whole app ═══ */
+
+/* kiln on the keyboard's ring, and nowhere else */
+:root[data-look="kiln"] :focus-visible, :root[data-look="kiln"] .is-focus { outline-color: var(--lk-focus); }
+:root[data-look="kiln"] .ch:focus-visible, :root[data-look="kiln"] .ch-row:focus-visible, :root[data-look="kiln"] .ch-daykey:focus-visible { outline-color: var(--lk-focus); }
+:root[data-look="kiln"] ::selection { background: rgb(var(--lk-here-rgb) / .28); }
+
+/* the active tab: the family's chip in cerulean */
+:root[data-look="kiln"] .k-tab[aria-selected="true"] { color: var(--ink); }
+:root[data-look="kiln"] .k-tabs-line { height: 2px; background: var(--lk-here-mark); }
+
+/* the one filled button: smalt, larger, unmistakable */
+:root[data-look="kiln"] .btn-primary { font-weight: 600; }
+
+/* links stay smalt (do this) */
+:root[data-look="kiln"] .link { color: var(--action); }
+
+/* labels that are the brand's voice */
+:root[data-look="kiln"] .t-label { font-family: var(--brand); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+
+/* drawings: what counts things is the smalt grind; the usual is a smalt wash; states keep their own colours */
+:root[data-look="kiln"] .ch-tk { fill: var(--ch-tone, var(--lk-tick)); }
+:root[data-look="kiln"] .ch-sq { fill: var(--lk-sq); }
+:root[data-look="kiln"] .ch-hump-top { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .1; }
+:root[data-look="kiln"] .ch-hump-foot { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .03; }
+:root[data-look="kiln"] .ch-usual-top { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .3; }
+:root[data-look="kiln"] .ch-usual-foot { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .12; }
+:root[data-look="kiln"] .ch-hump-edge-usual { stroke: rgb(var(--lk-data-rgb) / .85); }
+:root[data-look="kiln"] .ch-usual-axis { stroke: rgb(var(--lk-data-rgb) / .7); }
+:root[data-look="kiln"] .ch-band { fill: rgb(var(--lk-data-rgb) / .08); }
+:root[data-look="kiln"] .ch-halo-band { stroke: color-mix(in srgb, rgb(var(--lk-data-rgb)) 8%, var(--ch-g)); }
+:root[data-look="kiln"] .ch-selected { stroke: var(--lk-here); }
+
+/* ═══════════════════════════════════════════════════════════════════════════════ the frame ═══ */
+
+/* the Twin in place of the plain tile: smalt waves, a cerulean chip where they arrive */
+:root[data-look="kiln"] .sh-mark { position: relative; width: 24px; height: 24px; background: none; box-shadow: none; border-radius: 0; }
+:root[data-look="kiln"] .sh-mark > svg { display: none; }
+:root[data-look="kiln"] .sh-mark::before, :root[data-look="kiln"] .sh-mark::after {
+  content: ""; position: absolute; inset: -4px; -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+:root[data-look="kiln"] .sh-mark::before { background: var(--lk-wave); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cpath d=%22M10.3 26.64L10.79 26.21L11.28 25.79L11.75 25.38L12.22 25L12.67 24.63L13.11 24.29L13.53 23.98L13.94 23.7L14.34 23.44L14.71 23.22L15.07 23.03L15.4 22.88L15.71 22.75L16 22.66L16.27 22.58L16.52 22.54L16.77 22.51L17 22.5L17.23 22.51L17.48 22.54L17.73 22.58L18 22.66L18.29 22.75L18.6 22.88L18.93 23.03L19.29 23.22L19.66 23.44L20.06 23.7L20.47 23.98L20.89 24.29L21.33 24.63L21.78 25L22.25 25.38L22.72 25.79L23.21 26.21L23.7 26.64L24.21 27.08L24.72 27.52L25.25 27.97L25.78 28.42L26.33 28.86L26.89 29.29L27.47 29.72L28.06 30.12L28.66 30.52L29.29 30.88L29.93 31.23L30.6 31.54L31.29 31.82L32 32.05L32.73 32.24L33.48 32.38L34.23 32.47L35 32.5L35.77 32.47L36.52 32.38L37.27 32.24L38 32.05L38.71 31.82L39.4 31.54L40.07 31.23L40.71 30.88L41.34 30.52L41.94 30.12L42.53 29.72L43.11 29.29L43.67 28.86L44.22 28.42L44.75 27.97L45.28 27.52L45.79 27.08L46.3 26.64L41.7 21.36L41.21 21.79L40.72 22.21L40.25 22.62L39.78 23L39.33 23.37L38.89 23.71L38.47 24.02L38.06 24.3L37.66 24.56L37.29 24.78L36.93 24.97L36.6 25.12L36.29 25.25L36 25.34L35.73 25.42L35.48 25.46L35.23 25.49L35 25.5L34.77 25.49L34.52 25.46L34.27 25.42L34 25.34L33.71 25.25L33.4 25.12L33.07 24.97L32.71 24.78L32.34 24.56L31.94 24.3L31.53 24.02L31.11 23.71L30.67 23.37L30.22 23L29.75 22.62L29.28 22.21L28.79 21.79L28.3 21.36L27.79 20.92L27.28 20.48L26.75 20.03L26.22 19.58L25.67 19.14L25.11 18.71L24.53 18.28L23.94 17.88L23.34 17.48L22.71 17.12L22.07 16.77L21.4 16.46L20.71 16.18L20 15.95L19.27 15.76L18.52 15.62L17.77 15.53L17 15.5L16.23 15.53L15.48 15.62L14.73 15.76L14 15.95L13.29 16.18L12.6 16.46L11.93 16.77L11.29 17.12L10.66 17.48L10.06 17.88L9.47 18.28L8.89 18.71L8.33 19.14L7.78 19.58L7.25 20.03L6.72 20.48L6.21 20.92L5.7 21.36Z%22/%3E%3Cpath d=%22M10.3 42.64L10.79 42.21L11.28 41.79L11.75 41.38L12.22 41L12.67 40.63L13.11 40.29L13.53 39.98L13.94 39.7L14.34 39.44L14.71 39.22L15.07 39.03L15.4 38.88L15.71 38.75L16 38.66L16.27 38.58L16.52 38.54L16.77 38.51L17 38.5L17.23 38.51L17.48 38.54L17.73 38.58L18 38.66L18.29 38.75L18.6 38.88L18.93 39.03L19.29 39.22L19.66 39.44L20.06 39.7L20.47 39.98L20.89 40.29L21.33 40.63L21.78 41L22.25 41.38L22.72 41.79L23.21 42.21L23.7 42.64L24.21 43.08L24.72 43.52L25.25 43.97L25.78 44.42L26.33 44.86L26.89 45.29L27.47 45.72L28.06 46.12L28.66 46.52L29.29 46.88L29.93 47.23L30.6 47.54L31.29 47.82L32 48.05L32.73 48.24L33.48 48.38L34.23 48.47L35 48.5L35.77 48.47L36.52 48.38L37.27 48.24L38 48.05L38.71 47.82L39.4 47.54L40.07 47.23L40.71 46.88L41.34 46.52L41.94 46.12L42.53 45.72L43.11 45.29L43.67 44.86L44.22 44.42L44.75 43.97L45.28 43.52L45.79 43.08L46.3 42.64L41.7 37.36L41.21 37.79L40.72 38.21L40.25 38.62L39.78 39L39.33 39.37L38.89 39.71L38.47 40.02L38.06 40.3L37.66 40.56L37.29 40.78L36.93 40.97L36.6 41.12L36.29 41.25L36 41.34L35.73 41.42L35.48 41.46L35.23 41.49L35 41.5L34.77 41.49L34.52 41.46L34.27 41.42L34 41.34L33.71 41.25L33.4 41.12L33.07 40.97L32.71 40.78L32.34 40.56L31.94 40.3L31.53 40.02L31.11 39.71L30.67 39.37L30.22 39L29.75 38.62L29.28 38.21L28.79 37.79L28.3 37.36L27.79 36.92L27.28 36.48L26.75 36.03L26.22 35.58L25.67 35.14L25.11 34.71L24.53 34.28L23.94 33.88L23.34 33.48L22.71 33.12L22.07 32.77L21.4 32.46L20.71 32.18L20 31.95L19.27 31.76L18.52 31.62L17.77 31.53L17 31.5L16.23 31.53L15.48 31.62L14.73 31.76L14 31.95L13.29 32.18L12.6 32.46L11.93 32.77L11.29 33.12L10.66 33.48L10.06 33.88L9.47 34.28L8.89 34.71L8.33 35.14L7.78 35.58L7.25 36.03L6.72 36.48L6.21 36.92L5.7 37.36Z%22/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cpath d=%22M10.3 26.64L10.79 26.21L11.28 25.79L11.75 25.38L12.22 25L12.67 24.63L13.11 24.29L13.53 23.98L13.94 23.7L14.34 23.44L14.71 23.22L15.07 23.03L15.4 22.88L15.71 22.75L16 22.66L16.27 22.58L16.52 22.54L16.77 22.51L17 22.5L17.23 22.51L17.48 22.54L17.73 22.58L18 22.66L18.29 22.75L18.6 22.88L18.93 23.03L19.29 23.22L19.66 23.44L20.06 23.7L20.47 23.98L20.89 24.29L21.33 24.63L21.78 25L22.25 25.38L22.72 25.79L23.21 26.21L23.7 26.64L24.21 27.08L24.72 27.52L25.25 27.97L25.78 28.42L26.33 28.86L26.89 29.29L27.47 29.72L28.06 30.12L28.66 30.52L29.29 30.88L29.93 31.23L30.6 31.54L31.29 31.82L32 32.05L32.73 32.24L33.48 32.38L34.23 32.47L35 32.5L35.77 32.47L36.52 32.38L37.27 32.24L38 32.05L38.71 31.82L39.4 31.54L40.07 31.23L40.71 30.88L41.34 30.52L41.94 30.12L42.53 29.72L43.11 29.29L43.67 28.86L44.22 28.42L44.75 27.97L45.28 27.52L45.79 27.08L46.3 26.64L41.7 21.36L41.21 21.79L40.72 22.21L40.25 22.62L39.78 23L39.33 23.37L38.89 23.71L38.47 24.02L38.06 24.3L37.66 24.56L37.29 24.78L36.93 24.97L36.6 25.12L36.29 25.25L36 25.34L35.73 25.42L35.48 25.46L35.23 25.49L35 25.5L34.77 25.49L34.52 25.46L34.27 25.42L34 25.34L33.71 25.25L33.4 25.12L33.07 24.97L32.71 24.78L32.34 24.56L31.94 24.3L31.53 24.02L31.11 23.71L30.67 23.37L30.22 23L29.75 22.62L29.28 22.21L28.79 21.79L28.3 21.36L27.79 20.92L27.28 20.48L26.75 20.03L26.22 19.58L25.67 19.14L25.11 18.71L24.53 18.28L23.94 17.88L23.34 17.48L22.71 17.12L22.07 16.77L21.4 16.46L20.71 16.18L20 15.95L19.27 15.76L18.52 15.62L17.77 15.53L17 15.5L16.23 15.53L15.48 15.62L14.73 15.76L14 15.95L13.29 16.18L12.6 16.46L11.93 16.77L11.29 17.12L10.66 17.48L10.06 17.88L9.47 18.28L8.89 18.71L8.33 19.14L7.78 19.58L7.25 20.03L6.72 20.48L6.21 20.92L5.7 21.36Z%22/%3E%3Cpath d=%22M10.3 42.64L10.79 42.21L11.28 41.79L11.75 41.38L12.22 41L12.67 40.63L13.11 40.29L13.53 39.98L13.94 39.7L14.34 39.44L14.71 39.22L15.07 39.03L15.4 38.88L15.71 38.75L16 38.66L16.27 38.58L16.52 38.54L16.77 38.51L17 38.5L17.23 38.51L17.48 38.54L17.73 38.58L18 38.66L18.29 38.75L18.6 38.88L18.93 39.03L19.29 39.22L19.66 39.44L20.06 39.7L20.47 39.98L20.89 40.29L21.33 40.63L21.78 41L22.25 41.38L22.72 41.79L23.21 42.21L23.7 42.64L24.21 43.08L24.72 43.52L25.25 43.97L25.78 44.42L26.33 44.86L26.89 45.29L27.47 45.72L28.06 46.12L28.66 46.52L29.29 46.88L29.93 47.23L30.6 47.54L31.29 47.82L32 48.05L32.73 48.24L33.48 48.38L34.23 48.47L35 48.5L35.77 48.47L36.52 48.38L37.27 48.24L38 48.05L38.71 47.82L39.4 47.54L40.07 47.23L40.71 46.88L41.34 46.52L41.94 46.12L42.53 45.72L43.11 45.29L43.67 44.86L44.22 44.42L44.75 43.97L45.28 43.52L45.79 43.08L46.3 42.64L41.7 37.36L41.21 37.79L40.72 38.21L40.25 38.62L39.78 39L39.33 39.37L38.89 39.71L38.47 40.02L38.06 40.3L37.66 40.56L37.29 40.78L36.93 40.97L36.6 41.12L36.29 41.25L36 41.34L35.73 41.42L35.48 41.46L35.23 41.49L35 41.5L34.77 41.49L34.52 41.46L34.27 41.42L34 41.34L33.71 41.25L33.4 41.12L33.07 40.97L32.71 40.78L32.34 40.56L31.94 40.3L31.53 40.02L31.11 39.71L30.67 39.37L30.22 39L29.75 38.62L29.28 38.21L28.79 37.79L28.3 37.36L27.79 36.92L27.28 36.48L26.75 36.03L26.22 35.58L25.67 35.14L25.11 34.71L24.53 34.28L23.94 33.88L23.34 33.48L22.71 33.12L22.07 32.77L21.4 32.46L20.71 32.18L20 31.95L19.27 31.76L18.52 31.62L17.77 31.53L17 31.5L16.23 31.53L15.48 31.62L14.73 31.76L14 31.95L13.29 32.18L12.6 32.46L11.93 32.77L11.29 33.12L10.66 33.48L10.06 33.88L9.47 34.28L8.89 34.71L8.33 35.14L7.78 35.58L7.25 36.03L6.72 36.48L6.21 36.92L5.7 37.36Z%22/%3E%3C/svg%3E"); }
+:root[data-look="kiln"] .sh-mark::after { background: var(--lk-here-mark); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cpath d=%22M52 27h1a3 3 0 0 1 3 3v4a3 3 0 0 1 -3 3h-1a3 3 0 0 1 -3 -3v-4a3 3 0 0 1 3 -3z%22/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cpath d=%22M52 27h1a3 3 0 0 1 3 3v4a3 3 0 0 1 -3 3h-1a3 3 0 0 1 -3 -3v-4a3 3 0 0 1 3 -3z%22/%3E%3C/svg%3E"); }
+
+:root[data-look="kiln"] .sh-tab[aria-current]::before { width: 16px; left: calc(50% - 8px); height: 3px; border-radius: 0 0 2px 2px; background: var(--lk-here-mark); }
+:root[data-look="kiln"] .sh-tab[aria-current] > .sh-tab-ico { color: var(--lk-here); }
+
+@media (min-width: 960px) {
+  /* one ground: the rail and the page share it, a hairline between them; no card inside a frame */
+  :root[data-look="kiln"] .sh-pane { margin: 0; border-radius: 0; box-shadow: -1px 0 0 var(--hair); background: var(--surface); }
+  :root[data-look="kiln"] .sh-bar { border-bottom-color: transparent; }
+  :root[data-look="kiln"] .sh-bar-sub { font-family: var(--brand); font-size: var(--t-12); letter-spacing: .02em; }
+  :root[data-look="kiln"] .sh-rail-h { font-family: var(--brand); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+  :root[data-look="kiln"] .sh-search { background: var(--well); box-shadow: inset 0 0 0 1px var(--hair-2); }
+  /* where you are: a tint, ink, and the cerulean chip at the rail's edge */
+  :root[data-look="kiln"] .sh-row[aria-current] { position: relative; background: var(--tint-2); color: var(--ink); }
+  :root[data-look="kiln"] .sh-row[aria-current] > .ico { color: var(--lk-here); }
+  :root[data-look="kiln"] .sh-row[aria-current]::before {
+    content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 2px 2px 0; background: var(--lk-here-mark);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════ the overview ═══ */
+
+/* the month's head */
+:root[data-look="kiln"] .ov-mname { font-size: var(--t-24); letter-spacing: -0.025em; }
+:root[data-look="kiln"] .ov-dow { font-family: var(--brand); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+
+/* the calendar */
+:root[data-look="kiln"] .ov-grid { background: var(--well); box-shadow: inset 0 0 0 1px var(--hair); }
+:root[data-look="kiln"] .ov-day-n { font-size: var(--t-13); font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 400; }
+:root[data-look="kiln"] .ov-day[data-later] .ov-day-n { color: var(--muted); }
+:root[data-look="kiln"] .ov-day[data-raised] { --ov-tile: var(--raise-bg); --ov-lift: var(--raise); }
+:root[data-look="kiln"] .ov-ev, :root[data-look="kiln"] .ov-mk-ev { background: rgb(var(--ink-rgb) / .5); }
+:root[data-look="kiln"] .ov-day-now { font-family: var(--brand); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+
+/* the day that waits: rose, clear, flat */
+:root[data-look="kiln"] .ov-day[data-tone="bad"], :root[data-look="kiln"] .ov-day[data-tone="bad"]:hover, :root[data-look="kiln"] .ov-day[data-tone="bad"].is-on {
+  --ov-tile: color-mix(in srgb, var(--bad) 17%, var(--raise-bg)); --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .62); --ov-lift: 0 0 0 0 transparent;
+}
+:root[data-look="kiln"] .ov-day[data-tone="bad"][data-today] { --ov-edge: inset 0 0 0 1.5px var(--bad); }
+:root[data-look="kiln"] .ov-day[data-tone="bad"] .ov-day-n { color: var(--bad); }
+
+/* the day selected: cerulean, a ring at a gap and the chip beside its numeral */
+:root[data-look="kiln"] .ov-day[aria-pressed="true"], :root[data-look="kiln"] .ov-day[aria-pressed="true"]:hover, :root[data-look="kiln"] .ov-day[aria-pressed="true"].is-on {
+  --ov-tile: var(--raise-bg); --ov-edge: 0 0 0 2px var(--lk-here); --ov-lift: var(--raise); z-index: 1;
+}
+:root[data-look="kiln"] .ov-day[aria-pressed="true"][data-tone="bad"], :root[data-look="kiln"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover {
+  --ov-tile: color-mix(in srgb, var(--bad) 17%, var(--raise-bg));
+  --ov-edge: inset 0 0 0 1.5px var(--bad), 0 0 0 2px var(--lk-ring-gap), 0 0 0 4px var(--lk-here); --ov-lift: 0 0 0 0 transparent;
+}
+:root[data-look="kiln"] .ov-day[aria-pressed="true"] .ov-day-n { color: var(--ink); font-weight: 600; }
+:root[data-look="kiln"] .ov-day[aria-pressed="true"][data-tone="bad"] .ov-day-n { color: var(--bad); }
+:root[data-look="kiln"] .ov-day[aria-pressed="true"] .ov-day-n { position: relative; }
+:root[data-look="kiln"] .ov-day[aria-pressed="true"] .ov-day-n::after {
+  content: ""; position: absolute; left: 0; top: calc(100% + 2px); width: max(100%, 12px); height: 3px; border-radius: 2px;
+  background: var(--lk-here-mark); transform-origin: 0 50%; animation: lk-chip var(--d-3) var(--ease) both;
+}
+:root[data-look="kiln"] .ov-day[aria-pressed="true"] .ov-day-now { margin-top: 7px; }
+:root[data-look="kiln"] .ov-day[aria-pressed="true"]::before { animation: lk-pick var(--d-3) var(--ease); }
+:root[data-look="kiln"] .ov-day:focus-visible { outline-style: solid; outline-offset: 2px; }
+
+/* the week strip (one column) and the timeline: the same cerulean selection */
+:root[data-look="kiln"] .ov-wk-w { font-family: var(--brand); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+:root[data-look="kiln"] .ov-wk-day[data-tone="bad"] { --ov-tile: color-mix(in srgb, var(--bad) 17%, var(--raise-bg)); --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .62); }
+:root[data-look="kiln"] .ov-wk-day[aria-pressed="true"], :root[data-look="kiln"] .ov-wk-day[aria-pressed="true"][data-today] { --ov-edge: 0 0 0 2px var(--lk-here); }
+:root[data-look="kiln"] .ov-wk-day[aria-pressed="true"][data-tone="bad"] { --ov-edge: inset 0 0 0 1.5px var(--bad), 0 0 0 2px var(--raise-bg), 0 0 0 4px var(--lk-here); }
+:root[data-look="kiln"] .ov-wk-day[aria-pressed="true"]::after {
+  content: ""; position: absolute; left: calc(50% - 8px); top: -1px; width: 16px; height: 3px; border-radius: 0 0 2px 2px; background: var(--lk-here-mark);
+  animation: lk-chip var(--d-3) var(--ease) both;
+}
+:root[data-look="kiln"] .ov-tl { background: var(--well); box-shadow: inset 0 0 0 1px var(--hair); }
+:root[data-look="kiln"] .ov-tl-day[aria-pressed="true"], :root[data-look="kiln"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: 0 0 0 2px var(--lk-here); }
+:root[data-look="kiln"] .ov-tl-day[aria-pressed="true"][data-out="waiting"] { box-shadow: 0 0 0 1.5px var(--bad), 0 0 0 3px var(--lk-ring-gap), 0 0 0 5px var(--lk-here); }
+:root[data-look="kiln"] .ov-tl-day[data-out="waiting"] { background: color-mix(in srgb, var(--bad) 20%, var(--well)); }
+:root[data-look="kiln"] .ov-note[aria-current="true"] { box-shadow: inset 3px 0 0 var(--lk-here-mark); }
+
+/* no wire: the line and its notch are gone (look.js takes the join) */
+:root[data-look="kiln"] .ov-wire, :root[data-look="kiln"] .ov-notch { display: none; }
+
+/* the panel: the raised surface, a lit top edge, one quiet light of smalt behind its head */
+:root[data-look="kiln"] .ov-panel { border-radius: 16px; background: var(--raise-bg); box-shadow: var(--lk-panel); isolation: isolate; }
+:root[data-look="kiln"] .ov-panel::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 340px at 0% 0%, var(--lk-light), transparent 70%);
+}
+:root[data-look="kiln"] .ov-p-head .k-tabs { box-shadow: inset 0 -1px 0 var(--hair-2); }
+:root[data-look="kiln"] .ov-p-head .k-tabs-line { opacity: 0; }
+:root[data-look="kiln"] .ov-p-head .k-tab[aria-selected="true"]::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--lk-here-mark);
+  transform-origin: 0 50%; animation: lk-chip var(--d-3) var(--ease) 60ms both;
+}
+
+/* the headline: the hero */
+:root[data-look="kiln"] .ov-headline { letter-spacing: -0.025em; }
+:root[data-look="kiln"] .ov-headline > span { color: var(--muted); }
+
+/* eyebrows: Martian Mono */
+:root[data-look="kiln"] .ov-sec-h, :root[data-look="kiln"] .ov-notes-sub {
+  font-family: var(--brand); font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+:root[data-look="kiln"] .ov-sofar-t { font-family: var(--brand); font-size: var(--t-12); letter-spacing: .02em; }
+:root[data-look="kiln"] .ov-pin { background: var(--tint-2); }
+
+/* the way to act: Decide is the one thing to press */
+:root[data-look="kiln"] .ov-act { gap: var(--s-3); }
+:root[data-look="kiln"] .ov-acts .btn-primary { height: 40px; padding: 0 var(--s-4) 0 var(--s-5); gap: var(--s-3); border-radius: 10px; font-size: var(--t-15); font-weight: 600; letter-spacing: -0.01em; }
+:root[data-look="kiln"] .ov-acts .btn-primary kbd { height: 20px; min-width: 20px; font-size: var(--t-12); }
+
+@container ov (min-width: 1040px) {
+  :root[data-look="kiln"] .ov-p-head .k-tab[data-tab="day"] { font-family: var(--brand); font-size: var(--t-12); font-weight: 400; letter-spacing: 0; }
+  :root[data-look="kiln"] .ov-p-clock { font-family: var(--brand); font-size: var(--t-12); font-weight: 400; }
+  :root[data-look="kiln"] .ov-headline { font-size: var(--t-32); line-height: 36px; letter-spacing: -0.028em; }
+  :root[data-look="kiln"] .ov-headline[data-size="past"] { font-size: var(--t-24); line-height: 30px; letter-spacing: -0.022em; }
+}
+
+@keyframes lk-chip { from { transform: scaleX(0); opacity: 0; } }
+@keyframes lk-pick { from { transform: scale(.94); } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="kiln"] .ov-day[aria-pressed="true"]::before,
+  :root[data-look="kiln"] .ov-day[aria-pressed="true"] .ov-day-n::after,
+  :root[data-look="kiln"] .ov-wk-day[aria-pressed="true"]::after,
+  :root[data-look="kiln"] .ov-p-head .k-tab[aria-selected="true"]::after { animation: lk-fade var(--d-2) linear both; }
+}
+@keyframes lk-fade { from { opacity: 0; } }

@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "commonjs",
+  "description": "The scripts in this folder are plain browser scripts. This file only tells Node to read them as CommonJS, so tools/three-jobs/scripts/state-test.cjs can require() core.js and state.js. The page never loads it."
+}

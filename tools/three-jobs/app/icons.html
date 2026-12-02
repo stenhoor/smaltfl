@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Icons · smaltfl prototype</title>
+<meta name="robots" content="noindex">
+<!-- The check page for js/icons.js: every icon at 16 and 24 px with its name, the product glyphs at 14 px too, with
+     and without colour, and icons beside words. Light and dark by the brief's tokens (BRIEF.md §2). Not a screen of
+     the prototype. It says at the foot whether every icon draws, and logs an error for one that doesn't. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f5f8; --surface: #ffffff; --sunk: #eceff5; --line: #d6dbe4; --edge-control: #7a8295;
+  --muted: #5c6375; --ink-2: #3f4656; --ink: #151922;
+  --action: #003399; --action-wash: #e0e6f3;
+  --bad: #a3195b; --bad-wash: #f8e3ec; --warn: #8a5a12; --warn-wash: #f8eedb; --ok: #1d6b3a; --ok-wash: #e2f0e6;
+  --hair: rgb(21 25 34 / .08); --raise: 0 0 0 1px rgb(21 25 34 / .06), 0 1px 2px rgb(21 25 34 / .05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0f131a; --surface: #171c25; --sunk: #1e2430; --line: #434955; --edge-control: #8a93a6;
+    --muted: #98a1b3; --ink-2: #c3c9d6; --ink: #e8ebf1;
+    --action: #8fa8ff; --action-wash: #1d2742;
+    --bad: #ff86b5; --bad-wash: #3a1828; --warn: #e3b55f; --warn-wash: #33280f; --ok: #67d391; --ok-wash: #142a1c;
+    --hair: rgb(232 235 241 / .09); --raise: 0 0 0 1px rgb(232 235 241 / .08);
+  }
+}
+/* A phone's rules are the base; wider windows add to them below. */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink-2); font: 400 13px/1.45 Geist, system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+main { max-width: 1320px; margin: 0 auto; padding: 20px 16px 40px; }
+h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+h2 { margin: 36px 0 10px; font-size: 15px; font-weight: 600; letter-spacing: -.005em; color: var(--ink); }
+h2 small { margin-left: 8px; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+h3 { margin: 0 0 8px; font-size: 12px; font-weight: 500; color: var(--muted); }
+p { margin: 0; }
+.lede { margin-top: 6px; max-width: 76ch; font-size: 15px; }
+code, .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.use { margin-top: 12px; display: inline-block; max-width: 100%; padding: 8px 12px; border-radius: 8px; background: var(--sunk); color: var(--ink); overflow-wrap: anywhere; }
+.ico { flex: none; display: block; }
+.card { background: var(--surface); border-radius: 12px; box-shadow: var(--raise); }
+
+/* The product glyphs: a row each, at 14, 16 and 24 px, then the name, what it draws and what it means */
+.glyphs { display: grid; grid-template-columns: 1fr; padding: 6px 0; }
+.g { display: grid; grid-template-columns: 14px 16px 24px 1fr; align-items: center; gap: 0 14px; padding: 8px 14px; color: var(--ink); min-width: 0; }
+.g .mono { color: var(--ink); }
+.g .what { grid-column: 1 / -1; padding-top: 2px; color: var(--muted); font-size: 12px; min-width: 0; }
+.g .what b { font-weight: 500; color: var(--ink-2); }
+.gsub { grid-column: 1 / -1; padding: 12px 14px 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.gsub:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--hair); }
+
+/* Told apart: the glyphs in a line, in ink; each state with its word, in its role's colour and in grey; the data's keys */
+.apart, .words { display: grid; gap: 18px 40px; grid-template-columns: 1fr; padding: 14px; }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; color: var(--ink); }
+.line.sm { gap: 8px 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px 0 6px; border-radius: 6px; background: var(--sunk); color: var(--ink-2); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.chip.bad { background: var(--bad-wash); color: var(--bad); }
+.chip.warn { background: var(--warn-wash); color: var(--warn); }
+.chip.quiet { color: var(--muted); }
+.grey { filter: grayscale(1); }
+.keys { grid-column: 1 / -1; }
+.pairs { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.pair { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); white-space: nowrap; }
+.pair code { color: var(--muted); }
+.pair .ico:first-of-type { color: var(--muted); }
+
+/* Beside words */
+.nav { display: flex; flex-wrap: wrap; gap: 2px 4px; }
+.nav span { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; color: var(--ink-2); font-weight: 500; }
+.nav span.on { background: var(--sunk); color: var(--ink); }
+.nodes { display: flex; flex-wrap: wrap; gap: 8px; }
+.node { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px 0 8px; border-radius: 8px; box-shadow: 0 0 0 1px var(--hair); color: var(--ink); font-weight: 500; }
+.node > .ico:first-child { color: var(--muted); }
+.node .st { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; font-size: 12px; }
+.node .st.bad { color: var(--bad); }
+.node .st.wait { color: var(--muted); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border-radius: 7px; font-weight: 500; color: var(--ink); background: var(--surface); border: 1px solid var(--edge-control); }
+.btn.go { background: var(--action); border-color: var(--action); color: var(--surface); padding: 0 10px 0 12px; }
+.btn.bare { border-color: transparent; color: var(--ink-2); padding: 0 8px; }
+.kbd { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 5px; border-radius: 5px; background: var(--sunk); color: var(--muted); }
+.run { color: var(--ink-2); max-width: 60ch; }
+.run .ico { display: inline-block; vertical-align: -.15em; }
+
+/* Every lucide icon: 16 px, 24 px, name */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 8px 6px; }
+.cell { display: flex; align-items: center; gap: 12px; min-width: 0; height: 40px; padding: 0 12px; border-radius: 8px; color: var(--ink); }
+.cell .mono { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell .w24 { display: grid; place-items: center; width: 24px; }
+.g[data-bad], .cell[data-bad] { outline: 2px solid var(--bad); outline-offset: -2px; }
+.also { margin-top: 10px; color: var(--muted); max-width: 110ch; }
+.also code { color: var(--ink-2); }
+#report { margin-top: 28px; display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+#report.bad { color: var(--bad); }
+
+@media (min-width: 600px) {
+  main { padding: 32px 24px 56px; }
+  .glyphs { grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); }
+  .g { grid-template-columns: 14px 16px 24px 122px 1fr; padding: 8px 18px; }
+  .g .what { grid-column: auto; padding-top: 0; }
+  .gsub { padding: 12px 18px 2px; }
+  .apart, .words { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); padding: 16px 18px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Icons</h1>
+  <p class="lede" id="lede"></p>
+  <code class="use">icon('search') · icon('s-paused', { size: 14 }) · icon('calendar', { size: 24, stroke: 1.5, cls: 'lead' })</code>
+
+  <h2>Product glyphs <small>drawn for the prototype, at 14, 16 and 24 px</small></h2>
+  <div class="card glyphs" id="glyphs"></div>
+
+  <h2>Told apart without colour <small>14 px</small></h2>
+  <div class="card apart" id="apart"></div>
+
+  <h2>Beside words</h2>
+  <div class="card words" id="words"></div>
+
+  <div id="lucide"></div>
+  <p class="also" id="also"></p>
+  <p id="report" role="status"></p>
+</main>
+<script src="js/icons.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const names = Object.keys(ICONS), glyphs = names.filter((n) => n.startsWith('s-')), lucide = names.filter((n) => !n.startsWith('s-'));
+
+  // What each product glyph draws, and what it means (icons.js says the same beside each drawing).
+  const SAYS = {
+    's-normal': ['A check', 'Normal'], 's-unusual': ['A triangle with a mark', 'Unusual'], 's-paused': ['Two upright bars, solid', 'Paused'],
+    's-decided': ['A box, ticked', 'Decided'], 's-notpublished': ['A box, crossed', 'Not published'], 's-notjudged': ['A dotted circle', 'Not judged'],
+    's-waiting': ['An hourglass', 'waits on a hold'], 's-filled': ['A box half filled', 'filled from another day'], 's-kept': ['A box hatched', 'another day kept'],
+    's-file': ['A page, its corner folded', 'a file'], 's-step': ['A prompt', 'a step'], 's-output': ['A table', 'an output'],
+    's-flow': ['A box with a smaller box inside', 'a flow'], 's-gate': ['A diamond', 'a gate'], 's-today': ['A ring with a dot', 'today'],
+  };
+  const SUBS = { 's-normal': 'The states of a day', 's-waiting': 'What a hold and a decision leave', 's-file': 'What a node on the pipeline is', 's-today': 'On a calendar' };
+  $('#lede').textContent = `${names.length} icons in one stroke, 1.5 px at every size: ${lucide.length} copied from lucide, ${glyphs.length} product glyphs drawn on the same grid.`;
+  $('#glyphs').innerHTML = glyphs.map((n) => (SUBS[n] ? `<div class="gsub">${SUBS[n]}</div>` : '') +
+    `<div class="g" data-name="${n}">${icon(n, { size: 14 })}${icon(n, { size: 16 })}${icon(n, { size: 24 })}<span class="mono">${n}</span><span class="what">${SAYS[n] ? `${esc(SAYS[n][0])} · <b>${esc(SAYS[n][1])}</b>` : ''}</span></div>`).join('');
+
+  // In a line, in ink; then the six states with their words, in their role's colour and with the colour taken away;
+  // then the data file's key for each state beside the glyph it is drawn with.
+  const STATES = [['s-normal', 'Normal', ''], ['s-unusual', 'Unusual', 'warn'], ['s-paused', 'Paused', 'bad'], ['s-decided', 'Decided', ''], ['s-notpublished', 'Not published', ''], ['s-notjudged', 'Not judged', 'quiet']];
+  const chips = STATES.map(([n, w, c]) => `<span class="chip ${c}">${icon(n, { size: 14 })}${w}</span>`).join('');
+  const word = Object.fromEntries(STATES.map(([n, w]) => [n, w]));
+  $('#apart').innerHTML =
+    `<div><h3>All fifteen, in ink</h3><div class="line">${glyphs.map((n) => icon(n, { size: 14 })).join('')}</div></div>` +
+    `<div><h3>At 12 px, the smallest they are asked to go</h3><div class="line sm">${glyphs.map((n) => icon(n, { size: 12 })).join('')}</div></div>` +
+    `<div><h3>The states, each with its word</h3><div class="chips">${chips}</div></div>` +
+    `<div><h3>The same, the colour taken away</h3><div class="chips grey">${chips}</div></div>` +
+    `<div class="keys"><h3>By the data file’s outcome key: icon(icon.state[day.outcome], { size: 14 })</h3><div class="pairs">${Object.entries(icon.state).map(([k, n]) =>
+      `<span class="pair"><code>${esc(k)}</code>${icon('arrow-right', { size: 12 })}${icon(n, { size: 14 })}${esc(word[n] || n)}</span>`).join('')}</div></div>`;
+
+  // Icons beside words: a navigation, nodes with a type mark and one status, buttons, a key hint, running text.
+  const NAV = [['layout-dashboard', 'Overview'], ['workflow', 'Pipeline'], ['network', 'Data model'], ['table-2', 'Outputs'], ['shield', 'Access'], ['scroll-text', 'Audit log']];
+  $('#words').innerHTML =
+    `<div><h3>A navigation, 16 px beside 13 px words</h3><div class="nav">${NAV.map(([n, w], i) => `<span class="${i ? '' : 'on'}">${icon(n)}${w}</span>`).join('')}</div></div>` +
+    `<div><h3>Nodes: a type mark, a name, at most one status</h3><div class="nodes">` +
+      `<span class="node">${icon('s-file')}Access reviews<span class="st bad">${icon('s-paused', { size: 14 })}Paused</span></span>` +
+      `<span class="node">${icon('s-gate')}Checks</span><span class="node">${icon('s-step')}Posture</span>` +
+      `<span class="node">${icon('s-output')}<span class="mono">app_scorecard</span><span class="st wait">${icon('s-waiting', { size: 14 })}Waits</span></span>` +
+      `<span class="node">${icon('s-flow')}Evidence feeds</span></div></div>` +
+    `<div><h3>Buttons and a key hint</h3><div class="btns"><span class="btn go">Decide${icon('arrow-right')}</span><span class="btn">${icon('copy')}Copy link</span><span class="btn">${icon('plus')}New</span><span class="btn bare">${icon('search')}Search or ask<span class="kbd mono">${icon('command', { size: 12 })}K</span></span></div></div>` +
+    `<div><h3>In running text</h3><p class="run">Today ${icon('s-today', { size: 14 })} is paused ${icon('s-paused', { size: 14 })} until someone decides; the outputs built from the file wait ${icon('s-waiting', { size: 14 })} and readers keep ${icon('s-kept', { size: 14 })} the last good day.</p></div>`;
+
+  // Every lucide icon, in the file's order, under the heads the list was asked in.
+  const HEADS = { 'layout-dashboard': 'Navigation and shell', calendar: 'Time', file: 'Data', check: 'Actions', menu: 'Also here' };
+  let html = '', open = false;
+  for (const n of lucide) {
+    if (HEADS[n] || !open) { html += (open ? '</div>' : '') + `<h2>${HEADS[n] || 'Lucide'} <small>lucide, at 16 and 24 px</small></h2><div class="card grid">`; open = true; }
+    html += `<div class="cell" data-name="${n}">${icon(n)}<span class="w24">${icon(n, { size: 24 })}</span><span class="mono">${n}</span></div>`;
+  }
+  $('#lucide').innerHTML = html + (open ? '</div>' : '');
+  const other = Object.entries(icon.aliases);
+  $('#also').innerHTML = other.length ? 'lucide’s other names for these drawings draw the same icon: ' + other.map(([a, n]) => `<code>${esc(a)}</code> is ${esc(n)}`).join(', ') + '.' : '';
+
+  // Does every icon draw, and stay inside its box with a 1.5 px line at 14 px? Does every other name lead somewhere?
+  const half = (1.5 * 24 / 14) / 2, bad = [];
+  for (const el of document.querySelectorAll('[data-name]')) {
+    const n = el.dataset.name, svg = [...el.querySelectorAll('svg')].pop();
+    let b = null; try { b = svg.getBBox(); } catch (e) { /* not drawn */ }
+    const why = !ICONS[n] || !b || Math.max(b.width, b.height) < 2 ? 'draws nothing'
+      : Math.min(b.x, b.y) - half < -0.5 || Math.max(b.x + b.width, b.y + b.height) + half > 24.5 ? 'is cut off at 14 px' : '';
+    if (why) { bad.push(`${n} ${why}`); el.dataset.bad = why; }
+  }
+  for (const [a, n] of other) if (!ICONS[n]) bad.push(`${a} names ${n}, which is not here`);
+  for (const [k, n] of Object.entries(icon.state)) if (!ICONS[n]) bad.push(`the outcome ${k} names ${n}, which is not here`);
+  const r = $('#report'); r.className = bad.length ? 'bad' : '';
+  r.innerHTML = bad.length ? `${icon('s-paused', { size: 14 })}${bad.length} of ${names.length} do not draw as they should: ${esc(bad.join('; '))}` : `${icon('s-normal', { size: 14 })}All ${names.length} draw, and none is cut off.`;
+  if (bad.length) console.error('icons.html: ' + bad.join('; '));
+  document.documentElement.dataset.icons = String(names.length); document.documentElement.dataset.wrong = String(bad.length);
+})();
+</script>
+</body>
+</html>

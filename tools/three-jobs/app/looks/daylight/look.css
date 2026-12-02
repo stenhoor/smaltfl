@@ -1,0 +1,299 @@
+@import url('https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600&display=swap');
+
+/* looks/daylight/look.css: "Colour fields". Built from a source with the dark block written once (see the folder's
+   tools in the scratchpad); light is the base, dark is set twice with the same values.
+
+   Every colour has one job:
+     smalt     (--action)        do this: the one filled button, links
+     cerulean  (--lk-here)       where you are: the selected day, its echo at the panel's head, the active tab, the rail's place
+     rose      (--bad)           waits now, and nothing else; its field (--bad-wash) is the paused day's and its panel head's
+     amber     (--warn)          unusual: a glyph and its corner field
+     green     (--ok)            confirmed: the rail's checks
+     kiln      (--lk-focus)      the keyboard's focus ring, nothing else
+     navy grounds                the brand's temperature: every neutral carries smalt; in dark the grounds are a blue dark
+     smalt grinds (--lk-data)    quiet data: ticks, the usual band, squares that went out */
+
+:root[data-look="daylight"] {
+  --lk-mono: "Martian Mono", var(--mono);
+  --r-1: 8px; --r-2: 12px; --r-3: 18px;
+
+  /* light: a blue-white day; the calendar is a field of pale smalt, its raised days white tiles */
+  --bg: oklch(.958 .016 265); --surface: oklch(.988 .005 265); --sunk: oklch(.94 .018 265); --well: oklch(.946 .022 265);
+  --line: oklch(.86 .022 265); --edge-control: oklch(.56 .035 265);
+  --muted: oklch(.5 .04 265); --ink-2: oklch(.37 .045 265); --ink: oklch(.21 .045 265);
+  --action: #003399; --action-wash: oklch(.93 .035 265); --on-action: #ffffff; --on-action-tint: rgb(255 255 255 / .16);
+  --bad: #a3195b; --bad-wash: oklch(.945 .032 358); --warn: #8a5a12; --warn-wash: oklch(.95 .045 82); --ok: #1d6b3a; --ok-wash: oklch(.95 .035 155);
+  --ink-rgb: 15 24 46; --bad-rgb: 163 25 91; --warn-rgb: 138 90 18; --ok-rgb: 29 107 58; --action-rgb: 0 51 153;
+  --hair: rgb(0 31 102 / .085); --hair-2: rgb(0 31 102 / .14);
+  --tint-1: rgb(0 31 102 / .035); --tint-2: rgb(0 31 102 / .06); --tint-3: rgb(0 31 102 / .095);
+  --raise-bg: #ffffff; --float-bg: #ffffff;
+  --raise: 0 0 0 1px rgb(0 31 102 / .085), 0 1px 2px rgb(0 31 102 / .06), 0 6px 16px -6px rgb(0 31 102 / .16);
+  --float: 0 0 0 1px rgb(0 31 102 / .09), 0 2px 4px rgb(0 31 102 / .06), 0 18px 40px -10px rgb(0 31 102 / .26);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px rgb(0 31 102 / .3), 0 6px 14px -6px rgb(0 51 153 / .5);
+  --glass: rgb(250 251 255 / .88); --scrim: rgb(0 20 70 / .28);
+  --chart-ink: rgb(15 24 46 / .78); --chart-mid: rgb(15 24 46 / .34); --chart-soft: rgb(15 24 46 / .12);
+  --chart-grid: rgb(0 31 102 / .07); --chart-axis: rgb(0 31 102 / .16); --chart-label: oklch(.5 .04 265);
+
+  --lk-here: #0b6a91; --lk-here-mark: #0e7fae; --lk-here-field: oklch(.95 .028 236); --lk-here-rgb: 14 127 174;
+  --lk-month-field: oklch(.95 .022 265);
+  --lk-focus: #d4531f;
+  --lk-data: rgb(0 51 153 / .42); --lk-data-strong: rgb(0 51 153 / .55); --lk-data-rgb: 0 51 153;
+  --lk-band: rgb(0 51 153 / .05);
+  --lk-day: rgb(255 255 255 / .4); --lk-day-week: rgb(255 255 255 / .72);
+  --lk-lit: inset 0 1px 0 rgb(255 255 255 / .9);
+  --lk-bloom: rgb(47 91 183 / .07);
+  --lk-pill: oklch(.21 .045 265); --lk-on-pill: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look="daylight"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    /* a blue dark: grounds from smalt-900, a ladder of five steps; chroma stops at .05 (see the report) */
+    --bg: oklch(.19 .045 265); --surface: oklch(.215 .05 265); --sunk: oklch(.25 .05 265); --well: oklch(.185 .044 265);
+    --line: oklch(.42 .045 265); --edge-control: oklch(.66 .045 265);
+    --muted: oklch(.74 .04 265); --ink-2: oklch(.87 .026 265); --ink: oklch(.955 .012 265);
+    --action: #9db4f5; --action-wash: oklch(.32 .07 268); --on-action: #0b152c; --on-action-tint: rgb(11 21 44 / .14);
+    --bad: #ff86b5; --bad-wash: oklch(.32 .078 0); --warn: #e8b866; --warn-wash: oklch(.3 .055 78); --ok: #67d391; --ok-wash: oklch(.29 .055 155);
+    --ink-rgb: 236 240 249; --bad-rgb: 255 134 181; --warn-rgb: 232 184 102; --ok-rgb: 103 211 145; --action-rgb: 157 180 245;
+    --hair: rgb(170 190 255 / .09); --hair-2: rgb(170 190 255 / .15);
+    --tint-1: rgb(170 190 255 / .045); --tint-2: rgb(170 190 255 / .075); --tint-3: rgb(170 190 255 / .11);
+    --raise-bg: oklch(.28 .056 265); --float-bg: oklch(.31 .056 265);
+    --raise: inset 0 1px 0 rgb(255 255 255 / .07), 0 0 0 1px rgb(170 190 255 / .1), 0 1px 2px rgb(2 6 24 / .4), 0 8px 18px -8px rgb(2 6 24 / .6);
+    --float: inset 0 1px 0 rgb(255 255 255 / .08), 0 0 0 1px rgb(170 190 255 / .14), 0 2px 4px rgb(2 6 24 / .4), 0 18px 44px -8px rgb(2 6 24 / .7);
+    --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 1px 2px rgb(2 6 24 / .5), 0 6px 16px -6px rgb(2 6 24 / .7);
+    --glass: oklch(.215 .05 265 / .88); --scrim: rgb(2 6 24 / .6);
+    --dim: .36;
+    --chart-ink: rgb(220 230 255 / .82); --chart-mid: rgb(200 215 255 / .4); --chart-soft: rgb(200 215 255 / .14);
+    --chart-grid: rgb(170 190 255 / .08); --chart-axis: rgb(170 190 255 / .2); --chart-label: oklch(.74 .04 265);
+    
+    --lk-here: #5cbde8; --lk-here-mark: #5cbde8; --lk-here-field: oklch(.31 .052 246); --lk-here-rgb: 92 189 232;
+    --lk-month-field: oklch(.29 .055 265);
+    --lk-focus: #ff8a5c;
+    --lk-data: rgb(157 180 245 / .5); --lk-data-strong: rgb(157 180 245 / .7); --lk-data-rgb: 157 180 245;
+    --lk-band: rgb(157 180 245 / .055);
+    --lk-day: rgb(170 190 255 / .022); --lk-day-week: rgb(170 190 255 / .06);
+    --lk-lit: inset 0 1px 0 rgb(255 255 255 / .07);
+    --lk-bloom: rgb(47 91 183 / .16);
+    --lk-pill: oklch(.955 .012 265); --lk-on-pill: #0b152c;
+  }
+}
+:root[data-look="daylight"][data-theme="dark"] {
+  color-scheme: dark;
+  /* a blue dark: grounds from smalt-900, a ladder of five steps; chroma stops at .05 (see the report) */
+  --bg: oklch(.19 .045 265); --surface: oklch(.215 .05 265); --sunk: oklch(.25 .05 265); --well: oklch(.185 .044 265);
+  --line: oklch(.42 .045 265); --edge-control: oklch(.66 .045 265);
+  --muted: oklch(.74 .04 265); --ink-2: oklch(.87 .026 265); --ink: oklch(.955 .012 265);
+  --action: #9db4f5; --action-wash: oklch(.32 .07 268); --on-action: #0b152c; --on-action-tint: rgb(11 21 44 / .14);
+  --bad: #ff86b5; --bad-wash: oklch(.32 .078 0); --warn: #e8b866; --warn-wash: oklch(.3 .055 78); --ok: #67d391; --ok-wash: oklch(.29 .055 155);
+  --ink-rgb: 236 240 249; --bad-rgb: 255 134 181; --warn-rgb: 232 184 102; --ok-rgb: 103 211 145; --action-rgb: 157 180 245;
+  --hair: rgb(170 190 255 / .09); --hair-2: rgb(170 190 255 / .15);
+  --tint-1: rgb(170 190 255 / .045); --tint-2: rgb(170 190 255 / .075); --tint-3: rgb(170 190 255 / .11);
+  --raise-bg: oklch(.28 .056 265); --float-bg: oklch(.31 .056 265);
+  --raise: inset 0 1px 0 rgb(255 255 255 / .07), 0 0 0 1px rgb(170 190 255 / .1), 0 1px 2px rgb(2 6 24 / .4), 0 8px 18px -8px rgb(2 6 24 / .6);
+  --float: inset 0 1px 0 rgb(255 255 255 / .08), 0 0 0 1px rgb(170 190 255 / .14), 0 2px 4px rgb(2 6 24 / .4), 0 18px 44px -8px rgb(2 6 24 / .7);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 1px 2px rgb(2 6 24 / .5), 0 6px 16px -6px rgb(2 6 24 / .7);
+  --glass: oklch(.215 .05 265 / .88); --scrim: rgb(2 6 24 / .6);
+  --dim: .36;
+  --chart-ink: rgb(220 230 255 / .82); --chart-mid: rgb(200 215 255 / .4); --chart-soft: rgb(200 215 255 / .14);
+  --chart-grid: rgb(170 190 255 / .08); --chart-axis: rgb(170 190 255 / .2); --chart-label: oklch(.74 .04 265);
+  
+  --lk-here: #5cbde8; --lk-here-mark: #5cbde8; --lk-here-field: oklch(.31 .052 246); --lk-here-rgb: 92 189 232;
+  --lk-month-field: oklch(.29 .055 265);
+  --lk-focus: #ff8a5c;
+  --lk-data: rgb(157 180 245 / .5); --lk-data-strong: rgb(157 180 245 / .7); --lk-data-rgb: 157 180 245;
+  --lk-band: rgb(157 180 245 / .055);
+  --lk-day: rgb(170 190 255 / .022); --lk-day-week: rgb(170 190 255 / .06);
+  --lk-lit: inset 0 1px 0 rgb(255 255 255 / .07);
+  --lk-bloom: rgb(47 91 183 / .16);
+  --lk-pill: oklch(.955 .012 265); --lk-on-pill: #0b152c;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════ everywhere ═══ */
+
+/* kiln is the keyboard's ring and nothing else (lowered with :where so a part's own focus colour still wins) */
+:where(:root[data-look="daylight"]) :focus-visible { outline-color: var(--lk-focus); }
+:root[data-look="daylight"] .ch:focus-visible { outline-color: var(--lk-focus); }
+
+/* the active tab is where you are: its line is cerulean, a chip 3 px high */
+:root[data-look="daylight"] .k-tabs-line { height: 3px; border-radius: 2px 2px 0 0; background: var(--lk-here-mark); }
+
+/* quiet data is the smalt grind, one hue by lightness */
+:root[data-look="daylight"] .ch { --ch-quiet: var(--lk-data); }
+:root[data-look="daylight"] .ch-usual-top { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .34; }
+:root[data-look="daylight"] .ch-usual-foot { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .1; }
+:root[data-look="daylight"] .ch-hump-edge { stroke: var(--lk-data-strong); }
+:root[data-look="daylight"] .ch-sq { fill: rgb(var(--lk-data-rgb) / .26); }
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════ the frame ═══ */
+
+:root[data-look="daylight"] body { background: var(--bg); }
+:root[data-look="daylight"] .sh-mark {
+  width: 26px; height: 26px; border-radius: var(--r-1); box-shadow: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23003399'/%3E%3Cg transform='translate(10.9 10.9) scale(0.6)'%3E%3Cpath d='M10.3 26.6L10.7 26.2L11.2 25.7L11.7 25.3L12.2 25L12.6 24.6L13.1 24.2L13.5 23.9L13.9 23.7L14.3 23.4L14.7 23.2L15.0 23.0L15.4 22.8L15.7 22.7L16 22.6L16.2 22.5L16.5 22.5L16.7 22.5L17 22.5L17.2 22.5L17.4 22.5L17.7 22.5L18 22.6L18.2 22.7L18.6 22.8L18.9 23.0L19.2 23.2L19.6 23.4L20.0 23.7L20.4 23.9L20.8 24.2L21.3 24.6L21.7 25L22.2 25.3L22.7 25.7L23.2 26.2L23.7 26.6L24.2 27.0L24.7 27.5L25.2 27.9L25.7 28.4L26.3 28.8L26.8 29.2L27.4 29.7L28.0 30.1L28.6 30.5L29.2 30.8L29.9 31.2L30.6 31.5L31.2 31.8L32 32.0L32.7 32.2L33.4 32.3L34.2 32.4L35 32.5L35.7 32.4L36.5 32.3L37.2 32.2L38 32.0L38.7 31.8L39.4 31.5L40.0 31.2L40.7 30.8L41.3 30.5L41.9 30.1L42.5 29.7L43.1 29.2L43.6 28.8L44.2 28.4L44.7 27.9L45.2 27.5L45.7 27.0L46.3 26.6L41.7 21.3L41.2 21.7L40.7 22.2L40.2 22.6L39.7 23L39.3 23.3L38.8 23.7L38.4 24.0L38.0 24.3L37.6 24.5L37.2 24.7L36.9 24.9L36.6 25.1L36.2 25.2L36 25.3L35.7 25.4L35.4 25.4L35.2 25.4L35 25.5L34.7 25.4L34.5 25.4L34.2 25.4L34 25.3L33.7 25.2L33.4 25.1L33.0 24.9L32.7 24.7L32.3 24.5L31.9 24.3L31.5 24.0L31.1 23.7L30.6 23.3L30.2 23L29.7 22.6L29.2 22.2L28.7 21.7L28.3 21.3L27.7 20.9L27.2 20.4L26.7 20.0L26.2 19.5L25.6 19.1L25.1 18.7L24.5 18.2L23.9 17.8L23.3 17.4L22.7 17.1L22.0 16.7L21.4 16.4L20.7 16.1L20 15.9L19.2 15.7L18.5 15.6L17.7 15.5L17 15.5L16.2 15.5L15.4 15.6L14.7 15.7L14 15.9L13.2 16.1L12.6 16.4L11.9 16.7L11.2 17.1L10.6 17.4L10.0 17.8L9.4 18.2L8.8 18.7L8.3 19.1L7.7 19.5L7.2 20.0L6.7 20.4L6.2 20.9L5.7 21.3Z' fill='%23F5F6F8'/%3E%3Cpath d='M10.3 42.6L10.7 42.2L11.2 41.7L11.7 41.3L12.2 41L12.6 40.6L13.1 40.2L13.5 39.9L13.9 39.7L14.3 39.4L14.7 39.2L15.0 39.0L15.4 38.8L15.7 38.7L16 38.6L16.2 38.5L16.5 38.5L16.7 38.5L17 38.5L17.2 38.5L17.4 38.5L17.7 38.5L18 38.6L18.2 38.7L18.6 38.8L18.9 39.0L19.2 39.2L19.6 39.4L20.0 39.7L20.4 39.9L20.8 40.2L21.3 40.6L21.7 41L22.2 41.3L22.7 41.7L23.2 42.2L23.7 42.6L24.2 43.0L24.7 43.5L25.2 43.9L25.7 44.4L26.3 44.8L26.8 45.2L27.4 45.7L28.0 46.1L28.6 46.5L29.2 46.8L29.9 47.2L30.6 47.5L31.2 47.8L32 48.0L32.7 48.2L33.4 48.3L34.2 48.4L35 48.5L35.7 48.4L36.5 48.3L37.2 48.2L38 48.0L38.7 47.8L39.4 47.5L40.0 47.2L40.7 46.8L41.3 46.5L41.9 46.1L42.5 45.7L43.1 45.2L43.6 44.8L44.2 44.4L44.7 43.9L45.2 43.5L45.7 43.0L46.3 42.6L41.7 37.3L41.2 37.7L40.7 38.2L40.2 38.6L39.7 39L39.3 39.3L38.8 39.7L38.4 40.0L38.0 40.3L37.6 40.5L37.2 40.7L36.9 40.9L36.6 41.1L36.2 41.2L36 41.3L35.7 41.4L35.4 41.4L35.2 41.4L35 41.5L34.7 41.4L34.5 41.4L34.2 41.4L34 41.3L33.7 41.2L33.4 41.1L33.0 40.9L32.7 40.7L32.3 40.5L31.9 40.3L31.5 40.0L31.1 39.7L30.6 39.3L30.2 39L29.7 38.6L29.2 38.2L28.7 37.7L28.3 37.3L27.7 36.9L27.2 36.4L26.7 36.0L26.2 35.5L25.6 35.1L25.1 34.7L24.5 34.2L23.9 33.8L23.3 33.4L22.7 33.1L22.0 32.7L21.4 32.4L20.7 32.1L20 31.9L19.2 31.7L18.5 31.6L17.7 31.5L17 31.5L16.2 31.5L15.4 31.6L14.7 31.7L14 31.9L13.2 32.1L12.6 32.4L11.9 32.7L11.2 33.1L10.6 33.4L10.0 33.8L9.4 34.2L8.8 34.7L8.3 35.1L7.7 35.5L7.2 36.0L6.7 36.4L6.2 36.9L5.7 37.3Z' fill='%23F5F6F8'/%3E%3Cpath d='M52 27h1a3 3 0 0 1 3 3v4a3 3 0 0 1 -3 3h-1a3 3 0 0 1 -3 -3v-4a3 3 0 0 1 3 -3z' fill='%235CBDE8'/%3E%3C/g%3E%3C/svg%3E%0A") center / 100% 100% no-repeat;
+}
+:root[data-look="daylight"] .sh-mark > .ico { visibility: hidden; }
+:root[data-look="daylight"] .sh-rail-h { font-family: var(--lk-mono); font-size: var(--t-12); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+/* the current place in the rail: a soft field and the cerulean chip at its edge */
+:root[data-look="daylight"] .sh-row[aria-current] { position: relative; background: rgb(var(--lk-here-rgb) / .12); color: var(--ink); }
+:root[data-look="daylight"] .sh-row[aria-current] > .ico { color: var(--lk-here); }
+:root[data-look="daylight"] .sh-row[aria-current]::before {
+  content: ""; position: absolute; left: -8px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0; background: var(--lk-here-mark);
+}
+@media (min-width: 960px) {
+  :root[data-look="daylight"] .sh-row[aria-current]:hover { background: rgb(var(--lk-here-rgb) / .16); }
+  :root[data-look="daylight"] .sh-pane {
+    background: radial-gradient(900px 420px at 72% -120px, var(--lk-bloom), transparent 70%), var(--surface);
+    box-shadow: 0 0 0 1px var(--hair-2), var(--lk-lit);
+  }
+  :root[data-look="daylight"] .sh-search { border-radius: var(--r-1); }
+}
+:root[data-look="daylight"] .sh-bar-sub { font-family: var(--lk-mono); font-size: var(--t-12); letter-spacing: .02em; }
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════ the overview ═══ */
+
+:root[data-look="daylight"] .ov-mname { font-size: var(--t-24); line-height: 32px; letter-spacing: -.025em; }
+:root[data-look="daylight"] .ov-count[data-count="waits"] {
+  padding: 0 10px 0 8px; margin-right: 4px; border-radius: var(--r-full); background: var(--bad-wash); color: var(--bad); font-weight: 600;
+}
+:root[data-look="daylight"] .ov-count[data-count="waits"] > .ico { color: var(--bad); }
+:root[data-look="daylight"] .ov-count[data-count="waits"]:hover { background: var(--bad-wash); box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .5); }
+
+/* weekday heads in the brand's mono */
+:root[data-look="daylight"] .ov-dow { font-family: var(--lk-mono); font-size: var(--t-12); font-weight: 500; letter-spacing: .05em; text-transform: uppercase; }
+
+/* the calendar: one soft field of smalt, its days soft fields on it */
+:root[data-look="daylight"] .ov-grid { border-radius: var(--r-3); background: var(--well); box-shadow: inset 0 0 0 1px var(--hair); }
+:root[data-look="daylight"] .ov-day, :root[data-look="daylight"] .ov-blank { box-shadow: none; }
+:root[data-look="daylight"] .ov-day { --ov-tile: var(--lk-day); }
+:root[data-look="daylight"] .ov-day::before { inset: 3px; border-radius: var(--r-2); }
+:root[data-look="daylight"] .ov-day[data-later] { --ov-tile: transparent; }
+:root[data-look="daylight"] .ov-day-n { font-size: var(--t-15); line-height: 20px; font-variant-numeric: tabular-nums; }
+:root[data-look="daylight"] .ov-day:hover, :root[data-look="daylight"] .ov-day.is-on { --ov-tile: var(--tint-2); }
+:root[data-look="daylight"] .ov-day[data-later]:hover { --ov-tile: transparent; }
+/* a raised day: a soft tile with a lit top edge; its state a corner field */
+:root[data-look="daylight"] .ov-day[data-raised] { --ov-tile: var(--raise-bg); --ov-lift: var(--raise); }
+:root[data-look="daylight"] .ov-day[data-raised] > .ov-glyph {
+  box-sizing: border-box; width: 24px; height: 24px; padding: 5px; top: 7px; right: 7px; border-radius: var(--r-1);
+}
+:root[data-look="daylight"] .ov-day[data-raised] > .ov-glyph[data-tone="warn"] { background: var(--warn-wash); }
+:root[data-look="daylight"] .ov-day[data-raised] > .ov-glyph[data-tone="ink"] { background: var(--tint-2); }
+/* today: its numeral in a pill (ink; rose while it waits) */
+:root[data-look="daylight"] .ov-day[data-today] { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="daylight"] .ov-day[data-today] .ov-day-n {
+  min-width: 24px; margin-left: -4px; padding: 0 6px; border-radius: var(--r-full); background: var(--lk-pill); color: var(--lk-on-pill); text-align: center;
+}
+:root[data-look="daylight"] .ov-day[data-today][data-tone="bad"] .ov-day-n { background: var(--bad); color: var(--lk-on-pill); }
+/* the day that waits: the rose field, a fine rose edge; the one glow on the page in dark */
+:root[data-look="daylight"] .ov-day[data-tone="bad"],
+:root[data-look="daylight"] .ov-day[data-tone="bad"][data-today] { --ov-tile: var(--bad-wash); --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .5); --ov-lift: 0 0 0 0 transparent; }
+/* the day selected: cerulean. Its field, a ring outside a gap of ground, and the chip at the ring's top */
+:root[data-look="daylight"] .ov-day[aria-pressed="true"],
+:root[data-look="daylight"] .ov-day[aria-pressed="true"]:hover,
+:root[data-look="daylight"] .ov-day[aria-pressed="true"].is-on {
+  --ov-tile: var(--lk-here-field); --ov-edge: 0 0 0 1.5px var(--well), 0 0 0 3.5px var(--lk-here-mark); --ov-lift: 0 0 0 0 transparent;
+}
+:root[data-look="daylight"] .ov-day[aria-pressed="true"][data-tone="bad"],
+:root[data-look="daylight"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover {
+  --ov-tile: var(--bad-wash); --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .55), 0 0 0 1.5px var(--well), 0 0 0 3.5px var(--lk-here-mark);
+}
+:root[data-look="daylight"] .ov-day[aria-pressed="true"]::after {
+  content: ""; position: absolute; left: 50%; top: -2px; width: 20px; height: 4px; margin-left: -10px; border-radius: 2px; background: var(--lk-here-mark);
+  z-index: 1;
+}
+:root[data-look="daylight"] .ov-day[aria-pressed="true"] > .ov-glyph[data-tone="ink"] { background: rgb(var(--lk-here-rgb) / .16); }
+:root[data-look="daylight"] .ov-day:focus-visible { outline-color: var(--lk-focus); border-radius: var(--r-3); }
+:root[data-look="daylight"] .ov-day.lk-pop::before { animation: lk-pop var(--d-3) var(--ease); }
+@keyframes lk-pop { from { transform: scale(.92); opacity: .5; } }
+
+/* the selected week: its days a step lighter (look.js names the row) and a faint band in the gaps between them */
+:root[data-look="daylight"] .ov-grid[data-lk-week="0"] .ov-day[data-row="0"]:not([data-raised]):not([data-later]):not([aria-pressed="true"]) { --ov-tile: var(--lk-day-week); }
+:root[data-look="daylight"] .ov-grid[data-lk-week="1"] .ov-day[data-row="1"]:not([data-raised]):not([data-later]):not([aria-pressed="true"]) { --ov-tile: var(--lk-day-week); }
+:root[data-look="daylight"] .ov-grid[data-lk-week="2"] .ov-day[data-row="2"]:not([data-raised]):not([data-later]):not([aria-pressed="true"]) { --ov-tile: var(--lk-day-week); }
+:root[data-look="daylight"] .ov-grid[data-lk-week="3"] .ov-day[data-row="3"]:not([data-raised]):not([data-later]):not([aria-pressed="true"]) { --ov-tile: var(--lk-day-week); }
+:root[data-look="daylight"] .ov-grid[data-lk-week="4"] .ov-day[data-row="4"]:not([data-raised]):not([data-later]):not([aria-pressed="true"]) { --ov-tile: var(--lk-day-week); }
+:root[data-look="daylight"] .ov-grid[data-lk-week="5"] .ov-day[data-row="5"]:not([data-raised]):not([data-later]):not([aria-pressed="true"]) { --ov-tile: var(--lk-day-week); }
+
+.lk-band {
+  position: absolute; left: 4px; right: 4px; top: 0; height: 0; z-index: 0; border-radius: var(--r-2);
+  background: var(--lk-band); pointer-events: none; opacity: 0;
+  transition: transform var(--d-3) var(--ease), height var(--d-3) var(--ease), opacity var(--d-2) var(--ease);
+}
+.lk-band[data-on] { opacity: 1; }
+.lk-band.is-still { transition: none; }
+
+/* ── the panel ── */
+:root[data-look="daylight"] .ov-panel { border-radius: var(--r-3); }
+/* its head is a field tinted by the day's state (look.js says which on the panel) */
+:root[data-look="daylight"] .ov-p-head {
+  border-radius: var(--r-3) var(--r-3) 0 0; background: var(--lk-field, transparent);
+  box-shadow: var(--lk-lit);
+  transition: background-color var(--d-3) var(--ease);
+}
+:root[data-look="daylight"] .ov-panel[data-lk-tone] .ov-p-head { padding-bottom: var(--s-4); }
+:root[data-look="daylight"] .ov-panel[data-lk-tone="bad"] { --lk-field: var(--bad-wash); }
+:root[data-look="daylight"] .ov-panel[data-lk-tone="here"] { --lk-field: var(--lk-here-field); }
+:root[data-look="daylight"] .ov-panel[data-lk-tone="month"] { --lk-field: var(--lk-month-field); }
+:root[data-look="daylight"] .ov-panel[data-lk-tone] .k-tabs { box-shadow: inset 0 -1px 0 rgb(var(--ink-rgb) / .1); }
+@container ov (min-width: 860px) {
+  :root[data-look="daylight"] #ov-p-day { font-family: var(--lk-mono); font-size: var(--t-12); font-weight: 500; letter-spacing: .03em; text-transform: uppercase; }
+}
+:root[data-look="daylight"] .ov-p-head .k-tab { color: var(--ink-2); }
+:root[data-look="daylight"] .ov-p-head .k-tab[aria-selected="true"] { color: var(--ink); }
+:root[data-look="daylight"] .ov-p-clock { font-family: var(--lk-mono); font-size: var(--t-12); color: var(--ink-2); }
+:root[data-look="daylight"] .ov-p-head:has(.lk-date) .ov-p-state { top: auto; bottom: 22px; height: 40px; }
+:root[data-look="daylight"] .ov-p-state .k-state[data-wash] { background: none; box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .6); }
+
+/* in one column the week strip is part of the head's field */
+:root[data-look="daylight"] .ov-panel[data-lk-tone] .ov-wk {
+  margin: calc(var(--s-4) * -1) calc(var(--s-4) * -1) 0; padding: var(--s-1) var(--s-2) var(--s-3);
+  background: var(--lk-field); box-shadow: inset 0 -1px 0 rgb(var(--ink-rgb) / .08);
+}
+:root[data-look="daylight"] .ov-panel[data-lk-tone]:has(.ov-wk) .ov-p-head { padding-bottom: var(--s-2); }
+:root[data-look="daylight"] .ov-wk-day[data-tone="bad"] { --ov-tile: rgb(var(--bad-rgb) / .16); --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .5); }
+:root[data-look="daylight"] .ov-wk-day[data-today] { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="daylight"] .ov-wk-day[data-today] .ov-wk-n { min-width: 28px; padding: 0 6px; border-radius: var(--r-full); background: var(--lk-pill); color: var(--lk-on-pill); }
+:root[data-look="daylight"] .ov-wk-day[data-today][data-tone="bad"] .ov-wk-n { background: var(--bad); }
+:root[data-look="daylight"] .ov-wk-day[aria-pressed="true"],
+:root[data-look="daylight"] .ov-wk-day[aria-pressed="true"][data-today],
+:root[data-look="daylight"] .ov-wk-day[aria-pressed="true"][data-tone="bad"][data-today] { --ov-edge: 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="daylight"] .ov-wk-day[aria-pressed="true"]:not([data-tone="bad"]) { --ov-tile: rgb(var(--lk-here-rgb) / .16); }
+@container ov (min-width: 560px) {
+  :root[data-look="daylight"] .ov-panel[data-lk-tone] .ov-wk { margin: calc(var(--s-4) * -1) calc(var(--s-5) * -1) 0; padding: var(--s-1) var(--s-3) var(--s-3); }
+}
+
+/* the day, set large on its field: the echo of the selected cell (look.js) */
+.lk-date { position: relative; display: flex; align-items: center; gap: var(--s-3); margin: var(--s-3) 0 0 10px; }
+.lk-date-n { font-size: var(--t-32); font-weight: 600; line-height: 40px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.lk-date-w { display: grid; font-family: var(--lk-mono); font-size: var(--t-12); font-weight: 500; line-height: 16px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); }
+.lk-date.is-new { animation: lk-rise var(--d-3) var(--ease) both; }
+@keyframes lk-rise { from { opacity: 0; transform: translateY(4px); } }
+
+/* the panel's labels in the brand's mono */
+:root[data-look="daylight"] .ov-sec-h, :root[data-look="daylight"] .ov-notes-sub {
+  font-family: var(--lk-mono); font-size: var(--t-12); font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+}
+:root[data-look="daylight"] .ov-sofar-t { font-family: var(--lk-mono); }
+:root[data-look="daylight"] .ov-headline { letter-spacing: -.025em; }
+/* the one filled button, a size more present */
+:root[data-look="daylight"] .ov-acts .btn-primary { height: 40px; padding: 0 var(--s-4) 0 18px; border-radius: var(--r-2); font-size: var(--t-15); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-band, :root[data-look="daylight"] .ov-p-head { transition: none; }
+  .lk-date.is-new { animation: lk-fade var(--d-2) linear both; }
+  :root[data-look="daylight"] .ov-day.lk-pop::before { animation: none; }
+}
+@keyframes lk-fade { from { opacity: 0; } }
+
+/* the timeline: the selected day is cerulean too; the day that waits keeps its rose field */
+:root[data-look="daylight"] .ov-tl { border-radius: var(--r-3); box-shadow: inset 0 0 0 1px var(--hair); }
+:root[data-look="daylight"] .ov-tl-day[aria-pressed="true"],
+:root[data-look="daylight"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: 0 0 0 2px var(--lk-here-mark); }
+:root[data-look="daylight"] .ov-tl-day[aria-pressed="true"]:not([data-out="waiting"]) { background: rgb(var(--lk-here-rgb) / .18); }
+:root[data-look="daylight"] .ov-tl-day[data-out="waiting"] { box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .5); }
+:root[data-look="daylight"] .ov-tl-day[data-out="waiting"][aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .5), 0 0 0 1.5px var(--well), 0 0 0 3.5px var(--lk-here-mark); }
+:root[data-look="daylight"] .ov-note[aria-current="true"] { box-shadow: inset 3px 0 0 var(--lk-here-mark); background: rgb(var(--lk-here-rgb) / .08); }
+
+/* under 1040 px of room a day is narrow: the corner field steps back to the glyph alone, so the numeral and its flag keep their place */
+@container ov (min-width: 860px) and (max-width: 1039px) {
+  :root[data-look="daylight"] .ov-grid .ov-day[data-raised] > .ov-glyph[data-tone] { width: 14px; height: 14px; padding: 0; top: 10px; right: 8px; background: none; }
+}

@@ -1,0 +1,211 @@
+/* css/ask.css: "Search or ask", the command bar (js/ask.js). Prefix .ask-.
+
+   What is here: the overlay and its box (the whole screen on a phone; from 720 px a floating box 14% from the top,
+   640 px wide, 760 px once it has grown into an answer), the input, the list (group heads, rows, the row the keys and
+   the pointer are on, what stands at a row's end), the line for nothing found, the foot of key hints, and the parts
+   an answer is drawn with (the lead, the picture, the sentences, the facts, the foot of actions).
+
+   Tokens only. The scrim, buttons, key caps, states, facts, quotes, tables and the back line are the kit's, and the
+   drawings are the Charts': none is restyled here, only given room. */
+
+.ask { position: fixed; inset: 0; z-index: var(--z-ask); display: flex; flex-direction: column; }
+.ask-box {
+  --k-ground: var(--float-bg); --ch-ground: var(--float-bg);
+  position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%;
+  background: var(--float-bg); color: var(--ink);
+}
+.ask-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.ask-view[hidden] { display: none; }
+
+/* ------------------------------------------------------------------------------------------------ the input ---- */
+
+.ask-in {
+  display: flex; align-items: center; gap: var(--s-3); flex: none; height: 56px; padding: 0 var(--s-2) 0 var(--s-4);
+  box-shadow: inset 0 -1px 0 var(--hair); color: var(--muted);
+}
+/* Two icons in one place: the lens, and the spark once the first row is an answer. The state changes where it stands. */
+.ask-in-ico { position: relative; width: 18px; height: 18px; flex: none; }
+.ask-in-ico > .ico { position: absolute; left: 0; top: 0; transition: opacity var(--d-2) var(--ease), transform var(--d-2) var(--ease); }
+.ask-in-ico > .ico + .ico { opacity: 0; transform: scale(.7) rotate(-20deg); color: var(--ink-2); }
+.ask-in[data-asking] > .ask-in-ico > .ico:first-child { opacity: 0; transform: scale(.7); }
+.ask-in[data-asking] > .ask-in-ico > .ico + .ico { opacity: 1; transform: none; }
+.ask-field { position: relative; flex: 1; min-width: 0; height: 100%; font-size: var(--t-17); letter-spacing: -0.006em; }
+.ask-input {
+  position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink);
+  font-size: inherit; line-height: normal; letter-spacing: inherit; appearance: none; caret-color: var(--action);
+}
+/* The rest of a question, ahead of the caret: the typed part is there only to take its room. */
+.ask-ghost { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; white-space: pre; line-height: normal; color: var(--muted); pointer-events: none; }
+.ask-ghost > i { visibility: hidden; }
+.ask-input::placeholder { color: var(--muted); opacity: 1; }
+.ask-input:focus, .ask-input:focus-visible { outline: none; }        /* the bar has one field: its caret is the focus */
+.ask-esc { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--r-1); color: var(--muted); transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease); }
+.ask-esc > kbd { display: none; }
+.ask-esc:active { background: var(--tint-3); color: var(--ink); }
+
+/* ------------------------------------------------------------------------------------------------- the list ---- */
+
+.ask-list-frame { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.ask-list { overscroll-behavior: contain; padding: var(--s-1) 0 var(--s-2); }
+.ask-group-head { display: flex; align-items: baseline; gap: var(--s-2); padding: 10px 18px var(--s-1); font-size: var(--t-12); font-weight: 500; line-height: 16px; color: var(--muted); }
+.ask-group-more { margin-left: auto; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* A row: an icon, a name with a quieter line, and at its end a mark, a small picture or a key. Two lines on a phone,
+   one from 720 px. The row the keys are on and the row under the pointer are the same row: one look, aria-selected. */
+.ask-row {
+  display: flex; align-items: center; gap: var(--s-3); min-height: 48px; margin: 0 6px; padding: 6px var(--s-3);
+  border-radius: var(--r-2); color: var(--ink); cursor: pointer; scroll-margin: var(--s-1) 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.ask-row[aria-selected="true"] { background: var(--tint-2); }
+.ask-row[aria-selected="true"]:active { background: var(--tint-3); }
+.ask-row-ico { display: grid; place-items: center; flex: none; width: 20px; height: 20px; color: var(--muted); }
+.ask-row[aria-selected="true"] > .ask-row-ico { color: var(--ink-2); }
+.ask-row > .ask-row-ico[data-tone="bad"] { color: var(--bad); }
+/* "5 more rules": a row like the others, quieter, that opens its group where it stands. */
+.ask-row[data-kind="more"] > .ask-row-text { color: var(--ink-2); }
+.ask-row[data-kind="more"] .ask-hit { font-weight: inherit; }
+.ask-row-text { display: grid; flex: 1; min-width: 0; line-height: 18px; }
+.ask-row-title, .ask-row-sub { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ask-row-sub { font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.ask-hit { font-weight: 600; }
+.ask-row-sub > .ask-hit { color: var(--ink-2); }
+.ask-row-end { display: flex; align-items: center; gap: var(--s-3); flex: none; max-width: 46%; min-width: 0; font-size: var(--t-12); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ask-row-strip, .ask-row-ticks { display: none; }
+
+/* What an answer's row says before it is asked: a figure, a small drawing. */
+.ask-peek { display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; color: var(--muted); }
+.ask-peek > b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ask-peek-more { display: none; }
+/* On a phone a question may take two lines; what its row says ahead keeps to the figure. */
+.ask-row[data-act="ask-question"] .ask-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; }
+.ask-peek-face + .ask-peek-face { margin-left: -12px; }
+.ask-peek-face { display: inline-grid; border-radius: var(--r-full); box-shadow: 0 0 0 2px var(--float-bg); }
+.ask-peek-usual { display: none; width: 88px; }
+
+/* Nothing found: one line, two things to try. */
+.ask-none { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-6) var(--s-4) var(--s-5); text-align: center; color: var(--ink-2); }
+.ask-none-ico { display: grid; margin-bottom: var(--s-1); color: var(--muted); }
+.ask-none-said { font-size: var(--t-15); line-height: 22px; color: var(--ink-2); overflow-wrap: anywhere; }
+.ask-none-said > b { font-weight: 600; color: var(--ink); }
+.ask-none-try { color: var(--muted); line-height: 28px; }
+.ask-try { display: inline-flex; align-items: center; height: 26px; padding: 0 var(--s-2); margin: 0 2px; border-radius: var(--r-1); box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink); font-weight: 500; line-height: 1; cursor: pointer; vertical-align: middle; }
+.ask-try[aria-selected="true"] { background: var(--tint-2); box-shadow: inset 0 0 0 1px var(--edge-control); }
+.ask-try:active { background: var(--tint-3); }
+
+/* The foot: what the keys do. Only where there are keys. */
+.ask-foot { display: none; }
+
+/* ----------------------------------------------------------------------------------------------- the answer ---- */
+
+.ask-answer-bar { display: flex; align-items: center; gap: var(--s-2); flex: none; height: 52px; padding: 0 var(--s-2) 0 var(--s-3); }
+.ask-answer-scroll { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s-4); outline: none; }
+.ask-answer-body { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
+.ask-q { display: flex; align-items: flex-start; gap: 10px; margin: 2px 0 var(--s-4); font-size: var(--t-20); font-weight: 600; line-height: 26px; letter-spacing: -0.016em; text-wrap: balance; }
+.ask-q > .ico { margin-top: 4px; color: var(--muted); }
+
+.ask-a { display: flex; flex-direction: column; flex: 1 0 auto; gap: var(--s-4); min-width: 0; }
+.ask-a-lead, .ask-a-pic, .ask-a-said, .ask-a-part { display: grid; gap: var(--s-3); min-width: 0; }
+.ask-a-pic { gap: var(--s-2); }
+
+/* The lead: the first word large, the rest beside it, quieter. */
+.ask-lead { font-size: var(--t-20); font-weight: 600; line-height: 1.2; letter-spacing: -0.018em; color: var(--muted); text-wrap: balance; }
+.ask-lead > b { font-size: var(--t-32); font-weight: 600; letter-spacing: -0.026em; color: var(--ink); }
+.ask-lead > b:only-child { font-size: var(--t-24); letter-spacing: -0.02em; }
+.ask-lead[data-line] { font-size: var(--t-24); line-height: 1.18; letter-spacing: -0.02em; }
+.ask-lead[data-line] > b { font-size: inherit; letter-spacing: inherit; }
+
+.ask-a-said > p { max-width: 64ch; font-size: var(--t-15); line-height: 22px; color: var(--ink-2); text-wrap: pretty; }
+.ask-a-said > p:first-child { color: var(--ink); }
+.ask-a-said > p b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ask-a-said > p.ask-a-note, .ask-a-note { max-width: 72ch; font-size: var(--t-12); line-height: 16px; color: var(--muted); text-wrap: pretty; }
+.ask-a-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) 0; min-width: 0; color: var(--ink-2); }
+.ask-a-meta > span { display: inline-flex; align-items: center; }
+/* The dot goes with the fact before it: where the line wraps, no line begins with a dot. */
+.ask-a-meta > span:not(:last-child)::after { content: "·"; margin: 0 var(--s-2); color: var(--muted); }
+.ask-a-label { display: flex; align-items: center; gap: var(--s-2); min-height: 18px; }
+
+/* A figure: what it is, the number, its unit. */
+.ask-fig { display: grid; gap: var(--s-1); min-width: 0; }
+.ask-fig-row { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.ask-fig-unit { font-size: var(--t-15); color: var(--muted); }
+.ask-fig-change { margin-left: 2px; font-size: var(--t-13); font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* The quote: the figure, and the month a bar a day beside it. */
+.ask-quote { display: grid; gap: var(--s-4); min-width: 0; }
+.ask-quote-month { display: grid; gap: var(--s-2); min-width: 0; }
+.ask-counts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+.ask-count > b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* The same day, both ways: two figures and what did not move. */
+.ask-ways { display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: start; gap: var(--s-3) var(--s-4); }
+.ask-ways-to { display: grid; place-items: center; height: 24px; margin-top: 20px; color: var(--muted); }
+.ask-ways > .ask-fig:nth-child(4) { grid-column: 1 / -1; }
+
+/* A file's month under its picture; a day's story beside its picture. */
+.ask-month { display: grid; gap: 6px; min-width: 0; padding-top: var(--s-1); }
+.ask-day { display: grid; gap: var(--s-4); min-width: 0; }
+.ask-day-pic { display: grid; gap: var(--s-2); align-content: start; min-width: 0; }
+.ask-brief { display: grid; gap: 6px; max-width: 72ch; padding: var(--s-1) 0; color: var(--ink-2); line-height: 18px; }
+.ask-brief > b { font-weight: 600; color: var(--ink); }
+.ask-may { display: inline-grid; place-items: center; color: var(--ink); }
+.ask-may[data-no] { color: var(--muted); }
+
+/* The foot: where to go from here, and the copies. It stays in view while the answer scrolls. */
+.ask-a-foot {
+  position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2);
+  margin: auto calc(var(--s-4) * -1) 0; padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+  background: var(--float-bg); box-shadow: inset 0 1px 0 var(--hair);
+}
+.ask-a-foot > .spacer { flex: 1 1 100%; height: 0; }        /* a phone: where to go on one line, the copies on the next */
+
+/* -------------------------------------------------------------------------------------- from 720 px: the box ---- */
+
+@media (min-width: 720px) {
+  .ask { align-items: center; padding: 14vh var(--s-4) var(--s-5); }
+  .ask-box { flex: 0 1 auto; width: min(640px, 100%); border-radius: var(--r-3); box-shadow: var(--float); overflow: hidden; }
+  .ask[data-mode="answer"] > .ask-box { width: min(760px, 100%); }
+
+  .ask-in { height: 52px; padding: 0 14px 0 18px; }
+  .ask-field { font-size: var(--t-15); }
+  .ask-esc { width: auto; height: 26px; padding: 0 var(--s-1); }
+  .ask-esc > kbd { display: inline-grid; }
+  .ask-esc > .ico { display: none; }
+  .ask-esc:hover { background: var(--tint-2); }
+
+  .ask-list-frame { flex: 0 1 auto; max-height: 524px; }
+  .ask-row { min-height: 36px; padding: 0 var(--s-3); }
+  .ask-row-text { display: flex; align-items: baseline; gap: var(--s-2); }
+  .ask-row-title, .ask-row[data-act="ask-question"] .ask-row-title { display: block; flex: 0 1 auto; white-space: nowrap; }
+  .ask-peek-more { display: inline-flex; align-items: center; }
+  .ask-row-sub { flex: 0 0 auto; max-width: 52%; }
+  .ask-row-strip { display: block; width: 104px; }
+  .ask-row-ticks { display: block; width: 84px; }
+  .ask-peek-usual { display: block; }
+
+  .ask-answer-bar { height: 48px; padding: 0 var(--s-3) 0 var(--s-4); }
+  .ask-answer-scroll { padding: 0 var(--s-5); }
+  .ask-a-foot { margin: auto calc(var(--s-5) * -1) 0; padding: var(--s-3) var(--s-5); }
+  .ask-a-foot > .spacer { flex: 1 1 var(--s-2); height: auto; }
+  .ask-quote { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--s-6); }
+  .ask-ways { grid-template-columns: auto auto auto auto; gap: var(--s-3) var(--s-5); }
+  .ask-ways > .ask-fig:nth-child(4) { grid-column: auto; padding-left: var(--s-5); box-shadow: inset 1px 0 0 var(--hair-2); }
+  .ask-day { grid-template-columns: minmax(0, 1fr) 248px; gap: var(--s-5); }
+}
+
+/* Where nothing hovers (a finger), no row is marked at rest: a press is its own answer. */
+@media (hover: none) {
+  .ask-row[aria-selected="true"]:not(:active), .ask-try[aria-selected="true"]:not(:active) { background: none; }
+  .ask-row[aria-selected="true"] > .ask-row-ico:not([data-tone]) { color: var(--muted); }
+}
+
+/* Key hints, where there is a keyboard to press. */
+@media (min-width: 720px) and (hover: hover) {
+  .ask-foot { display: flex; align-items: center; gap: var(--s-4); flex: none; height: 40px; padding: 0 18px; box-shadow: inset 0 1px 0 var(--hair); font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+  .ask-hint { display: inline-flex; align-items: center; gap: 6px; }
+  .ask-hint[hidden] { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-in-ico > .ico, .ask-esc { transition: none; }
+}

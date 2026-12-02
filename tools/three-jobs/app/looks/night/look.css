@@ -1,0 +1,921 @@
+/* looks/night/look.css: "Night", the bolder one. Built from process/looks/night/look.src.css by its build.cjs with each dark block written
+   once and set twice: under prefers-color-scheme (light not forced) and under data-theme="dark", the same values.
+
+   One blue material at four depths. In dark the grounds come from the smalt scale (smalt-900 #001F66 at the floor):
+   a cobalt light stands behind the rail and the frame (one hue, alpha only, never under text that is read or behind a
+   status) and reaches, faintly, into the calendar's field; the rail is the darkest pane, the frame the next, the
+   calendar one rounded field on it, the panel a raised card lit from above. Light is a pale smalt day: white cards
+   on a smalt-tinted ground.
+
+   Round two (the panel's fixes, 2026-12-01): the grounds' chroma lowered to .03 to .036 so colour is rare on a calm
+   morning (the cobalt light stays, behind the rail and the frame); one rose, hue 0, for the cell, the band and the
+   pill; the join drawn on either face of the panel, today included (both taken back in round four, below);
+   the masthead's Month tab a tab; the timeline's column in runs that stop at the last row; a young month's weeks at
+   their own height; the light scheme calmer (a near-white card, a fainter week band, softer tiles).
+   The headline's rule as built: 32/24 where both tones fit in two lines; else the two run on as one sentence at
+   24/20; else 20/17. A day that is not today is 24/20 by the page's own size.
+
+   Round four (2026-12-01, decisions §1, §2, §6): the default ground is "Cobalt", the same blue with about half the
+   chroma in the grounds and "where you are" a touch greener; no beak: the day and its panel are tied by likeness (the
+   cell's brackets echoed round the masthead's numeral), and "where you are" is said three times, no more (brackets,
+   band, echo); the cards end where the rail's last line ends, the week rows between 84 and 156 px, the panel's foot
+   pinned with the free room above it. Every shadow, scrim and lift is made of --lk-shade-rgb, so a theme sets its own.
+
+   Round five (2026-12-01, the whole-page judges' rulings 10, 11, 14, 20, 25): what waits now is the lightest field of
+   its kind in dark (the cell, the masthead's band; the waits count and the Paused pill filled), a clear step of
+   lightness above every tile, so it leads under deuteranopia too; quiet weeks shorter (look.js); the panel's middle
+   ends on a 40 px fade with a chevron while there is more below; the keyboard's ring the ink with a line of the ground
+   inside it; the masthead's state one pill on every day; the Month tab a tab; today ringed where nothing else marks it.
+
+   Every colour has one job:
+     smalt     --action, --lk-do       do this: the one filled button (--lk-do), links (--action)
+     cerulean  --lk-here, -mark        where you are: the selected day's brackets, its week's band and their echo round
+                                       the masthead's numeral, the active tab, the rail's current place, the chosen option
+     rose      --bad, --bad-wash       waits now, and nothing else; the most saturated thing on the paused morning
+     amber     --warn                  unusual: a bare glyph and its tick
+     green     --ok                    confirmed: a tick
+     ink       --lk-focus              the keyboard's focus ring: the ink itself, 2 px, a line of the ground inside it
+                                       (--lk-focus-line); no hue, so it never reads as a state or as where you are
+     the grind --lk-data               data that counts: ticks, squares, the usual range, the score's line
+     ink                               a decided mark
+   Type: Martian Mono (--lk-label) for short labels, uppercase, 11 px, +0.06em, at every width; Geist Mono, tabular,
+   for times, axis counts and the score; Geist for everything else. Radii one step up: 8, 12, 18. */
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════ tokens ═══ */
+
+:root[data-look="night"] {
+  --lk-label: "Martian Mono", "Geist Mono", ui-monospace, monospace;
+  /* a link's underline at rest: none where the action is a colour; a theme whose action is a neutral sets it (palettes) */
+  --lk-link-line: transparent;
+  --r-1: 8px; --r-2: 12px; --r-3: 18px;
+
+  /* light: Cobalt by day, a near-grey paper with a breath of the smalt hue (chroma .011), white cards; smalt #003399
+     for do this, links and the focus ring, as the kit says */
+  --bg: #e9edf4; --surface: #f2f4f9; --sunk: #e6eaf1; --well: #edf0f7;
+  --line: #cdd1da; --edge-control: #6e7582;
+  --muted: #555d6b; --ink-2: #363d4c; --ink: #101623;
+  --action: #003399; --action-wash: #dde8ff; --on-action: #ffffff; --on-action-tint: rgb(255 255 255 / .16);
+  --bad: #a3195b; --bad-wash: #ffe4ed; --warn: #8a5a12; --warn-wash: #f8eedb; --ok: #1d6b3a; --ok-wash: #e2f0e6;
+  --ink-rgb: 16 22 35; --bad-rgb: 163 25 91; --warn-rgb: 138 90 18; --ok-rgb: 29 107 58; --action-rgb: 0 51 153;
+  /* shade: the near-black every shadow, scrim and lift is made of (a theme sets its own) */
+  --lk-shade-rgb: 20 36 73;
+  --hair: rgb(20 36 73 / .09); --hair-2: rgb(20 36 73 / .145);
+  --tint-1: rgb(20 36 73 / .035); --tint-2: rgb(20 36 73 / .06); --tint-3: rgb(20 36 73 / .095);
+  --raise-bg: #ffffff; --float-bg: #ffffff;
+  --raise: 0 0 0 1px rgb(var(--lk-shade-rgb) / .08), 0 1px 2px rgb(var(--lk-shade-rgb) / .06), 0 6px 16px -6px rgb(var(--lk-shade-rgb) / .16);
+  --float: 0 0 0 1px rgb(var(--lk-shade-rgb) / .09), 0 2px 4px rgb(var(--lk-shade-rgb) / .06), 0 18px 40px -10px rgb(var(--lk-shade-rgb) / .26);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px rgb(var(--lk-shade-rgb) / .3);
+  --glass: rgb(249 250 253 / .86); --scrim: rgb(var(--lk-shade-rgb) / .3);
+  --dim: .46;
+  --chart-ink: rgb(16 22 35 / .78); --chart-mid: rgb(16 22 35 / .34); --chart-soft: rgb(16 22 35 / .12);
+  --chart-grid: rgb(20 36 73 / .07); --chart-axis: rgb(20 36 73 / .16); --chart-label: #555d6b;
+
+  /* where you are: cerulean, a touch greener than the smalt (hue 226): its text form, its mark form and its rgb */
+  --lk-here: #006e8d; --lk-here-mark: #0084a8; --lk-here-rgb: 0 132 168;
+  /* the keyboard's ring: the ink itself with a white line inside it, never a hue that reads as a state (rulings 20) */
+  --lk-focus: #101623; --lk-focus-line: #ffffff;
+  --lk-do: #003399; --lk-do-hi: #0a3fae; --lk-on-do: #ffffff;
+  --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(var(--lk-shade-rgb) / .3), 0 8px 18px -8px rgb(0 51 153 / .6);
+  /* data ink: the smalt grind, its strong form and its rgb */
+  --lk-data: rgb(0 51 153 / .55); --lk-data-strong: rgb(0 51 153 / .55); --lk-data-rgb: 0 51 153;
+  --lk-tile: #ffffff;
+  --lk-lit: inset 0 1px 0 rgb(255 255 255 / .9);
+  --lk-tile-lift: 0 0 0 1px rgb(var(--lk-shade-rgb) / .085), 0 1px 2px rgb(var(--lk-shade-rgb) / .05), 0 4px 10px -8px rgb(var(--lk-shade-rgb) / .16);
+  --lk-tile-hover: 0 0 0 1px rgb(var(--lk-shade-rgb) / .1), 0 2px 4px rgb(var(--lk-shade-rgb) / .08), 0 12px 24px -10px rgb(var(--lk-shade-rgb) / .3);
+  /* the selected week's band */
+  --lk-band: rgb(0 132 168 / .06);
+  /* rose: its field (the cell, the count), its edge, the masthead's band and the Paused pill */
+  --lk-rose: oklch(.86 .075 0); --lk-rose-glow: radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 70%);
+  --lk-rose-edge: inset 0 0 0 1.5px #a3195b;
+  --lk-rose-lift: 0 6px 16px -8px rgb(163 25 91 / .35); --lk-rose-tick: rgb(120 30 72 / .75);
+  --lk-tick-glow: drop-shadow(0 0 2px rgb(163 25 91 / .45));
+  --lk-band-rose: linear-gradient(180deg, oklch(.86 .075 0), oklch(.885 .065 0));
+  --lk-pill: #a3195b; --lk-on-pill: #ffffff;
+  --lk-card: #fafbfd;
+  --lk-panel-top: linear-gradient(180deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0));
+  --lk-card-edge: 0 0 0 1px rgb(var(--lk-shade-rgb) / .08);
+  --lk-field-light: linear-gradient(transparent, transparent);
+  --lk-panel-lift: 0 0 0 1px rgb(var(--lk-shade-rgb) / .08), 0 1px 2px rgb(var(--lk-shade-rgb) / .06), 0 14px 34px -14px rgb(var(--lk-shade-rgb) / .28);
+  --lk-col-lift: 0 6px 14px -8px rgb(var(--lk-shade-rgb) / .3);
+  --lk-ground: radial-gradient(900px 620px at 0% -10%, rgb(162 183 229 / .5), transparent 65%),
+               radial-gradient(1100px 700px at 100% 115%, rgb(200 212 238 / .7), transparent 62%);
+  --lk-rail: transparent; --lk-rail-edge: none;
+  --lk-pane-light: radial-gradient(1000px 420px at 82% -160px, rgb(162 183 229 / .2), transparent 70%);
+  --lk-pane-edge: 0 0 0 1px rgb(var(--lk-shade-rgb) / .08), 0 1px 2px rgb(var(--lk-shade-rgb) / .04), 0 24px 48px -28px rgb(var(--lk-shade-rgb) / .3);
+  --lk-wave: #003399; --lk-chip: #0084a8;
+  --lk-more: rgb(var(--lk-shade-rgb) / .12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look="night"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    /* Cobalt: the smalt hue in the grounds at about half the chroma it had (.019), so that the selection, the button and
+       the states stand clear of a cool grey-blue; the cobalt light behind the rail and the frame, a step quieter */
+    --bg: #080c14; --surface: #12161f; --sunk: #212631; --well: #0e121a;
+    --line: #505561; --edge-control: #9298a4;
+    --muted: #afb4bf; --ink-2: #d5d9e1; --ink: #f1f3f7;
+    --action: #98b8fd; --action-wash: #1f3361; --on-action: #060e23; --on-action-tint: rgb(6 14 35 / .14);
+    --bad: #ffa5c8; --bad-wash: #511f31; --warn: #e8b866; --warn-wash: #3d2a08; --ok: #67d391; --ok-wash: #11331f;
+    --ink-rgb: 241 243 247; --bad-rgb: 255 165 200; --warn-rgb: 232 184 102; --ok-rgb: 103 211 145; --action-rgb: 152 184 253;
+    --lk-shade-rgb: 2 4 13;
+    --hair: rgb(180 197 229 / .095); --hair-2: rgb(180 197 229 / .155);
+    --tint-1: rgb(180 197 229 / .045); --tint-2: rgb(180 197 229 / .075); --tint-3: rgb(180 197 229 / .115);
+    --raise-bg: #1d222c; --float-bg: #282e39;
+    --raise: inset 0 1px 0 rgb(223 230 246 / .07), 0 0 0 1px rgb(180 197 229 / .1), 0 1px 2px rgb(var(--lk-shade-rgb) / .4), 0 8px 18px -8px rgb(var(--lk-shade-rgb) / .6);
+    --float: inset 0 1px 0 rgb(223 230 246 / .08), 0 0 0 1px rgb(180 197 229 / .15), 0 2px 4px rgb(var(--lk-shade-rgb) / .4), 0 20px 48px -8px rgb(var(--lk-shade-rgb) / .75);
+    --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px rgb(var(--lk-shade-rgb) / .5);
+    --glass: rgb(18 22 31 / .86); --scrim: rgb(var(--lk-shade-rgb) / .62);
+    --dim: .36;
+    --chart-ink: rgb(225 232 246 / .84); --chart-mid: rgb(201 213 236 / .42); --chart-soft: rgb(201 213 236 / .14);
+    --chart-grid: rgb(180 197 229 / .08); --chart-axis: rgb(180 197 229 / .2); --chart-label: #afb4bf;
+  
+    --lk-here: #5bbcec; --lk-here-mark: #5bbcec; --lk-here-rgb: 91 188 236;
+    /* the keyboard's ring: the ink itself with a dark line inside it, never a hue that reads as a state (rulings 20) */
+    --lk-focus: #f1f3f7; --lk-focus-line: rgb(var(--lk-shade-rgb) / .9);
+    /* the one filled button: the hand-picked smalt, white label */
+    --lk-do: #3a68d8; --lk-do-hi: #3d6bdd; --lk-on-do: #ffffff;
+    --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(var(--lk-shade-rgb) / .3), 0 1px 2px rgb(var(--lk-shade-rgb) / .55), 0 4px 10px -6px rgb(58 104 216 / .45);
+    --lk-data: rgb(152 184 253 / .55); --lk-data-strong: rgb(152 184 253 / .72); --lk-data-rgb: 152 184 253;
+    --lk-tile: linear-gradient(180deg, #2a2f3a, #252a34 60%);
+    --lk-lit: inset 0 1px 0 rgb(223 230 246 / .09);
+    --lk-tile-lift: inset 0 1px 0 rgb(223 230 246 / .1), 0 0 0 1px rgb(180 197 229 / .06), 0 1px 2px rgb(var(--lk-shade-rgb) / .4), 0 4px 10px -8px rgb(var(--lk-shade-rgb) / .6);
+    --lk-tile-hover: inset 0 1px 0 rgb(223 230 246 / .14), 0 0 0 1px rgb(180 197 229 / .14), 0 2px 4px rgb(var(--lk-shade-rgb) / .45), 0 12px 24px -10px rgb(var(--lk-shade-rgb) / .8);
+    --lk-band: rgb(91 188 236 / .11);
+    --lk-rose: #822d4b; --lk-rose-glow: radial-gradient(120% 95% at 50% 0%, rgb(255 165 200 / .16), rgb(255 165 200 / .03) 62%, rgb(255 165 200 / 0) 90%);
+    --lk-rose-edge: inset 0 0 0 1.5px #ffa5c8;
+    --lk-rose-lift: 0 0 0 1px rgb(255 165 200 / .08), 0 10px 26px -10px rgb(255 165 200 / .4); --lk-rose-tick: #b4bccc;
+    --lk-tick-glow: drop-shadow(0 0 3px rgb(255 165 200 / .85));
+    --lk-band-rose: linear-gradient(180deg, oklch(.49 .125 2), oklch(.46 .115 2));
+    --lk-pill: #ffa5c8; --lk-on-pill: #2b0716;
+    --lk-card: #0e121a;
+    --lk-panel-top: linear-gradient(180deg, rgb(159 180 224 / .07), rgb(159 180 224 / 0) 280px);
+    --lk-card-edge: 0 0 0 1px rgb(180 197 229 / .085), inset 0 1px 0 rgb(223 230 246 / .04);
+    --lk-field-light: linear-gradient(transparent, transparent);
+    --lk-panel-lift: inset 0 1px 0 rgb(223 230 246 / .09), 0 0 0 1px rgb(180 197 229 / .12), 0 2px 4px rgb(var(--lk-shade-rgb) / .35), 0 26px 52px -22px rgb(var(--lk-shade-rgb) / .85);
+    --lk-col-lift: 0 6px 14px -8px rgb(var(--lk-shade-rgb) / .5);
+    /* the cobalt light: behind the rail no stronger than the frame's own light at its top right (the same colour, a
+       little more of it, since the rail stands in front of it) */
+    --lk-ground: radial-gradient(780px 560px at 0% -8%, rgb(55 87 158 / .34), transparent 68%),
+                 radial-gradient(1100px 760px at 0% 112%, rgb(12 33 86 / .7), transparent 70%),
+                 radial-gradient(1000px 600px at 100% -10%, rgb(55 87 158 / .26), transparent 70%),
+                 radial-gradient(900px 600px at 100% 110%, rgb(12 33 86 / .6), transparent 70%);
+    --lk-rail: linear-gradient(180deg, rgb(8 14 27 / .42) 0%, rgb(4 7 17 / .62) 60%, rgb(4 7 17 / .56) 100%);
+    --lk-rail-edge: inset 0 0 0 1px rgb(180 197 229 / .07), inset 0 1px 0 rgb(223 230 246 / .1), 0 20px 44px -22px rgb(var(--lk-shade-rgb) / .8);
+    --lk-pane-light: radial-gradient(900px 400px at 26% -22%, rgb(55 87 158 / .22), transparent 70%),
+                     radial-gradient(760px 520px at -8% 112%, rgb(12 33 86 / .34), transparent 70%);
+    --lk-pane-edge: 0 0 0 1px rgb(180 197 229 / .09), inset 0 1px 0 rgb(223 230 246 / .07), 0 30px 60px -30px rgb(var(--lk-shade-rgb) / .9);
+    --lk-wave: #98b8fd; --lk-chip: #5bbcec;
+    --lk-more: rgb(var(--lk-shade-rgb) / .55);
+  }
+}
+:root[data-look="night"][data-theme="dark"] {
+  color-scheme: dark;
+  /* Cobalt: the smalt hue in the grounds at about half the chroma it had (.019), so that the selection, the button and
+     the states stand clear of a cool grey-blue; the cobalt light behind the rail and the frame, a step quieter */
+  --bg: #080c14; --surface: #12161f; --sunk: #212631; --well: #0e121a;
+  --line: #505561; --edge-control: #9298a4;
+  --muted: #afb4bf; --ink-2: #d5d9e1; --ink: #f1f3f7;
+  --action: #98b8fd; --action-wash: #1f3361; --on-action: #060e23; --on-action-tint: rgb(6 14 35 / .14);
+  --bad: #ffa5c8; --bad-wash: #511f31; --warn: #e8b866; --warn-wash: #3d2a08; --ok: #67d391; --ok-wash: #11331f;
+  --ink-rgb: 241 243 247; --bad-rgb: 255 165 200; --warn-rgb: 232 184 102; --ok-rgb: 103 211 145; --action-rgb: 152 184 253;
+  --lk-shade-rgb: 2 4 13;
+  --hair: rgb(180 197 229 / .095); --hair-2: rgb(180 197 229 / .155);
+  --tint-1: rgb(180 197 229 / .045); --tint-2: rgb(180 197 229 / .075); --tint-3: rgb(180 197 229 / .115);
+  --raise-bg: #1d222c; --float-bg: #282e39;
+  --raise: inset 0 1px 0 rgb(223 230 246 / .07), 0 0 0 1px rgb(180 197 229 / .1), 0 1px 2px rgb(var(--lk-shade-rgb) / .4), 0 8px 18px -8px rgb(var(--lk-shade-rgb) / .6);
+  --float: inset 0 1px 0 rgb(223 230 246 / .08), 0 0 0 1px rgb(180 197 229 / .15), 0 2px 4px rgb(var(--lk-shade-rgb) / .4), 0 20px 48px -8px rgb(var(--lk-shade-rgb) / .75);
+  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px rgb(var(--lk-shade-rgb) / .5);
+  --glass: rgb(18 22 31 / .86); --scrim: rgb(var(--lk-shade-rgb) / .62);
+  --dim: .36;
+  --chart-ink: rgb(225 232 246 / .84); --chart-mid: rgb(201 213 236 / .42); --chart-soft: rgb(201 213 236 / .14);
+  --chart-grid: rgb(180 197 229 / .08); --chart-axis: rgb(180 197 229 / .2); --chart-label: #afb4bf;
+
+  --lk-here: #5bbcec; --lk-here-mark: #5bbcec; --lk-here-rgb: 91 188 236;
+  /* the keyboard's ring: the ink itself with a dark line inside it, never a hue that reads as a state (rulings 20) */
+  --lk-focus: #f1f3f7; --lk-focus-line: rgb(var(--lk-shade-rgb) / .9);
+  /* the one filled button: the hand-picked smalt, white label */
+  --lk-do: #3a68d8; --lk-do-hi: #3d6bdd; --lk-on-do: #ffffff;
+  --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(var(--lk-shade-rgb) / .3), 0 1px 2px rgb(var(--lk-shade-rgb) / .55), 0 4px 10px -6px rgb(58 104 216 / .45);
+  --lk-data: rgb(152 184 253 / .55); --lk-data-strong: rgb(152 184 253 / .72); --lk-data-rgb: 152 184 253;
+  --lk-tile: linear-gradient(180deg, #2a2f3a, #252a34 60%);
+  --lk-lit: inset 0 1px 0 rgb(223 230 246 / .09);
+  --lk-tile-lift: inset 0 1px 0 rgb(223 230 246 / .1), 0 0 0 1px rgb(180 197 229 / .06), 0 1px 2px rgb(var(--lk-shade-rgb) / .4), 0 4px 10px -8px rgb(var(--lk-shade-rgb) / .6);
+  --lk-tile-hover: inset 0 1px 0 rgb(223 230 246 / .14), 0 0 0 1px rgb(180 197 229 / .14), 0 2px 4px rgb(var(--lk-shade-rgb) / .45), 0 12px 24px -10px rgb(var(--lk-shade-rgb) / .8);
+  --lk-band: rgb(91 188 236 / .11);
+  --lk-rose: #822d4b; --lk-rose-glow: radial-gradient(120% 95% at 50% 0%, rgb(255 165 200 / .16), rgb(255 165 200 / .03) 62%, rgb(255 165 200 / 0) 90%);
+  --lk-rose-edge: inset 0 0 0 1.5px #ffa5c8;
+  --lk-rose-lift: 0 0 0 1px rgb(255 165 200 / .08), 0 10px 26px -10px rgb(255 165 200 / .4); --lk-rose-tick: #b4bccc;
+  --lk-tick-glow: drop-shadow(0 0 3px rgb(255 165 200 / .85));
+  --lk-band-rose: linear-gradient(180deg, oklch(.49 .125 2), oklch(.46 .115 2));
+  --lk-pill: #ffa5c8; --lk-on-pill: #2b0716;
+  --lk-card: #0e121a;
+  --lk-panel-top: linear-gradient(180deg, rgb(159 180 224 / .07), rgb(159 180 224 / 0) 280px);
+  --lk-card-edge: 0 0 0 1px rgb(180 197 229 / .085), inset 0 1px 0 rgb(223 230 246 / .04);
+  --lk-field-light: linear-gradient(transparent, transparent);
+  --lk-panel-lift: inset 0 1px 0 rgb(223 230 246 / .09), 0 0 0 1px rgb(180 197 229 / .12), 0 2px 4px rgb(var(--lk-shade-rgb) / .35), 0 26px 52px -22px rgb(var(--lk-shade-rgb) / .85);
+  --lk-col-lift: 0 6px 14px -8px rgb(var(--lk-shade-rgb) / .5);
+  /* the cobalt light: behind the rail no stronger than the frame's own light at its top right (the same colour, a
+     little more of it, since the rail stands in front of it) */
+  --lk-ground: radial-gradient(780px 560px at 0% -8%, rgb(55 87 158 / .34), transparent 68%),
+               radial-gradient(1100px 760px at 0% 112%, rgb(12 33 86 / .7), transparent 70%),
+               radial-gradient(1000px 600px at 100% -10%, rgb(55 87 158 / .26), transparent 70%),
+               radial-gradient(900px 600px at 100% 110%, rgb(12 33 86 / .6), transparent 70%);
+  --lk-rail: linear-gradient(180deg, rgb(8 14 27 / .42) 0%, rgb(4 7 17 / .62) 60%, rgb(4 7 17 / .56) 100%);
+  --lk-rail-edge: inset 0 0 0 1px rgb(180 197 229 / .07), inset 0 1px 0 rgb(223 230 246 / .1), 0 20px 44px -22px rgb(var(--lk-shade-rgb) / .8);
+  --lk-pane-light: radial-gradient(900px 400px at 26% -22%, rgb(55 87 158 / .22), transparent 70%),
+                   radial-gradient(760px 520px at -8% 112%, rgb(12 33 86 / .34), transparent 70%);
+  --lk-pane-edge: 0 0 0 1px rgb(180 197 229 / .09), inset 0 1px 0 rgb(223 230 246 / .07), 0 30px 60px -30px rgb(var(--lk-shade-rgb) / .9);
+  --lk-wave: #98b8fd; --lk-chip: #5bbcec;
+  --lk-more: rgb(var(--lk-shade-rgb) / .55);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════ everywhere ═══ */
+
+/* the ink is the keyboard's ring (rulings 20: never a hue that reads as a state); lowered with :where so a part's own
+   offset still wins, and set solid everywhere so it never reads like a mark */
+:where(:root[data-look="night"]) :focus-visible, :where(:root[data-look="night"]) .is-focus { outline-color: var(--lk-focus); outline-style: solid; }
+:root[data-look="night"] .ch:focus-visible { outline-color: var(--lk-focus); }
+:root[data-look="night"] ::selection { background: rgb(var(--lk-here-rgb) / .3); }
+
+/* a link looks like a link in every theme (rulings 21 of the third round): where the theme's action is a neutral
+   (Walnut, Pewter) it is underlined at rest; elsewhere the kit's underline on hover alone */
+:root[data-look="night"] .link:not(:hover):not(.is-hover):not([aria-disabled="true"]):not(.link-in) { text-decoration-color: var(--lk-link-line); }
+
+/* the one filled button: a true smalt fill, white text, in both schemes */
+:root[data-look="night"] .btn-primary { background: var(--lk-do); color: var(--lk-on-do); --edge: var(--lk-do-shadow); --on-action-tint: rgb(255 255 255 / .14); }
+:root[data-look="night"] .btn-primary:hover, :root[data-look="night"] .btn-primary.is-hover { --veil: rgb(255 255 255 / .1); }
+:root[data-look="night"] .btn-primary kbd { color: var(--lk-on-do); background: rgb(255 255 255 / .18); }
+:root[data-look="night"] .btn-primary[aria-expanded="true"] { color: var(--lk-on-do); }
+
+/* where you are: the active tab's line and the chosen segment are cerulean */
+:root[data-look="night"] .k-tabs-line { height: 2px; border-radius: 2px 2px 0 0; background: var(--lk-here-mark); }
+:root[data-look="night"] .k-seg > button[aria-checked="true"] > .ico { color: var(--lk-here); }
+:root[data-look="night"] .k-seg-thumb { box-shadow: var(--raise), var(--lk-lit); }
+:root[data-look="night"] .k-choice[aria-checked="true"] { --k-ground: rgb(var(--lk-here-rgb) / .1); background: rgb(var(--lk-here-rgb) / .1); box-shadow: inset 0 0 0 1px rgb(var(--lk-here-rgb) / .55); }
+:root[data-look="night"] .k-choice[aria-checked="true"] > .k-choice-dot { box-shadow: inset 0 0 0 5px var(--lk-here-mark); }
+
+/* data that counts: the smalt grind, one hue by lightness */
+:root[data-look="night"] .ch { --ch-quiet: var(--lk-data); }
+:root[data-look="night"] .ch-usual-top { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .36; }
+:root[data-look="night"] .ch-usual-foot { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .12; }
+:root[data-look="night"] .ch-hump-top { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .14; }
+:root[data-look="night"] .ch-hump-foot { stop-color: rgb(var(--lk-data-rgb)); stop-opacity: .04; }
+:root[data-look="night"] .ch-hump-edge { stroke: rgb(var(--lk-data-rgb) / .5); }
+:root[data-look="night"] .ch-hump-edge-usual { stroke: var(--lk-data-strong); }
+:root[data-look="night"] .ch-sq { fill: rgb(var(--lk-data-rgb) / .3); }
+:root[data-look="night"] .ch-usualbar { fill: rgb(var(--lk-data-rgb) / .2); }
+
+/* short labels in the brand's mono, at every width */
+:root[data-look="night"] .sh-rail-h, :root[data-look="night"] .sh-demo-h, :root[data-look="night"] .ov-dow,
+:root[data-look="night"] .ov-sec-h, :root[data-look="night"] .ov-notes-sub, :root[data-look="night"] .ov-wk-w {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+}
+/* times, counts and the score in Geist Mono, tabular */
+:root[data-look="night"] .ov-sofar-t, :root[data-look="night"] .ov-p-clock,
+:root[data-look="night"] .ov-note-day { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+/* the score: Geist's tabular figures, whose point is narrow (in Geist Mono the point took a whole cell: "93 .7") */
+:root[data-look="night"] .ov-fig-n { font-family: var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════ the frame ═══ */
+
+:root[data-look="night"] body { background: var(--lk-ground), var(--bg); background-attachment: fixed; }
+:root[data-look="night"] .sh-pane { background: var(--lk-pane-light), var(--surface); }
+:root[data-look="night"] .sh-bar-sub { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+:root[data-look="night"] .sh-top-date { font-family: var(--lk-label); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+
+@media (min-width: 960px) {
+  /* the rail: the darkest pane, standing in front of the light */
+  :root[data-look="night"] .sh-rail {
+    margin: var(--s-2) 0 var(--s-2) var(--s-2); padding: var(--s-3) var(--s-2) var(--s-2); border-radius: var(--r-3);
+    background: var(--lk-rail); box-shadow: var(--lk-rail-edge);
+  }
+  :root[data-look="night"] .sh-pane { margin-left: var(--s-2); box-shadow: var(--lk-pane-edge); }
+  :root[data-look="night"] .sh-search { border-radius: var(--r-1); background: rgb(var(--ink-rgb) / .04); box-shadow: inset 0 0 0 1px var(--hair-2); }
+  :root[data-look="night"] .sh-search:hover { box-shadow: inset 0 0 0 1px var(--edge-control); }
+}
+
+/* the mark: smaltfl's Twin, the brand's own paths (look.js), its waves and chip in the kit's colours */
+:root[data-look="night"] .sh-mark[data-lk] { width: 28px; height: 28px; border-radius: 0; background: none; box-shadow: none; }
+:root[data-look="night"] .lk-twin { display: block; width: 28px; height: 22px; overflow: visible; }
+:root[data-look="night"] .lk-twin .lk-wave { fill: var(--lk-wave); }
+:root[data-look="night"] .lk-twin .lk-chip { fill: var(--lk-chip); }
+
+/* the current place in the rail: a soft field and the cerulean chip at its edge */
+:root[data-look="night"] .sh-row[aria-current] { position: relative; background: rgb(var(--lk-here-rgb) / .11); color: var(--ink); box-shadow: var(--lk-lit); }
+:root[data-look="night"] .sh-row[aria-current] > .ico { color: var(--lk-here); }
+:root[data-look="night"] .sh-row[aria-current]::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0; background: var(--lk-here-mark);
+}
+:root[data-look="night"] .sh-tab::before { background: var(--lk-here-mark); }
+:root[data-look="night"] .sh-tab[aria-current] .ico { color: var(--lk-here); }
+
+/* what floats is lit from above */
+:root[data-look="night"] .k-pop, :root[data-look="night"] .toast { box-shadow: var(--float); }
+:root[data-look="night"] .sh-dialog, :root[data-look="night"] .sh-dock { box-shadow: var(--float); }
+
+/* ════════════════════════════════════════════════════════════════════════════════ the overview: the month ═══ */
+
+:root[data-look="night"] .ov { --lk-pad: var(--s-5); --lk-top: var(--s-4); --lk-head: 52px; --lk-row-min: 84px; --lk-row-max: 156px; --lk-quiet-share: .7; }
+/* a short window with today's note above the cards (month-end's "Nothing has arrived"): the weeks' floor a step lower,
+   so that both cards, the key and the panel's Decide still end inside the window (1366x768) */
+@media (max-height: 800px) { :root[data-look="night"] .ov:has(> .ov-today) { --lk-row-min: 74px; } }
+
+:root[data-look="night"] .ov-mname { font-size: var(--t-24); line-height: 32px; letter-spacing: -.028em; }
+/* where a day waits, the count that names it is a rose pill with its pause glyph, leading the line */
+:root[data-look="night"] .ov-count[data-count="waits"] {
+  min-height: 28px; padding: 0 12px 0 9px; margin: 0 4px 0 2px; border-radius: var(--r-full);
+  background: var(--lk-pill); box-shadow: none; color: var(--lk-on-pill); font-weight: 600;
+}
+/* filled: the brightest pill on the page, so that it leads by lightness as well as by its rose (rulings 10) */
+:root[data-look="night"] .ov-count[data-count="waits"] > .ico { color: var(--lk-on-pill); }
+:root[data-look="night"] .ov-count[data-count="waits"]:hover { background: var(--lk-pill); box-shadow: 0 0 0 3px rgb(var(--bad-rgb) / .3); color: var(--lk-on-pill); }
+:root[data-look="night"] .ov-count[data-count="waits"] + .ov-dot { display: none; }
+
+/* the weekday heads: the brand's mono, all in the label colour (the selected day is said by its brackets, its week's
+   band and the masthead's echo: three times, no more) */
+:root[data-look="night"] .ov-dow { color: var(--muted); }
+
+/* ── the calendar: quiet days flat on the field; only a day that needed someone rises ── */
+:root[data-look="night"] .ov-grid { background: none; border-radius: var(--r-2); }
+/* the weeks on a grid: a hairline between them at a very low alpha (graphite's), so the flat days still sit on rows */
+:root[data-look="night"] .ov-day, :root[data-look="night"] .ov-blank { box-shadow: inset 0 1px 0 rgb(var(--ink-rgb) / .045); }
+:root[data-look="night"] .ov-day[data-row="0"], :root[data-look="night"] .ov-blank[data-row="0"] { box-shadow: none; }
+:root[data-look="night"] .ov-day::before { inset: 3px; border-radius: var(--r-1); }
+:root[data-look="night"] .ov-day-n { font-variant-numeric: tabular-nums; }
+/* the month before: its tiles a little apart, and every day keeps its numeral (quiet on a flat day) */
+:root[data-look="night"] .ov-bgrid .ov-day::before { inset: 4px 3px; }
+:root[data-look="night"] .ov-bgrid .ov-day:not([data-raised]):not([data-later]):not([aria-pressed="true"]) .ov-day-top { visibility: visible; }
+:root[data-look="night"] .ov-bgrid .ov-day:not([data-raised]):not([data-tone="bad"]) .ov-day-n { color: var(--muted); font-weight: 500; }
+:root[data-look="night"] .ov-day:not([data-raised]):not([data-tone="bad"]) .ov-day-n { color: var(--ink-2); }
+:root[data-look="night"] .ov-day:hover, :root[data-look="night"] .ov-day.is-on { --ov-tile: var(--tint-2); }
+:root[data-look="night"] .ov-day[data-raised] { --ov-tile: var(--lk-tile); --ov-lift: var(--lk-tile-lift); }
+:root[data-look="night"] .ov-day[data-raised]:hover, :root[data-look="night"] .ov-day[data-raised].is-on,
+:root[data-look="night"] .ov-grid[data-lit] .ov-day[data-raised].is-lit { --ov-tile: var(--lk-tile); --ov-lift: var(--lk-tile-hover); }
+:root[data-look="night"] .ov-day[data-raised] .ov-day-n { font-weight: 600; }
+/* today: no ring of its own (the brackets are the one ring); its word in cerulean, rose while it waits */
+:root[data-look="night"] .ov-day[data-today] { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="night"] .ov-day-now { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--lk-here); }
+:root[data-look="night"] .ov-day[data-tone="bad"] > .ov-day-now { color: var(--bad); }
+/* THE ROSE CELL IS ROSE: the field, a rose edge, a soft inner glow; the file that waits now lit */
+:root[data-look="night"] .ov-day[data-tone="bad"], :root[data-look="night"] .ov-day[data-tone="bad"]:hover,
+:root[data-look="night"] .ov-day[data-tone="bad"].is-on, :root[data-look="night"] .ov-grid[data-lit] .ov-day[data-tone="bad"].is-lit,
+:root[data-look="night"] .ov-day[data-tone="bad"][data-today], :root[data-look="night"] .ov-day[aria-pressed="true"][data-tone="bad"] {
+  --ov-tile: var(--lk-rose-glow), var(--lk-rose); --ov-edge: var(--lk-rose-edge); --ov-lift: var(--lk-rose-lift);
+}
+:root[data-look="night"] .ov-day[data-tone="bad"]:hover { --ov-edge: inset 0 0 0 1px var(--bad); }
+/* what waits now is the brightest field of its kind (rulings 10): its field stands a clear step of lightness above
+   every tile, so it leads without its hue (deuteranopia); on it, and on the rose band, the quiet labels take the
+   second ink so that they keep 4.5:1 (contrast.cjs checks the second ink there) */
+:root[data-look="night"] .ov-day[data-tone="bad"], :root[data-look="night"] .ov-wk-day[data-tone="bad"],
+:root[data-look="night"] .ov-tl-day[data-out="waiting"], :root[data-look="night"] .ov-panel[data-lk-tone="bad"] > .ov-p-head { --muted: var(--ink-2); --chart-label: var(--ink-2); }
+:root[data-look="night"] .ov-day[data-tone="bad"] .ov-day-n { color: var(--ink); }
+:root[data-look="night"] .ov-day[data-tone="bad"] .ch-tk[data-tone="bad"] { filter: var(--lk-tick-glow); }
+/* the day selected: nothing on the tile (the brackets, look.js, are the one device); its numeral in ink */
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]),
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]):hover,
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]).is-on { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]) { --ov-tile: transparent; --ov-lift: 0 0 0 0 transparent; }
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]):hover,
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]).is-on { --ov-tile: transparent; }
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]) { --ov-tile: var(--lk-tile); --ov-lift: var(--lk-tile-lift); }
+:root[data-look="night"] .ov-day[aria-pressed="true"] .ov-day-n { color: var(--ink); font-weight: 600; }
+/* the keyboard's place: a solid ring hugging the tile, inside the brackets (never like them) */
+/* the keyboard's place: a solid ring outside the tile with ground between (graphite's), so on the rose cell it
+   never lies on the rose field: it runs where the brackets stand, 2 px of ground from the tile, and where the day is
+   also selected the cerulean brackets hold its corners */
+:root[data-look="night"] .ov-day:focus-visible { outline: none; }
+/* the keyboard's place (rulings 20): a 2 px ring of the ink with a line of the ground inside it, hugging the tile with
+   the cell's own 3 px of ground; no hue, so it never reads as amber or rose. On the selected day the brackets stand
+   outside the tile, so the ring goes inside it: the two never meet */
+:root[data-look="night"] .ov-day:focus-visible::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: calc(var(--r-1) + 3px);
+  box-shadow: inset 0 0 0 2px var(--lk-focus), inset 0 0 0 3px var(--lk-focus-line);
+}
+:root[data-look="night"] .ov-day[aria-pressed="true"]:focus-visible::after {
+  inset: 5px; border-radius: calc(var(--r-1) - 2px);
+  box-shadow: inset 0 0 0 1px var(--lk-focus-line), inset 0 0 0 3px var(--lk-focus), inset 0 0 0 4px var(--lk-focus-line);
+}
+/* today, where it is neither the day on show nor the day that waits: a quiet ring in the here colour, no brackets */
+/* (the panel on the month brackets no day, so there today is ringed even where it is the day the page holds) */
+/* (the second round, "selection drawn three ways": no full outline round a day anywhere; the brackets alone are the day
+   on show.) Today, where nothing else marks it, is its cerulean word TODAY with a dot before it, never a ring */
+:root[data-look="night"] .ov-day:not([data-tone="bad"]) > .ov-day-now::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; background: var(--lk-here-mark);
+}
+
+/* ── the join: the brackets round the day and the band behind its week (look.js places them; they move as one). No
+   shape crosses the gutter: the panel's masthead echoes the brackets round its numeral instead. ── */
+.lk-brackets, .lk-band { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; }
+.lk-brackets {
+  z-index: 3; --a: 10px; --t: 2px; --b: var(--lk-here-mark);
+  background:
+    linear-gradient(var(--b), var(--b)) 0 0 / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / var(--a) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / var(--t) var(--a) no-repeat;
+}
+.lk-brackets.is-small { --a: 7px; }
+/* the band: from the week's first day of the month to its last, flush with their tiles, rounded at all four corners */
+.lk-band { z-index: 0; border-radius: var(--r-2); background: var(--lk-band); }
+.lk-brackets[data-on], .lk-band[data-on] { opacity: 1; }
+.lk-brackets.is-moving, .lk-band.is-moving {
+  transition: transform 200ms var(--ease), width 200ms var(--ease), height 200ms var(--ease), opacity var(--d-2) var(--ease);
+}
+.lk-brackets, .lk-band { transition: opacity var(--d-2) var(--ease); }
+:root[data-look="night"] .ov-grid > .ov-day, :root[data-look="night"] .ov-grid > .ov-blank { position: relative; z-index: 1; }
+:root[data-look="night"] .ov-grid > .ov-day:focus-visible { z-index: 2; }
+
+/* the timeline's day: a column of the panel's surface, ringed in cerulean, kept inside its own column so that it never
+   cuts a neighbour's numeral (look.js) */
+:root[data-look="night"] .ov-tl { isolation: isolate; }
+.lk-col {
+  position: absolute; left: 0; top: 0; z-index: -1; border-radius: calc(var(--r-1) - 2px); pointer-events: none;
+  /* the day on show is bracketed here as in the calendar (the second round: no outline capsule): the cell's corner
+     brackets at the column's top and bottom ends, over the week band's tint */
+  --b: var(--lk-here-mark); --a: 10px; --t: 2px;
+  background:
+    linear-gradient(var(--b), var(--b)) 0 0 / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 0 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 100% 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 0 100% / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 100% 100% / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--lk-band), var(--lk-band)), var(--raise-bg);
+  box-shadow: var(--lk-col-lift);
+}
+.lk-col.is-moving { transition: transform 200ms var(--ease); }
+:root[data-look="night"] .ov-tl-day[aria-pressed="true"], :root[data-look="night"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: none; background: transparent; }
+:root[data-look="night"] .ov-tl-day[aria-pressed="true"][data-out="waiting"] { background: var(--lk-rose); box-shadow: var(--lk-rose-edge); }
+:root[data-look="night"] .ov-tl-day[data-out="waiting"] { background: var(--lk-rose); box-shadow: var(--lk-rose-edge); }
+:root[data-look="night"] .ov-tl-day[data-today]:not([data-out="waiting"]) { box-shadow: inset 0 0 0 1px rgb(var(--lk-here-rgb) / .6); }
+:root[data-look="night"] .ov-tl-day:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
+:root[data-look="night"] .ov-tl-dom[data-today] { color: var(--lk-here); }
+:root[data-look="night"] .ov-note[aria-current="true"] { box-shadow: inset 2px 0 0 var(--lk-here-mark); background: rgb(var(--lk-here-rgb) / .08); }
+
+/* the week strip (one column): the same rose, the selection held in brackets */
+:root[data-look="night"] .ov-wk-day[data-tone="bad"] { --ov-tile: var(--lk-rose-glow), var(--lk-rose); --ov-edge: var(--lk-rose-edge); background: var(--ov-tile); }
+:root[data-look="night"] .ov-wk-day[data-today] { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="night"] .ov-wk-day[data-tone="bad"][data-today] { --ov-edge: var(--lk-rose-edge); }
+:root[data-look="night"] .ov-wk-day[data-today]:not([data-tone="bad"]) .ov-wk-n { color: var(--lk-here); }
+:root[data-look="night"] .ov-wk-day[aria-pressed="true"], :root[data-look="night"] .ov-wk-day[aria-pressed="true"][data-today] { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="night"] .ov-wk-day[aria-pressed="true"][data-tone="bad"] { --ov-edge: var(--lk-rose-edge); }
+:root[data-look="night"] .ov-wk-day[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: -3px; pointer-events: none;
+  --b: var(--lk-here-mark); --a: 8px; --t: 2px;
+  background:
+    linear-gradient(var(--b), var(--b)) 0 0 / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 0 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 100% 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 0 100% / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 100% 100% / var(--t) var(--a) no-repeat;
+}
+:root[data-look="night"] .ov-wk-day:focus-visible { outline-offset: 1px; }
+/* the panel on the month (a quiet morning, the Month tab): no day is bracketed, so the strip and the panel agree */
+:root[data-look="night"] .ov:has(.ov-panel[data-face="month"]) .ov-wk-day[aria-pressed="true"]::after { display: none; }
+
+/* ═══════════════════════════════════════════════════════════════════════════════ the overview: the panel ═══ */
+
+:root[data-look="night"] .ov-panel { border-radius: var(--r-3); background: var(--lk-panel-top), var(--raise-bg); box-shadow: var(--lk-panel-lift); }
+/* the head: a masthead. The Day tab is the date block (look.js wraps the tab's own words): the numeral at 32 with
+   the cerulean chip at its shoulder, then the weekday and month on one line and Today (or "waiting 5 days") under it,
+   in Martian Mono. The Month tab is a tab: past a divider, centred on the date, muted until chosen, then ink with the
+   cerulean line under it, while the Day tab's numeral dims and its chip greys. The state at the right, on the
+   numeral's centre line. */
+:root[data-look="night"] .ov-p-head { border-radius: var(--r-3) var(--r-3) 0 0; padding: var(--s-2) var(--s-4) 0 calc(var(--s-4) - 6px); }
+:root[data-look="night"] .ov-p-head > .k-tabs { align-items: stretch; gap: 0; overflow: visible; box-shadow: inset 0 -1px 0 var(--hair); }
+:root[data-look="night"] .ov-p-head .k-tab {
+  height: auto; min-height: 36px; padding: 0 6px; border-radius: var(--r-1) var(--r-1) 0 0;
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="day"]:has(.lk-date) { padding: 12px 18px 12px 6px; }
+/* the Month tab is a tab (rulings 25): a face of its own with a small calendar before the month's name, so it reads as
+   a place to go and not as a second label of the date; where it is chosen its face is where you are */
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"] { position: relative; isolation: isolate; margin-left: 6px; padding: 0 12px 0 31px; }
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]::before {
+  content: ""; position: absolute; left: 13px; top: calc(50% - 6px); width: 12px; height: 12px; border-radius: 2px;
+  box-shadow: inset 0 0 0 1.5px currentColor; background: linear-gradient(currentColor, currentColor) 0 0 / 100% 4px no-repeat;
+}
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]::after {
+  content: ""; position: absolute; left: 2px; right: 0; top: calc(50% - 14px); height: 28px; z-index: -1; border-radius: var(--r-1);
+  background: rgb(var(--ink-rgb) / .04); box-shadow: inset 0 0 0 1px var(--hair-2);
+  transition: background-color var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease);
+}
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]:hover::after { background: var(--tint-2); box-shadow: inset 0 0 0 1px var(--edge-control); }
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"][aria-selected="true"]::after { background: rgb(var(--lk-here-rgb) / .12); box-shadow: inset 0 0 0 1px rgb(var(--lk-here-rgb) / .6); }
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"][aria-selected="true"]::before { color: var(--lk-here); }
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]:focus-visible { outline-offset: -1px; }
+:root[data-look="night"] .ov-p-head .k-tab[aria-selected="true"] { color: var(--ink); }
+:root[data-look="night"] .ov-p-head .k-tab:hover { color: var(--ink); }
+:root[data-look="night"] .ov-p-head .k-tab:focus-visible { outline-offset: -2px; border-radius: var(--r-1); }
+:root[data-look="night"] .lk-date { display: grid; grid-template-columns: auto auto; grid-template-rows: 16px 16px; column-gap: 20px; align-items: center; text-align: left; }
+/* the numeral in a box two tabular digits wide, centred, so the weekday starts at one x on the 1st and the 27th */
+:root[data-look="night"] .lk-date .lk-n {
+  position: relative; grid-column: 1; grid-row: 1 / span 2; display: inline-flex; justify-content: center; min-width: 2ch; margin-left: 14px;
+  font-family: var(--sans); font-size: var(--t-32); font-weight: 600; line-height: 32px; letter-spacing: -.04em;
+  text-transform: none; color: var(--ink); font-variant-numeric: tabular-nums; transition: color var(--d-2) var(--ease);
+}
+/* the echo: the selected cell's own brackets (2 px, cerulean, corners only) round the masthead's numeral, so the day
+   and its panel read as one thing with nothing drawn between them; on the rose masthead the darker cerulean, which
+   keeps 3:1 on the rose in light */
+:root[data-look="night"] .lk-date .lk-n::after {
+  --b: var(--lk-here-mark); --a: 7px; --t: 2px;
+  content: ""; position: absolute; inset: -5px -7px -4px -7px; pointer-events: none;
+  background:
+    linear-gradient(var(--b), var(--b)) 0 0 / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 0 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 100% 0 / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 0 100% / var(--t) var(--a) no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / var(--a) var(--t) no-repeat, linear-gradient(var(--b), var(--b)) 100% 100% / var(--t) var(--a) no-repeat;
+  transition: opacity var(--d-2) var(--ease);
+}
+:root[data-look="night"] .ov-panel[data-lk-tone="bad"] .lk-date .lk-n::after { --b: var(--lk-here); }
+/* no day to echo where the panel shows the month */
+:root[data-look="night"] .k-tab:not([aria-selected="true"]) .lk-date .lk-n::after,
+:root[data-look="night"] .ov-panel[data-face="month"] .lk-date .lk-n::after { opacity: 0; }
+@container ov (min-width: 860px) { :root[data-look="night"] .lk-date .lk-n { margin-left: 6px; } }
+/* one column: the week strip brackets the day, so the masthead's echo stands down (the brackets show once) */
+@container ov (max-width: 859.98px) { :root[data-look="night"] .lk-date .lk-n::after { display: none; } }
+:root[data-look="night"] .lk-date .lk-dm { grid-column: 2; grid-row: 1; color: var(--ink); white-space: nowrap; }
+:root[data-look="night"] .lk-date .lk-tail { grid-column: 2; grid-row: 2; color: var(--muted); white-space: nowrap; }
+:root[data-look="night"] .lk-date-1 .lk-dm { grid-row: 1 / span 2; }
+:root[data-look="night"] .lk-date .lk-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* the Month tab chosen: the date steps back */
+:root[data-look="night"] .k-tab:not([aria-selected="true"]) .lk-date .lk-n { color: var(--muted); }
+:root[data-look="night"] .k-tab:not([aria-selected="true"]) .lk-date .lk-dm { color: var(--muted); }
+:root[data-look="night"] .k-tab:not([aria-selected="true"]):hover .lk-date :is(.lk-n, .lk-dm) { color: var(--ink); }
+/* on the Day face the echo marks the tab; the sliding line is the Month tab's mark */
+:root[data-look="night"] .ov-panel .ov-p-head .k-tabs-line { opacity: 0; }
+:root[data-look="night"] .ov-p-state { top: calc(var(--s-2) + 12px); bottom: auto; right: var(--s-5); height: 32px; padding: 0; align-items: center; }
+:root[data-look="night"] .ov-p-clock { font-size: var(--t-12); color: var(--ink-2); }
+/* while the day waits: a rose band behind the masthead row, a 2 px rose rule on the panel's top edge */
+:root[data-look="night"] .ov-panel[data-lk-tone="bad"] > .ov-p-head { background: var(--lk-band-rose); box-shadow: inset 0 2px 0 var(--bad); }
+/* the band's own foot is its edge: no hairline inside it */
+:root[data-look="night"] .ov-panel[data-lk-tone="bad"] > .ov-p-head > .k-tabs { box-shadow: none; }
+:root[data-look="night"] .ov-panel[data-lk-tone="bad"] .ov-p-head .k-tab[data-tab="month"]::after { background: rgb(var(--ink-rgb) / .06); box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / .3); }
+:root[data-look="night"] .ov-panel[data-lk-tone="bad"] .lk-date .lk-tail { color: var(--ink-2); }
+:root[data-look="night"] .ov-panel[data-lk-tone="bad"] .ov-p-head .k-tab:not([aria-selected="true"]) { color: var(--ink-2); }
+/* the Paused pill: filled rose, measured for its band */
+/* the day's state: one pill shape on every day (the masthead's chip): filled rose where it waits now, else an outline in
+   the state's own colour (amber, green), the ink's at low strength for what was decided and what is quiet */
+:root[data-look="night"] .ov-p-state .k-state {
+  height: 24px; padding: 0 10px 0 8px; border-radius: var(--r-full); font-weight: 500; color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / .3);
+}
+:root[data-look="night"] .ov-p-state .k-state[data-tone="warn"] { box-shadow: inset 0 0 0 1.5px var(--warn); }
+:root[data-look="night"] .ov-p-state .k-state[data-tone="ok"] { box-shadow: inset 0 0 0 1.5px var(--ok); }
+:root[data-look="night"] .ov-p-state .k-state[data-tone="bad"]:not([data-wash]) { color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad); }
+:root[data-look="night"] .ov-p-state .k-state:is([data-tone="muted"], [data-tone="faint"]) { color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--hair-2); }
+:root[data-look="night"] .ov-p-state .k-state .k-state-how { color: var(--ink-2); }
+:root[data-look="night"] .ov-p-state .k-state[data-tone="bad"][data-wash] { background: var(--lk-pill); color: var(--lk-on-pill); box-shadow: none; height: 24px; padding: 0 10px 0 8px; font-weight: 600; }
+:root[data-look="night"] .ov-p-state .k-state[data-tone="bad"][data-wash] > .ico { color: var(--lk-on-pill); }
+
+/* the headline: its first tone at 32, tight; its second at 24 (look.js steps both down where they would take three lines) */
+:root[data-look="night"] .ov-headline { font-size: var(--t-32); line-height: 38px; letter-spacing: -.032em; }
+:root[data-look="night"] .ov-headline > span { display: block; margin-top: 4px; font-size: var(--t-24); line-height: 30px; letter-spacing: -.022em; }
+:root[data-look="night"] .ov-headline[data-size="past"] { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+:root[data-look="night"] .ov-headline[data-size="past"] > span { margin-top: 2px; font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+:root[data-look="night"] .ov-headline[data-lk-fit="1"] { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+:root[data-look="night"] .ov-headline[data-lk-fit="1"] > span { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+:root[data-look="night"] .ov-headline[data-lk-fit="2"] { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; text-wrap: pretty; }
+:root[data-look="night"] .ov-headline[data-lk-fit="2"] > :is(b, span) { display: inline; }
+:root[data-look="night"] .ov-headline[data-lk-fit="2"] > span { font-size: var(--t-20); letter-spacing: -.016em; }
+:root[data-look="night"] .ov-headline[data-lk-fit="3"] { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; text-wrap: pretty; }
+:root[data-look="night"] .ov-headline[data-lk-fit="3"] > :is(b, span) { display: inline; }
+:root[data-look="night"] .ov-headline[data-lk-fit="3"] > span { font-size: var(--t-17); letter-spacing: -.01em; }
+
+/* the one filled button, a size more present */
+:root[data-look="night"] .ov-acts .btn-primary { height: 40px; padding: 0 var(--s-4) 0 18px; border-radius: var(--r-1); font-size: var(--t-15); font-weight: 600; }
+:root[data-look="night"] .ov-act { gap: var(--s-3); }
+
+/* ═══════════════════════════════════════════════ the composition: two cards on one ground (compose's, fixed) ═══ */
+
+:root[data-look="night"] .sh-view:has(> .ov) { display: flex; flex-direction: column; }
+:root[data-look="night"] .sh-view:has(> .ov) > .ov { flex: 1 0 auto; width: 100%; }
+/* the cards end where the rail's last line ends (look.js measures the room into --lk-foot) */
+@media (min-width: 1024px) {
+  :root[data-look="night"] .sh-view:has(> .ov) { padding-bottom: var(--lk-foot, var(--s-5)); }
+}
+
+@container ov (min-width: 860px) {
+  :root[data-look="night"] .ov-stage {
+    flex: 1 1 auto; max-height: var(--lk-max, none);
+    grid-template-columns: minmax(0, 1fr) clamp(380px, 41%, 492px);
+    column-gap: var(--s-5); row-gap: var(--s-3); isolation: isolate;
+  }
+  /* the month's card: the calendar's one rounded field, from the month's head to its foot; a trace of the light */
+  :root[data-look="night"] .ov-stage::before {
+    content: ""; grid-column: 1; grid-row: 1 / span 2; z-index: -1;
+    border-radius: var(--r-3); background: var(--lk-field-light), var(--lk-card); box-shadow: var(--lk-card-edge);
+  }
+  /* the month's head row on the masthead's centre line: both cards start on one top */
+  :root[data-look="night"] .ov-mhead { margin: calc(var(--s-2) + (var(--lk-head) - 36px) / 2) var(--lk-pad) 0; }
+  :root[data-look="night"] .ov-mtop { min-height: 36px; margin-bottom: 4px; }
+  :root[data-look="night"] .ov-slot { display: flex; flex-direction: column; min-height: 0; margin: 0 calc(var(--lk-pad) - 3px) calc(var(--lk-pad) - 3px); }
+  :root[data-look="night"] .ov-dow { margin-bottom: 2px; }
+  :root[data-look="night"] .ov-tl { background: none; }
+  :root[data-look="night"] .ov-cal { flex: 1 1 auto; grid-template-rows: auto minmax(0, 1fr); }
+  :root[data-look="night"] .ov-stage { --ov-row: minmax(var(--lk-row-min), 1fr); }
+  /* a quiet week (no day in it needed a look; look.js gives it this track): about two thirds of a week with pictures,
+     never under the floor, so the weeks that matter take the height (rulings 14); .7 is --lk-quiet-share, which look.js reads for the cap */
+  :root[data-look="night"] .ov-stage { --lk-row-quiet: minmax(var(--lk-row-min), .7fr); }
+  /* a young month: the month before under it, its weeks at their own height (never squashed, never stretched); this
+     month's live weeks take what is left, capped like any month's (look.js), so both cards end together */
+  :root[data-look="night"] .ov-stage:has(.ov-before) { --ov-row: minmax(72px, 1fr); --ov-row-before: 48px; }
+  :root[data-look="night"] .ov-cal:has(> .ov-before) { grid-template-rows: auto minmax(0, 1fr) auto; }
+  :root[data-look="night"] .ov-before { grid-template-rows: auto auto; margin-top: var(--s-4); padding-top: var(--s-3); box-shadow: inset 0 1px 0 var(--hair); }
+  :root[data-look="night"] .ov-cal:has(> .ov-tl) { grid-template-rows: minmax(0, 1fr) auto; }
+  :root[data-look="night"] .ov-tl { margin-left: calc(var(--s-3) * -1 + 3px); padding-top: 0; }
+  /* the timeline's rows grown into the card's room (look.js measures --lk-tl-grow) */
+  :root[data-look="night"] .ov-tl-row[data-row="file"] { min-height: calc(18px + var(--lk-tl-grow, 0px)); }
+  :root[data-look="night"] .ov-tl-row[data-row="flow"] { min-height: calc(20px + var(--lk-tl-grow, 0px)); }
+  /* the key to the marks: one line of its own height under the weeks, inside the card (the page places it); it takes
+     its own line from the weeks and no more, and the card still ends on the shared line; none in the timeline */
+  :root[data-look="night"] .ov-slot > .ov-cells-foot { flex: none; min-height: 24px; margin-top: var(--s-2); }
+  :root[data-look="night"] .ov-slot:has(> .ov-cal > .ov-tl) > .ov-cells-foot { display: none; }
+
+  /* the panel: as tall as the month's card; its head and foot stay, its middle scrolls if it must. Its middle is a
+     column in which a section may grow (a part measures the room itself); the free room collects above the pinned
+     foot and never between two sections, and nothing stands under the foot */
+  :root[data-look="night"] .ov-panel,
+  :root[data-look="night"] .ov-stage:has(.ov-before) > .ov-panel { align-self: stretch; contain: size; display: flex; flex-direction: column; overflow: visible; }
+  /* a young month (the month before under the calendar) is taller than a low window and the page scrolls: the panel
+     keeps to the window, held where it starts while the calendar scrolls, so its foot and Decide stay in view (rulings
+     11); the view's top bar is above it (80 px) and the cards' bottom room under it (22 px). Where the page folds the
+     month before to its line (home.js fitBefore, rulings 16 of the third round) nothing scrolls and the panel is the
+     card's height, as in any month */
+  :root[data-look="night"] .ov-stage:has(.ov-before:not([data-fold])) > .ov-panel { position: sticky; top: 0; max-height: calc(100dvh - 102px); }
+  :root[data-look="night"] .ov-p-head { flex: none; padding: var(--s-2) var(--lk-pad) 0 calc(var(--lk-pad) - 6px); }
+  :root[data-look="night"] .ov-p-state { right: var(--lk-pad); }
+  /* The panel is fitted to its window (views/home.js fitPanel); where a day is still too long its middle scrolls under
+     the foot's fade, which is the cue. Its scrollbar is not drawn: a bar that takes room (Windows, a mouse on a Mac)
+     narrows the panel when it comes, the pictures inside are laid out again by that width, and the panel was seen
+     flipping between two layouts every frame on a day with no finding (the owner's fifth look). The wheel, a drag and
+     the keys scroll it as before. */
+  :root[data-look="night"] .ov-panel-in {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+    overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
+    padding: var(--s-5) var(--lk-pad) 0; border-radius: 0 0 var(--r-3) var(--r-3);
+  }
+  :root[data-look="night"] .ov-panel-in::-webkit-scrollbar { display: none; }
+  :root[data-look="night"] .ov-face { --lk-gap: var(--s-4); flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--lk-gap); }
+  :root[data-look="night"] .ov-face > * { min-height: 0; }
+  :root[data-look="night"] .ov-face:not(:has(> .ov-act)) > :last-child { margin-bottom: var(--lk-pad); }
+  /* the foot: the recommendation and the one filled button (on a settled day the quiet link), always in one place */
+  :root[data-look="night"] .ov-face > .ov-act {
+    order: 9; position: sticky; bottom: 0; z-index: 1;
+    margin: auto calc(var(--lk-pad) * -1) 0; padding: var(--s-4) var(--lk-pad) var(--lk-pad);
+    background: var(--raise-bg); box-shadow: inset 0 1px 0 var(--hair); border-radius: 0 0 var(--r-3) var(--r-3);
+  }
+  :root[data-look="night"] .ov-panel-in { scroll-timeline: --lk-body block; }
+  :root[data-look="night"] .ov-face > .ov-act { animation: lk-more linear both; animation-timeline: --lk-body; }
+  /* the day's own section stands last above the foot; margin-top: auto is the foot's, so the room is above the foot */
+  :root[data-look="night"] .ov-face > .ov-act ~ .ov-sofar { order: 8; margin-top: 0; }
+  /* where the middle scrolls (a low window), it ends on a fade above the foot, so no label is cut in half there; the
+     fade shows only while there is more below (the scroll's own timeline) */
+  /* (rulings 11) 40 px, solid for its last 16, so that the line the foot meets is gone whole, never cut in half */
+  :root[data-look="night"] .ov-face > .ov-act::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 40px; pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, rgb(var(--lk-shade-rgb) / 0), var(--raise-bg) 60%, var(--raise-bg));
+    animation: lk-fade linear both; animation-timeline: --lk-body;
+  }
+  /* the cue that there is more below: a small chevron on the foot's top edge, in the fade, gone at the scroll's end
+     (the same scroll-driven timeline; it never moves of itself) */
+  /* a face with no pinned foot (the Month face of a quiet morning) ends on the same fade where its middle scrolls */
+  :root[data-look="night"] .ov-face:not(:has(> .ov-act))::after {
+    content: ""; order: 99; position: sticky; bottom: 0; flex: none; height: 40px; margin-top: calc(-40px - var(--lk-gap, 0px)); pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, rgb(var(--lk-shade-rgb) / 0), var(--raise-bg) 60%, var(--raise-bg));
+    animation: lk-fade linear both; animation-timeline: --lk-body;
+  }
+  /* and its cue, the same chevron, at the panel's foot while there is more below */
+  :root[data-look="night"] .ov-face:not(:has(> .ov-act))::before {
+    content: ""; order: 100; position: sticky; bottom: 10px; align-self: center; flex: none; width: 8px; height: 8px; margin: calc(-18px - var(--lk-gap, 0px)) 0 10px;
+    pointer-events: none; opacity: 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg);
+    animation: lk-fade linear both; animation-timeline: --lk-body;
+  }
+  :root[data-look="night"] .ov-face > .ov-act::after {
+    content: ""; position: absolute; left: calc(50% - 5px); top: -11px; width: 8px; height: 8px; pointer-events: none; opacity: 0;
+    border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg);
+    animation: lk-fade linear both; animation-timeline: --lk-body;
+  }
+}
+@container ov (min-width: 860px) and (max-width: 1039.98px) {
+  :root[data-look="night"] .ov { --lk-pad: var(--s-4); }
+  :root[data-look="night"] .ov-stage { grid-template-columns: minmax(0, 1fr) 364px; }
+  /* the line of counts keeps to one line: a step smaller here */
+  :root[data-look="night"] .ov-count { font-size: var(--t-13); padding: 0 3px; }
+  :root[data-look="night"] .ov-count[data-count="waits"] { padding: 0 10px 0 8px; margin-right: 2px; }
+  :root[data-look="night"] .ov-counts { gap: 0 3px; }
+  /* a narrow day: its glyph tucked into the corner so the numeral and its flag keep their room */
+  :root[data-look="night"] .ov-grid .ov-day > .ov-glyph { top: 9px; right: 7px; }
+  :root[data-look="night"] .ov-stage:has(.ov-before) { --ov-row: minmax(64px, 1fr); --ov-row-small: 30px; --ov-row-before: 44px; }
+  /* the panel a little closer set, so that the paused morning fits without its middle scrolling */
+  :root[data-look="night"] .ov-face { --lk-gap: var(--s-3); }
+  :root[data-look="night"] .ov-panel-in { padding-top: var(--s-4); }
+  :root[data-look="night"] .ov-face > .ov-act { padding-top: var(--s-3); }
+  :root[data-look="night"] .ov-p-head[data-lk-tight="4"] > .ov-p-state { height: 24px; padding-top: 4px; }
+  :root[data-look="night"] .ov-p-head[data-lk-tight="4"] .k-tab[data-tab="day"]:has(.lk-date) { padding-top: 4px; }
+  /* the headline a step smaller in less room */
+  :root[data-look="night"] .ov-headline:not([data-lk-fit]) { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+  :root[data-look="night"] .ov-headline:not([data-lk-fit]) > span { font-size: var(--t-20); line-height: 26px; }
+}
+/* the panel's last level of fit (views/home.js fitPanel sets data-fit="tight" on the panel only where every section is
+   already compact and the middle still runs under the foot: a short laptop). The headline a size down (the look's own
+   smaller pair, as in a narrow container), the gaps between sections a step closer; the parts draw their smallest
+   pictures from the same attribute. Never set at 1440x900 or taller */
+@container ov (min-width: 860px) {
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-headline:not([data-lk-fit]):not([data-size="past"]) { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-headline:not([data-lk-fit]):not([data-size="past"]) > span { margin-top: 2px; font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-headline:is([data-size="past"], [data-lk-fit="1"], [data-lk-fit="2"]) { font-size: var(--t-20); line-height: 26px; letter-spacing: -.016em; }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-headline:is([data-size="past"], [data-lk-fit="1"], [data-lk-fit="2"]) > span { margin-top: 1px; font-size: var(--t-17); line-height: 22px; letter-spacing: -.01em; }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-panel-in { padding-top: var(--s-4); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face { --lk-gap: var(--s-3); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-score { gap: var(--s-2); padding-top: var(--s-3); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-say { gap: var(--s-1); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-sec { gap: var(--s-1); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face > .ov-act { padding-top: var(--s-3); padding-bottom: var(--s-4); }
+  /* what falls under the foot at this level is the day's time line alone (one line of 24 px): a shorter fade covers it,
+     so What waits, just above, keeps its bottom edge in the picture */
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face > .ov-act::before { height: 12px; background: linear-gradient(180deg, rgb(var(--lk-shade-rgb) / 0), var(--raise-bg) 45%, var(--raise-bg)); }
+}
+@container ov (min-width: 860px) and (max-width: 1039.98px) {
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-panel-in { padding-top: var(--s-3); }
+  :root[data-look="night"] .ov-panel[data-fit="tight"] .ov-face { --lk-gap: var(--s-2); }
+}
+@container ov (max-width: 859.98px) {
+  :root[data-look="night"] .ov-stage { gap: var(--s-4); }
+  :root[data-look="night"] .ov-mhead { margin-top: var(--s-2); }
+  :root[data-look="night"] .ov-cal { margin-top: 0; }
+  :root[data-look="night"] .ov-grid { background: var(--lk-field-light), var(--lk-card); box-shadow: var(--lk-card-edge); border-radius: var(--r-3); padding: 3px; }
+  :root[data-look="night"] .ov-tl { box-shadow: var(--lk-card-edge); border-radius: var(--r-3); background: var(--lk-card); }
+  :root[data-look="night"] .ov-headline:not([data-lk-fit]) { font-size: var(--t-24); line-height: 30px; letter-spacing: -.024em; }
+  :root[data-look="night"] .ov-headline:not([data-lk-fit]) > span { font-size: var(--t-20); line-height: 26px; }
+  :root[data-look="night"] .ov-p-head { padding: var(--s-1) var(--s-3) 0 calc(var(--s-3) - 6px); }
+  :root[data-look="night"] .ov-p-state { right: var(--s-4); top: calc(var(--s-1) + 12px); }
+}
+@container ov (max-width: 559.98px) {
+  :root[data-look="night"] .lk-date .lk-n { font-size: var(--t-24); line-height: 28px; }
+  :root[data-look="night"] .ov-p-head { padding-left: var(--s-1); }
+  :root[data-look="night"] .ov-p-state { right: var(--s-3); }
+}
+@keyframes lk-more {
+  from, 96% { box-shadow: inset 0 1px 0 var(--hair), 0 -10px 16px -10px var(--lk-more); }
+  to { box-shadow: inset 0 1px 0 var(--hair); }
+}
+@keyframes lk-fade { from, 96% { opacity: 1; } to { opacity: 0; } }
+
+/* motion: brackets and band as one; reduced motion jumps */
+@keyframes lk-settle { from { opacity: 0; transform: translateY(3px); } }
+:root[data-look="night"] .ov-p-head.lk-in .lk-date { animation: lk-settle 200ms var(--ease) both; }
+@media (prefers-reduced-motion: reduce) {
+  .lk-brackets, .lk-band, .lk-col, .lk-brackets.is-moving, .lk-band.is-moving, .lk-col.is-moving { transition: none; }
+  :root[data-look="night"] .ov-p-head.lk-in .lk-date { animation: none; }
+}
+@container ov (max-width: 559.98px) {
+  :root[data-look="night"] .ov-face > .ov-act { padding-bottom: var(--s-2); }
+}
+/* one column (the tablet, 1024x768, the phone: rulings 19 of the second round): the phone's order, which the page sets;
+   the foot is a plain block where the page puts it: no sticky foot, no square band across the card, no shadow over
+   what follows it; a hairline above it as between the panel's sections */
+@container ov (max-width: 859.98px) {
+  :root[data-look="night"] .ov-face > .ov-act {
+    position: static; z-index: auto; margin: 0; padding: var(--s-4) 0 0; border-radius: 0;
+    background: none; box-shadow: inset 0 1px 0 var(--hair); animation: none;
+  }
+  :root[data-look="night"] .ov-face > .ov-act::before, :root[data-look="night"] .ov-face > .ov-act::after { content: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════ every other screen, the same jobs ═══ */
+
+/* short labels everywhere: the kit's small section heads, its label spans, the palette's group heads */
+:root[data-look="night"] .k-head[data-size="sm"] > :is(h2, h3, h4), :root[data-look="night"] :is(span, h2, h3).t-label,
+:root[data-look="night"] .ask-group-head > :first-child, :root[data-look="night"] .nw-ck-head, :root[data-look="night"] .sp-quote-flag > span {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+}
+:root[data-look="night"] .ask-group-head { align-items: center; }
+
+/* where you are, off the landing page too: cerulean, never the action wash */
+:root[data-look="night"] button.k-chip[aria-pressed="true"] { background: rgb(var(--lk-here-rgb) / .12); color: var(--ink); box-shadow: inset 0 0 0 1px rgb(var(--lk-here-rgb) / .7); }
+:root[data-look="night"] .k-card[aria-current="true"], :root[data-look="night"] .k-card[aria-pressed="true"], :root[data-look="night"] .k-card[aria-selected="true"] { --k-ring: 0 0 0 1.5px var(--lk-here-mark); }
+:root[data-look="night"] .k-row[aria-current], :root[data-look="night"] .k-row[aria-selected="true"] { background: rgb(var(--lk-here-rgb) / .1); box-shadow: inset 2px 0 0 var(--lk-here-mark); }
+:root[data-look="night"] .ask-row[aria-selected="true"] { background: rgb(var(--lk-here-rgb) / .1); box-shadow: inset 2px 0 0 var(--lk-here-mark); }
+:root[data-look="night"] .ask-try[aria-selected="true"] { background: rgb(var(--lk-here-rgb) / .1); box-shadow: inset 0 0 0 1px rgb(var(--lk-here-rgb) / .7); }
+:root[data-look="night"] .out-row[aria-current="true"], :root[data-look="night"] .out-bar[aria-current="true"], :root[data-look="night"] .out-app[aria-current="true"],
+:root[data-look="night"] .sp-key-row[aria-pressed="true"] { background: rgb(var(--lk-here-rgb) / .1); }
+:root[data-look="night"] .out-row[aria-current="true"] { box-shadow: inset 2px 0 0 var(--lk-here-mark); }
+:root[data-look="night"] .al-entry[aria-current] > .al-row, :root[data-look="night"] .al-item[aria-current] > .al-item-row { background: rgb(var(--lk-here-rgb) / .1); box-shadow: inset 2px 0 0 var(--lk-here-mark); }
+:root[data-look="night"] .rl-day[aria-checked="true"] { background: rgb(var(--lk-here-rgb) / .12); box-shadow: inset 0 0 0 1.5px var(--lk-here-mark); }
+
+/* the pipeline: its selected node is where you are; a node on the rose path keeps its rose */
+:root[data-look="night"] .pl-sp-out[aria-current="true"], :root[data-look="night"] .pl-sp-pill[aria-current="true"], :root[data-look="night"] .pl-sp-cause[aria-current="true"],
+:root[data-look="night"] .pl-card[aria-current="true"], :root[data-look="night"] .pl-pill[aria-current="true"], :root[data-look="night"] .pl-out[aria-current="true"],
+:root[data-look="night"] .pl-rest[aria-current="true"] { --pl-ring: 0 0 0 1.5px var(--lk-here-mark); }
+:root[data-look="night"] .pl-sp-out[aria-current="true"], :root[data-look="night"] .pl-mini[aria-current="true"],
+:root[data-look="night"] .pl-row[aria-current="true"] { box-shadow: inset 0 0 0 1.5px var(--lk-here-mark); }
+:root[data-look="night"] .pl-row[data-tone="bad"][aria-current="true"] { box-shadow: inset 0 0 0 1.5px var(--bad); }
+:root[data-look="night"] .pl-card { border-radius: var(--r-2); }
+:root[data-look="night"] .pl-stopkey[aria-current="step"] { background: rgb(var(--lk-here-rgb) / .12); }
+
+/* the keyboard's ring where a part names its own colour */
+:root[data-look="night"] .pl-pill:has(> .pl-hit:focus-visible), :root[data-look="night"] .pl-out:has(> .pl-hit:focus-visible),
+:root[data-look="night"] .pl-rest:has(> .pl-hit:focus-visible) { outline-color: var(--lk-focus); }
+:root[data-look="night"] .dm-kind-main:focus-visible::after, :root[data-look="night"] .al-open:focus-visible::after { outline-color: var(--lk-focus); }
+:root[data-look="night"] .nw-step[data-over] { outline-color: var(--lk-here-mark); }
+:root[data-look="night"] .nw-way[data-over] > .nw-way-pic { background-color: rgb(var(--lk-here-rgb) / .12); }
+:root[data-look="night"] .nw-way[data-over] > .nw-pic-files::after { border-color: var(--lk-here-mark); }
+
+/* the decision sheet and the panels: lit from above, one step up in radius */
+:root[data-look="night"] .sh-dialog { border-radius: var(--r-3); }
+:root[data-look="night"] .k-choice { border-radius: var(--r-2); }
+
+/* a masthead with less room: tighter, then the state on its own line above the tabs (look.js measures) */
+:root[data-look="night"] .ov-p-head[data-lk-tight] > .k-tabs { gap: var(--s-1); }
+:root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="day"]:has(.lk-date) { padding-right: 12px; padding-left: 4px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="month"] { padding-left: 27px; padding-right: 9px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="month"]::before { left: 10px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight] .lk-date { column-gap: 16px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight] .lk-date .lk-dm, :root[data-look="night"] .ov-p-head[data-lk-tight] .lk-date .lk-tail { font-size: 11px; letter-spacing: .01em; }
+/* 2 and 3 (rulings 22 of the second round: one row at 1180 px): the Month tab its calendar glyph alone, a square tab of
+   36 px with its word kept for its accessible name; at 3 the minutes beside the pill fold away too (look.js tighten) */
+:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .k-tab[data-tab="month"] { width: 38px; min-width: 38px; padding: 0; }
+:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .k-tab[data-tab="month"]::before { left: calc(50% - 5px); }
+:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .k-tab[data-tab="month"] > span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-clock { display: none; }
+/* 3, beside the way back to the day that waits (.ov-p-back): a past day's state is its glyph in its pill, its word kept
+   for a screen reader and in its title (the page draws no width rule of its own under this look: one rule, measured) */
+:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) > span:not(.k-state-how) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) { padding: 0 6px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .k-tab[data-tab="day"]:has(.lk-date) { padding-right: 4px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .k-tab[data-tab="month"] { margin-left: 2px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight="3"] > .ov-p-state { gap: 6px; right: var(--s-4); }
+:root[data-look="night"] .ov-p-head[data-lk-tight="4"] { display: flex; flex-direction: column-reverse; }
+:root[data-look="night"] .ov-p-head[data-lk-tight="4"] > .ov-p-state { position: static; align-self: flex-end; height: 28px; padding: 6px 0 0; }
+/* the pinned line names a day that waits now: its glyph in rose */
+:root[data-look="night"] .ov-pin > .ico { color: var(--bad); }
+:root[data-look="night"] .ov-pin { border-radius: var(--r-2); }
+
+/* the decision sheet's "Recommended": a mono label with a hairline, not a dark lozenge */
+:root[data-look="night"] .k-choice .k-chip-ink {
+  min-height: 20px; padding: 0 7px; background: transparent; box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink-2);
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase;
+}
+/* a strip of days: a quiet day in the grind, so that a decided day (ink) and a paused one (rose) stand apart */
+:root[data-look="night"] .ch .ch-day:not([data-tone]):not(.ch-day-i):not(.ch-day-o):not(.ch-day-f):not(.ch-day-q) { fill: var(--lk-data); }
+/* ... and told from a decided day by SHAPE as well as by lightness (ruling 21 of the second round: in Walnut and Pewter
+   the data ink is a neutral, and never colour alone): the quiet day's bar stands at a little over half the height, as the
+   strip of ticks has it (a quiet tick short, a decided one full); unusual (its amber cap), decided (full, ink), paused
+   (two rose strokes) and kept (an outline) keep the whole height */
+:root[data-look="night"] .ch .ch-day:not([data-tone]):not(.ch-day-i):not(.ch-day-o):not(.ch-day-f):not(.ch-day-q):not(:has(+ .ch-day-cap)) {
+  transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(.58);
+}
+
+/* the pipeline: the selected node is where you are even on the rose path: a cerulean ring outside its rose edge */
+:root[data-look="night"] .pl-row[data-tone="bad"][aria-current="true"] { outline: 1.5px solid var(--lk-here-mark); outline-offset: 2px; }
+:root[data-look="night"] .pl-row[aria-current="true"]:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+
+/* the rose cell's quiet ticks: a step lighter so they hold 3:1 on the rose field; the tick that waits keeps its glow */
+:root[data-look="night"] .ov-day[data-tone="bad"] .ch { --ch-quiet: var(--lk-rose-tick); }
+
+/* the toast: the shell places it (js/shell.js placeToasts: in the top bar's free room from 960 px, over the top bar
+   below), so it covers neither the calendar's key nor the panel's foot; the look adds no rule of its own */
+
+/* ═══════════════════════════════════════════ the contrast setting: High, plain at a glance beside Standard ═══ */
+/* (ruling 21 of the second round: High was nearly invisible, about 1.4% of the pixels changed.) palettes.css moves the
+   tokens by the 'high' ladder (text, hairlines, the states, dim labels at 7:1); these rules change the STRUCTURE the
+   tokens alone could not: the light behind the frame goes (flat grounds), every card and every raised tile gets an edge
+   of 3:1 against its ground (--lk-hc-edge), the calendar's hairlines are firm (--lk-hc-line), the strip of checks'
+   quiet marks are lifted to the second ink and a strip's quiet days to the strong data ink. Nothing moves and no size
+   changes, so every form the panel's fit takes holds as it is. (The dark values are written twice by hand, as the
+   builder writes a dark block: its tail form puts a space before the attribute.) */
+:root[data-look="night"][data-contrast="high"] { --lk-hc-edge: color-mix(in oklab, var(--edge-control) 72%, var(--line)); --lk-hc-line: var(--line); }
+@media (prefers-color-scheme: dark) {
+  :root[data-look="night"][data-contrast="high"]:not([data-theme="light"]) { --lk-hc-edge: var(--line); --lk-hc-line: color-mix(in oklab, var(--line) 80%, transparent); }
+}
+:root[data-look="night"][data-contrast="high"][data-theme="dark"] { --lk-hc-edge: var(--line); --lk-hc-line: color-mix(in oklab, var(--line) 80%, transparent); }
+:root[data-look="night"][data-contrast="high"] body { background: var(--bg); }
+:root[data-look="night"][data-contrast="high"] .sh-pane { background: var(--surface); }
+@media (min-width: 960px) {
+  :root[data-look="night"][data-contrast="high"] .sh-rail { box-shadow: inset 0 0 0 1px var(--lk-hc-edge); }
+  :root[data-look="night"][data-contrast="high"] .sh-pane { box-shadow: 0 0 0 1px var(--lk-hc-edge); }
+}
+:root[data-look="night"][data-contrast="high"] .ov-stage::before { box-shadow: 0 0 0 1px var(--lk-hc-edge); }
+:root[data-look="night"][data-contrast="high"] .ov-grid, :root[data-look="night"][data-contrast="high"] .ov-tl { --lk-card-edge: 0 0 0 1px var(--lk-hc-edge); }
+:root[data-look="night"][data-contrast="high"] .ov-panel { box-shadow: 0 0 0 1px var(--lk-hc-edge), var(--lk-panel-lift); }
+:root[data-look="night"][data-contrast="high"] .ov-panel[data-lk-tone="bad"] { box-shadow: 0 0 0 1px var(--bad), var(--lk-panel-lift); }
+:root[data-look="night"][data-contrast="high"] .ov-day[data-raised]:not([data-tone="bad"]) { --ov-edge: inset 0 0 0 1px var(--lk-hc-edge); }
+:root[data-look="night"][data-contrast="high"] .ov-day, :root[data-look="night"][data-contrast="high"] .ov-blank { box-shadow: inset 0 1px 0 var(--lk-hc-line); }
+:root[data-look="night"][data-contrast="high"] .ov-day[data-row="0"], :root[data-look="night"][data-contrast="high"] .ov-blank[data-row="0"] { box-shadow: none; }
+:root[data-look="night"][data-contrast="high"] .ov-mstrip .ov-sm[data-mark="normal"] { fill: var(--ink-2); }
+:root[data-look="night"][data-contrast="high"] .wa-s-passed, :root[data-look="night"][data-contrast="high"] .wa-s-notRun,
+:root[data-look="night"][data-contrast="high"] .wa-s-notJudged { color: var(--ink-2); }
+:root[data-look="night"][data-contrast="high"] .wa-mk.wa-s-passed .ico { opacity: 1; }
+:root[data-look="night"][data-contrast="high"] .ch { --ch-quiet: var(--lk-data-strong); }
+:root[data-look="night"][data-contrast="high"] .k-pop, :root[data-look="night"][data-contrast="high"] .sh-dialog { box-shadow: 0 0 0 1px var(--lk-hc-edge), var(--float); }
+/* a card at rest: its ring is the edge (where it is chosen, the look's own cerulean ring above wins) */
+:root[data-look="night"][data-contrast="high"] .k-card:not([aria-current="true"]):not([aria-pressed="true"]):not([aria-selected="true"]) { --k-ring: 0 0 0 1px var(--lk-hc-edge); }
+/* What waits' boxes and the quiet morning's plot keep a firm edge too */
+:root[data-look="night"][data-contrast="high"] .wd-box { box-shadow: inset 0 0 0 1px var(--lk-hc-edge); }
+:root[data-look="night"][data-contrast="high"] .ov-sc-plot { stroke: var(--lk-hc-edge); }

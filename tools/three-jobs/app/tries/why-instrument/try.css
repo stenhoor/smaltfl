@@ -1,0 +1,133 @@
+/* why-instrument: the Why section as one instrument, chosen by what spoke (try.js says what each draws).
+   Tints, each made from the look's tokens, with its one job: */
+[data-try~="why-instrument"] {
+  --wi-band: rgb(var(--lk-data-rgb) / .16);          /* the usual range, as each day was judged */
+  --wi-band-strong: rgb(var(--lk-data-rgb) / .3);    /* a usual range drawn as a bar of its own (shares, the floor) */
+  --wi-dot: var(--lk-data-strong);                    /* a day that counts: the days before */
+  --wi-line: rgb(var(--lk-data-rgb) / .38);           /* the thin line through the days before */
+  --wi-grid: var(--chart-grid);                       /* hairlines across the plot */
+  --wi-halo-bad: rgb(var(--bad-rgb) / .2);            /* the light around today's mark: from the data, in its tone */
+  --wi-halo-warn: rgb(var(--warn-rgb) / .2);
+  --wi-halo-ink: rgb(var(--ink-rgb) / .14);
+  --wi-cell: var(--tint-1);                           /* a pair's cell the record does not count */
+}
+
+[data-try~="why-instrument"] .wi { display: grid; gap: var(--s-2); min-width: 0; }
+[data-try~="why-instrument"] .wi-stage { min-width: 0; }
+[data-try~="why-instrument"] .wi-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-width: 0; }
+[data-try~="why-instrument"] .wi-where { min-width: 0; flex: 0 1 auto; overflow: hidden; }
+[data-try~="why-instrument"] .wi-where > b { flex: none; }
+[data-try~="why-instrument"] .wi-where > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+[data-try~="why-instrument"] .wi-lead { color: var(--ink-2); }
+[data-try~="why-instrument"] .wi-lead .ico { color: var(--ink-2); }
+
+/* the switch: two or three words, a segmented control in the panel's own surface */
+[data-try~="why-instrument"] .wi-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-full); background: var(--tint-2); flex: none; }
+[data-try~="why-instrument"] .wi-switch:empty { display: none; }
+[data-try~="why-instrument"] .wi-seg {
+  display: inline-flex; align-items: center; gap: var(--s-1); height: 24px; padding: 0 var(--s-2); border: 0; border-radius: var(--r-full);
+  background: transparent; color: var(--muted); font: inherit; font-size: var(--t-12); font-weight: 500; cursor: pointer;
+  transition: background var(--d-2) var(--ease), color var(--d-2) var(--ease);
+}
+[data-try~="why-instrument"] .wi-seg:hover { color: var(--ink); }
+[data-try~="why-instrument"] .wi-seg[aria-pressed="true"] { background: var(--raise-bg); color: var(--ink); box-shadow: var(--raise); }
+[data-try~="why-instrument"] .wi-seg:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
+[data-try~="why-instrument"] .wi-kind { display: inline-flex; align-items: center; gap: var(--s-1); height: 24px; padding: 0 var(--s-2); font-size: var(--t-12); color: var(--ink-2); }
+
+/* the instrument */
+[data-try~="why-instrument"] .wi-fig { width: 100%; min-width: 0; }
+[data-try~="why-instrument"] .wi-svg { display: block; overflow: visible; }
+[data-try~="why-instrument"] .wi-band { fill: var(--wi-band); }
+[data-try~="why-instrument"] .wi-band-strong { fill: var(--wi-band-strong); }
+[data-try~="why-instrument"] .wi-grid { stroke: var(--wi-grid); stroke-width: 1; }
+[data-try~="why-instrument"] .wi-axis { stroke: var(--chart-axis); stroke-width: 1; }
+[data-try~="why-instrument"] .wi-track { stroke: var(--chart-axis); stroke-width: 1; }
+[data-try~="why-instrument"] .wi-cut { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 2 3; }
+[data-try~="why-instrument"] .wi-break { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-linecap: round; }
+[data-try~="why-instrument"] .wi-line { fill: none; stroke: var(--wi-line); stroke-width: 1.25; stroke-linejoin: round; }
+[data-try~="why-instrument"] .wi-line-strong { stroke: var(--wi-dot); }
+[data-try~="why-instrument"] .wi-m-fine { fill: var(--wi-dot); }
+[data-try~="why-instrument"] .wi-m-unusual { fill: var(--warn); }
+[data-try~="why-instrument"] .wi-m-held, [data-try~="why-instrument"] .wi-m-refused { fill: var(--ink-2); }
+[data-try~="why-instrument"] .wi-m-decided { fill: none; stroke: var(--ink-2); stroke-width: 1.3; }
+[data-try~="why-instrument"] .wi-m-hollow { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+[data-try~="why-instrument"] .wi-dot { fill: var(--wi-dot); }
+[data-try~="why-instrument"] .wi-bar { fill: var(--wi-dot); }
+[data-try~="why-instrument"] .wi-marg { fill: var(--wi-line); }
+[data-try~="why-instrument"] .wi-scale { fill: var(--tint-2); }
+[data-try~="why-instrument"] .wi-notch { stroke: var(--chart-axis); stroke-width: 1; }
+[data-try~="why-instrument"] .wi-fill.wi-t-bad { fill: var(--bad); }
+[data-try~="why-instrument"] .wi-fill.wi-t-warn { fill: var(--warn); }
+[data-try~="why-instrument"] .wi-fill.wi-t-ink { fill: var(--ink-2); }
+[data-try~="why-instrument"] .wi-hold { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+
+/* today: one accent, in its tone; the light around it comes from the mark itself */
+[data-try~="why-instrument"] .wi-today-m { stroke: var(--surface); stroke-width: 1.5; }
+[data-try~="why-instrument"] .wi-t-bad .wi-today-m, [data-try~="why-instrument"] .wi-today.wi-t-bad .wi-today-m { fill: var(--bad); }
+[data-try~="why-instrument"] .wi-t-warn .wi-today-m { fill: var(--warn); }
+[data-try~="why-instrument"] .wi-t-ink .wi-today-m { fill: var(--ink); }
+[data-try~="why-instrument"] .wi-t-bad .wi-today-halo { fill: var(--wi-halo-bad); }
+[data-try~="why-instrument"] .wi-t-warn .wi-today-halo { fill: var(--wi-halo-warn); }
+[data-try~="why-instrument"] .wi-t-ink .wi-today-halo { fill: var(--wi-halo-ink); }
+[data-try~="why-instrument"] .wi-gap { stroke-width: 1.5; stroke-dasharray: 1 3; stroke-linecap: round; }
+[data-try~="why-instrument"] .wi-gap.wi-t-bad { stroke: var(--bad); }
+[data-try~="why-instrument"] .wi-gap.wi-t-warn { stroke: var(--warn); }
+[data-try~="why-instrument"] .wi-gap.wi-t-ink { stroke: var(--ink-2); }
+
+/* a pair's grid: the cells the record counts, the new one outlined, the one beyond its prediction dashed */
+[data-try~="why-instrument"] .wi-cell { fill: var(--wi-cell); }
+[data-try~="why-instrument"] .wi-cell-hit { fill: var(--tint-2); stroke-width: 1.5; }
+[data-try~="why-instrument"] .wi-cell-hit.wi-t-bad { stroke: var(--bad); }
+[data-try~="why-instrument"] .wi-cell-hit.wi-t-warn { stroke: var(--warn); }
+[data-try~="why-instrument"] .wi-cell-hit.wi-t-ink { stroke: var(--ink-2); }
+[data-try~="why-instrument"] .wi-cell-more { stroke-dasharray: 3 2; }
+
+/* words inside the drawing: Geist Mono for numbers on axes, Geist for names */
+[data-try~="why-instrument"] .wi-ax { font-family: var(--mono); font-size: 12px; fill: var(--chart-label); font-variant-numeric: tabular-nums; }
+[data-try~="why-instrument"] .wi-ax-strong { fill: var(--ink-2); }
+[data-try~="why-instrument"] .wi-cap { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+[data-try~="why-instrument"] .wi-lab { font-family: var(--sans); font-size: 12px; fill: var(--ink-2); }
+[data-try~="why-instrument"] .wi-val { font-family: var(--mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-try~="why-instrument"] .wi-val.wi-t-bad { fill: var(--bad); }
+[data-try~="why-instrument"] .wi-val.wi-t-warn { fill: var(--warn); }
+[data-try~="why-instrument"] .wi-val.wi-t-ink { fill: var(--ink); }
+
+/* the words under it */
+[data-try~="why-instrument"] .wi-words { display: grid; gap: 2px; min-width: 0; }
+[data-try~="why-instrument"] .wi-say { margin: 0; font-size: var(--t-13); line-height: 18px; color: var(--ink); }
+[data-try~="why-instrument"] .wi-ctx { margin: 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+[data-try~="why-instrument"] .wi-ctx:empty { display: none; }
+[data-try~="why-instrument"] .wi-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--s-3); margin-top: var(--s-1); border-top: 1px solid var(--hair); min-width: 0; }
+[data-try~="why-instrument"] .wi-rows { display: flex; align-items: center; gap: var(--s-1); margin: 0; min-height: 28px; font-size: var(--t-12); color: var(--muted); white-space: nowrap; }
+[data-try~="why-instrument"] .wi-rows b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+[data-try~="why-instrument"] .wi-spark { flex: none; margin: 0 var(--s-1); }
+
+/* the rest: one line, a disclosure */
+[data-try~="why-instrument"] .wi-rest {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s-3); min-height: 28px; padding: 0; flex: 1 1 auto; width: auto; min-width: 0;
+  border: 0; background: transparent; font: inherit; font-size: var(--t-12); color: var(--muted); text-align: left; cursor: pointer;
+}
+[data-try~="why-instrument"] .wi-rest:hover { color: var(--ink-2); }
+[data-try~="why-instrument"] .wi-rest:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; border-radius: var(--r-1); }
+[data-try~="why-instrument"] .wi-bit { display: inline-flex; align-items: center; gap: var(--s-1); }
+[data-try~="why-instrument"] .wi-bit b { font-weight: 500; color: var(--ink-2); }
+[data-try~="why-instrument"] .wi-bit .ico { color: var(--muted); }
+[data-try~="why-instrument"] .wi-chev { margin-left: auto; transition: transform var(--d-2) var(--ease); }
+[data-try~="why-instrument"] .wi-rest[aria-expanded="true"] .wi-chev { transform: rotate(180deg); }
+[data-try~="why-instrument"] .wi-ord { width: 100%; }
+[data-try~="why-instrument"] .wi-quiet { color: var(--muted); }
+
+[data-try~="why-instrument"] .wi-list { display: grid; gap: var(--s-2); padding: var(--s-1) 0 var(--s-2); }
+[data-try~="why-instrument"] .wi-list[hidden] { display: none; }
+[data-try~="why-instrument"] .wi-group-h { margin: 0 0 2px; font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+[data-try~="why-instrument"] .wi-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+[data-try~="why-instrument"] .wi-li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); font-size: var(--t-12); line-height: 16px; color: var(--ink-2); }
+[data-try~="why-instrument"] .wi-li-w { color: var(--muted); text-align: right; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-try~="why-instrument"] .wi-s-held .ico { color: var(--ink); }
+[data-try~="why-instrument"] .wi-s-unusual .ico { color: var(--warn); }
+[data-try~="why-instrument"] .wi-s-passed .ico { color: var(--ok); }
+[data-try~="why-instrument"] .wi-s-notRun .ico { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-try~="why-instrument"] .wi-seg, [data-try~="why-instrument"] .wi-chev { transition: none; }
+}

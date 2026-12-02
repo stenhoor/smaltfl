@@ -120,3 +120,32 @@ range bar said again what the darker part says. As built:
 - **A day too lone to show** in the shape (EDR's one empty day among full ones) is a small dot on the line.
 - **The ends** of the line are labelled where they don't touch the usual range's words. A file the same on every day
   still says so in words.
+
+## 7. The third pass: where normal ends
+
+The owner, on the smooth shape:
+
+> It feels weird that it says things are normal, but they're outside of the main gray shaded section. I want to
+> indicate where the normal bounds are, and then extend out to where things would be abnormal, and show that on the
+> distribution.
+
+The darker part was the days' middle eight in ten, which the checks don't use. The checks judge a day's rows by the
+history's range for a day like it, widened in a gated flow by a twentieth of the expected rows. A day can be higher than
+all 28 days before and still be normal. As built:
+
+- **The judge's own bounds under the shape** (`rowBounds`), as a bullet graph puts its qualitative ranges behind the
+  measure (§3, Few):
+  - a green band for normal, its edges 2 px and numbered, "normal" between them;
+  - hatched zones past it: "unusual", and "pauses" where the row check holds and a day is six typical misses out or
+    under a tenth of the expected rows.
+  - An inventory's history has almost no spread, so for the CMDB a day outside the band pauses at once. The picture
+    shows it as it is.
+- **The words in the judge's terms.** "✓ Normal · within 5% of the expected 8,158". The count among the days before,
+  which read as a contradiction, is gone.
+- **Outside the band, a sentence:** where normal ends and where a day pauses.
+- **The day's number on its line,** and a dashed tick at the expected rows.
+- **The shape from the lowest day to the highest,** so it never runs past a day that is the highest. It is named once
+  ("28 days before") where the line beneath has room.
+- **Zone edges and hatching drawn to stand out against the card** (the designer measured the first version at 1.2:1 to
+  1.45:1).
+

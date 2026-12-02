@@ -19,6 +19,8 @@ export interface MapHost {
   openCard(id: string, tab: 'data' | 'summary', day?: string | null): void;
   /** A file's rows on the map's day or the one named, as the recorded run read them: null where none can be read here. */
   rows(id: string, day?: string | null): Promise<MapRows | null>;
+  /** Which of a file's columns each output's rows depend on, by output id: null where it can't be worked out here. */
+  uses?(id: string): Promise<Record<string, string[]> | null>;
   /** Drawn for the first time. */
   ready(): void;
 }

@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { dataModelOf, dataModelProblems, dayOfCell, iconFor, isDataModelFile, plainName, usualOf, type DataModelFile } from '../src/core/datamodel.js';
+import { checkShape, dataModelOf, dataModelProblems, dayOfCell, iconFor, isDataModelFile, plainName, rowBounds, usualOf, type DataModelFile } from '../src/core/datamodel.js';
 import { loadFlowDir } from './helpers/notebooks.js';
 
 const dir = new URL('../examples/larkspur/', import.meta.url);
@@ -75,6 +75,70 @@ describe("Larkspur's map", async () => {
     expect(rel('application', 'control')).toEqual([]);
     expect(rel('control', 'control')).toContain('evidence for: evidence for · 13 datasets');
     expect(m.outputs).toHaveLength(40);
+  });
+
+  it('says what each column’s values must be, once, at what breaking the rule does: the gate’s key and scope, then the check step’s, then the ontology’s', () => {
+    const m = dataModelOf(doc, inputs(true));
+    const said = (ds: string, col: string) => m.datasets.find((d) => d.id === ds)!.columns.find((c) => c.name === col)!.rules.map((r) => `${r.says} · ${r.mode} · ${r.from}`);
+    // The gate reconciles Findings by finding_id; its scope is the CMDB's applications not SaaS and not retired.
+    expect(said('findings', 'finding_id')).toEqual(['unique · holds · gate', 'never blank · holds · gate']);
+    expect(said('findings', 'app_id')).toEqual(['an application in scope · holds · gate', 'never blank · drops · check']);
+    expect(said('findings', 'severity')).toEqual(['one of critical, high, medium, low, info · drops · check']);
+    expect(m.datasets.find((d) => d.id === 'findings')!.columns.find((c) => c.name === 'app_id')!.rules[0]!.detail).toContain('(not software as a service, not retired)');
+    // A feed's key is its rows entry's: the key never blank is the gate's, and the check step's says it again.
+    expect(said('tls', 'app_id')).toEqual(['unique · holds · ontology', 'never blank · holds · ontology', 'an application in scope · holds · ontology']);
+    expect(said('tls', 'status')).toEqual(['one of pass, fail, not_assessed · drops · check', 'at most 5% say Not assessed · holds · ontology', 'Fail is bad · warns · ontology']);
+    // The catalogue's control_id is closed: only the controls the ontology declares.
+    expect(said('control_catalog', 'control_id')).toContain('only the 14 declared · holds · ontology');
+    // A key of several columns, and the most rows the check step may leave out, are the whole file's.
+    expect(m.datasets.find((d) => d.id === 'cloud_assets')!.fileRules.map((r) => r.says)).toEqual(['one row per account_id and app_tag', 'at most 5% of rows left out']);
+  });
+
+  it('gives each output the steps between each file and it, and says which are data products', () => {
+    const m = dataModelOf(doc, inputs(true));
+    const o = (id: string) => m.outputs.find((x) => x.id === id)!;
+    expect(o('fact_finding').via.findings).toEqual(['findings_checked', 'fact_finding_rows']);
+    expect(o('fact_finding').product?.version).toBe('1.0.0');
+    expect(o('findings_checked').via.findings).toEqual([]);
+    expect(o('findings_checked').product).toBeNull();
+    expect(m.outputs.filter((x) => x.from.includes('findings') && x.product).map((x) => x.id).sort()).toEqual(['app_scorecard', 'fact_control_status', 'fact_finding', 'failing_by_unit', 'org_posture', 'remediation_queue']);
+  });
+});
+
+describe('a check step’s rule, read for the map', () => {
+  it('reads the shapes a rule about one column takes, and nothing else', () => {
+    expect(checkShape('app_id IS NOT NULL')).toEqual({ column: 'app_id', says: 'never blank', detail: 'Never blank.' });
+    expect(checkShape("lower(severity) IN ('critical', 'high')")).toEqual({ column: 'severity', says: 'one of critical, high', detail: 'One of critical, high, in any case.', values: ['critical', 'high'] });
+    expect(checkShape("status IN ('it''s', 'b')")?.says).toBe("one of it's, b");
+    expect(checkShape("v IN ('a','b','c','d','e','f','g')")?.says).toBe('one of 7 values');
+    expect(checkShape('score BETWEEN 0 AND 100')?.says).toBe('from 0 to 100');
+    expect(checkShape('days >= 1')?.says).toBe('at least 1');
+    expect(checkShape("event_time >= DATE '2024-01-01' AND x > 1")).toBeNull();
+    expect(checkShape("a IN ('x', b)")).toBeNull();
+  });
+});
+
+describe('where the judge tells a day’s rows', () => {
+  // A count's distance in typical misses on the log scale, as NormalRanges judges a count.
+  const ranges = (centre: number, spread: number) => ({ distance: (_r: unknown, v: number) => (Math.log(Math.max(v, 1e-9)) - Math.log(centre)) / spread });
+  it('widens the range by what isn’t material in a gated flow, and finds where a day is wrong', () => {
+    const judge = { checks: { amount: 'hold' } as never, scale: 'volume' as const };
+    // A history with almost no spread (an inventory): six misses out lies inside the twentieth, so a day outside the band pauses.
+    const tight = rowBounds(ranges(2414, 0.002), { expected: 2414, low: 2404, high: 2424 }, judge)!;
+    expect([Math.round(tight.low), Math.round(tight.high)]).toEqual([2293, 2535]);
+    expect([Math.round(tight.wrongBelow), Math.round(tight.wrongAbove!)]).toEqual([2293, 2535]);
+    expect(tight.pauses).toBe(true);
+    // A wide history: the range is its own, and a day pauses past six misses, or under a tenth of the expected rows.
+    const wide = rowBounds(ranges(8000, 0.05), { expected: 8000, low: 7000, high: 9100 }, judge)!;
+    expect([wide.low, wide.high]).toEqual([7000, 9100]);
+    expect(Math.round(wide.wrongBelow)).toBe(Math.round(8000 * Math.exp(-0.3)));
+    expect(Math.round(wide.wrongAbove!)).toBe(Math.round(8000 * Math.exp(0.3)));
+  });
+  it('says a warn check never pauses, an off check isn’t told, and a flow with no gates widens nothing', () => {
+    expect(rowBounds(ranges(100, 0.1), { expected: 100, low: 80, high: 120 }, { checks: { amount: 'warn' } as never, scale: 'volume' })!.pauses).toBe(false);
+    expect(rowBounds(ranges(100, 0.1), { expected: 100, low: 80, high: 120 }, { checks: { amount: 'off' } as never, scale: 'volume' })).toBeNull();
+    const plain = rowBounds(ranges(100, 0.1), { expected: 100, low: 98, high: 102 }, { checks: null, scale: 'fixed' })!;
+    expect([plain.low, plain.high, plain.pauses]).toEqual([98, 102, true]);
   });
 });
 

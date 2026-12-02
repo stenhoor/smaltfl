@@ -1,0 +1,140 @@
+[
+ {
+  "name": "a01-overview",
+  "view": "month",
+  "viewFirst": true,
+  "what": "The main page as it opens"
+ },
+ {
+  "name": "a02-overview-full",
+  "view": "month",
+  "viewFirst": true,
+  "element": "#view-month",
+  "full": true
+ },
+ {
+  "name": "a09-decide-from-overview",
+  "view": "month/2024-03",
+  "viewFirst": true,
+  "clicks": [
+   "#view-month .mo-wait-row .mo-decide"
+  ],
+  "waitFor": ".vf-detail"
+ },
+ {
+  "name": "b01-day-wed27",
+  "day": "Wed 27",
+  "in": "",
+  "what": "The paused day, top level"
+ },
+ {
+  "name": "b04-flow-sheet",
+  "day": "Wed 27",
+  "in": "",
+  "flow": "feeds"
+ },
+ {
+  "name": "b06-inside-feeds",
+  "day": "Wed 27",
+  "in": "feeds"
+ },
+ {
+  "name": "b07-held-quality",
+  "day": "Wed 27",
+  "card": "access_reviews",
+  "tab": "Quality"
+ },
+ {
+  "name": "b08-held-quality-full",
+  "day": "Wed 27",
+  "card": "access_reviews",
+  "tab": "Quality",
+  "full": true
+ },
+ {
+  "name": "b12-decision-sheet",
+  "day": "Wed 27",
+  "in": "",
+  "click": "#loads .vf-decide-day",
+  "waitFor": ".vf-detail .vf-whose"
+ },
+ {
+  "name": "b16-datamodel-paused",
+  "day": "Wed 27",
+  "view": "ontology",
+  "what": "The Data model map on the day that waits"
+ },
+ {
+  "name": "b17-map-file",
+  "day": "Wed 27",
+  "view": "ontology",
+  "viewFirst": true,
+  "clicks": [
+   "#dm-map .node.ds[data-id=\"d:access_reviews\"]"
+  ]
+ },
+ {
+  "name": "c01-day-normal",
+  "day": "Thu 7",
+  "in": "",
+  "what": "A normal day, top level"
+ },
+ {
+  "name": "c02-tls-quality",
+  "day": "Thu 7",
+  "card": "tls",
+  "tab": "Quality"
+ },
+ {
+  "name": "c08-notebook-box",
+  "day": "Thu 7",
+  "in": "",
+  "box": "nb-posture"
+ },
+ {
+  "name": "c10-output-card",
+  "day": "Thu 7",
+  "in": "",
+  "card": "app_scorecard",
+  "unfold": [
+   "nb-product"
+  ]
+ },
+ {
+  "name": "c14-catalogue",
+  "day": "Thu 7",
+  "in": "",
+  "click": "#build-bar .build-add",
+  "waitFor": ".vf-detail .cat-add"
+ },
+ {
+  "name": "c15-add-source",
+  "day": "Thu 7",
+  "in": "",
+  "clicks": [
+   "#build-bar .build-source"
+  ],
+  "waitFor": ".vf-detail .src-doors"
+ },
+ {
+  "name": "c18-datamodel-map",
+  "day": "Thu 7",
+  "view": "ontology"
+ },
+ {
+  "name": "c21-rules-first",
+  "day": "Thu 7",
+  "view": "ontology/rules",
+  "viewFirst": true
+ },
+ {
+  "name": "c24-results",
+  "day": "Thu 7",
+  "view": "results"
+ },
+ {
+  "name": "c27-record",
+  "day": "Thu 7",
+  "view": "runs"
+ }
+]

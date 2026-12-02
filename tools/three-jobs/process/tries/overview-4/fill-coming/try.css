@@ -1,0 +1,70 @@
+/* tries/fill-coming/try.css: the cards fill the window, a key closes the calendar, a quiet line says what is coming
+   (try.js says how). Every rule is scoped to this try; :root[data-look][data-try~="fill-coming"] outranks the look's
+   own :root[data-look="night"] rules where it must. */
+
+/* ── the window's foot: the cards end where the rail's last line ends (try.js measures it into --fc-foot) ── */
+@media (min-width: 1024px) {
+  :root[data-look][data-try~="fill-coming"] .sh-view:has(> .ov) { padding-bottom: var(--fc-foot, var(--s-5)); }
+}
+/* the week rows: never shorter than 84 px, never taller than 168 px (the look's cap() shares the height out) */
+:root[data-look][data-try~="fill-coming"] .ov { --lk-row-min: 84px; --lk-row-max: 168px; }
+
+/* ── the key: the calendar card's last line, under the weeks ── */
+:root[data-try~="fill-coming"] .fc-key {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-4);
+  margin: var(--s-2) 0 0; padding: var(--s-2) 6px 0; box-shadow: inset 0 1px 0 var(--hair);
+  font-size: var(--t-12); line-height: 16px; color: var(--muted);
+}
+:root[data-try~="fill-coming"] .fc-key-i { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+:root[data-try~="fill-coming"] .fc-key-g { flex: none; color: var(--ink-2); }
+:root[data-try~="fill-coming"] .fc-key-g[data-tone="bad"] { color: var(--bad); }
+:root[data-try~="fill-coming"] .fc-key-g[data-tone="warn"] { color: var(--warn); }
+:root[data-try~="fill-coming"] .fc-key-tk { display: inline-flex; align-items: flex-end; gap: 1px; height: 12px; }
+:root[data-try~="fill-coming"] .fc-key-tk > i { display: block; width: 2px; height: 4px; border-radius: 1px; background: var(--lk-data, var(--ink-2)); }
+:root[data-try~="fill-coming"] .fc-key-tk > i.is-up { height: 12px; background: var(--ink-2); }
+@container ov (max-width: 1039.98px) {
+  :root[data-try~="fill-coming"] .fc-key { column-gap: var(--s-3); padding-left: 4px; }
+  :root[data-try~="fill-coming"] .fc-key-i { gap: 4px; }
+}
+@container ov (max-width: 859.98px) {
+  :root[data-try~="fill-coming"] .fc-key { margin-top: var(--s-3); padding: var(--s-2) var(--s-2) 0; box-shadow: none; }
+}
+
+/* ── the panel: no gap between two sections; what the Why picture leaves sits above the pinned foot ── */
+@container ov (min-width: 860px) {
+  :root[data-look][data-try~="fill-coming"] .ov-face > .ov-act ~ .ov-sofar { margin-top: 0; }
+  :root[data-look][data-try~="fill-coming"] .ov-face > .ov-act:has(~ .ov-sofar) { margin-top: auto; }
+}
+
+/* ── the line of what is coming: under both cards, quiet, only in a tall window ── */
+:root[data-try~="fill-coming"] .ov-foot:has(> .fc-coming) { min-width: 0; }
+:root[data-try~="fill-coming"] .fc-coming {
+  display: flex; align-items: center; gap: 0 var(--s-4); min-width: 0; margin: 0; padding: 0 var(--s-2) 0 var(--s-5);
+  font-size: var(--t-12); line-height: 20px; color: var(--muted); white-space: nowrap; overflow: hidden;
+}
+:root[data-try~="fill-coming"] .fc-coming-l {
+  flex: none; font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+}
+:root[data-try~="fill-coming"] .fc-i {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 24px; margin: 0; padding: 0 6px;
+  border: 0; border-radius: var(--r-1); background: none; font: inherit; color: inherit; text-align: left;
+}
+:root[data-try~="fill-coming"] .fc-i[data-kind="files"], :root[data-try~="fill-coming"] .fc-i[data-kind="named"] { flex: none; }
+:root[data-try~="fill-coming"] .fc-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:root[data-try~="fill-coming"] .fc-t.is-clip { max-width: 44ch; }
+:root[data-try~="fill-coming"] .fc-g { flex: none; color: var(--muted); }
+:root[data-try~="fill-coming"] .fc-ev { flex: none; display: inline-block; width: 12px; height: 3px; border-radius: var(--r-full); background: var(--muted); }
+:root[data-try~="fill-coming"] button.fc-i { cursor: pointer; }
+:root[data-try~="fill-coming"] button.fc-i:hover { background: var(--tint-2); color: var(--ink-2); }
+:root[data-try~="fill-coming"] button.fc-i:active { background: var(--tint-3); }
+:root[data-try~="fill-coming"] button.fc-i:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-try~="fill-coming"] button.fc-i { transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease); }
+}
+/* below 940 px of window the line is not there: the cards take its room */
+@media (max-height: 939.98px) {
+  :root[data-try~="fill-coming"] .ov-foot:has(> .fc-coming) { display: none; }
+}
+@container ov (max-width: 859.98px) {
+  :root[data-try~="fill-coming"] .ov-foot:has(> .fc-coming) { display: none; }
+}

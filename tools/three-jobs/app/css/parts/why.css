@@ -1,0 +1,263 @@
+/* Why: a picture that points at the odd thing (parts/why.js says what each draws).
+   Tints, each made from the look's tokens, with its one job: */
+:root {
+  --wa-band: rgb(var(--lk-data-rgb) / .16);                                       /* the usual range, as each day was judged: a calm field */
+  --wa-band-edge: rgb(var(--lk-data-rgb) / .3);                                   /* its two edges, hairlines: the record's steps */
+  --wa-band-tick: rgb(var(--lk-data-rgb) / .8);                                   /* a usual of one value: one tick */
+  --wa-dot: var(--lk-data-strong);                                                /* the days before */
+  --wa-quiet: rgb(var(--lk-data-rgb) / .34);                                      /* the many earlier days of a histogram */
+  --wa-line: rgb(var(--lk-data-rgb) / .55);                                       /* the thin line through them */
+  --wa-ring-bad: color-mix(in srgb, var(--bad) 22%, transparent);                 /* the light inside the odd point's ring */
+  --wa-ring-warn: color-mix(in srgb, var(--warn) 22%, transparent);
+  --wa-ring-ink: color-mix(in srgb, var(--ink) 14%, transparent);
+  --wa-miss-bad: color-mix(in srgb, var(--bad) 30%, transparent);                 /* the missing part of a bar */
+  --wa-miss-warn: color-mix(in srgb, var(--warn) 30%, transparent);
+  --wa-miss-ink: color-mix(in srgb, var(--ink) 22%, transparent);
+  --wa-sq-edge: color-mix(in srgb, var(--ink) 34%, transparent);                 /* a square of the hundred past the day's count: empty */
+  --wa-sq-coin: color-mix(in srgb, var(--ink) 30%, transparent);                  /* what a coin gets, where no tone is given */
+  --wa-sq-coin-bad: color-mix(in srgb, var(--bad) 45%, transparent);             /* what a coin gets: a dimmer step of the day's tone */
+  --wa-sq-coin-warn: color-mix(in srgb, var(--warn) 45%, transparent);
+  --wa-sq-coin-ink: color-mix(in srgb, var(--ink-2) 45%, transparent);
+  --wa-here-wash: color-mix(in srgb, var(--lk-here-mark) 16%, transparent);       /* the strip's mark being drawn */
+}
+
+.wa { display: grid; gap: var(--s-1); min-width: 0; }
+.wa-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-1) var(--s-2); min-width: 0; min-height: 28px; }
+/* the file's name is never cut (no ellipsis): where the line is short, what is drawn takes the next line */
+.wa-left { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-3); min-width: 0; flex: 0 1 auto; }
+.wa-where { min-width: 0; flex: 0 1 auto; }
+.wa-where > b { min-width: 0; overflow-wrap: anywhere; }
+.wa-right { display: flex; align-items: center; flex: none; margin-left: auto; }
+.wa-rows { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-12); color: var(--ink-2); }
+.wa-rows[hidden] { display: none; }
+.wa-rows b { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.wa-spark { flex: none; display: block; }
+
+/* what is drawn: the check's short name, with its state's shape */
+.wa-what {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap;
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted);
+}
+.wa-what:empty { display: none; }
+.wa-what-g { display: inline-flex; }
+
+/* the switch: two words, a segmented control */
+.wa-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-full); background: var(--tint-2); flex: none; }
+.wa-seg {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 var(--s-2); border: 0; border-radius: var(--r-full);
+  background: transparent; color: var(--muted); font: inherit; font-size: var(--t-12); font-weight: 500; cursor: pointer;
+  transition: background var(--d-2) var(--ease), color var(--d-2) var(--ease);
+}
+.wa-seg:hover { color: var(--ink); }
+.wa-seg[aria-pressed="true"] { background: var(--raise-bg); color: var(--ink); box-shadow: var(--raise); }
+.wa-seg:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 1px; }
+
+/* the picture */
+.wa-stage { min-width: 0; }
+.wa-fig { width: 100%; min-width: 0; }
+.wa-svg { display: block; overflow: visible; }
+.wa-band { fill: var(--wa-band); }
+.wa-band-edge { fill: none; stroke: var(--wa-band-edge); stroke-width: 1; }
+.wa-band-tick { fill: var(--wa-band-tick); }
+.wa-grid { stroke: var(--chart-grid); stroke-width: 1; }
+.wa-axis, .wa-track { stroke: var(--chart-axis); stroke-width: 1; }
+.wa-cut { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 2 3; }
+/* what a learned test is held against (rulings-3, 2): never a band. A hairline at a fixed value (chance), and each day's
+   own line (noise, the cut) as a thin stepped dashed line */
+.wa-hair { stroke: var(--muted); stroke-width: 1; }
+.wa-thresh { fill: none; stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 4 3; }
+/* a segment to or from a day far off the others, beyond the axis's break (rulings-3, 3) */
+.wa-line.wa-far { stroke-dasharray: 3 3; }
+/* the file's own days that needed a look, under the time axis (rulings-3, 6): a press-free hover target a day */
+.wa-hit { fill: transparent; }
+.wa-break { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-linecap: round; }
+.wa-break-bg { stroke: var(--raise-bg); stroke-width: 4; fill: none; }
+.wa-line { fill: none; stroke: var(--wa-line); stroke-width: 1.25; stroke-linejoin: round; }
+.wa-line-strong { stroke: var(--wa-dot); }
+.wa-jump { stroke-dasharray: 2 2; }
+.wa-fall { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.wa-fall.wa-t-bad { stroke: var(--bad); }
+.wa-fall.wa-t-warn { stroke: var(--warn); }
+.wa-fall.wa-t-ink { stroke: var(--ink-2); }
+.wa-jump.wa-t-bad { stroke: var(--bad); }
+.wa-jump.wa-t-warn { stroke: var(--warn); }
+.wa-jump.wa-t-ink { stroke: var(--ink-2); }
+.wa-m-fine { fill: var(--wa-dot); }
+.wa-m-other { fill: var(--ink-2); }
+.wa-m-today { fill: var(--ink); }
+.wa-m-unusual { fill: var(--warn); }
+.wa-m-held, .wa-m-refused { fill: var(--ink-2); }
+.wa-m-decided { fill: none; stroke: var(--ink-2); stroke-width: 1.3; }
+.wa-m-hollow { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 1.6 1.6; }
+.wa-bar { fill: var(--wa-dot); }
+.wa-bar-quiet { fill: var(--wa-quiet); }
+.wa-dir { fill: var(--ink-2); }
+.wa-scale { fill: var(--tint-2); }
+.wa-holdline { stroke: var(--ink-2); stroke-width: 1.5; }
+.wa-coin { stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+
+/* the odd point: a diamond in the day's tone inside a ring; the distance to the band, a bracket in the same tone */
+.wa-odd-m { stroke: var(--raise-bg); stroke-width: 1.5; }
+.wa-ring { stroke-width: 1.5; }
+.wa-t-bad .wa-odd-m { fill: var(--bad); }
+.wa-t-warn .wa-odd-m { fill: var(--warn); }
+.wa-t-ink .wa-odd-m { fill: var(--ink); }
+.wa-odd-s { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wa-t-bad .wa-odd-s { stroke: var(--bad); }
+.wa-t-warn .wa-odd-s { stroke: var(--warn); }
+.wa-t-ink .wa-odd-s { stroke: var(--ink); }
+.wa-t-bad .wa-ring { stroke: var(--bad); fill: var(--wa-ring-bad); }
+.wa-t-warn .wa-ring { stroke: var(--warn); fill: var(--wa-ring-warn); }
+.wa-t-ink .wa-ring { stroke: var(--ink-2); fill: var(--wa-ring-ink); }
+.wa-brk { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+.wa-brk.wa-t-bad { stroke: var(--bad); }
+.wa-brk.wa-t-warn { stroke: var(--warn); }
+.wa-brk.wa-t-ink { stroke: var(--ink-2); }
+.wa-fill.wa-t-bad { fill: var(--bad); }
+.wa-fill.wa-t-warn { fill: var(--warn); }
+.wa-fill.wa-t-ink { fill: var(--ink-2); }
+.wa-miss { stroke-width: 1.5; stroke-dasharray: 4 2; }
+.wa-miss.wa-t-bad { fill: var(--wa-miss-bad); stroke: var(--bad); }
+.wa-miss.wa-t-warn { fill: var(--wa-miss-warn); stroke: var(--warn); }
+.wa-miss.wa-t-ink { fill: var(--wa-miss-ink); stroke: var(--ink-2); }
+
+/* a hundred squares, three states that cannot be confused (rulings-3, 1): every square told apart in the day's tone, the
+   coin's fifty a dimmer step of it (45%), the rest up to the day's count at full strength, the squares past it empty (an
+   outline only) */
+.wa-sq { stroke-width: 1; }
+.wa-sq-coin { fill: var(--wa-sq-coin); stroke: none; }
+.wa-sq-coin.wa-t-bad { fill: var(--wa-sq-coin-bad); }
+.wa-sq-coin.wa-t-warn { fill: var(--wa-sq-coin-warn); }
+.wa-sq-coin.wa-t-ink { fill: var(--wa-sq-coin-ink); }
+.wa-sq-on { stroke: none; }
+.wa-sq-on.wa-t-bad { fill: var(--bad); }
+.wa-sq-on.wa-t-warn { fill: var(--warn); }
+.wa-sq-on.wa-t-ink { fill: var(--ink-2); }
+.wa-sq-empty { fill: none; stroke: var(--wa-sq-edge); }
+.wa-coin.wa-t-bad { stroke: var(--bad); stroke-dasharray: none; }
+.wa-coin.wa-t-warn { stroke: var(--warn); stroke-dasharray: none; }
+.wa-coin.wa-t-ink { stroke: var(--ink); stroke-dasharray: none; }
+/* a past day on which the record says the test spoke though it held nothing: a hollow ring round its dot */
+.wa-spoke { fill: none; stroke: var(--ink-2); stroke-width: 1.2; }
+/* the hairline from the day's rank to its ring */
+.wa-leader { stroke: var(--chart-axis); stroke-width: 1; }
+
+/* a pair's grid: the new pair filled in tone, a pair above what its columns predict outlined dashed */
+.wa-cell { fill: var(--tint-1); }
+.wa-cell-hit { stroke-width: 1.5; }
+.wa-cell-hit.wa-t-bad { fill: var(--wa-ring-bad); stroke: var(--bad); }
+.wa-cell-hit.wa-t-warn { fill: var(--wa-ring-warn); stroke: var(--warn); }
+.wa-cell-hit.wa-t-ink { fill: var(--wa-ring-ink); stroke: var(--ink-2); }
+.wa-cell-new.wa-t-bad { fill: var(--bad); }
+.wa-cell-new.wa-t-warn { fill: var(--warn); }
+.wa-cell-new.wa-t-ink { fill: var(--ink-2); }
+.wa-cell-more { stroke-dasharray: 3 2; }
+.wa-dash { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
+.wa-val.wa-on-fill { fill: var(--raise-bg); }
+.wa-ax.wa-on-fill-q { fill: var(--raise-bg); opacity: .8; }
+
+/* words inside the drawing: Geist Mono for numbers, Geist for names */
+.wa-ax { font-family: var(--mono); font-size: 12px; fill: var(--chart-label); font-variant-numeric: tabular-nums; }
+.wa-ax-strong { fill: var(--ink-2); }
+.wa-cap { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+/* a number inside a label of words: the mono, tabular, as every number inside a picture (ruling 22) */
+.wa-num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.wa-lab { font-family: var(--sans); font-size: 12px; fill: var(--ink-2); }
+.wa-lab-quiet { fill: var(--muted); }
+.wa-val { font-family: var(--mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wa-val.wa-t-bad { fill: var(--bad); }
+.wa-val.wa-t-warn { fill: var(--warn); }
+.wa-val.wa-t-ink { fill: var(--ink); }
+.wa-big { font-family: var(--mono); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wa-big.wa-t-bad { fill: var(--bad); }
+.wa-big.wa-t-warn { fill: var(--warn); }
+.wa-big.wa-t-ink { fill: var(--ink); }
+/* a head label inside a drawing, as the page's labels: Martian Mono, 11 px, uppercase */
+.wa-hl { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; fill: var(--muted); }
+
+/* a check with nothing to draw: its mark large and one word */
+.wa-none { display: flex; align-items: center; gap: var(--s-2); min-height: 56px; font-size: var(--t-13); color: var(--ink-2); }
+
+/* the strip: two labelled groups, a mark a check, the one drawn ringed in cerulean; a name under the marks that spoke */
+.wa-stripbox { margin-top: 2px; padding-top: 6px; box-shadow: inset 0 1px 0 var(--hair); min-width: 0; }
+.wa-stripbox.wa-alone { margin-top: 0; padding-top: 0; box-shadow: none; }
+.wa-strip { position: relative; display: flex; align-items: flex-end; gap: var(--s-4); min-width: 0; }
+.wa-strip.wa-named, .wa-strip.wa-keyed { padding-bottom: 15px; }
+.wa-strip.wa-named2 { padding-bottom: 31px; }
+/* the compact form keeps its heads and its key; the gap between the groups is what goes (rulings-3, 7) */
+.wa-strip-c { gap: var(--s-2); }
+/* (its heads paid for out of the strip's own spacing, so the compact Why grows by as little as it can) */
+.wa-compact .wa-stripbox { margin-top: 0; padding-top: 4px; }
+.wa-strip-c .wa-grp { gap: 0; }
+.wa-strip-c .wa-grp-h { line-height: 14px; }
+/* the key: the dotted ring said once, in the names' row */
+.wa-key {
+  position: absolute; bottom: 0; left: 0; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; pointer-events: none;
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 14px; color: var(--muted);
+}
+.wa-named2 .wa-key { bottom: 16px; }
+.wa-named2 .wa-key.wa-key2 { bottom: 0; }
+/* the last level (a window as short as 1366x768): the key keeps its place only on the names' row; where it would take a
+   row of its own, that row is given back, so that What waits stands whole above the foot (its meaning is in each dotted
+   mark's title and in All marks) */
+.ov-panel[data-fit="tight"] .wa-key.wa-key2 { display: none; }
+.ov-panel[data-fit="tight"] .wa-strip.wa-named2:has(.wa-key2):not(:has(.wa-mk-n2)) { padding-bottom: 15px; }
+.wa-grp { display: grid; gap: 2px; flex: 0 1 calc(var(--n) * 38px); min-width: 0; }
+.wa-grp-h {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted);
+  white-space: nowrap; overflow: hidden;
+}
+.wa-marks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; }
+.wa-mk-w { position: relative; display: grid; min-width: 0; }
+.wa-mk {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px; height: 26px; min-width: 0; padding: 0; border: 0; border-radius: var(--r-1);
+  background: var(--tint-1); color: var(--muted); cursor: pointer;
+  transition: background var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease);
+}
+.wa-mk:hover { background: var(--tint-3); }
+.wa-mk:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wa-mk[aria-pressed="true"] { background: var(--wa-here-wash); box-shadow: inset 0 0 0 1.5px var(--lk-here-mark); }
+.wa-mk-n {
+  position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font-family: var(--sans); font-size: var(--t-12); font-weight: 600; line-height: 14px; color: var(--ink);
+}
+.wa-mk-n.wa-mk-n2 { top: calc(100% + 18px); }
+.wa-strip-c.wa-named { padding-bottom: 15px; }
+.wa-strip-c.wa-named2 { padding-bottom: 31px; }
+.wa-s-passed { color: var(--muted); }
+.wa-s-unusual { color: var(--warn); }
+.wa-s-held, .wa-s-refused { color: var(--ink); }
+.wa-s-held.wa-t-bad { color: var(--bad); }
+.wa-s-notRun, .wa-s-notJudged { color: var(--muted); }
+.wa-mk.wa-s-passed .ico { opacity: .8; }
+.wa-checks-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+.wa-count { color: var(--muted); white-space: nowrap; }
+
+/* an ordinary day: the day's files, flow by flow, each a small picture of its last 28 days of rows and a press to it */
+.wa-sps { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--g); min-width: 0; --g: 8px; }
+.wa-spg { display: grid; gap: 4px; min-width: 0; flex: 0 0 auto; width: calc(var(--span, 1) * var(--cw, 90px) + (var(--span, 1) - 1) * var(--g)); max-width: 100%; }
+.wa-spg-h { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 16px; color: var(--muted); white-space: nowrap; }
+.wa-spg-m { display: grid; grid-template-columns: repeat(var(--span, 1), var(--cw, 90px)); gap: 6px var(--g); }
+.wa-sp {
+  display: grid; align-content: space-between; gap: 2px; min-width: 0; padding: 0; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink-2);
+  font: inherit; font-size: var(--t-12); line-height: 14px; text-align: left; cursor: pointer;
+  transition: background var(--d-2) var(--ease);
+}
+.wa-sp:hover { background: var(--tint-1); }
+.wa-sp:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 2px; }
+.wa-sp-n { min-width: 0; overflow-wrap: anywhere; }
+.wa-sp-svg { display: block; overflow: visible; }
+
+/* an ordinary day: a check pressed shows a mark a file */
+.wa-files { display: flex; align-items: center; gap: var(--s-2); min-width: 0; margin-top: var(--s-1); }
+.wa-files:empty { display: none; }
+.wa-files-h { flex: none; font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.wa-files-m { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.wa-fm { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 18px; }
+
+/* the small form, in a hover card */
+.wa-mini { display: block; overflow: visible; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-seg, .wa-mk, .wa-sp { transition: none; }
+}

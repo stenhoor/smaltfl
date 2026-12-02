@@ -1,0 +1,188 @@
+<!doctype html>
+<!--
+  The prototype's only page: open it as index.html#<scenario> (today-empty where the address names none).
+  It holds the frame's skeleton and the four hosts the runtime draws into (view, panel, sheet, toasts); js/shell.js
+  fills the rail, the bars and the tabs and calls App.start. The order of the stylesheets and scripts is BUILD.md
+  section 2. What stands in the rail, the bars and the view here (class sh-wait) is only the shape of what is
+  coming: the scripts take its place, and it is drawn only where they take a while to arrive.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Larkspur estate · smaltfl prototype</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23003399'/%3E%3Cpath d='M6 14.6a5 5 0 0 1 6 0 5 5 0 0 0 6 0M6 9.4a5 5 0 0 1 6 0 5 5 0 0 0 6 0' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+  // The theme someone chose, before the first paint, so that dark never flashes. Auto keeps no attribute.
+  try {
+    var kept = localStorage.getItem('three-jobs:theme');
+    if (kept === 'light' || kept === 'dark') document.documentElement.setAttribute('data-theme', kept);
+  } catch (e) { /* no storage here: the system's scheme decides */ }
+  // Which look: the one in force, unless the address asks for another (see below, where its sheet is loaded).
+  var asked = /[?&]look=([a-z0-9-]+)/.exec(location.search);
+  window.__look = asked ? asked[1] : 'night';
+  if (window.__look !== 'none') document.documentElement.setAttribute('data-look', window.__look);
+  // Parts of the overview being tried (app/tries/README.md): ?try=a,b,c loads tries/<id>/try.css and try.js for each,
+  // in order, after the look's own files; data-try="a b c" lets each sheet scope itself with [data-try~="<id>"].
+  var tried = /[?&]try=([^&#]*)/.exec(location.search);
+  window.__tries = tried ? decodeURIComponent(tried[1]).split(',').filter(function (t) { return /^[A-Za-z0-9-]+$/.test(t) && t !== 'none'; }) : [];
+  if (window.__tries.length) document.documentElement.setAttribute('data-try', window.__tries.join(' '));
+  // The look's theme and the contrast setting (looks/night/palettes.css), before the first paint: as chosen (the keys
+  // js/shell.js keeps them under, beside the scheme's), unless the address asks for one (?palette=ID, ?contrast=high or
+  // standard, for a picture). An id the sheet does not know is ignored; Cobalt, the default, is no attribute.
+  var PALETTES = ['cobalt', 'verdigris', 'walnut', 'pewter'], keptPalette = null, keptContrast = null;
+  try { keptPalette = localStorage.getItem('three-jobs:palette'); keptContrast = localStorage.getItem('three-jobs:contrast'); } catch (e) { /* no storage: the defaults */ }
+  var palette = /[?&]palette=([A-Za-z0-9-]+)/.exec(location.search), contrast = /[?&]contrast=([a-z]+)/.exec(location.search);
+  var paletteNow = palette && PALETTES.indexOf(palette[1]) >= 0 ? palette[1] : PALETTES.indexOf(keptPalette) >= 0 ? keptPalette : 'cobalt';
+  var contrastNow = contrast && (contrast[1] === 'high' || contrast[1] === 'standard') ? contrast[1] : keptContrast === 'high' ? 'high' : 'standard';
+  if (paletteNow !== 'cobalt') document.documentElement.setAttribute('data-palette', paletteNow);
+  if (contrastNow === 'high') document.documentElement.setAttribute('data-contrast', 'high');
+  // The accent (ruling 9): a theme's own (no attribute) or Brand blue (data-accent="brand": the look's smalt and
+  // cerulean over the theme's ground). Kept beside the theme's key; ?accent=brand or own overrides it for a picture. On
+  // Cobalt it changes nothing: Cobalt's own accents are the brand's.
+  var keptAccent = null;
+  try { keptAccent = localStorage.getItem('three-jobs:accent'); } catch (e) { /* no storage: the theme's own */ }
+  var accent = /[?&]accent=(brand|own)\b/.exec(location.search);
+  if ((accent ? accent[1] : keptAccent) === 'brand') document.documentElement.setAttribute('data-accent', 'brand');
+  window.__palette = { asked: !!palette, contrastAsked: !!contrast, accentAsked: !!accent };
+  // ?sources=N (21 to 5000): the stress picture, every calendar cell drawn as if N files came (views/home.js);
+  // &off=K, K of them off that day (the page reads it); the tag at the foot says both.
+  var sources = /[?&]sources=(\d+)/.exec(location.search), off = /[?&]off=(\d+)/.exec(location.search);
+  window.__sources = sources && +sources[1] >= 21 && +sources[1] <= 5000 ? +sources[1] : 0;
+  var stressOff = window.__sources && off && +off[1] >= 0 && +off[1] <= window.__sources ? +off[1] : null;
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/kit.css">
+<link rel="stylesheet" href="css/charts.css">
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/pipeline.css">
+<link rel="stylesheet" href="css/panel.css">
+<link rel="stylesheet" href="css/sheets.css">
+<link rel="stylesheet" href="css/outputs.css">
+<link rel="stylesheet" href="css/ask.css">
+<link rel="stylesheet" href="css/new.css">
+<link rel="stylesheet" href="css/more.css">
+<link rel="stylesheet" href="looks/night/look.css" id="look-css">
+<link rel="stylesheet" href="looks/night/palettes.css" id="palettes-css">
+<!-- The overview's parts (js/parts/README.md): the day cell, Why and What waits, each in files of its own. -->
+<link rel="stylesheet" href="css/parts/cell.css">
+<link rel="stylesheet" href="css/parts/why.css">
+<link rel="stylesheet" href="css/parts/waits.css">
+<script>
+  // The look in force is looks/night/ (process/overview-3.md): its sheet stands above, its script before the frame's.
+  // index.html?look=<id> opens another look that was tried (a folder of looks/), ?look=none the first look.
+  if (window.__look !== 'night') {
+    document.getElementById('look-css').disabled = true;
+    document.getElementById('palettes-css').disabled = true;
+    if (window.__look !== 'none') document.write('<link rel="stylesheet" href="looks/' + window.__look + '/look.css">');
+  }
+  // The tries' sheets, after the look's (see the head).
+  window.__tries.forEach(function (t) { document.write('<link rel="stylesheet" href="tries/' + t + '/try.css">'); });
+</script>
+</head>
+<body>
+<noscript><p style="margin:24px;font:15px/1.5 system-ui,sans-serif">A design prototype of smaltfl’s next interface, on made-up data. It needs JavaScript; the working demo is at <a href="../app/">../app/</a>.</p></noscript>
+
+<div class="sh-app" id="sh-app">
+  <!-- From 960 px: the rail, on the page's tone. -->
+  <aside class="sh-rail" id="sh-rail" aria-label="Larkspur estate">
+    <div class="sh-wait" aria-hidden="true">
+      <div class="sh-wait-row sh-wait-head"><i class="k-skel sh-wait-mark"></i><i class="k-skel k-skel-line sh-wait-name"></i></div>
+      <i class="k-skel sh-wait-field"></i>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-gap"></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+      <div class="sh-wait-row"><i class="k-skel sh-wait-ico"></i><i class="k-skel k-skel-line sh-wait-word"></i></div>
+    </div>
+  </aside>
+
+  <!-- Below 960 px: the top bar. -->
+  <header class="sh-top" id="sh-top">
+    <div class="sh-wait sh-wait-row sh-wait-head" aria-hidden="true"><i class="k-skel sh-wait-mark"></i><i class="k-skel k-skel-line sh-wait-name"></i></div>
+  </header>
+
+  <!-- The pane: one raised surface with a bar, the view and, beside or over it, the panel. -->
+  <main class="sh-pane" id="sh-pane">
+    <header class="sh-bar" id="sh-bar"><div class="sh-wait" aria-hidden="true"><i class="k-skel k-skel-line sh-wait-name"></i></div></header>
+    <div class="sh-body" id="sh-body" data-panel-mode="side">
+      <div class="sh-view" id="sh-view" data-mode="page">
+        <div class="sh-wait sh-wait-page" aria-hidden="true"><i class="k-skel sh-wait-title"></i><i class="k-skel k-skel-line sh-wait-line"></i><i class="k-skel k-skel-line sh-wait-line"></i></div>
+      </div>
+      <div class="sh-state" id="sh-state" role="status"></div>
+      <div class="sh-ghost" id="sh-ghost" aria-hidden="true" inert></div>
+      <div class="sh-veil" id="sh-veil"></div>
+      <aside class="sh-dock" id="sh-dock" aria-label="Details">
+        <button class="sh-b sh-grab" id="sh-grab" type="button" aria-label="Close"></button>
+        <div class="sh-panel" id="sh-panel"></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Below 960 px: five tabs. -->
+  <nav class="sh-tabs" id="sh-tabs" aria-label="Views">
+    <div class="sh-wait sh-wait-tabs" aria-hidden="true"><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i><i class="k-skel sh-wait-ico"></i></div>
+  </nav>
+</div>
+
+<!-- A sheet: a dialog over everything, on a scrim. -->
+<div class="sh-overlay" id="sh-overlay">
+  <div class="sh-dialog" id="sh-dialog">
+    <button class="sh-b sh-grab" id="sh-sheet-grab" type="button" aria-label="Close"></button>
+    <div class="sh-sheet" id="sh-sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
+  </div>
+</div>
+
+<!-- Toasts: bottom centre, a new one above the last. Each says itself (role="status"). -->
+<div class="sh-toasts" id="sh-toasts"></div>
+
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/core.js"></script>
+<script src="js/state.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/views/home.js"></script>
+<script src="js/views/pipeline.js"></script>
+<script src="js/panels/panel.js"></script>
+<script src="js/sheets/decide.js"></script>
+<script src="js/views/outputs.js"></script>
+<script src="js/views/status.js"></script>
+<script src="js/ask.js"></script>
+<script src="js/views/new.js"></script>
+<script src="js/views/model.js"></script>
+<script src="js/views/audit.js"></script>
+<script src="js/views/access.js"></script>
+<script src="js/sheets/rule.js"></script>
+<script>if (window.__look !== 'night' && window.__look !== 'none') document.write('<script src="looks/' + window.__look + '/look.js"><\/script>');</script>
+<script src="looks/night/look.js"></script>
+<script src="js/parts/cell.js"></script>
+<script src="js/parts/why.js"></script>
+<script src="js/parts/waits.js"></script>
+<script>
+  // The tries' scripts, after the look's and before the frame starts: each may fill window.OverviewParts.
+  window.__tries.forEach(function (t) { document.write('<script src="tries/' + t + '/try.js"><\/script>'); });
+  // The stress picture says so in a corner.
+  if (window.__sources) {
+    var tag = document.createElement('div');
+    tag.className = 'tj-stress';
+    tag.setAttribute('role', 'note');
+    tag.textContent = 'Stress picture: ' + window.__sources + ' sources' + (stressOff !== null ? ', ' + stressOff + ' off' : ' (the day’s 20 repeated)');
+    document.body.appendChild(tag);
+  }
+</script>
+<script src="js/shell.js"></script>
+</body>
+</html>

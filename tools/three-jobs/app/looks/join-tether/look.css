@@ -1,0 +1,101 @@
+/* looks/join-tether/look.css: "A leader line, done right". The page's look is the app's own; what changes is the join
+   between the selected day and the panel, and the marks of selection.
+
+   Colour, one job only here:
+     --lk-sel   selection: the selected cell's ring, the leader, its two dots, the Day tab's underline, the week strip's
+                selected day. smaltfl's layer colour (cerulean), so that the action blue is left for acts.
+   The leader is the selection colour at an alpha (--lk-lead), the dots and the ring at full strength. */
+
+:root[data-look="join-tether"] {
+  --lk-sel: #0b6a91; --lk-sel-rgb: 11 106 145;
+  --lk-lead: rgb(11 106 145 / .72);
+  /* a line that runs: the standard curve, so its travel is seen (the tokens' ease puts nine tenths of it in the
+     first third) */
+  --lk-draw: cubic-bezier(.4, 0, .2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="join-tether"]:not([data-theme="light"]) {
+    --lk-sel: #5cbde8; --lk-sel-rgb: 92 189 232;
+    --lk-lead: rgb(92 189 232 / .6);
+  }
+}
+:root[data-look="join-tether"][data-theme="dark"] {
+  --lk-sel: #5cbde8; --lk-sel-rgb: 92 189 232;
+  --lk-lead: rgb(92 189 232 / .6);
+}
+
+/* ── the selected day: a ring of the selection colour, set 2 px off the tile, 1 px wide (the leader's weight) by the well's own ground, so that it
+   never touches the rose of a day that waits ── */
+:root[data-look="join-tether"] .ov-day[aria-pressed="true"],
+:root[data-look="join-tether"] .ov-day[aria-pressed="true"]:hover,
+:root[data-look="join-tether"] .ov-day[aria-pressed="true"].is-on {
+  --ov-edge: 0 0 0 2px var(--well), 0 0 0 3px var(--lk-sel);
+}
+:root[data-look="join-tether"] .ov-day[aria-pressed="true"][data-tone="bad"],
+:root[data-look="join-tether"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover,
+:root[data-look="join-tether"] .ov-day[aria-pressed="true"][data-tone="bad"].is-on {
+  --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .7), 0 0 0 2px var(--well), 0 0 0 3px var(--lk-sel);
+}
+:root[data-look="join-tether"] .ov-tl-day[aria-pressed="true"],
+:root[data-look="join-tether"] .ov-tl-day[aria-pressed="true"][data-today] {
+  box-shadow: 0 0 0 2px var(--well), 0 0 0 3px var(--lk-sel);
+}
+:root[data-look="join-tether"] .ov-tl-day[aria-pressed="true"][data-out="waiting"] {
+  box-shadow: inset 0 0 0 1px rgb(var(--bad-rgb) / .7), 0 0 0 2px var(--well), 0 0 0 3px var(--lk-sel);
+}
+/* one column: the week strip does the join; its selected day takes the same colour */
+:root[data-look="join-tether"] .ov-wk-day[aria-pressed="true"],
+:root[data-look="join-tether"] .ov-wk-day[aria-pressed="true"][data-today],
+:root[data-look="join-tether"] .ov-wk-day[aria-pressed="true"][data-tone="bad"][data-today] {
+  --ov-edge: 0 0 0 2px var(--lk-sel);
+}
+
+/* ── the Day tab: its underline in the selection colour, so the words that repeat the cell carry its mark ── */
+:root[data-look="join-tether"] .ov-panel[data-face="day"] .ov-p-head .k-tabs-line { background: var(--lk-sel); }
+
+/* ── the leader ── */
+.lk-tether { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; pointer-events: none; display: none; }
+.lk-tether[data-on] { display: block; }
+.lk-t-line, .lk-t-from, .lk-t-to { position: absolute; display: block; }
+.lk-t-line { height: 1px; background: var(--lk-lead); transform-origin: 0 50%; }
+.lk-t-from, .lk-t-to { width: 5px; height: 5px; margin: -2px 0 0 -2.5px; border-radius: 50%; background: var(--lk-sel); }
+/* the dot on the panel's edge sits on its ring; a ring of the panel's own ground parts it from the edge */
+.lk-t-to { box-shadow: 0 0 0 1.5px var(--raise-bg); }
+
+/* drawn once: the bead, the line running out to the panel, the dot landing */
+.lk-tether[data-drawing] .lk-t-from { animation: lk-pop var(--d-2) var(--ease) both; }
+.lk-tether[data-drawing] .lk-t-line { animation: lk-run 300ms var(--lk-draw) 60ms both; }
+.lk-tether[data-drawing] .lk-t-to { animation: lk-pop var(--d-2) var(--ease) 320ms both; }
+.lk-tether[data-fading] { animation: lk-fade var(--d-2) linear both; }
+@keyframes lk-pop { from { opacity: 0; scale: .2; } }
+@keyframes lk-run { from { scale: 0 1; } }
+@keyframes lk-fade { from { opacity: 0; } }
+
+/* ── two columns: the panel runs the calendar's full height (from the month's head to the calendar's last row, or
+   the month before's under a young month) and scrolls inside, so a level leader reaches it from any week ── */
+@container ov (min-width: 860px) {
+  /* the weeks take the window's height (within a few pixels of the app's own rows), so that the panel, as tall as
+     the calendar, holds the paused morning's whole story without scrolling, and the two end on one line at the
+     window's foot rather than two thirds of the way down */
+  :root[data-look="join-tether"] .ov-stage { --ov-row: clamp(84px, calc((100dvh - 260px) / 5), 116px); }
+  :root[data-look="join-tether"] .ov-stage:not(:has(.ov-tl)) > .ov-panel,
+  :root[data-look="join-tether"] .ov-stage:has(.ov-before):not(:has(.ov-tl)) > .ov-panel {
+    align-self: stretch; contain: size; display: flex; flex-direction: column;
+  }
+  :root[data-look="join-tether"] .ov-stage:not(:has(.ov-tl)) > .ov-panel > .ov-p-head { flex: none; }
+  :root[data-look="join-tether"] .ov-stage:not(:has(.ov-tl)) > .ov-panel > .ov-panel-in {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  }
+}
+
+@container ov (min-width: 1040px) {
+  :root[data-look="join-tether"] .ov-stage { --ov-row: clamp(100px, calc((100dvh - 290px) / 5), 124px); }
+}
+/* the timeline: 4 px more air under "The day", so the leader's lane (the ring's foot) clears the row beneath */
+:root[data-look="join-tether"] .ov-tl-row[data-row="day"] { margin-bottom: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-tether[data-drawing] .lk-t-from, .lk-tether[data-drawing] .lk-t-line, .lk-tether[data-drawing] .lk-t-to { animation: none; }
+}

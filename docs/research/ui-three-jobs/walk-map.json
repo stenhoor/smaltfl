@@ -1,0 +1,6 @@
+[
+  {"name":"f01-map-paused","day":"Wed 27","view":"ontology","rects":["#dm-map"]},
+  {"name":"f02-map-paused-kind","day":"Wed 27","view":"ontology","viewFirst":true,"clicks":["#dm-map .node.kind[data-id=\"k:control\"]"]},
+  {"name":"f03-map-paused-file","day":"Wed 27","view":"ontology","viewFirst":true,"clicks":["#dm-map .node.ds[data-id=\"d:access_reviews\"]"]},
+  {"name":"f04-map-paused-rows","day":"Wed 27","view":"ontology","viewFirst":true,"clicks":["#dm-map .node.focus button[data-rows]"]}
+]

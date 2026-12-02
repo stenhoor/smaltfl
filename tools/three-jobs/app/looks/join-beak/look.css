@@ -1,0 +1,135 @@
+/* join-beak: "Band and beak". No line between the day and its panel: the panel is the selected week's sheet and
+   points at it. The selected week sits on a soft band (a surface, no stroke), the selected cell is ringed in cerulean
+   (the selection's own colour, so that the action blue is left for acts), and the panel's left edge grows a beak level
+   with that week, filled and edged exactly like the panel. The panel runs the calendar's full height so the beak can
+   reach every week; its head stays and its body scrolls. look.js places the band and the beak.
+
+   Colours added (everything else is the app's own look, unchanged):
+     --lk-sel        selection: the selected cell's ring, the selected timeline day, the active tab's line   #5CBDE8 / #0B6A91
+     --lk-band       the selected week (or the day's column): ink at 5 per cent, no hue                       ink .05 / ink .045
+     --lk-edge       the panel's 1 px edge as one opaque colour, shared by the beak so the two have no seam   #2C3139 / #EAEAEB
+*/
+
+:root[data-look="join-beak"] {
+  --lk-sel: #0b6a91;
+  --lk-sel-rgb: 11 106 145;
+  --lk-band: rgb(21 25 34 / .04);
+  --lk-edge: #eaeaeb;
+  --lk-move: 200ms;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="join-beak"]:not([data-theme="light"]) {
+    --lk-sel: #5cbde8;
+    --lk-sel-rgb: 92 189 232;
+    --lk-band: rgb(232 235 241 / .06);
+    --lk-edge: #2c3139;
+  }
+}
+:root[data-look="join-beak"][data-theme="dark"] {
+  --lk-sel: #5cbde8;
+  --lk-sel-rgb: 92 189 232;
+  --lk-band: rgb(232 235 241 / .06);
+  --lk-edge: #2c3139;
+}
+
+/* ── the selected cell: its ring in cerulean, outside the tile with a gap of ground, so a rose tile keeps its own
+      edge and the two hues never touch. The ring is an outline on the tile, so it follows the tile's radius. ── */
+
+:root[data-look="join-beak"] .ov-day::before { outline: 2px solid transparent; outline-offset: 2px; transition: background-color var(--d-1) var(--ease), box-shadow var(--d-2) var(--ease), outline-color var(--d-1) var(--ease); }
+:root[data-look="join-beak"] .ov-day[aria-pressed="true"]::before { outline-color: var(--lk-sel); }
+/* the selection no longer borrows the tile's edge: the edge goes back to what the day is (today, waiting, or none) */
+:root[data-look="join-beak"] .ov-day[aria-pressed="true"],
+:root[data-look="join-beak"] .ov-day[aria-pressed="true"]:hover,
+:root[data-look="join-beak"] .ov-day[aria-pressed="true"].is-on { --ov-edge: 0 0 0 0 transparent; }
+:root[data-look="join-beak"] .ov-day[aria-pressed="true"][data-today] { --ov-edge: 0 0 0 1.5px rgb(var(--ink-rgb) / .72); }
+:root[data-look="join-beak"] .ov-day[aria-pressed="true"][data-tone="bad"],
+:root[data-look="join-beak"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover,
+:root[data-look="join-beak"] .ov-day[aria-pressed="true"][data-tone="bad"].is-on { --ov-edge: inset 0 0 0 1px rgb(var(--bad-rgb) / .38); }
+:root[data-look="join-beak"] .ov-day[aria-pressed="true"][data-tone="bad"][data-today] { --ov-edge: 0 0 0 1.5px var(--bad); }
+/* with the today edge (1.5 px outside the tile) the ring stands a step further out, keeping the gap */
+:root[data-look="join-beak"] .ov-day[aria-pressed="true"][data-today]::before { outline-offset: 3.5px; }
+/* the month before's short rows: the ring closer in, so it stays inside its row */
+:root[data-look="join-beak"] .ov-bgrid .ov-day::before { outline-offset: 1px; }
+:root[data-look="join-beak"] .ov-bgrid .ov-day[aria-pressed="true"][data-today]::before { outline-offset: 2px; }
+
+/* the timeline's day: the same ring, outside its box */
+:root[data-look="join-beak"] .ov-tl-day { outline: 2px solid transparent; outline-offset: 2px; }
+:root[data-look="join-beak"] .ov-tl-day[aria-pressed="true"],
+:root[data-look="join-beak"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: none; outline-color: var(--lk-sel); }
+:root[data-look="join-beak"] .ov-tl-day[aria-pressed="true"][data-today] { box-shadow: 0 0 0 1.5px rgb(var(--ink-rgb) / .72); outline-offset: 3px; }
+:root[data-look="join-beak"] .ov-tl-day[aria-pressed="true"][data-today][data-out="waiting"] { box-shadow: 0 0 0 1.5px var(--bad); }
+:root[data-look="join-beak"] .ov-tl-day:focus-visible { outline-style: dashed; outline-color: var(--action); }
+
+/* the week strip (one column) keeps its work; only its selection takes the selection's colour */
+:root[data-look="join-beak"] .ov-wk-day[aria-pressed="true"],
+:root[data-look="join-beak"] .ov-wk-day[aria-pressed="true"][data-today],
+:root[data-look="join-beak"] .ov-wk-day[aria-pressed="true"][data-tone="bad"][data-today] { --ov-edge: 0 0 0 2px var(--lk-sel); }
+
+/* the panel's tabs: the active tab's line is the selection's too (the Day tab repeats the cell) */
+:root[data-look="join-beak"] .ov-p-head .k-tabs-line { background: var(--lk-sel); }
+
+/* ── the band: a surface behind the selected week (or the day's column), placed by look.js ── */
+
+:root[data-look="join-beak"] .lk-band {
+  position: absolute; left: 0; top: 0; z-index: 0; width: 0; height: 0;
+  border-radius: var(--r-2); background: var(--lk-band);
+  pointer-events: none; opacity: 0;
+  transition: opacity var(--d-2) var(--ease);
+}
+:root[data-look="join-beak"] .lk-band[data-on] { opacity: 1; }
+:root[data-look="join-beak"] .lk-band.is-moving { transition: transform var(--lk-move) var(--ease), width var(--lk-move) var(--ease), opacity var(--d-2) var(--ease); }
+:root[data-look="join-beak"] .ov-tl > .lk-band { border-radius: var(--r-1); }
+/* the cells stand over the band */
+:root[data-look="join-beak"] .ov-grid > .ov-day, :root[data-look="join-beak"] .ov-grid > .ov-blank { position: relative; z-index: 1; }
+:root[data-look="join-beak"] .ov-grid > .ov-day:focus-visible { z-index: 2; }
+:root[data-look="join-beak"] .ov-grid > .ov-ev { position: relative; z-index: 2; }
+:root[data-look="join-beak"] .ov-tl-row { position: relative; z-index: 1; }
+
+/* ── the beak: an SVG on the panel's left edge, the panel's fill with the panel's edge along its two outer sides ── */
+
+:root[data-look="join-beak"] .lk-beak {
+  position: absolute; left: -13px; top: 0; z-index: 3; width: 16px; height: 40px; overflow: visible;
+  pointer-events: none; opacity: 0;
+  transition: opacity var(--d-2) var(--ease);
+}
+:root[data-look="join-beak"] .lk-beak[data-on] { opacity: 1; }
+:root[data-look="join-beak"] .lk-beak.is-moving { transition: transform var(--lk-move) var(--ease), opacity var(--d-2) var(--ease); }
+:root[data-look="join-beak"] .lk-beak > .lk-fill { fill: var(--raise-bg); stroke: none; }
+:root[data-look="join-beak"] .lk-beak > .lk-line { fill: none; stroke: var(--lk-edge); stroke-width: 1; stroke-linejoin: round; }
+
+/* ── the panel, in two columns: the calendar's full height, its head kept, its body scrolling ── */
+
+:root[data-look="join-beak"] .ov-panel { box-shadow: 0 0 0 1px var(--lk-edge), 0 1px 2px rgb(0 0 0 / .05), 0 4px 10px -4px rgb(var(--ink-rgb) / .10); }
+@media (prefers-color-scheme: dark) {
+  :root[data-look="join-beak"]:not([data-theme="light"]) .ov-panel { box-shadow: 0 0 0 1px var(--lk-edge), 0 1px 2px rgb(0 0 0 / .3), 0 6px 14px -6px rgb(0 0 0 / .4); }
+}
+:root[data-look="join-beak"][data-theme="dark"] .ov-panel { box-shadow: 0 0 0 1px var(--lk-edge), 0 1px 2px rgb(0 0 0 / .3), 0 6px 14px -6px rgb(0 0 0 / .4); }
+
+@container ov (min-width: 860px) {
+  /* the panel adds no height of its own: it is stretched to the column (the month's head to the calendar's foot) */
+  :root[data-look="join-beak"] .ov-stage > .ov-panel,
+  :root[data-look="join-beak"] .ov-stage:has(.ov-before) > .ov-panel {
+    align-self: stretch; contain: size; min-height: 480px;
+    display: flex; flex-direction: column;
+  }
+  :root[data-look="join-beak"] .ov-panel > .ov-p-head { flex: none; }
+  :root[data-look="join-beak"] .ov-panel > .ov-panel-in {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: rgb(var(--ink-rgb) / .18) transparent;
+    border-radius: 0 0 var(--r-3) var(--r-3);
+  }
+  /* more below: a short fade at the foot, the panel's own fill (alpha only) */
+  :root[data-look="join-beak"] .ov-panel::after {
+    content: ""; position: absolute; left: 1px; right: 1px; bottom: 0; height: 32px; z-index: 2;
+    border-radius: 0 0 var(--r-3) var(--r-3);
+    background: linear-gradient(to bottom, rgb(from var(--raise-bg) r g b / 0), var(--raise-bg));
+    pointer-events: none; opacity: 0; transition: opacity var(--d-2) var(--ease);
+  }
+  :root[data-look="join-beak"] .ov-panel[data-lk-more]::after { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="join-beak"] .lk-band, :root[data-look="join-beak"] .lk-beak,
+  :root[data-look="join-beak"] .lk-band.is-moving, :root[data-look="join-beak"] .lk-beak.is-moving,
+  :root[data-look="join-beak"] .ov-day::before { transition: none; }
+}
