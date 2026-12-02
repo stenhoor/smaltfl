@@ -1,15 +1,19 @@
 /* coffee.css: the coffee company's own pages (coffee/views/start.js, coffee/views/empty.js). Prefix .cf-.
 
-   Tokens only: the kit's surfaces and the look's own (--lk-card, --lk-tile, --lk-mark, --lk-here-mark, --lk-label).
-   Data marks are the look's solid mark colour (--lk-mark), 3:1 against the card in both schemes; a file waiting is that
-   mark hollow and dashed, a file taken in the same mark solid, so a state is never told by colour alone. Where you are
-   (the file open) is the look's cerulean corners. Nothing here is rose: nothing waits for a decision.
+   Tokens only. Colour has jobs (COFFEE.md, the overview), each said with a shape or a number too, never by colour alone:
+     cerulean  --lk-here, --lk-here-mark, --lk-here-rgb   a file that waits (dashed, a soft fill), NEW (a dot), the open
+                                                           file's corner brackets
+     data ink  --lk-data-strong, --lk-data                a file taken in (solid, with a check), the pictures' bars
+     amber     --warn, --warn-wash, --lk-mark-warn        what to look at before trusting a file: a dialect that is not
+                                                           plain, a key that repeats, blanks, values below zero, numbers
+                                                           written in scientific notation, a file late or sent again
+     the action blue                                      the one filled button, the kit's primary
+   Nothing here is rose and nothing green: nothing waits for a decision, nothing has been found sound.
 
-   Layout. Base, a phone: the headline, the folder (it scrolls sideways inside its own box), the file, the page
-   scrolling. From 960 px the page fills the view's height (the view host is then the scroller and has a height of its
-   own): the folder at the left and the file at the right, each scrolling on its own, their scrollbars' room kept so
-   that nothing laid out by width changes when one comes. The folder's own room (a container) decides how much a
-   source's label and a day's column say. */
+   Layout. Base, a phone: the headline, the folder (its days scroll sideways inside its own box, the names fixed), the
+   file, the page scrolling; the file's head with Take it in sticks under the top bar. From 960 px the view is the
+   scroller. From 1360 px the folder and the file stand side by side, each as tall as the view and scrolling on its own;
+   the folder's width is what its days need (start.js's plan, --cf-fw), between 28% and 45% of the stage. */
 
 /* the label face: short labels, uppercase */
 .cf-label { font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
@@ -19,126 +23,185 @@
 .sh-flows-none { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; padding: 0 var(--s-2); color: var(--muted); font-size: var(--t-13); }
 
 /* ───────────────────────────────────────────────────────────────────────────────────────────────── the page ── */
-.cf { display: flex; flex-direction: column; gap: var(--s-4); max-width: 3120px; margin: 0 auto; min-width: 0; }
+.cf { display: flex; flex-direction: column; gap: var(--s-4); max-width: 3120px; margin: 0 auto; min-width: 0; padding-bottom: var(--s-5); }
 .cf-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-2) var(--s-5); min-width: 0; }
 .cf-headline { margin: 0; }
 .cf-headline > span { display: block; font-size: var(--t-17); font-weight: 500; letter-spacing: -0.01em; margin-top: 4px; }
 .cf-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-width: 0; }
 
 .cf-folder, .cf-file { position: relative; min-width: 0; border-radius: var(--r-3); background: var(--lk-card, var(--well)); box-shadow: var(--lk-card-edge, 0 0 0 1px var(--hair)); }
-.cf-folder { display: flex; flex-direction: column; container: cf-folder / inline-size; padding: var(--s-4) 0 var(--s-3); }
-.cf-file { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-4); }
+.cf-folder { display: flex; flex-direction: column; padding: var(--s-4) 0 var(--s-2); }
+.cf-file { container: cf-file / inline-size; display: flex; flex-direction: column; gap: var(--s-4); padding: 0 var(--s-4) var(--s-5); --cf-fpad: var(--s-4); }
 
 @media (min-width: 960px) {
   .sh-view:has(> .cf) { scrollbar-gutter: stable; }
-  .cf { height: 100%; }
-  .cf-stage { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .cf-file { overflow: hidden auto; scrollbar-gutter: stable; scrollbar-width: thin; overscroll-behavior: contain; padding: var(--s-5) var(--s-5) var(--s-6); }
-  .cf-folder { min-height: 0; }
+  .cf { padding-bottom: 0; }
+  .cf-file { padding: 0 var(--s-5) var(--s-6); --cf-fpad: var(--s-5); }
 }
-/* from a wide view the two stand side by side, both as tall as the view */
+/* side by side: the folder as wide as its days need, the file the rest; each scrolls on its own */
 @media (min-width: 1360px) {
-  .cf-stage { grid-template-columns: minmax(520px, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); gap: var(--s-5); }
-  .cf-folder { overflow: hidden; }
-}
-@media (min-width: 2400px) {
-  .cf-stage { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); }
+  .cf { height: 100%; }
+  .cf-stage { flex: 1 1 auto; min-height: 0; grid-template-columns: var(--cf-fw, 40%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--s-5); }
+  .cf-folder { min-height: 0; overflow: hidden; }
+  .cf-file { overflow: hidden auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
 }
 
 /* a section's head: its title, its figures, its key */
 .cf-sec-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); padding: 0 var(--s-4) var(--s-3); }
 .cf-sec-t { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-15); font-weight: 600; color: var(--ink); }
-.cf-sec-t > .ico { color: var(--muted); }
-.cf-figs { display: inline-flex; align-items: baseline; gap: var(--s-4); }
+.cf-sec-t > .ico { color: var(--lk-here-mark); }
+.cf-figs { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4); }
 .cf-fig { display: inline-flex; align-items: baseline; gap: 6px; }
 .cf-fig > b { font-family: var(--mono); font-size: var(--t-15); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-.cf-legend { display: inline-flex; align-items: center; gap: var(--s-4); margin-left: auto; }
+.cf-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); margin-left: auto; }
 .cf-key { display: inline-flex; align-items: center; gap: 6px; }
-
+.cf-paper-key { width: 12px; height: 16px; }
 
 /* ──────────────────────────────────────────────────────────────────────────────────────────────── the folder ── */
-.cf-grid-scroll { flex: 1 1 auto; min-height: 0; overflow: auto hidden; scrollbar-width: thin; overscroll-behavior-x: contain; padding: 0 var(--s-4); }
-@media (min-width: 1360px) { .cf-grid-scroll { overflow: auto; scrollbar-gutter: stable; } }
-.cf-grid {
-  --cf-lab: 132px; --cf-colw: 14px; --cf-on: 30px; --cf-row: 52px; --cf-pw: 14px; --cf-ph0: 12px; --cf-ph1: 18px;
-  display: grid; grid-auto-rows: auto; align-items: stretch; min-width: 0;
-}
-@container cf-folder (min-width: 600px) { .cf-grid { --cf-lab: 196px; --cf-colw: 16px; --cf-on: 28px; --cf-row: 54px; --cf-pw: 17px; --cf-ph0: 14px; --cf-ph1: 22px; } }
-@container cf-folder (min-width: 900px) { .cf-grid { --cf-lab: 240px; --cf-colw: 26px; --cf-on: 44px; --cf-row: 70px; --cf-pw: 22px; --cf-ph0: 16px; --cf-ph1: 28px; } }
-@container cf-folder (min-width: 1300px) { .cf-grid { --cf-lab: 270px; --cf-colw: 34px; --cf-on: 60px; --cf-row: 74px; --cf-pw: 26px; --cf-ph0: 16px; --cf-ph1: 36px; } }
+.cf-grid-scroll { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 12px; overscroll-behavior-x: contain; }
+.cf-grid-scroll[data-scroll] { overflow-x: auto; scroll-snap-type: x mandatory; }
+@media (min-width: 1360px) { .cf-grid-scroll { overflow-y: auto; scrollbar-gutter: stable; } }
+.cf-grid { --cf-row: 40px; display: grid; grid-auto-rows: auto; align-items: stretch; min-width: 0; }
+.cf-grid[data-roomy] { --cf-row: 48px; }
+/* more days than fit: the grid as wide as its days, so the names (sticky) stay at the left however far it scrolls */
+.cf-grid[data-scroll] { width: max-content; }
 
-/* the corner and the days' heads stay at the top while the rows scroll */
-.cf-corner, .cf-dayh { position: sticky; top: 0; z-index: 2; background: var(--lk-card, var(--well)); }
-.cf-corner { left: 0; z-index: 3; display: flex; align-items: flex-end; padding: 0 var(--s-2) 6px 0; }
-.cf-dayh { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding: 0 0 6px; box-shadow: inset 0 -1px 0 var(--hair); }
-.cf-dayh > .cf-label { font-size: 11px; }
-.cf-dayn { font-family: var(--mono); font-size: var(--t-13); font-weight: 500; line-height: 18px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* the corner and the days' heads stay at the top while the rows scroll; the names stay at the left */
+.cf-corner, .cf-dayh { position: sticky; top: 0; z-index: 2; background-color: var(--lk-card, var(--well)); }
+.cf-corner { left: 0; z-index: 4; box-shadow: -12px 0 0 var(--lk-card, var(--well)); display: flex; align-items: flex-end; padding: 0 var(--s-2) 8px 0; }
+.cf-dayh { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; height: 58px; padding: 0 0 6px; box-shadow: inset 0 -1px 0 var(--hair-2); scroll-snap-align: start; }
+.cf-dayh[data-size="wide"] { align-items: flex-start; padding-left: 10px; }
+.cf-dayh-new { display: inline-flex; align-items: center; gap: 4px; height: 16px; }
+.cf-new-word { color: var(--lk-here); }
+.cf-dayh-l { display: inline-flex; align-items: baseline; gap: 6px; }
+.cf-dayh-l > .cf-label { color: var(--ink-2); }
+.cf-dayn { font-family: var(--mono); font-size: var(--t-13); font-weight: 500; line-height: 18px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cf-dayh[data-size="slim"] .cf-dayn, .cf-dayh[data-size="tail"] .cf-dayn { font-size: var(--t-12); color: var(--ink-2); }
+.cf-dayh[data-tail] .cf-dayn { color: var(--muted); }
 .cf-dayh[data-weekend] .cf-dayn { color: var(--muted); }
-@container cf-folder (max-width: 899px) { .cf-dayh:not([data-in]):not([data-today]) > .cf-label { visibility: hidden; } .cf-dayh:not([data-in]) .cf-dayn { font-size: var(--t-12); } }
-.cf-dayh[data-today] { box-shadow: inset 0 -2px 0 var(--ink-2); }
-.cf-dayh[data-today] .cf-dayn { color: var(--ink); font-weight: 600; }
+.cf-tick { display: block; width: 1px; height: 5px; margin-bottom: 6px; background: var(--edge-control); opacity: .55; }
+.cf-dayh[data-fresh] { box-shadow: inset 0 -2px 0 var(--lk-here-mark); }
 
-/* a group: its name over its rows */
-.cf-group { position: sticky; left: 0; display: flex; align-items: center; gap: var(--s-2); padding: var(--s-4) 0 var(--s-1); }
+/* the NEW mark: a cerulean dot */
+.cf-new-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: var(--r-full); background: var(--lk-here-mark); box-shadow: 0 0 0 2px var(--lk-card, var(--well)); }
+
+/* a group: its name over its rows, the name staying at the left */
+.cf-group { padding: var(--s-4) 0 var(--s-1); }
+.cf-group-l { position: sticky; left: 0; display: inline-flex; align-items: center; gap: var(--s-2); padding-right: var(--s-2); background: var(--lk-card, var(--well)); box-shadow: -12px 0 0 var(--lk-card, var(--well)); }
+.cf-group-l > .cf-label { color: var(--ink-2); }
 .cf-group-n { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
 
-/* a source: its name, who sends it, how its files are written */
-.cf-src { position: sticky; left: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px var(--s-2);
-  min-height: var(--cf-row); padding: 6px var(--s-3) 6px 0; background: var(--lk-card, var(--well)); box-shadow: inset 0 -1px 0 var(--hair); }
-.cf-src-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-13); font-weight: 500; line-height: 18px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cf-src-tick { flex: none; color: var(--ok); }
-.cf-src-meta { grid-column: 1; display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
-.cf-src-meta > .cf-label { overflow: hidden; text-overflow: ellipsis; }
-.cf-src-n { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
-@container cf-folder (max-width: 599px) { .cf-src-n { display: none; } }
+/* a source: its name, how its files are written (chips), who sends it (gives way first) */
+.cf-src { position: sticky; left: 0; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0;
+  min-height: var(--cf-row); padding: 4px var(--s-3) 4px 0; background: var(--lk-card, var(--well)); box-shadow: inset 0 -1px 0 var(--hair), -12px 0 0 var(--lk-card, var(--well)), 6px 0 8px -8px rgb(var(--lk-shade-rgb, 0 0 0) / .6); }
+.cf-src-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-13); font-weight: 500; line-height: 18px; color: var(--ink); white-space: nowrap; }
+.cf-src-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cf-src-done { display: inline-flex; align-items: center; gap: 2px; flex: none; color: var(--ink-2); }
+.cf-src-tick { color: var(--ink); }
+.cf-src-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cf-src-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-/* how a file is written: chips of the thing itself */
+/* how a file is written: chips of the thing itself; one to look at is amber */
 .cf-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
-.cf-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: var(--r-1); background: var(--tint-2); box-shadow: inset 0 0 0 1px var(--hair);
+.cf-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--r-1); background: var(--tint-2); box-shadow: inset 0 0 0 1px var(--hair-2);
   font-family: var(--mono); font-size: var(--t-12); font-weight: 500; line-height: 1; color: var(--ink-2); white-space: pre; }
-.cf-chips-sm { flex-wrap: wrap; justify-content: flex-end; max-width: 72px; }
+.cf-chip[data-odd] { color: var(--warn); background: var(--warn-wash); box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / .5); }
+.cf-chip-key { color: var(--ink); }
+.cf-chips-sm { flex: none; flex-wrap: nowrap; gap: 3px; }
 .cf-chips-sm > .cf-chip { height: 18px; padding: 0 5px; }
 
 /* a day of a source: its tiles, or a place */
-.cf-cell { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; min-height: var(--cf-row); padding: 6px 1px 6px; box-shadow: inset 0 -1px 0 var(--hair); }
+.cf-cell { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: var(--cf-row); padding: 4px 1px; box-shadow: inset 0 -1px 0 var(--hair); }
+.cf-cell[data-size="wide"] { flex-direction: column; align-items: stretch; justify-content: center; padding: 4px 4px; }
+.cf-cell[data-size="mid"][data-n] { gap: 0; }
 .cf-cell[data-weekend], .cf-dayh[data-weekend] { background-color: var(--tint-1); }
-.cf-cell[data-in] { background-image: linear-gradient(rgb(var(--lk-data-rgb, var(--action-rgb)) / .05), rgb(var(--lk-data-rgb, var(--action-rgb)) / .05)); }
-.cf-keep { flex: none; }
-.cf-cell[data-today] { box-shadow: inset 0 -1px 0 var(--hair), inset 1px 0 0 var(--hair-2); }
 
-/* a file: a paper, hollow and dashed while it waits, solid once taken in; its height its rows */
-.cf-tile { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 22px; padding: 4px 3px 0; border-radius: var(--r-1);
-  color: var(--muted); cursor: pointer; transition: background-color var(--d-1) var(--ease); }
+/* a file: a paper, dashed cerulean while it waits, solid data ink once taken in */
+.cf-tile { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; min-height: 30px; padding: 0; border-radius: var(--r-1); color: var(--muted); cursor: pointer;
+  transition: background-color var(--d-1) var(--ease); }
 .cf-tile:hover { background: var(--tint-2); }
-.cf-tile:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: 1px; }
-.cf-paper { display: block; width: var(--cf-pw, 14px); height: calc(var(--cf-ph0, 12px) + var(--cf-ph1, 18px) * var(--r, .5)); overflow: visible; transition: transform var(--d-2) var(--ease); }
-.cf-paper[data-small] { width: calc(var(--cf-pw, 14px) * .72); height: calc((var(--cf-ph0, 12px) + var(--cf-ph1, 18px) * var(--r, .5)) * .8); }
-.cf-key .cf-paper { width: 10px; height: 14px; }
-.cf-paper-body { fill: none; stroke: var(--lk-mark, var(--chart-ink)); stroke-width: 1.5; stroke-dasharray: 3 2; stroke-linejoin: round; }
-.cf-paper-fold { fill: none; stroke: var(--lk-mark, var(--chart-ink)); stroke-width: 1.25; stroke-linejoin: round; }
-.cf-paper[data-taken] .cf-paper-body { fill: var(--lk-mark, var(--chart-ink)); stroke-dasharray: none; }
+.cf-tile:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: 5px; }
+.cf-tile-mark { position: relative; display: inline-flex; flex: none; }
+.cf-paper { display: block; width: 18px; height: 23px; overflow: visible; }
+.cf-paper-body { fill: rgb(var(--lk-here-rgb) / .16); stroke: var(--lk-here-mark); stroke-width: 1.5; stroke-dasharray: 3 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.cf-paper-fold { fill: none; stroke: var(--lk-here-mark); stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.cf-paper[data-taken] .cf-paper-body { fill: var(--lk-data-strong); stroke: var(--lk-data-strong); stroke-dasharray: none; }
 .cf-paper[data-taken] .cf-paper-fold { stroke: var(--lk-card, var(--surface)); }
-.cf-tile-n { font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; line-height: 14px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
-@container cf-folder (max-width: 599px) { .cf-tile-n { display: none; } .cf-tile { padding-bottom: 2px; } }
-.cf-tile-v { position: absolute; top: -6px; right: -4px; font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; line-height: 14px; color: var(--ink-2); }
-.cf-tile-late { position: absolute; top: -4px; left: -3px; color: var(--ink-2); background: var(--lk-card, var(--well)); border-radius: var(--r-full); }
-.cf-tile[data-open] .cf-tile-n { color: var(--ink); }
-/* the file open: the look's corners round it, over a wash (where you are) */
-.cf-tile[data-open] { background: rgb(var(--lk-here-rgb, var(--action-rgb)) / .12); }
-.cf-tile[data-open]::after { content: ""; position: absolute; inset: -3px; pointer-events: none; --c: var(--lk-here-mark, var(--action)); --a: 7px; --t: 2px;
+.cf-tile-mark > .cf-new-dot { position: absolute; top: -3px; left: -4px; }
+.cf-tile-tick { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: var(--r-full); background: var(--ink); color: var(--lk-card, var(--surface)); }
+
+/* wide: the paper, a bar of its rows (one scale for the folder), its rows and its size */
+.cf-tile[data-size="wide"] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: 4px 10px; width: 100%; min-height: 38px; padding: 4px 8px 4px 6px; text-align: left; }
+.cf-tile[data-size="wide"] > .cf-tile-mark { grid-column: 1; grid-row: 1 / span 2; }
+.cf-tile[data-size="wide"] > .cf-tile-bar { grid-column: 2; grid-row: 1; }
+.cf-tile[data-size="wide"] > .cf-tile-nums { grid-column: 2; grid-row: 2; }
+.cf-tile[data-size="wide"]:not(:has(.cf-tile-bar)) > .cf-tile-nums { grid-row: 1 / span 2; }
+/* the bar: a file's rows against its source's largest so far (a track no longer than reads as one bar) */
+.cf-tile-bar { position: relative; display: block; height: 6px; max-width: 240px; border-radius: 3px; background: var(--tint-2); }
+.cf-tile-bar > i { position: absolute; left: 0; top: 0; bottom: 0; width: max(2px, calc(var(--r) * 100%)); border-radius: 3px; background: var(--lk-data-strong); }
+.cf-tile-bar[data-zero] > i { display: none; }
+.cf-bar-key { display: inline-block; width: 28px; height: 5px; }
+/* when it came: at the tile's end where there is room (the cell is the container) */
+.cf-cell[data-size="wide"] { container-type: inline-size; }
+.cf-tile-at { grid-column: 3; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: var(--t-12); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cf-tile-at[data-late] { color: var(--warn); }
+@container (max-width: 259px) { .cf-tile-at { display: none; } }
+@container (max-width: 151px) { .cf-tile[data-size="wide"] .cf-tile-nums > span { display: none; } }
+.cf-tile-nums { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
+.cf-tile-nums > b { font-family: var(--mono); font-size: var(--t-13); font-weight: 600; line-height: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cf-tile-nums > span { font-family: var(--mono); font-size: var(--t-12); line-height: 16px; color: var(--muted); }
+/* tall rows (a tall box): the wide tiles grow */
+.cf-grid[data-tall] .cf-tile[data-size="wide"] { min-height: 52px; gap: 6px 12px; }
+.cf-grid[data-tall] .cf-tile[data-size="wide"] .cf-paper { width: 26px; height: 33px; }
+.cf-grid[data-tall] .cf-tile-bar { height: 10px; max-width: 320px; border-radius: 5px; }
+.cf-grid[data-tall] .cf-bar-key, .cf-legend .cf-bar-key { height: 5px; max-width: none; border-radius: 3px; }
+.cf-grid[data-tall] .cf-tile-at { font-size: var(--t-13); line-height: 20px; }
+.cf-grid[data-tall] .cf-tile-bar > i { border-radius: 5px; }
+.cf-grid[data-tall] .cf-tile-nums > b { font-size: var(--t-15); line-height: 20px; }
+.cf-grid[data-tall] .cf-tile-nums > span { font-size: var(--t-13); line-height: 20px; }
+.cf-grid[data-tall] .cf-tile[data-size="mid"] .cf-paper { width: 18px; height: 23px; }
+.cf-grid[data-tall] .cf-tile[data-size="slim"] .cf-paper { width: 13px; height: 17px; }
+/* mid: the paper over its rows */
+.cf-tile[data-size="mid"] { flex-direction: column; gap: 2px; padding: 3px 2px 1px; }
+.cf-tile[data-size="mid"] .cf-paper { width: 15px; height: 19px; }
+.cf-tile[data-size="mid"] .cf-tile-nums > b { font-size: var(--t-12); font-weight: 500; color: var(--ink-2); }
+.cf-tile[data-size="mid"] .cf-tile-bar { width: 34px; height: 3px; border-radius: 2px; }
+.cf-tile[data-size="mid"] .cf-tile-bar > i { border-radius: 2px; }
+.cf-cell[data-size="mid"][data-n] .cf-tile .cf-tile-bar { display: none; }
+.cf-cell[data-size="mid"][data-n] .cf-tile .cf-tile-nums { display: none; }
+/* slim: a paper mark alone; the button the column's whole width */
+.cf-tile[data-size="slim"] { width: 100%; min-width: 16px; }
+.cf-tile[data-size="slim"] .cf-paper { width: 11px; height: 14px; }
+.cf-cell[data-size="slim"][data-n] { flex-direction: column; }
+.cf-cell[data-size="slim"][data-n] .cf-tile { min-height: 18px; }
+
+/* late and again: amber corner badges, inside the tile, over no neighbour */
+.cf-badges { position: absolute; top: 1px; right: 2px; display: inline-flex; align-items: center; gap: 2px; pointer-events: none; }
+.cf-badge { display: inline-flex; align-items: center; height: 16px; padding: 0 3px; border-radius: var(--r-1); background: var(--warn-wash); color: var(--warn);
+  font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; line-height: 1; box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / .5); }
+.cf-badges[data-size="mid"] { top: 0; right: 0; }
+.cf-badges[data-size="mid"] .cf-badge { height: 14px; padding: 0 2px; }
+.cf-badges[data-size="slim"] { top: 1px; right: 0; }
+.cf-badges[data-size="slim"] .cf-badge { width: 6px; height: 6px; padding: 0; border-radius: var(--r-full); background: var(--warn); box-shadow: none; }
+.cf-badges[data-size="slim"] .cf-badge > .ico { display: none; }
+
+/* the file open: the look's cerulean corners round it, over a soft wash (where you are) */
+.cf-tile[data-open] { background: rgb(var(--lk-here-rgb) / .14); }
+.cf-tile[data-open]::after { content: ""; position: absolute; inset: -2px; pointer-events: none; --c: var(--lk-here-mark); --a: 9px; --t: 2.5px;
   background:
     linear-gradient(var(--c), var(--c)) top left / var(--a) var(--t), linear-gradient(var(--c), var(--c)) top left / var(--t) var(--a),
     linear-gradient(var(--c), var(--c)) top right / var(--a) var(--t), linear-gradient(var(--c), var(--c)) top right / var(--t) var(--a),
     linear-gradient(var(--c), var(--c)) bottom left / var(--a) var(--t), linear-gradient(var(--c), var(--c)) bottom left / var(--t) var(--a),
     linear-gradient(var(--c), var(--c)) bottom right / var(--a) var(--t), linear-gradient(var(--c), var(--c)) bottom right / var(--t) var(--a);
   background-repeat: no-repeat; }
+.cf-tile[data-size="slim"][data-open]::after { --a: 5px; --t: 2px; inset: 0; }
 
 /* a day still to come, or one that came without a file: a faint place where a file would stand */
-.cf-place { display: inline-grid; place-items: center; width: 14px; height: 18px; margin-bottom: 2px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--muted); }
-.cf-place[data-due] { box-shadow: none; outline: 1.5px dashed var(--edge-control); outline-offset: -1.5px; }
-.cf-place[data-later] { width: 4px; height: 4px; margin-bottom: calc(var(--cf-ph0, 12px) / 2); border-radius: var(--r-full); box-shadow: none; background: var(--edge-control); opacity: .7; }
+.cf-place { display: inline-grid; place-items: center; width: 11px; height: 14px; border-radius: 2px; color: var(--muted); }
+.cf-place[data-due] { outline: 1.5px dashed var(--edge-control); outline-offset: -1.5px; }
+.cf-place[data-later] { width: 4px; height: 4px; border-radius: var(--r-full); background: var(--edge-control); opacity: .6; }
+.cf-place[data-first] { width: 13px; height: 18px; color: var(--ink-2); }
 .cf-key > .cf-place[data-later] { margin: 0 3px; }
-.cf-place[data-first] { width: 22px; height: 26px; box-shadow: none; outline: 1.5px dashed var(--muted); outline-offset: -1.5px; }
 
 /* a file's facts, on hover */
 .cf-hc-facts { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); font-size: var(--t-12); color: var(--muted); }
@@ -146,79 +209,156 @@
 .cf-hc-facts .ico { vertical-align: -2px; }
 
 /* ────────────────────────────────────────────────────────────────────────────────────────────────── the file ── */
-.cf-file-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); }
+/* its head stays in view: the name, its source, and Take it in right beside them */
+.cf-file-top { position: sticky; top: var(--sh-top, 0px); z-index: 5; display: grid; grid-template-columns: auto minmax(0, max-content) auto; justify-content: start; align-items: center; gap: var(--s-3) var(--s-5);
+  margin: 0 calc(-1 * var(--cf-fpad)); padding: var(--s-4) var(--cf-fpad) var(--s-3); border-radius: var(--r-3) var(--r-3) 0 0; background: var(--lk-card, var(--well)); box-shadow: inset 0 -1px 0 var(--hair); }
 .cf-file-id { display: grid; gap: 4px; min-width: 0; }
-.cf-file-name { font-size: var(--t-17); font-weight: 500; line-height: 24px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-file-name { font-size: var(--t-20); font-weight: 500; line-height: 28px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a narrow panel (a laptop once the folder has grown): the name a size down, so that it is read whole */
+@container cf-file (max-width: 620px) { .cf-file-name { font-size: var(--t-17); line-height: 24px; } }
+@container cf-file (max-width: 520px) { .cf-file-name { font-size: var(--t-15); line-height: 22px; } }
 .cf-file-src { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-3); min-width: 0; }
 .cf-file-srcname { font-size: var(--t-13); font-weight: 500; color: var(--ink-2); }
-.cf-taken { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); }
-.cf-taken > .cf-label { color: var(--ok); }
-.cf-late { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
+.cf-flag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-full); background: var(--warn-wash); color: var(--warn); box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / .5); }
+.cf-flag > .cf-label { color: var(--warn); }
+/* Take it in: the largest control on the page */
+.cf-file-top > .btn.cf-act { height: 44px; padding: 0 var(--s-5); gap: var(--s-2); border-radius: var(--r-2); font-size: var(--t-15); font-weight: 600; }
+.cf-done { display: inline-flex; align-items: center; gap: var(--s-2); height: 44px; padding: 0 var(--s-4); border-radius: var(--r-2); box-shadow: inset 0 0 0 1px var(--hair-2); background: var(--tint-1); font-size: var(--t-15); font-weight: 500; color: var(--ink); white-space: nowrap; }
+.cf-done-in { display: inline-flex; align-items: center; gap: 6px; }
+.cf-done-in > .ico { color: var(--ink); }
+.cf-done-sep { color: var(--muted); }
+@media (max-width: 599px) {
+  .cf-file-top { grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2) var(--s-3); }
+  .cf-file-top > .cf-act { grid-column: 1 / -1; justify-self: stretch; justify-content: center; }
+  .cf-file-name { font-size: var(--t-17); line-height: 24px; }
+}
 
-.cf-facts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3) var(--s-5); padding: var(--s-3) 0; box-shadow: inset 0 1px 0 var(--hair), inset 0 -1px 0 var(--hair); }
+.cf-facts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3) var(--s-6); padding: var(--s-1) 0 var(--s-3); box-shadow: inset 0 -1px 0 var(--hair); }
 .cf-fact { display: inline-flex; flex-direction: column; gap: 2px; }
-.cf-fact > b { font-family: var(--mono); font-size: var(--t-20); font-weight: 600; line-height: 26px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cf-facts > .cf-chips { margin-left: auto; align-self: center; }
+.cf-fact > b { font-family: var(--mono); font-size: var(--t-24); font-weight: 600; line-height: 30px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -0.02em; }
+.cf-fact[data-late] > .cf-label { color: var(--warn); }
+/* how it is written, as a fact with the others: its chips a little larger here */
+.cf-fact-written { align-self: flex-end; }
+.cf-chips-full { min-height: 30px; }
+.cf-chips-full > .cf-chip { height: 24px; padding: 0 8px; font-size: var(--t-13); }
 
-.cf-sub-h { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
-.cf-sub-n { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
+.cf-sub-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-1); }
+.cf-sub-h > .cf-label { color: var(--ink-2); }
+.cf-sub-n { font-family: var(--mono); font-size: var(--t-13); font-weight: 600; color: var(--ink); }
+/* what names a row: the key's glyph, its columns, how many of the rows it names */
+.cf-keyline { display: inline-flex; align-items: center; gap: var(--s-2); height: 28px; padding: 0 var(--s-3); margin-left: var(--s-2); border-radius: var(--r-full); box-shadow: inset 0 0 0 1.5px var(--ink-2); font-size: var(--t-13); color: var(--ink); }
+.cf-keyline > b { font-family: var(--mono); font-weight: 600; }
+.cf-keyline[data-repeats] { box-shadow: inset 0 0 0 1.5px var(--warn); background: var(--warn-wash); }
+.cf-keyrep { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); }
+.cf-keyrep > .cf-label { color: var(--warn); }
 
-/* the header line: every column's kind in its order, what names a row lifted and joined over it */
-.cf-hdr-wrap { display: grid; gap: 0; }
-.cf-arch { position: relative; height: 40px; }
-.cf-arch-svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 14px; overflow: visible; }
-.cf-arch-line { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-linejoin: round; }
-.cf-arch-tag { position: absolute; top: 0; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: var(--r-full);
-  background: var(--raise-bg); box-shadow: var(--raise); font-size: var(--t-12); color: var(--ink-2); white-space: nowrap; }
-.cf-arch-tag[data-side="start"] { transform: translateX(-12px); }
-.cf-arch-tag[data-side="end"] { transform: translateX(12px); }
-.cf-arch-tag > b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
-.cf-hdr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; }
-.cf-hseg { display: grid; place-items: center; height: 28px; border-radius: var(--r-1); background: var(--tint-2); color: var(--muted); cursor: pointer; transition: background-color var(--d-1) var(--ease); }
-.cf-hseg:hover { background: var(--tint-3); color: var(--ink); }
-.cf-hseg:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: 1px; }
-.cf-hseg[data-key] { background: var(--ink-2); color: var(--surface); }
-.cf-hseg[data-blanks] { background-image: repeating-linear-gradient(135deg, var(--hair-2) 0 1.5px, transparent 1.5px 5px); }
-
-/* every column as what it holds */
-.cf-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: var(--s-2); }
-.cf-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px 10px; border-radius: var(--r-2); background: var(--raise-bg); box-shadow: var(--lk-tile-lift, var(--raise)); }
+/* every column as what it holds, the cards filling their rows (start.js's layCards: --cf-n a row) */
+.cf-cols { --cf-n: 4; display: grid; grid-template-columns: repeat(var(--cf-n), minmax(0, 1fr)); gap: var(--s-2); }
+.cf-col { container: cf-col / inline-size; position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border-radius: var(--r-2); background: var(--lk-tile, var(--raise-bg)); box-shadow: var(--lk-tile-lift, var(--raise)); }
 .cf-col:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: 2px; }
 .cf-col[data-key] { box-shadow: var(--lk-tile-lift, var(--raise)), inset 0 0 0 1.5px var(--ink-2); }
+.cf-col[data-repeats] { box-shadow: var(--lk-tile-lift, var(--raise)), inset 0 0 0 1.5px var(--warn); }
+.cf-col[data-kjoin]::after { content: ""; position: absolute; top: 19px; right: -10px; width: 12px; height: 1.5px; background: var(--ink-2); }
 .cf-col-h { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .cf-col-i { flex: none; min-width: 16px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
 .cf-col-name { min-width: 0; font-size: var(--t-13); font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-col-key { flex: none; color: var(--ink); }
+.cf-col[data-repeats] .cf-col-key { color: var(--warn); }
 .cf-col-kind { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex: none; color: var(--muted); }
-.cf-col-pic { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cf-col-pic { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto; justify-content: flex-end; }
 .cf-pic { display: block; width: 100%; height: 40px; overflow: visible; }
 .cf-pic-base { stroke: var(--chart-axis); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.cf-pic-bar { fill: var(--lk-mark, var(--chart-ink)); }
-.cf-pic-rest { fill: none; stroke: var(--lk-mark, var(--chart-ink)); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
-.cf-pic-blank { fill: url(#cf-hatch); stroke: var(--lk-mark, var(--chart-ink)); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.cf-pic-bar { fill: var(--lk-data-strong); }
+.cf-pic-soft { fill: var(--lk-data); }
+.cf-pic-rest { fill: none; stroke: var(--lk-data-strong); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
+.cf-pic-blank { fill: url(#cf-hatch); stroke: var(--lk-mark-warn); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .cf-col-foot { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); min-width: 0; font-size: var(--t-12); line-height: 16px; color: var(--muted); }
 .cf-col-foot > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-col-axis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; justify-items: center; }
-.cf-col-hours { color: var(--muted); }
 .cf-val { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; }
 .cf-val > .cf-mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
 .cf-val > b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
-.cf-val > .ico { align-self: center; color: var(--ok); }
-.cf-neg { color: var(--ink); font-weight: 500; }
+.cf-own { align-items: center; color: var(--ink); }
+.cf-own > .cf-label { color: var(--ink-2); }
+.cf-keep { flex: none; }
+.cf-ink { color: var(--ink-2); }
+.cf-pre { white-space: pre; }
+.cf-more { flex: none; font-family: var(--mono); color: var(--muted); }
+.cf-neg { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); }
+.cf-neg > b { font-family: var(--mono); font-weight: 600; color: var(--warn); }
+.cf-neg > .cf-label, .cf-warn-t { color: var(--warn); }
+.cf-log { color: var(--ink-2); }
 .cf-big { display: flex; align-items: center; gap: var(--s-2); min-height: 40px; color: var(--muted); }
 .cf-big > b { font-size: var(--t-17); font-weight: 600; color: var(--ink); }
+.cf-one > b { font-size: var(--t-24); line-height: 30px; letter-spacing: -0.01em; }
+.cf-sci { color: var(--warn); }
+
+/* a file with its header alone */
+.cf-norows { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); padding: var(--s-4); border-radius: var(--r-2); background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--hair); }
+.cf-norows-pic { display: inline-flex; align-items: center; gap: var(--s-2); }
+.cf-norows-pic > .cf-paper { width: 26px; height: 33px; }
+.cf-norows-pic > b { font-family: var(--mono); font-size: var(--t-24); font-weight: 600; color: var(--ink); }
+
+/* a narrow card: its kind under its name, the decades unnamed (their ticks stay) */
+@container cf-col (max-width: 200px) {
+  .cf-col-h { flex-wrap: wrap; row-gap: 2px; }
+  .cf-col-kind { order: 3; width: 100%; margin-left: 22px; }
+  .cf-axis-l[data-k="tick"] { display: none; }
+}
+
+/* a number: zeros apart, the bins, a break where values lie outside; the true ends under them */
+.cf-num { position: relative; display: flex; align-items: stretch; gap: 6px; min-width: 0; padding-top: 14px; }
+.cf-numpart { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.cf-bins { flex: 1 1 auto; }
+.cf-zeros { flex: none; width: 34px; }
+.cf-out { flex: none; width: 26px; }
+.cf-numbar { position: relative; height: 40px; }
+.cf-zero-n { position: absolute; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: var(--t-12); line-height: 14px; color: var(--ink-2); white-space: nowrap; }
+.cf-ticks { position: absolute; left: 0; right: 0; bottom: -5px; height: 5px; }
+.cf-ticks > i { position: absolute; top: 0; width: 1px; height: 5px; background: var(--edge-control); }
+.cf-break path { fill: none; stroke: var(--edge-control); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.cf-axis { position: relative; height: 18px; margin-top: 4px; }
+.cf-axis-l { position: absolute; top: 0; transform: translateX(-50%); font-family: var(--mono); font-size: var(--t-12); line-height: 16px; color: var(--ink-2); white-space: nowrap; }
+.cf-axis-l[data-at="start"] { transform: none; }
+.cf-axis-l[data-at="end"] { transform: translateX(-100%); }
+.cf-axis-l[data-at="mid"] { left: 50%; }
+.cf-axis-l[data-k="tick"] { font-family: var(--lk-label, var(--mono)); font-size: 11px; color: var(--muted); }
+.cf-axis-l[data-k="warn"] { color: var(--warn); }
+
+/* a key that repeats: its most repeated values */
+.cf-reps { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.cf-rep { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; max-width: 100%; padding: 0 6px; border-radius: var(--r-1); background: var(--warn-wash); font-size: var(--t-12); line-height: 20px; color: var(--ink-2); }
+.cf-rep > .cf-mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-rep > b { font-family: var(--mono); font-weight: 600; color: var(--warn); }
+
+/* blanks: the rows with a value, then the blank ones hatched in amber, with their count */
 .cf-blanks { display: flex; align-items: center; gap: var(--s-2); }
 .cf-blank-bar { flex: 1 1 auto; height: 6px; border-radius: 3px;
-  background: linear-gradient(90deg, var(--lk-mark, var(--chart-ink)) calc(var(--fill) * 100%), transparent 0),
-              repeating-linear-gradient(135deg, var(--lk-mark, var(--chart-ink)) 0 1.5px, transparent 1.5px 4px); }
+  background: linear-gradient(90deg, var(--lk-data) calc(var(--fill) * 100%), transparent 0),
+              repeating-linear-gradient(135deg, var(--lk-mark-warn) 0 1.5px, transparent 1.5px 4px); }
 .cf-blank-n { display: inline-flex; align-items: baseline; gap: 4px; flex: none; }
-.cf-blank-n > b { font-family: var(--mono); font-size: var(--t-12); font-weight: 600; color: var(--ink); }
+.cf-blank-n > b { font-family: var(--mono); font-size: var(--t-12); font-weight: 600; color: var(--warn); }
+.cf-blank-n > .cf-label { color: var(--warn); }
 .cf-hatch { position: absolute; width: 0; height: 0; }
-.cf-hatch-line { stroke: var(--lk-mark, var(--chart-ink)); stroke-width: 1.5; }
+.cf-hatch-line { stroke: var(--lk-mark-warn); stroke-width: 1.5; }
+
+/* a wide file panel (the owner's window): the pictures taller (after the pictures' own heights, so it wins) */
+@container cf-file (min-width: 1400px) {
+  .cf-pic, .cf-numbar { height: 60px; }
+  .cf-big { min-height: 60px; }
+  .cf-col { padding: 12px 14px; gap: 8px; }
+}
+@container cf-file (min-width: 2000px) {
+  .cf-pic, .cf-numbar { height: 84px; }
+  .cf-big { min-height: 84px; }
+}
 
 /* the first rows, as they are in the file */
 .cf-rows { min-width: 0; }
 .cf-rows .k-table td { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+
+/* the toast after a take: the source, taken in, not checked yet */
+.cf-toast { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-2); }
 
 /* ───────────────────────────────────────────────────────────────────────────────────────────── empty views ── */
 .cf-empty { display: grid; justify-items: center; align-content: center; gap: var(--s-3); min-height: min(70vh, 640px); padding: var(--s-6) var(--s-4); text-align: center; }

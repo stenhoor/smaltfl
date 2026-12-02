@@ -220,6 +220,45 @@ function keyOf(header, rows, shapes) {
   return best;
 }
 
+/** A JSON object's own keys, each with its value as the line writes it (a nested value whole). */
+function topLevel(line) {
+  const out = [], n = line.length;
+  let i = line.indexOf('{') + 1;
+  const ws = () => { while (i < n && /\s/.test(line[i])) i++; };
+  const str = () => { const a = i; i++; while (i < n && line[i] !== '"') { if (line[i] === '\\') i++; i++; } i++; return line.slice(a, i); };
+  while (i > 0 && i < n) {
+    ws();
+    if (line[i] === ',') { i++; continue; }
+    if (line[i] !== '"') break;
+    const key = JSON.parse(str());
+    ws(); if (line[i] !== ':') break;
+    i++; ws();
+    const a = i; let depth = 0;
+    while (i < n) {
+      const c = line[i];
+      if (c === '"') { str(); continue; }
+      if (c === '{' || c === '[') depth++;
+      else if (c === '}' || c === ']') { if (!depth) break; depth--; }
+      else if (c === ',' && !depth) break;
+      i++;
+    }
+    out.push([key, line.slice(a, i).trim()]);
+  }
+  return out;
+}
+/** A first row's cell from a value as written: a text without its quotes, a number as it stands, nothing for null,
+ *  and a nested value as what it holds ("{id, email}", "3 × {sku, qty, …}"). */
+function cellOf(raw) {
+  if (raw === undefined || raw === 'null') return '';
+  if (raw[0] === '"') { try { return JSON.parse(raw); } catch { return raw; } }
+  if (raw[0] === '{' || raw[0] === '[') {
+    let v; try { v = JSON.parse(raw); } catch { return raw[0] === '{' ? '{…}' : '[…]'; }
+    const keys = (o) => { const k = Object.keys(o || {}); return '{' + k.slice(0, 3).join(', ') + (k.length > 3 ? ', …' : '') + '}'; };
+    return Array.isArray(v) ? v.length + ' × ' + keys(v[0]) : keys(v);
+  }
+  return raw;
+}
+
 /** A file's first lines as they are and its shape. NDJSON: one object a line, its top-level keys as the columns. */
 function describe(buf, format) {
   const d = dialectOf(buf, format);
@@ -243,7 +282,10 @@ function describe(buf, format) {
       }
       return shapeOf(k, rows.map((r) => r[i]), '.');
     });
-    return { head, dialect, rows: objs.length, bad, columns: shapes, key: keyOf(keys, rows, shapes) };
+    // its first rows, each line read whole (the head above cuts a long line): a cell a key, as the line writes it
+    const whole = lines.filter(Boolean).slice(0, 8);
+    const first = { columns: keys, rows: whole.map((l) => { const got = new Map(topLevel(l)); return keys.map((k) => cellOf(got.get(k))); }) };
+    return { head, dialect, rows: objs.length, bad, columns: shapes, key: keyOf(keys, rows, shapes), first };
   }
   let recs = records(d.text, d.delimiter === ',' && / ?, /.test(lines[0]) && d.trailing ? ',' : d.delimiter);
   if (d.trailing) recs = recs.map((r) => (r.length && r[r.length - 1].trim() === '' ? r.slice(0, -1) : r));

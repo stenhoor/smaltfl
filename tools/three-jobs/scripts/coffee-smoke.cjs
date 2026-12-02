@@ -10,7 +10,17 @@
 // as smoke.cjs counts them); every file that has arrived a tile, none taken in; data marks 3:1 against their ground and
 // text 4.5:1. Then, at 1920x1080 dark: a press on another tile opens it; Take it in takes its source and opens the next
 // file waiting; Next brings Thu Oct 2's files (a second column); every other view draws its empty state with no error;
-// the menu at the rail's top left goes to Larkspur and back. Last: nothing in app/coffee/ names what is planted where.
+// the menu at the rail's top left goes to Larkspur and back; the toast after a take says "not checked"; no file has a
+// bar on the first morning and each has one against its source's largest once a second file comes; web orders' first
+// rows are read whole; after Next the
+// open file is one that just arrived and its column says NEW. The folder over days: over the first fourteen mornings at
+// 3440, 1920, 1410 and 1366 it never scrolls sideways (scrollbars hidden and taking room) and every source's name is in
+// view; after thirty at 1410 and thirteen on the phone the names stay and no tile is cut at their edge; no two labels
+// of the day head touch. The colours with jobs: a waiting tile's stroke, a taken tile's fill and an amber chip are
+// three colours, the amber on Tills, Europe and not on Tills, Americas. The open file: unit_price names 3 and 719; Take
+// it in within 160 px of the name at 3440 and in view on the phone after a press on a tile. The keyboard: the arrows
+// move across the tiles, one tab stop, and after a take the focus is on the opened file's tile. Last: nothing in
+// app/coffee/ names what is planted where.
 const { chromium } = require('playwright');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 
@@ -106,13 +116,18 @@ const look = ({ w, sizes, weights, home }) => {
   const card = rgb('var(--lk-card)');
   const tileStops = (getComputedStyle(document.querySelector('.cf-col') || document.body).backgroundImage.match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}/gi) || []).map(rgb);
   const tileGround = tileStops.length ? tileStops : [rgb(getComputedStyle(document.querySelector('.cf-col') || document.body).backgroundColor)];
-  [['the mark', 'var(--lk-mark)', 3], ['the dashed place', 'var(--edge-control)', 3], ['muted text', 'var(--muted)', 4.5], ['ink', 'var(--ink-2)', 4.5]].forEach(function ([what, css, need]) {
+  const wash = rgb('var(--warn-wash)');
+  // the colours with jobs: the data ink, the cerulean of what waits, the amber of what to look at; then the text
+  [['the data ink', 'var(--lk-data-strong)', 3, true], ['the cerulean of a file waiting', 'var(--lk-here-mark)', 3, false], ['the amber mark', 'var(--lk-mark-warn)', 3, true],
+    ['the dashed place', 'var(--edge-control)', 3, false], ['muted text', 'var(--muted)', 4.5, true], ['ink', 'var(--ink-2)', 4.5, false]].forEach(function ([what, css, need, onTile]) {
     const c = rgb(css);
-    [card].concat(what === 'the mark' || what === 'muted text' ? tileGround : []).forEach(function (g) {
+    [card].concat(onTile ? tileGround : []).forEach(function (g) {
       const x = ratio(c, g);
       if (x < need) wrong.push(what + ' is ' + x.toFixed(2) + ':1 on its ground (needs ' + need + ')');
     });
   });
+  const amber = ratio(rgb('var(--warn)'), wash);
+  if (amber < 4.5) wrong.push('amber text is ' + amber.toFixed(2) + ':1 on its wash (needs 4.5)');
   probe.remove();
   return wrong;
 };
@@ -144,8 +159,21 @@ const look = ({ w, sizes, weights, home }) => {
     await page.goto(base + PAGE + '#start', { waitUntil: 'load' }); await settle(page);
     // a press on another tile opens it
     const other = 'web_orders_2025-10-01.ndjson';
+    // the first morning: a source's first file has nothing to be measured against, so no tile has a bar; how the open
+    // file is written stands with its facts
+    let got = await page.evaluate(() => ({ bars: document.querySelectorAll('.cf-tile .cf-tile-bar').length, key: !!document.querySelector('.cf-legend .cf-bar-key'),
+      written: !!document.querySelector('.cf-facts .cf-fact-written .cf-chip'), times: [...document.querySelectorAll('.cf-tile-at')].length }));
+    say('on the first morning no file has a bar, and how the open file is written stands with its facts', got.bars === 0 && !got.key && got.written ? [] : [JSON.stringify(got)]);
+    // web orders' first rows are whole lines: the last keys of a long line are there
+    await page.click('[data-act=cf-tile][data-file="web_orders_2025-10-01.ndjson"]'); await settle(page);
+    await page.waitForSelector('.cf-rows .k-table tbody tr', { timeout: 10000 });
+    got = await page.evaluate(() => { const t = document.querySelector('.cf-rows .k-table'); const heads = [...t.querySelectorAll('thead th')].map((x) => x.textContent.trim()); const row = [...t.querySelector('tbody tr').children].map((x) => x.textContent.trim());
+      return { heads, total: row[heads.indexOf('total')], payment: row[heads.indexOf('payment')], dc: row[heads.indexOf('dc')], lines: row[heads.indexOf('lines')] }; });
+    say('the first rows of web orders are read whole: total, payment and the centre are there, the lines as what they hold',
+      got.total === '5560' && got.payment === 'card' && got.dc === 'DC03' && /^\d+ × \{sku/.test(got.lines) ? [] : [JSON.stringify(got)]);
+
     await page.click(`[data-act=cf-tile][data-file="${other}"]`); await settle(page);
-    let got = await page.evaluate(() => ({ open: (document.querySelector('[data-act=cf-tile][data-open]') || {}).dataset, name: (document.querySelector('.cf-file-name') || {}).textContent }));
+    got = await page.evaluate(() => ({ open: (document.querySelector('[data-act=cf-tile][data-open]') || {}).dataset, name: (document.querySelector('.cf-file-name') || {}).textContent }));
     say('a press on another tile opens that file', errs.concat(got.name === other && got.open && got.open.file === other ? [] : ['open: ' + JSON.stringify(got)]));
     // Take it in: its source taken, the next waiting file opened, the headline's count down
     const before = await page.evaluate(() => document.querySelector('.cf-headline b').textContent);
@@ -153,10 +181,24 @@ const look = ({ w, sizes, weights, home }) => {
     got = await page.evaluate(() => ({ taken: State.taken(), solid: [...document.querySelectorAll('[data-act=cf-tile][data-taken]')].map((t) => t.dataset.file), name: (document.querySelector('.cf-file-name') || {}).textContent,
       head: document.querySelector('.cf-headline b').textContent, toast: [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | ') }));
     say('Take it in takes the source and opens the next file', got.taken.join() === 'web_orders' && got.solid.join() === other && got.name && got.name !== other && got.head !== before && /taken in/.test(got.toast) ? [] : [JSON.stringify(got)]);
+    say('the toast after a take says “not checked”', /not checked/.test(got.toast) ? [] : ['toast: ' + got.toast]);
     // Next brings Thu Oct 2's files: a second column of tiles
     await page.click('[data-act=demo-next]'); await settle(page);
     got = await page.evaluate(() => ({ today: State.today().d, days: [...new Set([...document.querySelectorAll('[data-act=cf-tile]')].map((t) => t.closest('.cf-cell').dataset.day))] }));
     say('Next brings Thu Oct 2’s files, a second column', got.today === '2025-10-03' && got.days.includes('2025-10-02') && got.days.includes('2025-10-01') ? [] : [JSON.stringify(got)]);
+    got = await page.evaluate(() => {
+      const open = document.querySelector('.cf-tile[data-open]'), f = State.arrived().find((x) => x.name === (open && open.dataset.file));
+      const head = open && document.querySelector('.cf-dayh[data-day="' + open.closest('.cf-cell').dataset.day + '"]');
+      return { file: open && open.dataset.file, fresh: !!(f && f.fresh), head: head ? head.textContent : null, headFresh: !!(head && head.hasAttribute('data-fresh')) };
+    });
+    say('after Next the open file is one that just arrived, and its column says NEW', got.fresh && got.headFresh && /NEW/i.test(got.head) ? [] : [JSON.stringify(got)]);
+    // a second file: every source that has two now has its bars, each a file's rows against its source's largest
+    got = await page.evaluate(() => {
+      const r = (name) => { const t = document.querySelector('[data-act=cf-tile][data-file="' + name + '"] .cf-tile-bar'); return t ? +t.style.getPropertyValue('--r') : null; };
+      return { a1: r('pos_americas_2025-10-01.csv'), a2: r('pos_americas_2025-10-02.csv'), p1: r('pos_apac_2025-10-01.csv'), p2: r('pos_apac_2025-10-02.csv'), key: !!document.querySelector('.cf-legend .cf-bar-key') };
+    });
+    say('with a second file the bars come: each file against its source’s largest (947 full, 895 under it; 330 full, 273 under it)',
+      got.key && got.a2 === 1 && Math.abs(got.a1 - 895 / 947) < 0.002 && got.p1 === 1 && Math.abs(got.p2 - 273 / 330) < 0.002 ? [] : [JSON.stringify(got)]);
     // every other view draws its empty state
     for (const v of ['pipeline', 'model', 'outputs', 'access', 'audit', 'status', 'new']) {
       await page.evaluate((v) => App.go(v), v); await page.waitForTimeout(300);
@@ -164,9 +206,6 @@ const look = ({ w, sizes, weights, home }) => {
       const wrong = await page.evaluate(look, { w: 1920, sizes: SIZES, weights: WEIGHTS, home: false });
       say('the empty ' + v, errs.splice(0).concat(state.empty && !state.missing && !state.error && state.back ? [] : [JSON.stringify(state)], wrong));
     }
-    await page.keyboard.press('Control+k'); await page.waitForTimeout(300);
-    say('Ctrl K says there is nothing to search', (await page.$('#sh-sheet .cf-empty')) ? [] : ['no sheet']);
-    await page.keyboard.press('Escape');
     // the menu goes to Larkspur and back
     await page.evaluate(() => App.go('overview')); await page.waitForTimeout(300);
     await page.click('[data-act=flow-menu]'); await page.waitForTimeout(200);
@@ -180,6 +219,105 @@ const look = ({ w, sizes, weights, home }) => {
     say('the menu goes to Larkspur and back', errs.splice(0).concat(/\/index\.html$/.test(lark.url) && !/coffee/.test(lark.url) && /Larkspur/.test(lark.name) && /coffee\/index\.html$/.test(back.url) && /Coffee/.test(back.name) ? [] : [JSON.stringify({ lark, back })]));
     await browser.close();
   } finally { server.close(); }
+
+
+  // ---------------------------------------------------------------------------------------------- the folder over days
+  // What is wrong with the folder as it stands: it scrolls sideways where it should not, a name is cut or out of view,
+  // a tile is cut at the names' edge, or two labels of the day head touch.
+  const folderLook = ({ mayScroll }) => {
+    const wrong = [];
+    const sc = document.querySelector('.cf-grid-scroll'), box = sc.getBoundingClientRect();
+    if (!mayScroll && sc.scrollWidth > sc.clientWidth + 1) wrong.push('the folder scrolls sideways: ' + sc.scrollWidth + ' in ' + sc.clientWidth);
+    const names = [...document.querySelectorAll('.cf-src')];
+    let edge = 0;
+    names.forEach((n) => {
+      const t = n.querySelector('.cf-src-t'), r = t.getBoundingClientRect();
+      edge = Math.max(edge, n.getBoundingClientRect().right);
+      if (t.scrollWidth > t.clientWidth + 1 || r.left < box.left - 1 || r.right > box.right + 1) wrong.push('a name not fully in view: ' + t.textContent);
+    });
+    document.querySelectorAll('.cf-tile').forEach((t) => {
+      const r = t.getBoundingClientRect();
+      if (r.right <= edge + 1 || r.left >= box.right) return;
+      if (r.left < edge - 1) wrong.push('a tile cut at the names’ edge: ' + t.dataset.file);
+    });
+    const labs = [...document.querySelectorAll('.cf-dayh .cf-daylab, .cf-dayh .cf-new-word, .cf-corner .cf-label')].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.right > edge - 2 && r.left < box.right);
+    for (let i = 0; i < labs.length; i++) for (let j = i + 1; j < labs.length; j++) {
+      const [a, ra] = labs[i], [b, rb] = labs[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      if (ra.left < rb.right && rb.left < ra.right && ra.top < rb.bottom && rb.top < ra.bottom) wrong.push('day labels touch: “' + a.textContent + '” and “' + b.textContent + '”');
+    }
+    return wrong.slice(0, 6);
+  };
+  {
+    const { server: srv, base: b2 } = await serve(app);
+    try {
+      for (const bars of ['hidden', 'room']) {
+        const browser = await chromium.launch(bars === 'room' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {});
+        for (const [w, hh, n] of [[3440, 1270, 13], [1920, 1080, 13], [1410, 990, 13], [1366, 768, 13], [1410, 990, 30], [390, 844, 13]]) {
+          if (bars === 'hidden' && n === 30) continue;
+          const ctx = await browser.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', isMobile: w < 500, hasTouch: w < 500 });
+          const page = await ctx.newPage(); const errs = errorsOf(page);
+          await page.goto(b2 + PAGE + '#start', { waitUntil: 'load' }); await settle(page);
+          const wrong = [];
+          for (let i = 1; i <= n; i++) {
+            await page.evaluate(() => State.advance()); await page.waitForTimeout(30);
+            // over the first fourteen mornings, at every one of them, the folder holds
+            if (w > 500 && n === 13) { await settle(page); wrong.push(...(await page.evaluate(folderLook, { mayScroll: false })).map((x) => 'morning ' + (i + 1) + ': ' + x)); }
+          }
+          await settle(page);
+          wrong.push(...await page.evaluate(folderLook, { mayScroll: w < 500 || n > 13 }));
+          say(`the folder after ${n} mornings at ${w}x${hh}, scrollbars ${bars}`, errs.concat([...new Set(wrong)].slice(0, 6)));
+          await ctx.close();
+        }
+        await browser.close();
+      }
+
+      const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+      // the three hues told apart; amber on the European tills' dialect and not on the Americas'
+      let ctx = await browser.newContext({ viewport: { width: 3440, height: 1270 }, colorScheme: 'dark' });
+      let page = await ctx.newPage(); let errs = errorsOf(page);
+      await page.goto(b2 + PAGE + '#start', { waitUntil: 'load' }); await settle(page);
+      let got = await page.evaluate(() => {
+        const name = document.querySelector('.cf-file-id').getBoundingClientRect(), btn = document.querySelector('[data-act=cf-take]').getBoundingClientRect();
+        const axis = [...document.querySelectorAll('.cf-col[data-col=unit_price] .cf-axis-l')].map((e) => e.textContent);
+        return { gap: Math.round(btn.left - name.right), level: btn.top < name.bottom && name.top < btn.bottom, axis, file: document.querySelector('.cf-file-name').textContent };
+      });
+      say('Take it in stands within 160 px of the file’s name at 3440', got.gap >= 0 && got.gap <= 160 && got.level ? [] : [JSON.stringify(got)]);
+      say('the number card of unit_price in pos_americas names 3 and 719', /pos_americas/.test(got.file) && got.axis.includes('3') && got.axis.includes('719') ? [] : [JSON.stringify(got)]);
+      await page.click('[data-act=cf-take]'); await settle(page);
+      got = await page.evaluate(() => {
+        const css = (sel, prop) => { const e = document.querySelector(sel); return e ? getComputedStyle(e)[prop] : null; };
+        return { wait: css('.cf-tile:not([data-taken]) .cf-paper-body', 'stroke'), taken: css('.cf-tile[data-taken] .cf-paper-body', 'fill'), amber: css('.cf-src[data-source=pos_europe] .cf-chip[data-odd]', 'color'),
+          europe: !!document.querySelector('.cf-src[data-source=pos_europe] .cf-chip[data-odd]'), americas: !!document.querySelector('.cf-src[data-source=pos_americas] .cf-chip[data-odd]'),
+          focus: document.activeElement && document.activeElement.classList.contains('cf-tile') ? document.activeElement.dataset.file : document.activeElement.tagName,
+          open: (document.querySelector('.cf-tile[data-open]') || {}).dataset };
+      });
+      const hues = [got.wait, got.taken, got.amber];
+      say('a waiting tile’s stroke, a taken tile’s fill and an amber chip are three colours; amber on Tills, Europe and not on Tills, Americas',
+        hues.every(Boolean) && new Set(hues).size === 3 && got.europe && !got.americas ? [] : [JSON.stringify(got)]);
+      say('after Take it in the focus is on the newly opened file’s tile', got.open && got.focus === got.open.file ? [] : [JSON.stringify({ focus: got.focus, open: got.open && got.open.file })]);
+      // the arrow keys move across the tiles; Enter opens
+      await page.focus('.cf-tile[tabindex="0"]');
+      const before = await page.evaluate(() => document.activeElement.dataset.file);
+      await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowRight');
+      const moved = await page.evaluate(() => document.activeElement.dataset.file);
+      await page.keyboard.press('Enter'); await settle(page);
+      got = await page.evaluate(() => ({ open: (document.querySelector('.cf-tile[data-open]') || {}).dataset, focus: document.activeElement.dataset.file, tabs: document.querySelectorAll('.cf-tile[tabindex="0"]').length }));
+      say('the arrow keys move the focus across the tiles, Enter opens, one tab stop', moved && moved !== before && got.open && got.open.file === moved && got.focus === moved && got.tabs === 1 ? [] : [JSON.stringify({ before, moved, got })]);
+      say('no page error while acting at 3440', errs.splice(0));
+      await ctx.close();
+      // the phone: a press on a tile brings the open file into view, Take it in with it
+      ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark', isMobile: true, hasTouch: true });
+      page = await ctx.newPage(); errs = errorsOf(page);
+      await page.goto(b2 + PAGE + '#start', { waitUntil: 'load' }); await settle(page);
+      await page.tap('[data-act=cf-tile][data-file="pos_europe_2025-10-01.csv"]'); await settle(page);
+      got = await page.evaluate(() => { const b = document.querySelector('[data-act=cf-take]').getBoundingClientRect(), n = document.querySelector('.cf-file-name'); return { top: Math.round(b.top), bottom: Math.round(b.bottom), name: n.textContent, nameTop: Math.round(n.getBoundingClientRect().top), h: innerHeight }; });
+      say('on the phone a press on a tile opens it with Take it in in view', got.name === 'pos_europe_2025-10-01.csv' && got.top >= 52 && got.bottom <= got.h - 60 && got.nameTop >= 52 ? [] : [JSON.stringify(got)]);
+      say('no page error on the phone', errs.splice(0));
+      await ctx.close();
+      await browser.close();
+    } finally { srv.close(); }
+  }
 
   // nothing in app/coffee/ names what is planted where
   const hits = [];
