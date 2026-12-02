@@ -413,7 +413,9 @@
     if (t.kind === 'count' && m.keys) return [F.n(m.now) + ' rows', F.n(m.usual) + ' keys'];
     if (t.kind === 'count') return [F.n(m.now) + ' rows', 'usual ' + F.n(m.usual)];
     if (t.kind === 'pair') return [m.lead && known(m.lead.rows) ? F.n(m.lead.rows) + ' rows' : null, m.lead && m.lead.neverIn ? 'never seen' : null];
-    if (t.kind === 'apart') return [Math.round(m.auc * 100) + ' in 100', 'chance 50'];
+    // the told-apart score as Why and the file's column say it (rulings-3 4 and 11: "71 · line 70"), no "chance"
+    // (the line is the score less what it passed it by: State.tests' numbers carry `over`, a lead's may not)
+    if (t.kind === 'apart') return [String(Math.round(m.auc * 100)), known(m.over) ? 'line ' + Math.round((m.auc - m.over) * 100) : 'told apart'];
     if (t.kind === 'whole') return [rankOf(m), null];
     return [t.check && t.check.plain ? t.check.plain : null, null];
   }
@@ -958,6 +960,22 @@
     if (host) host.style.width = '';
     watchCard();
     return [top, h('div.' + X + '-hc', { 'data-tone': tone, 'data-kind': t.kind }, head, body, foot)];
+  };
+
+  // A day's figure, for a list of days (home.js's rail, rulings-3 22): the lead's short name and its one number, the same
+  // as the hover card says, so that the list, the card and the cell never disagree. Null where the day has no lead.
+  P.figure = function (ctx) {
+    const { State, App, day } = ctx;
+    if (!day || !LOOKED[day.outcome]) return null;
+    const cell = ctx.cell || cellOf(State, day.d);
+    const t = thumbOf(State, day, cell);
+    if (!t) return null;
+    const num = numberOf(t, App), m = t.model || {};
+    // a list's figure is one short number with its unit: the learned tests' scores as scores, never a sentence
+    let short = num[0] || null;
+    if (t.kind === 'apart' && known(m.auc)) short = 'score ' + Math.round(m.auc * 100);
+    else if (t.kind === 'whole' && known(m.score)) short = 'score ' + m.score.toFixed(3);
+    return { name: t.name, num: short, against: num[1] || null, kind: t.kind, tone: TONE(day) };
   };
 
   // While a day's card is open over the calendar, the cells it covers only in part fade, so that no word of theirs

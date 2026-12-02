@@ -89,7 +89,13 @@ Every part: `h` (the page's element helper: `h('div.my-x', { 'data-x': 1 }, chil
 - `card`: `day` (`State.day` of that date), `date`, `cell` (`State.cell(date)`, or null: its `lead` is the day's lead
   finding as facts a picture is drawn from (whose, which check, which kind of picture, its numbers), `off`, `heldBack`,
   `wentOut`, `say` (the day's one word), STATE.md). Return the card's whole inside (a list of nodes is taken as a
-  fragment); start it with `div.k-hc-top` as the page's does. Null keeps the page's own card.
+  fragment); start it with `div.k-hc-top` as the page's does. Null keeps the page's own card. The card opens beside its
+  day (to the right of Monday to Thursday, to the left of Friday to Sunday, its top at the cell's top), so it never
+  covers the week above.
+- `figure` (not a wrapper: a helper the page asks for its rail's list of the days that needed a look, at 1920): `{ State,
+  App, day, cell }`; return `{ name, num }`, the lead's short name and one short number with its unit. The page's own
+  day cell (`js/parts/cell.js`) gives the hover card's figure, so the list and the card never disagree. Null leaves the
+  file's short name alone, with no number.
 
 Every number you show comes from `State`, never typed in. A learned test's own figures are in `cause.file.found` (each
 finding's `checks` names the check, `cause.file.checks` says which are `learned` and their `state`).

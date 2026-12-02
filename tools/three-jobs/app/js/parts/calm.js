@@ -1,44 +1,49 @@
 /*
- * parts/calm.js: the day with no finding (round 5 ruling 4), the `extra` part of window.OverviewParts. It takes the place
- * of the one parts/why.js registers (it loads after it), on the day face's section.ov-extra[data-part=extra], and draws
- * only where State.calm(d) has the day: a day with no finding whose files have arrived. Styles: css/parts/calm.css
- * (prefix .cm-). Every number is State.calm's; nothing is typed in.
+ * parts/calm.js: the day with no finding (round 5 ruling 4; the whole page's rulings 16 and 17), the `extra` part of
+ * window.OverviewParts. It takes the place of the one parts/why.js registers (it loads after it), on the day face's
+ * section.ov-extra[data-part=extra], and draws only where State.calm(d) has the day: a day with no finding whose files
+ * have arrived. Styles: css/parts/calm.css (prefix .cm-). Every number is State.calm's; nothing is typed in.
  *
  * The same skeleton as a day that needed someone: where a paused day has Why and a picture under a small head, this day
- * has "How close" and ONE picture in place of the twenty small ones it had:
+ * has "How close" and ONE picture, a picture a size (ruling 16), never two of the same twenty files:
  *
- *   THE LANE      every daily file as a mark on one line by how much of its room toward speaking the day used
- *                 (State.calm().files[].used: 0 at the middle of what is usual for it, 1 where one of its checks would
- *                 have spoken). The line where a check would speak is drawn and named ("would flag"): a threshold is a
- *                 line, never a band. Marks that would touch are piled upward, so that each can be seen and pressed and
- *                 the pile has height. The closest call is named where it stands, its file and its check with the
- *                 number, by a leader, in INK: nothing on this day needed anyone, so nothing here is amber or a
- *                 triangle. The two ends are named, "usual" and "would flag", and nothing else is there to read. A file
- *                 with no room figure stands apart at the left, a dotted ring, counted.
- *   A FILE        hovering or focusing a mark shows that file's 28 days with the band each day was judged by, its rows
- *                 and the room each of its checks used (a hover card); pressing it opens the file (App.openPanel). The
- *                 marks are one Tab stop; the arrow keys, Home and End walk them in the lane's order.
+ *   THE LIST      in the expanded day (ctx.expanded: the story column), the files ranked, the closest first, across the
+ *                 column: a row a file, its name, a bar of the room it used toward ONE line drawn once down all the rows
+ *                 and named ("would flag"), its room as a percentage. The scale's head names the currency once ("room
+ *                 used", "usual" at the bar's left end). The closest call is marked in ink (its bar, its name, its
+ *                 number) and says, under its name, its check in the label face, and under its number its raw value
+ *                 against its line ("61%" over "0.60 · line 0.68": ruling 17, the numbers the open file's column gives).
+ *                 The rows' height follows the window's height (vh, never the part's own size), so on a tall window the
+ *                 list takes the column's room and nothing is measured again.
+ *   THE LANE      beside the month (the day's panel, a narrow room), every daily file as a mark on one line by how
+ *                 much of its room toward speaking the day used (State.calm().files[].used: 0 at the middle of what is
+ *                 usual for it, 1 where one of its checks would have spoken). The line where a check would speak is drawn
+ *                 and named ("would flag"): a threshold is a line, never a band. Marks that would touch are piled upward.
+ *                 The closest call is named where it stands by a leader, in INK (nothing on this day needed anyone, so
+ *                 nothing here is amber or a triangle): its file, its check with the room, and under them its raw value
+ *                 against its line in the label face; the next two closest are named too, each by a leader where it
+ *                 fits. A file with no room figure stands apart at the left, a dotted ring, counted.
+ *   A FILE        hovering or focusing a mark or a row shows that file's 28 days with the band each day was judged by, its
+ *                 rows and the room each of its checks used (a hover card); pressing it opens the file (App.openPanel).
+ *                 The marks (or the rows) are one Tab stop; the arrow keys, Home and End walk them.
  *   WHAT RAN      the checks by kind as counts, not sixteen ticks: written rules and learned tests, each how many ran
  *                 as usual, "not judged" apart with its dotted glyph. Pressing a group lists its checks by name.
- *   WHEN          one mark on a short line with the usual time as a tick ("On time", or the difference in minutes). The
- *                 time itself is the day's time line's (views/home.js), what went out the waits part's: not drawn here.
+ *   WHEN          one mark on a short line with the usual time as a tick ("On time", or the difference in minutes).
  *   COMING        a flag with its date and two words for a rule change, an event going on or a named day within a week;
  *                 nothing where the record names nothing.
  *
- * Its forms, by the width of its own element (a ResizeObserver), never by the window's: from 320 px the lane and the
- * counts; from 640 px the files also as a ranked list beside the lane, each a thin bar of its room with its name and
- * number, the closest first. In the expanded day (ctx.expanded: the story column, 660 to 928 px) always that wide form,
- * the lane 160 px tall and the list's rows at 13 px (.cm[data-x]). The file open beside it is marked on the lane and in
- * the list (views/home.js sets aria-current="true" on its [data-act=calm-file]): a ring round its mark, a bar at its
- * row's edge, never by colour alone. Its height does not follow its width (the lane is one height a form), so
- * a scrollbar that comes and goes cannot set it swinging. COMPACT (the section's data-fit="compact", views/home.js
- * fitPanel): the lane lower, the closest call on one line, the counts on one line. TIGHT (the panel's data-fit="tight"):
- * the lane alone with the closest call. It never grows into the panel's spare height: what it is drawn at, it keeps.
+ * The lane's forms, by the width of its own element (a ResizeObserver, drawn again only when the width changes) and the
+ * fit rule's attributes, never the window: FULL the lane 124 px and the counts; COMPACT (the section's data-fit=
+ * "compact", views/home.js fitPanel) the lane lower, the closest call on one line, the counts on one line; TIGHT (the
+ * panel's data-fit="tight") the lane alone with the closest call. Its height does not follow its width, so a scrollbar
+ * that comes and goes cannot set it swinging. The file open beside it (views/home.js sets aria-current="true" on its
+ * [data-act=calm-file]) is marked: a ring round its mark, a bar at its row's left edge and a wash, never by colour alone.
  *
- * Hooks: data-act = calm-file (a file's mark, or its row in the list, with data-file), calm-checks (a group of checks,
- * with data-kind = written or learned). Classes a check may read: .cm (data-form = full, compact, tight; data-wide on
- * the ranked list's form), .cm-lane svg, .cm-thresh (the line), .cm-closest (the closest call's name), .cm-mk (a mark),
- * .cm-none (a file with no room figure), .cm-spark (a file's 28 days, only inside the hover card).
+ * Hooks: data-act = calm-file (a file's mark or its row, with data-file; data-top on the closest call), calm-checks (a
+ * group of checks, with data-kind = written or learned). Classes a check may read: .cm (data-form = list, full, compact,
+ * tight), .cm-lane svg, .cm-thresh (the lane's line), .cm-closest (the closest call's words), .cm-mk (a mark),
+ * .cm-none (a file with no room figure), .cm-rank (the list), .cm-row (a row), .cm-rline (the list's one line),
+ * .cm-raw (a raw value against its line), .cm-spark (a file's 28 days, only inside the hover card).
  */
 (function (root) {
   'use strict';
@@ -66,17 +71,35 @@
     return ruler.measureText(String(text)).width;
   }
   const faceOf = (el) => { try { return root.getComputedStyle(el).fontFamily || 'sans-serif'; } catch (e) { return 'sans-serif'; } };
+  const labelFace = () => { try { return root.getComputedStyle(doc.documentElement).getPropertyValue('--lk-label').trim() || 'monospace'; } catch (e) { return 'monospace'; } };
+
+  /** A check's raw value against what it is held against, as the open file's column writes it (parts/evidence.js
+   *  figOf): "0.60 · line 0.68", "2.2% · limit 5%", "51 · line 70", "260 · usual 258–268". Null where the record has
+   *  none. */
+  function rawSaid(check, m, fmt) {
+    if (!m || !fmt) return null;
+    try {
+      if (check === 'amount' && known(m.rows) && m.range) return fmt.n(m.rows) + ' · usual ' + fmt.range(m.range[0], m.range[1]);
+      if (check === 'values' && known(m.share)) return fmt.pct(m.share) + ' · ' + (m.low > 0 ? 'band ' + fmt.pctRange(m.low, m.high) : 'limit ' + fmt.pct(m.high));
+      if (check === 'forest' && known(m.score) && known(m.cut)) {
+        // two places, or three where two would print the score and its line the same
+        const f = m.score.toFixed(2) === m.cut.toFixed(2) ? (v) => v.toFixed(3) : (v) => v.toFixed(2);
+        return f(m.score) + ' · line ' + f(m.cut);
+      }
+      if (check === 'classifier' && known(m.auc)) return Math.round(m.auc * 100) + ' · line ' + Math.round((m.needs || 0.7) * 100);
+    } catch (e) { return null; }
+    return null;
+  }
 
   // ---------------------------------------------------------------------------------------------- the lane ----
   // One height a form, whatever the width (so that its height never follows a scrollbar): the room for the closest
   // call's words at the top, the pile, the line, its two ends named under it.
   const FORM = {
-    full: { H: 118, label: 2, r: 5.5 },
-    wide: { H: 150, label: 2, r: 6.5 },                                  // a wide room beside the month, beside the ranked list
-    big: { H: 160, label: 2, r: 7 },                                     // the expanded day's story column (660 to 928 px)
+    full: { H: 124, label: 3, r: 5.5 },
     compact: { H: 84, label: 1, r: 4.5 },
     tight: { H: 76, label: 1, r: 4 },
   };
+  const LINE = [12, 26, 39];                                             // the baselines of the words over the lane
 
   /** Where each mark stands: x by its room, piled upward where it would touch the one before. */
   function pile(list, x, r, room, topId) {
@@ -111,7 +134,7 @@
     const gutter = none.length ? 22 : 0;
     const x0 = 8 + gutter, x1 = Math.max(x0 + 60, W - 34);
     const x = (u) => x0 + Math.max(0, Math.min(1, u)) * (x1 - x0);
-    const labTop = F.label === 2 ? 34 : 20;                              // the closest call's words sit above this
+    const labTop = F.label === 3 ? 46 : 20;                              // the words over the lane sit above this
     const room = axis - 3 - labTop - 3;                                  // what the pile may take
     const pl = pile(some, x, F.r, room, c.closest ? c.closest.file : null);
     const r = pl.r, d = pl.d;
@@ -132,26 +155,57 @@
       const cy = yOf(top.k);
       svg.appendChild(s('circle', { cx: top.x.toFixed(1), cy: cy.toFixed(1), r: r + 3.5, class: X + '-ring' }));
       svg.appendChild(s('circle', { cx: top.x.toFixed(1), cy: cy.toFixed(1), r: r - .5, class: X + '-dot ' + X + '-dot-top' }));
-      // its words: the file's short name, then its check and how much of the room it used; one line in the smaller forms
+      // its words: the file's short name; its check and the room it used ("Whole day 61%"); under them, in the label
+      // face, its raw value against its line ("0.60 · line 0.68"), the numbers the open file's column gives
       const name = c.closest.short || c.closest.name, what = c.closest.checkShort, num = pc(c.closest.used);
+      const raw = rawSaid(c.closest.check, c.closest.numbers, ctx.App.fmt);
+      const sep = '  ', sepW = widthOf(sep, '400 12px ' + fonts.sans);
       const nameW = widthOf(name, '600 12px ' + fonts.sans), whatW = widthOf(what + ' ', '400 12px ' + fonts.sans) + widthOf(num, '500 12px ' + fonts.mono);
+      const rawW = raw ? widthOf(raw, '500 11px ' + fonts.label) + 2 : 0;
       const g = s('g', { class: X + '-closest' });
-      if (F.label === 2) {
-        const tw = Math.max(nameW, whatW);
-        const left = Math.max(0, Math.min(W - tw, top.x - tw / 2));
-        // each line centred over the mark where it can be, kept inside the lane
-        const at = (w) => Math.max(left, Math.min(left + tw - w, top.x - w / 2));
-        g.appendChild(s('text', { x: at(nameW).toFixed(1), y: 12, class: X + '-name' }, [name]));
-        g.appendChild(s('text', { x: at(whatW).toFixed(1), y: 27, class: X + '-what' }, [what + ' ', s('tspan', { class: X + '-num ' + X + '-val' }, [num])]));
+      const boxes = [];                                                  // where words stand, so no two touch
+      if (F.label === 3) {
+        const tw = Math.max(nameW, whatW, rawW);
+        // the block starts at the mark and reads to the right, where no file stands (none used more of its room)
+        const left = Math.max(0, Math.min(W - tw, top.x - 6));
+        g.appendChild(s('text', { x: left.toFixed(1), y: LINE[0], class: X + '-name' }, [name]));
+        g.appendChild(s('text', { x: left.toFixed(1), y: LINE[1], class: X + '-what' }, [what + ' ', s('tspan', { class: X + '-num ' + X + '-val' }, [num])]));
+        if (raw) g.appendChild(s('text', { x: left.toFixed(1), y: LINE[2], class: X + '-raw' }, [raw]));
+        boxes.push({ a: left, z: left + tw, rows: [0, 1, 2] });
       } else {
-        const sep = '  ';
-        const tw = nameW + widthOf(sep, '400 12px ' + fonts.sans) + whatW;
+        // one line: the raw value after the room where the lane is wide enough for it
+        const rawIn = !!raw && nameW + whatW + rawW + sepW * 2 <= W;
+        const tw = nameW + sepW + whatW + (rawIn ? sepW + rawW : 0);
         const left = Math.max(0, Math.min(W - tw, top.x - tw / 2));
-        g.appendChild(s('text', { x: left.toFixed(1), y: 13, class: X + '-name' }, [name, s('tspan', { class: X + '-what' }, [sep + what + ' ']), s('tspan', { class: X + '-num ' + X + '-val' }, [num])]));
+        g.appendChild(s('text', { x: left.toFixed(1), y: 13, class: X + '-name' }, [name, s('tspan', { class: X + '-what' }, [sep + what + ' ']), s('tspan', { class: X + '-num ' + X + '-val' }, [num]),
+          rawIn ? s('tspan', { class: X + '-raw' }, [sep + raw]) : null]));
+        boxes.push({ a: left, z: left + tw, rows: [0] });
       }
       svg.appendChild(g);
       const lead = cy - r - 4;
       if (lead > labTop - 1) svg.appendChild(s('line', { x1: top.x.toFixed(1), x2: top.x.toFixed(1), y1: labTop - 1, y2: lead.toFixed(1), class: X + '-lead' }));
+      // the next two closest named too (ruling 16: the lane with its three closest named), in ink, each on the first
+      // row of words where it fits beside what is there, by a leader to its mark; a row is taken only where no leader
+      // from a row above crosses it. One that fits nowhere is left to its hover card
+      const rows = F.label === 3 ? [0, 1, 2] : [0];
+      const leads = [];
+      pl.placed.filter((p) => p !== top).sort((a, b) => b.f.used - a.f.used).slice(0, 2).forEach((p) => {
+        const nm = p.f.short || p.f.name, w = widthOf(nm, '500 12px ' + fonts.sans);
+        for (const k of rows) {
+          let a = Math.max(0, Math.min(W - w, p.x - w / 2));
+          const on = boxes.filter((b) => b.rows.indexOf(k) >= 0).sort((b1, b2) => b2.a - b1.a);
+          on.forEach((b) => { if (a < b.z + 10 && a + w > b.a - 10) a = b.a - 10 - w; });
+          if (a < 0 || on.some((b) => a < b.z + 10 && a + w > b.a - 10)) continue;
+          if (leads.some((l) => l.k < k && l.x > a - 4 && l.x < a + w + 4)) continue;
+          const lx = Math.max(a + 3, Math.min(a + w - 3, p.x));
+          boxes.push({ a, z: a + w, rows: [k] });
+          leads.push({ k, x: lx });
+          svg.appendChild(s('text', { x: a.toFixed(1), y: LINE[k], class: X + '-name2' }, [nm]));
+          const y0 = LINE[k] + 4, y1 = yOf(p.k) - r - 2;
+          if (y1 > y0 + 2) svg.appendChild(s('line', { x1: lx.toFixed(1), y1: y0, x2: p.x.toFixed(1), y2: y1.toFixed(1), class: X + '-lead ' + X + '-lead2' }));
+          break;
+        }
+      });
     }
     return { svg, H, r, at: pl.placed.map((p) => ({ f: p.f, x: p.x, y: yOf(p.k) })).concat(none.map((f, i) => ({ f, x: 9, y: axis - 2 - r - i * (r * 2 + 2) }))) };
   }
@@ -204,8 +258,9 @@
   function saidOf(f, fmt) {
     if (!known(f.used)) return `${f.name}: ${fmt.n(f.rows)} rows. ${f.why || 'Not measured.'} Open the file.`;
     const k = f.checks && f.checks[0];
+    const raw = k ? rawSaid(k.check, k.numbers, fmt) : null;
     return `${f.name}: ${fmt.n(f.rows)} rows` + (f.usual ? `, usually ${fmt.range(f.usual[0], f.usual[1])}` : '') +
-      (k ? `. Closest to flagging: ${k.short.toLowerCase()}, ${pc(k.used)} of the way to where it would speak` : '') + '. Open the file.';
+      (k ? `. Closest to flagging: ${k.short.toLowerCase()}, ${pc(k.used)} of the room toward where it would speak` + (raw ? ` (${raw})` : '') : '') + '. Open the file.';
   }
 
   /** Buttons a keyboard can walk: one Tab stop, the arrow keys (by `keys`), Home and End move inside. */
@@ -295,21 +350,40 @@
   }
 
   // ------------------------------------------------------------------------------------------ the ranked list ----
-  function ranked(ctx, c, onFile) {
+  /**
+   * The files ranked, the closest first, across the column (the expanded day's one picture). The bars stand on one
+   * scale toward one line drawn once down all the rows (.cm-rline, named "would flag" in the scale's head). The columns
+   * are fixed widths measured from the words once (the names, the closest call's raw value), so nothing is laid out by
+   * the part's own width and nothing is measured again.
+   */
+  function ranked(ctx, c, onFile, fonts) {
     const { h, Kit, App } = ctx;
     const fmt = App.fmt;
     const list = c.files.slice().sort((a, b) => (known(b.used) ? b.used : -1) - (known(a.used) ? a.used : -1));
-    const box = h('div.' + X + '-rank', { role: 'group', 'aria-label': 'The files, the closest to flagging first' },
-      list.map((f, i) => {
-        const b = h('button.' + X + '-row', { type: 'button', 'data-act': 'calm-file', 'data-file': f.id, 'data-walk': '', tabindex: i ? '-1' : '0', 'aria-label': saidOf(f, fmt) },
-          h('span.' + X + '-row-n', null, f.short || f.name),
-          known(f.used) ? h('span.' + X + '-row-bar', { 'aria-hidden': 'true' }, h('i', { style: { width: Math.max(1.5, Math.min(100, f.used * 100)) + '%' } }))
-            : h('span.' + X + '-row-bar.' + X + '-row-none', { 'aria-hidden': 'true' }, Kit.icon('s-notjudged', { size: 12, cls: X + '-nj' })),
-          h('span.' + X + '-row-v.num', null, known(f.used) ? pc(f.used) : DASH));
-        if (c.closest && f.id === c.closest.file) b.setAttribute('data-top', '');
-        b.addEventListener('click', () => onFile(f));
-        return b;
-      }));
+    const cl = c.closest || null;
+    const raw = cl ? rawSaid(cl.check, cl.numbers, fmt) : null;
+    // the name column as wide as the longest name at the list's largest size, the number column as wide as the closest
+    // call's raw value (the label face at 11 px) or a percentage at the largest size
+    const nameW = Math.ceil(Math.max.apply(null, list.map((f) => widthOf(f.short || f.name, '600 15px ' + fonts.sans)))) + 4;
+    const valW = Math.ceil(Math.max(raw ? widthOf(raw, '500 11px ' + fonts.label) : 0, widthOf('100%', '600 17px ' + fonts.mono), widthOf('ROOM USED', '500 11px ' + fonts.label) + 8)) + 4;
+    const head = h('div.' + X + '-rhead', { 'aria-hidden': 'true' },
+      h('span.' + X + '-rh-n'),
+      h('span.' + X + '-rh-bar', null, h('span', null, 'usual'), h('span.' + X + '-rh-line', null, 'would flag')),
+      h('span.' + X + '-rh-v', null, 'room used'));
+    // the Tab stop on the file open beside the list (ctx.openFile, views/home.js), else on the first row
+    const stop = list.some((f) => f.id === ctx.openFile) ? ctx.openFile : list[0].id;
+    const rows = list.map((f) => {
+      const top = !!cl && f.id === cl.file;
+      const b = h('button.' + X + '-row', { type: 'button', 'data-act': 'calm-file', 'data-file': f.id, 'data-walk': '', tabindex: f.id === stop ? '0' : '-1', 'aria-label': saidOf(f, fmt), 'data-top': top ? '' : null },
+        h('span.' + X + '-row-n', null, h('span.' + X + '-row-name', null, f.short || f.name), top && cl.checkShort ? h('span.' + X + '-row-k', null, cl.checkShort) : null),
+        known(f.used) ? h('span.' + X + '-row-bar', { 'aria-hidden': 'true' }, h('i', { style: { width: Math.max(.5, Math.min(100, f.used * 100)) + '%' } }))
+          : h('span.' + X + '-row-bar.' + X + '-row-none', { 'aria-hidden': 'true' }, Kit.icon('s-notjudged', { size: 14, cls: X + '-nj' })),
+        h('span.' + X + '-row-v', null, h('span.' + X + '-row-pc.num', null, known(f.used) ? pc(f.used) : DASH), top && raw ? h('span.' + X + '-raw', null, raw) : null));
+      b.addEventListener('click', () => onFile(f));
+      return b;
+    });
+    const body = h('div.' + X + '-rbody', null, h('i.' + X + '-rline', { 'aria-hidden': 'true' }), rows);
+    const box = h('div.' + X + '-rank', { role: 'group', 'aria-label': 'The files, the closest to flagging first', style: { '--cm-nw': nameW + 'px', '--cm-vw': valW + 'px' } }, head, body);
     walkable(box, { next: ['ArrowDown', 'ArrowRight'], back: ['ArrowUp', 'ArrowLeft'] });
     return box;
   }
@@ -326,41 +400,63 @@
     const open = (f) => App.openPanel({ kind: 'file', id: f.id, date: c.d });
     const inside = c.files.filter((f) => known(f.used) && f.used < 1).length, measured = c.files.filter((f) => known(f.used)).length;
     const none = c.files.length - measured;
+    const listForm = !!ctx.expanded;
 
-    const el = h('div.' + X, { 'data-form': 'full', 'data-x': ctx.expanded ? '' : null });
+    const el = h('div.' + X, { 'data-form': listForm ? 'list' : 'full', 'data-x': listForm ? '' : null });
     const said = `${inside} of ${measured} files inside the line where a check would flag them` + (none ? `; ${none} not measured` : '') +
-      (c.closest ? `. Closest: ${c.closest.name}, ${c.closest.checkShort.toLowerCase()}, ${pc(c.closest.used)} of the way.` : '.');
+      (c.closest ? `. Closest: ${c.closest.name}, ${c.closest.checkShort.toLowerCase()}, ${pc(c.closest.used)} of the room` + (rawSaid(c.closest.check, c.closest.numbers, fmt) ? ` (${rawSaid(c.closest.check, c.closest.numbers, fmt)})` : '') + '.' : '.');
     const head = h('h3.ov-sec-h.' + X + '-h', null, h('span', null, 'How close'),
       h('span.' + X + '-count', { title: said }, Kit.icon('check', { size: 12, cls: X + '-ok' }), h('span.num', null, inside + ' of ' + measured), h('span', null, 'inside'),
         none ? [Kit.icon('s-notjudged', { size: 12, cls: X + '-nj' }), h('span.num', null, String(none))] : null));
-    const body = h('div.' + X + '-body');
-    const laneBox = h('div.' + X + '-lane', { role: 'group', 'aria-label': said });
-    const hits = h('div.' + X + '-hits');
-    const side = h('div.' + X + '-side');
-    App.add(laneBox, [hits]);
-    const main = h('div.' + X + '-main', null, laneBox);
-    App.add(body, [main, side]);
-    App.add(el, [head, body]);
-    walkable(hits, { next: ['ArrowRight', 'ArrowUp'], back: ['ArrowLeft', 'ArrowDown'] });
     // the hover card of a file, from its mark or its row
     Kit.hovercard(el, (card, anchor) => {
       const f = c.files.find((x) => x.id === anchor.getAttribute('data-file'));
       return f ? cardOf(ctx, c, f) : null;
     }, { within: '[data-act="calm-file"]', width: 272, class: X + '-card' });
+    const fonts = { sans: 'Geist, sans-serif', mono: '"Geist Mono", monospace', label: labelFace() };
 
-    let form = 'full', wide = false, drawnW = 0, drawnForm = '', drawnWide = null, factsBox = null, factsForm = '';
-    const fonts = { sans: 'sans-serif', mono: 'monospace' };
+    // ---- the expanded day: the ranked list alone across the column, then the counts
+    if (listForm) {
+      const box = ranked(ctx, c, open, fonts);
+      const fb = facts(ctx, c, false);
+      App.add(el, [head, box, fb]);
+      // once in the page, and again when the faces have loaded: the number column as wide as its widest words really
+      // are (a text's own width: it never follows the part's width, so this cannot swing)
+      const fit = () => {
+        if (!el.isConnected) return;
+        const widest = (sel) => Math.max.apply(null, [0].concat(Array.prototype.map.call(box.querySelectorAll(sel), (e) => e.scrollWidth || 0)));
+        const w = widest('.cm-raw, .cm-row-pc, .cm-rh-v'), wn = widest('.cm-row-pc, .cm-rh-v');
+        const now = parseFloat(box.style.getPropertyValue('--cm-vw')) || 0, nowN = parseFloat(box.style.getPropertyValue('--cm-vwn')) || 0;
+        if (w && Math.ceil(w) + 2 > now) box.style.setProperty('--cm-vw', Math.ceil(w) + 2 + 'px');
+        // (a narrow column: the number column as wide as the percentages and its head; the raw value goes under the bar)
+        if (wn && Math.ceil(wn) + 2 > nowN) box.style.setProperty('--cm-vwn', Math.ceil(wn) + 2 + 'px');
+      };
+      root.requestAnimationFrame(fit);
+      if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => root.requestAnimationFrame(fit));
+      return el;
+    }
+
+    // ---- beside the month: the lane, then the counts
+    const body = h('div.' + X + '-body');
+    const laneBox = h('div.' + X + '-lane', { role: 'group', 'aria-label': said });
+    const hits = h('div.' + X + '-hits');
+    App.add(laneBox, [hits]);
+    const main = h('div.' + X + '-main', null, laneBox);
+    App.add(body, [main]);
+    App.add(el, [head, body]);
+    walkable(hits, { next: ['ArrowRight', 'ArrowUp'], back: ['ArrowLeft', 'ArrowDown'] });
+
+    let form = 'full', drawnW = 0, drawnForm = '', factsBox = null, factsForm = '';
     function paint() {
       const W = Math.round(laneBox.clientWidth);
       if (!W) return;
-      const key = form + (drawnWide ? '+wide' : '');
-      if (W === drawnW && key === drawnForm) return;
-      drawnW = W; drawnForm = key;
+      if (W === drawnW && form === drawnForm) return;
+      drawnW = W; drawnForm = form;
       fonts.sans = faceOf(el); fonts.mono = faceOf(head.querySelector('.num') || el);
-      const L = lane(ctx, c, W, form === 'full' && drawnWide ? (ctx.expanded ? 'big' : 'wide') : form, fonts);
+      const L = lane(ctx, c, W, form, fonts);
       laneBox.style.height = L.H + 'px';
       const focused = doc.activeElement && hits.contains(doc.activeElement) ? doc.activeElement.getAttribute('data-file') : null;
-      // the file open beside it (views/home.js sets aria-current on its mark and row) stays marked when the lane is drawn anew
+      // the file open beside it (views/home.js sets aria-current on its mark) stays marked when the lane is drawn anew
       const cur = el.querySelector('[data-act="calm-file"][aria-current="true"]');
       const current = cur ? cur.getAttribute('data-file') : null;
       const order = L.at.slice().sort((a, b) => a.x - b.x || b.y - a.y);
@@ -378,35 +474,18 @@
       if (focused) { const b = hits.querySelector(`[data-file="${focused}"]`); if (b) b.focus({ preventScroll: true }); }
     }
     function layout() {
-      // the facts, by form (compact: one line, no time; tight: none); the ranked list only in a wide room, full form
+      // the facts, by form (compact: one line, no time; tight: none)
       if (factsForm !== form) {
         factsForm = form;
         if (factsBox && factsBox.parentNode) factsBox.remove();
         factsBox = form === 'tight' ? false : facts(ctx, c, form === 'compact') || false;
         if (factsBox) main.appendChild(factsBox);
       }
-      const showWide = wide && form === 'full';
-      if (showWide !== drawnWide) {
-        drawnWide = showWide;
-        side.replaceChildren();
-        if (showWide) side.appendChild(ranked(ctx, c, open));
-        if (showWide) el.setAttribute('data-wide', ''); else el.removeAttribute('data-wide');
-      }
       el.setAttribute('data-form', form);
       paint();
     }
-    // the width of its own element decides the ranked list, with a margin either way so a width that hovers at the
-    // edge (a scrollbar that comes and goes) cannot swap it back and forth
-    const measure = () => {
-      const w = Math.round(el.clientWidth);
-      if (!w) return;
-      // (the expanded day's story column, 660 to 928 px less its padding, always takes the wide form)
-      const next = ctx.expanded ? (wide ? w >= 520 : w >= 560) : wide ? w >= 600 : w >= 640;
-      if (next !== wide) wide = next;
-      layout();
-    };
-    if (root.ResizeObserver) new root.ResizeObserver(measure).observe(el);
-    root.requestAnimationFrame(measure);
+    if (root.ResizeObserver) new root.ResizeObserver(() => paint()).observe(laneBox);
+    root.requestAnimationFrame(layout);
     // the forms follow the section's and the panel's data-fit (views/home.js fitPanel), drawn again when they change
     let watched = false, waitFrames = 0;
     const watch = function () {
@@ -427,8 +506,7 @@
       again();
     };
     root.requestAnimationFrame(watch);
-    // drawn at once where it already stands in the page; otherwise the lane keeps its full height from the start, so the
-    // panel is fitted to what will be drawn
+    // the lane keeps its full height from the start, so the panel is fitted to what will be drawn
     laneBox.style.height = FORM.full.H + 'px';
     factsBox = facts(ctx, c, false) || false;
     factsForm = 'full';

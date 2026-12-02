@@ -64,7 +64,10 @@
  *   flow-row        a flow's row of the timeline, with data-flow: opens it to its files
  *   file-row        a file's row of the timeline, with data-file: its panel
  *   side-day, side-month   the panel's tabs (Kit.tabs: button.k-tab with data-tab and also data-seg="day|month")
- *   week-day        a day of the week strip that heads the panel in one column, with data-day: selects it
+ *   week-day        a day of the week strip that heads the panel in one column, with data-day: selects it; each tile
+ *                   carries the month cell's glyph for its day (a public hook: the walkthroughs rely on it)
+ *   rail-day        a row of the rail's list (the expanded day at 1920: the month's days that needed a look), with
+ *                   data-day and aria-current on the open one: that day
  *   back-to-waiting the masthead's rose pill (pause glyph and numeral) where another day than the one on show waits:
  *                   back to it. It was the pinned line's link "Back to it" until the second round (rulings 3)
  *   hold-cause      Why: the file and its flow, a link to the file's panel (or the table's, the step's)
@@ -139,9 +142,13 @@
   /** The days that wait now, the oldest first. */
   const waitingDays = () => (State.waiting() || []).map((w) => w.d);
   /** The day selected where nobody chose one: the oldest that waits, else today (or the latest day that arrived). */
+  // (rulings-3 28) with no day asked for, the day State.verdict() is about: after State.advance() a new morning opens on
+  // its own day, never the one chosen before
   function defaultDay() {
+    let v = null; try { v = State.verdict(); } catch (e) { v = null; }
+    if (v && v.day && v.day.d && dayOf(v.day.d)) return v.day.d;
     const w = waitingDays();
-    if (w.length) { const v = State.verdict(); return v && v.day && w.indexOf(v.day.d) >= 0 ? v.day.d : w[0]; }
+    if (w.length) return w[0];
     return State.today().shown.d;
   }
 
@@ -594,17 +601,23 @@
       if (to === undefined || to === 0) return;
       e.preventDefault();
       const all = date.days(date.month(d)), want = date.add(d, to);
-      focusDay(want < all[0] ? all[0] : want > all[all.length - 1] ? all[all.length - 1] : want);
+      const at = want < all[0] ? all[0] : want > all[all.length - 1] ? all[all.length - 1] : want;
+      // one day is current (rulings-3 18): the arrows move the day picked, and the panel or the open day follows; the
+      // focus ring and the picked day never mark two days. A day still to come takes the focus alone (it has nothing
+      // to show) is not stepped onto: the focus stays where it is.
+      const day = dayOf(at);
+      if (!day || !arrived(day)) return;
+      focusDay(at);
+      if (at !== view.p.day) pick(at);
     });
-    // The card opens over the day; a Monday's starts at the cell and a Sunday's ends at it, so that none leaves the view
-    // for the frame's rail; the first week's opens under it, clear of the month's head.
+    // The card opens beside the day, its top at the cell's top, never over the week above it (round 5, page-round1
+    // "parts/cell": a card over the row above hid its names): to the right of the week's first four days, to the left
+    // of the last three, so that it reaches into the month and not out of it; a day of the timeline's, above it.
     CARD_AT.forEach((at) => Kit.hovercard(host, dayCard, { within: at[0], placement: at[1], width: 296 }));
   }
   const CARD_AT = [
-    ['.ov-day[data-row="0"][data-col="0"]', 'bottom-start'], ['.ov-day[data-row="0"][data-col="6"]', 'bottom-end'],
-    ['.ov-day[data-row="0"]:not([data-col="0"]):not([data-col="6"])', 'bottom'],
-    ['.ov-day:not([data-row="0"])[data-col="0"]', 'top-start'], ['.ov-day:not([data-row="0"])[data-col="6"]', 'top-end'],
-    ['.ov-day:not([data-row="0"]):not([data-col="0"]):not([data-col="6"])', 'top'],
+    ['.ov-day:is([data-col="0"], [data-col="1"], [data-col="2"], [data-col="3"])', 'right-start'],
+    ['.ov-day:is([data-col="4"], [data-col="5"], [data-col="6"])', 'left-start'],
     ['.ov-tl-day', 'top'],
   ];
 
@@ -618,6 +631,13 @@
     // the day on show pressed again: it opens (the second press is the drill)
     if (d === view.p.day && view.p.chosen && faceOf(view.p) === 'day') { expand(d, 'day'); return; }
     view.scrollPanel = !!fromCalendar && stacked();
+    show({ day: d, ym: view.p.ym, side: null });
+  }
+  /** The arrow keys' pick: the day under the focus becomes the day picked, the panel (or the open day) following; the
+   *  focus stays on that day's cell after the redraw. Never a drill: the day beside the month stays beside it. */
+  function pick(d) {
+    view.refocus = d;
+    if (isOpen()) { show({ day: d, ym: null, open: dayOpen(), tab: null }); return; }
     show({ day: d, ym: view.p.ym, side: null });
   }
 
@@ -1464,6 +1484,16 @@
 
   // ====================================================================================== the panel, bound ====
 
+  /** A week tile's mark: the month cell's glyph for the day (rulings-3 18): the state's glyph where it needed a look, the
+   *  tick where it went out as usual, a hollow box for a day still to come; today before its files, its dot. */
+  function weekMark(day) {
+    if (!day) return null;
+    if (needed(day)) return glyph(day, 12);
+    if (arrived(day)) { const t = Kit.icon('check', { size: 12, cls: 'ov-glyph' }); t.setAttribute('data-tone', 'quiet'); return t; }
+    if (day.isToday) return h('i.ov-wk-now');
+    return h('i.ov-wk-later');
+  }
+
   /** The week of the selected day as seven days: the head of the panel in one column (it does the line's work). */
   function weekStrip(d) {
     const monday = date.add(d, -((date.dow(d) + 6) % 7));
@@ -1474,7 +1504,7 @@
         'data-tone': day && day.tone === 'bad' ? 'bad' : null, 'data-later': !here, 'aria-pressed': String(x === d), 'aria-disabled': here ? null : 'true',
         'aria-label': day ? nameOfDay(day) : fmt.day(x) },
         h('span.ov-wk-w', null, fmt.day(x).slice(0, 3)), h('span.ov-wk-n.num', null, dom(x)),
-        h('span.ov-wk-m', null, day && needed(day) ? glyph(day, 12) : day && day.isToday ? h('i.ov-wk-now') : null));
+        h('span.ov-wk-m', null, weekMark(day)));
     }));
     el.addEventListener('click', (e) => { const b = e.target.closest('.ov-wk-day'); if (b && b.getAttribute('aria-disabled') !== 'true') select(b.dataset.day, false); });
     return el;
@@ -1983,9 +2013,46 @@
     settle(focus);
   }
 
+  // Focus survives a redraw (rulings-3 25): what had the focus is noted by its hooks before the page is drawn anew (a
+  // resize across a form, a day picked, a file opened) and found again after; a part that draws its buttons a frame or
+  // two later (the file's column, the calm lane) is waited for, never once someone has moved the focus on purpose.
+  const HOOKS = ['data-act', 'data-check', 'data-file', 'data-tab', 'data-seg', 'data-count', 'data-sec'];
+  function focusKey() {
+    const a = doc.activeElement;
+    if (!a || a === doc.body || !view.root || !view.root.contains(a) || !a.getAttribute('data-act')) return null;
+    if (a.matches('.ov-day, .ov-tl-day')) return null;                 // a day's cell: focusDay finds it by its day
+    const k = {};
+    HOOKS.forEach((n) => { const v = a.getAttribute(n); if (v !== null) k[n] = v; });
+    const d = a.getAttribute('data-day'); if (d) k['data-day'] = d;
+    return k;
+  }
+  function byKey(k) {
+    if (!k || !view.root) return null;
+    const sel = Object.keys(k).map((n) => '[' + n + '="' + String(k[n]).replace(/"/g, '\\"') + '"]').join('');
+    try { return Array.prototype.find.call(view.root.querySelectorAll(sel), (el) => el.getClientRects().length && !el.disabled) || null; } catch (e) { return null; }
+  }
+  function refocusKey(k) {
+    if (!k) return;
+    const now = byKey(k);
+    if (now) { now.focus({ preventScroll: true }); if (!root.requestAnimationFrame) return; }
+    if (!root.requestAnimationFrame) return;
+    // for a few frames: a part that draws its buttons anew takes the focused one off the page; it is found again
+    let frames = 0;
+    const seq = view.focusSeq = (view.focusSeq || 0) + 1;
+    const later = () => {
+      if (seq !== view.focusSeq || !view.root || !view.root.isConnected) return;
+      const a = doc.activeElement, lost = !a || a === doc.body || !a.isConnected;
+      if (lost) { const el = byKey(k); if (el) el.focus({ preventScroll: true }); }
+      else if (!now && !view.root.contains(a)) return;
+      if (++frames < 60) root.requestAnimationFrame(later);
+    };
+    root.requestAnimationFrame(later);
+  }
+
   /** Everything, from State as it is now. */
   function draw() {
     const focus = view.refocus || focusedDay();
+    const kept = focus ? null : focusKey();
     view.refocus = null;
     view.v = State.verdict();
     view.month = State.month(view.p.ym);
@@ -1999,6 +2066,7 @@
       if (focus) focusDay(focus);
       lightFlow(App.get('hover:flow'));
       placeOpen(false);
+      refocusKey(kept);
       return;
     }
     view.form = null;
@@ -2011,6 +2079,7 @@
     App.put(view.root, todayLine(), stage());
     if (view.watch) view.watch.observe(view.at.stage);
     settle(focus);
+    refocusKey(kept);
   }
 
   /** After a draw: the days' one tab stop, the keyboard back where it was, what is lit, and the line placed. */
@@ -2103,9 +2172,9 @@
   // or a second press on the day's cell, the masthead's expand control, or anything that asks App.openPanel for a file
   // or a day while the overview is on screen: claims below) gets the day over the room beside the month, every fact
   // once, in two columns (rulings B of the fifth look's second set): the story (the masthead, the headline, Why large,
-  // the choice with its one Decide, what waits, the day's time line) and the open file's evidence (Panels.fileEvidence:
-  // its checks, rows, history and what it is; on a day with no finding the closest call's file; where the cause is a
-  // table or a step, Panels.subjectEvidence). Where there is nothing for a second column the story takes the width alone.
+  // the choice with its one Decide, what waits, the day's time line) and the open file's column (the page's own part,
+  // parts/evidence.js: its checks, columns, rows, month and what it is; on a day with no finding the closest call's
+  // file; where the cause is a table or a step, Panels.subjectEvidence). Where there is nothing for a second column the story takes the width alone.
   // The month gives way only as far as it must, by the room the view has (its host, the scrollbar's room counted in, so
   // that a bar that comes and goes never changes the form):
   //   whole   the month as it is, the day at its right                            (from WHOLE_MIN, a 2560 or 3440 window)
@@ -2125,7 +2194,8 @@
   const RAIL_MIN = 1400;               // the month's rail (264) and a day of two columns
   const PHONE_MAX = 560;               // under this, a phone: one column, the page scrolls
   const TWO_COLS = 880;                // the day's own width from which it stands in two columns
-  const OPEN_MAX = 2560;               // the widest the page grows to while a day is expanded
+  const OPEN_MAX = 3120;               // the widest the page grows to while a day is expanded (rulings-3 20: the owner's
+                                       // 3440 window, the month and the day to the masthead's edges)
   const MONTH_W = 680, RAIL_W = 264, X_GAP = 24;
   const MIN_H = 360;                   // the least height of the expanded day's frame (a lower view scrolls instead)
 
@@ -2141,8 +2211,9 @@
   const wholeRoom = () => roomOf() >= WHOLE_MIN;
   /** The day is drawn open: asked for by the address, or always where the room holds it (view.whole, set by draw()). */
   const isOpen = () => !!(view.p && view.p.open) || !!view.whole;
-  /** What a change of day asks of the address: in the open form drawn for the room alone, nothing; else the day open. */
-  const dayOpen = () => (view.whole ? null : 'day');
+  /** What a change of day asks of the address: the day open, in every form (rulings-3 24: the address follows the day in
+   *  the always-open form too, in place). Only the day the page opens on, which nobody picked, keeps the bare address. */
+  const dayOpen = () => 'day';
   /** The form the month takes beside the expanded day, and the day's columns, for a room. */
   function openForm(room) {
     const form = room >= WHOLE_MIN ? 'whole' : room >= RAIL_MIN ? 'rail' : room >= PHONE_MAX ? 'week' : 'phone';
@@ -2155,7 +2226,10 @@
    *  no finding its closest call's file (rulings D; never put in the address). */
   function openFileOf(day) {
     const o = view.p.open || '';
-    let id = o.indexOf('file:') === 0 ? o.slice(5) : day && day.cause && day.cause.file ? day.cause.file : null;
+    let id = o.indexOf('file:') === 0 ? o.slice(5) : null;
+    // a file the record does not know on that day (an address typed by hand): the day's cause, as the bare day's address
+    if (id) { let f0 = null; try { f0 = State.file(id, day.d); } catch (e) { f0 = null; } if (!f0) id = null; }
+    if (!id) id = day && day.cause && day.cause.file ? day.cause.file : null;
     if (!id && day && !day.cause) { let c = null; try { c = State.calm(day.d); } catch (e) { c = null; } id = c && c.closest && c.closest.file ? c.closest.file : null; }
     if (!id) return null;
     let f = null; try { f = State.file(id, day.d); } catch (e) { f = null; }
@@ -2183,7 +2257,9 @@
     if (!day || !arrived(day)) return;
     if (!isOpen()) noteOpener();
     const p = Object.assign({}, view.p, { day: d, chosen: true, ym: null, open: open || 'day', tab: tab || null });
-    App.go('overview', paramsOf(p), { replace: !!view.p.open });
+    // a step of the history where the day was not open; in place where it was, and in the always-open form, where the
+    // address only follows what is on show (rulings-3 24)
+    App.go('overview', paramsOf(p), { replace: !!view.p.open || !!view.whole });
   }
   /** The focus back on what opened the expanded day, once the month is drawn again; it may be drawn a frame or two
    *  later (the calm lane's marks are laid out by their width), and the day's cell holds the focus until it is there. */
@@ -2212,13 +2288,13 @@
   /** Back to the month, the same day picked: the step back where the expanded day was one, else in place. */
   function collapse() {
     if (!view.p.open || view.whole) return;
-    const d = view.p.day, before = App.before();
+    const d = view.p.day;
     view.collapsing = true;
     try {
-      // the step back where it leads to this very day (Back and the browser's history agree); where the day changed
-      // while expanded, the month on this day in place (a step back and a change in one go would race the browser's own)
-      const bp = before && before.view === 'overview' && !(before.params || {}).open ? read(before.params || {}) : null;
-      if (!(bp && bp.day === d && App.back())) show({ day: d, ym: null, open: null, tab: null });
+      // a step of its own, as expanding was (rulings-3 24): Back after Escape returns to the expanded day, and Forward
+      // undoes it. The month comes back on this same day, picked.
+      const p = Object.assign({}, view.p, { day: d, chosen: true, ym: null, open: null, tab: null, side: null });
+      App.go('overview', paramsOf(p));
     } finally { view.collapsing = false; }
     restoreFocus();
   }
@@ -2254,28 +2330,20 @@
     return head;
   }
 
-  /** The open file's evidence: its name, flow and state, then its parts (Panels.fileEvidence); null where none is open.
-   *  A part may draw the whole column in its place (OverviewParts.evidence, app/tries/README.md). */
+  /** The open file's column: the page's own part (OverviewParts.evidence, parts/evidence.js; rulings-3 15), drawn in the
+   *  section that carries its hooks; a table's or a step's day draws that thing's own (subjectEvidence). Null where no
+   *  file is open or the part gives nothing. */
   function evidence(day) {
-    const id = openFileOf(day), P = root.Panels;
+    const id = openFileOf(day);
     if (!id) return subjectEvidence(day);
     const file = State.file(id, day.d);
     const isCause = !!(day.cause && day.cause.file === id);
-    const tried = tryPart('evidence', { day, date: day.d, id, file, cause: isCause,
+    const own = tryPart('evidence', { day, date: day.d, id, file, cause: isCause,
       toCause: !isCause && day.cause && day.cause.file ? () => show({ open: 'day', tab: null }) : null,
       openFile: (other) => expand(day.d, 'file:' + other),
       // another day of the same file, from its month: that day with this file open
       openDay: (other) => expand(other, 'file:' + id) });
-    if (tried) return h('section.ov-ev', { 'aria-labelledby': 'ov-ev-name', 'data-part': 'evidence', 'data-file': id }, tried);
-    if (!P || typeof P.fileEvidence !== 'function') return null;
-    let col = null;
-    try { col = P.fileEvidence({ kind: 'file', id, date: day.d }); } catch (e) { if (root.console) root.console.error('Panels.fileEvidence', e); col = null; }
-    if (!col) return null;
-    const cause = !!(day.cause && day.cause.file === id);
-    const head = h('div.ov-ev-head', null, Kit.icon('s-file', { size: 16 }), h('h3.ov-ev-name', { id: 'ov-ev-name' }, file.name),
-      file.flowName ? h('span.ov-ev-flow', null, file.flowName) : null, Kit.state.thing(file, { size: 'sm', now: file.tone === 'bad' }),
-      !cause && day.cause && day.cause.file ? Kit.link(day.cause.short || day.cause.name, { icon: 'arrow-left', act: 'ev-cause', onClick: () => show({ open: 'day', tab: null }) }) : null);
-    return h('section.ov-ev', { 'aria-labelledby': 'ov-ev-name', 'data-part': 'evidence', 'data-file': id }, head, col);
+    return own ? h('section.ov-ev', { 'aria-labelledby': 'ov-ev-name', 'data-part': 'evidence', 'data-file': id }, own) : null;
   }
   /** A day whose cause is a table or a step (Thu Mar 7: Platform impact): that thing's own evidence, under a head like
    *  the file's (Panels.subjectEvidence, where the panels give it); null where there is none. */
@@ -2365,6 +2433,28 @@
     if (focus) row.focus({ preventScroll: true });
   }
 
+  /** The rail earns its height (rulings-3 22): under the small month, the month's days that needed a look, a row each:
+   *  the day's glyph, its date, the file's short name and its number (State.cell's lead, in the hover card's figure,
+   *  OverviewParts.figure), the open day marked, a press away. The list fills the rail and scrolls inside it. */
+  function railList(month) {
+    const figure = root.OverviewParts && typeof root.OverviewParts.figure === 'function' ? root.OverviewParts.figure : null;
+    const days = month.days.filter((day) => arrived(day) && needed(day));
+    if (!days.length) return null;
+    const rows = days.map(function (day) {
+      let cell = null; try { cell = State.cell(day.d); } catch (e) { cell = null; }
+      const lead = cell && cell.lead, about = lead && lead.about;
+      let fig = null;
+      if (figure) { try { fig = figure({ State, App, day, cell }); } catch (e) { fig = null; } }
+      const name = (fig && fig.name) || (about && (about.short || about.name)) || (cell && cell.say) || day.word;
+      const num = fig && fig.num ? fig.num : null;
+      const on = day.d === view.p.day;
+      return h('li', null, h('button.ov-rl', { type: 'button', 'data-act': 'rail-day', 'data-day': day.d, 'data-tone': toneOf(day), 'aria-current': on ? 'true' : null,
+        'aria-label': nameOfDay(day), onclick: () => select(day.d, true) },
+        glyph(day, 14), h('span.ov-rl-d.num', null, fmt.day(day.d).slice(0, 3) + ' ' + dom(day.d)), h('span.ov-rl-n', null, name), num ? h('span.ov-rl-v.num', null, num) : null));
+    });
+    return h('div.ov-xrail-list', null, h('h3.ov-sec-h', null, 'Needed a look', h('span.num', null, ' ' + fmt.n(days.length))), h('ul', null, rows));
+  }
+
   /** The month beside the expanded day, in its form: whole, a rail, or the day's week as a strip. */
   function openMonth(fm) {
     const month = view.month;
@@ -2381,7 +2471,7 @@
       view.at.slot = h('div.ov-slot', null, calendar(month));
       return h('div.ov-xmonth', { 'data-form': 'rail' },
         h('div.ov-xrail-head', null, back(h('h2.ov-mname', { id: 'ov-month' }, month.name)), h('div.ov-mnav', { role: 'group', 'aria-label': 'Month' }, step(months[i - 1], 'chevron-left', 'month-prev'), step(months[i + 1], 'chevron-right', 'month-next'))),
-        view.at.slot);
+        view.at.slot, railList(month));
     }
     view.at.slot = null;
     return h('div.ov-xmonth', { 'data-form': fm.form }, weekStrip(view.p.day));
@@ -2411,6 +2501,12 @@
     const bottom = hostR.top + (parseFloat(cs.borderTopWidth) || 0) + host.clientHeight - (parseFloat(cs.paddingBottom) || 0);
     const want = Math.max(MIN_H, Math.floor(bottom - stR.top - 1)) + 'px';
     if (st.style.height !== want) st.style.height = want;
+    // each column's height to grow into (rulings-3 21): a part that fills its column reads --ov-col-h (the column's own
+    // inner height, set only when it changes) or measures the column itself; nothing here stands in its way
+    st.querySelectorAll('.ov-xcol').forEach(function (c) {
+      const v = c.clientHeight + 'px';
+      if (c.style.getPropertyValue('--ov-col-h') !== v) c.style.setProperty('--ov-col-h', v);
+    });
   }
 
   /** The binding in the expanded form: the look's brackets and week band round the picked day where the month shows its
@@ -2453,8 +2549,22 @@
     const r = App.route(), t = e.target;
     if (r.view !== 'overview' || r.sheet || r.panel) return false;
     const typing = t && t.tagName && /^(input|textarea|select)$/i.test(t.tagName);
-    // Escape leaves an expanded day; where the day is open always it leaves it alone (onKey may still put out a count)
-    if (e.key === 'Escape' && !typing) { if (view.whole) return false; e.preventDefault(); collapse(); return true; }
+    // Escape closes an open check first, wherever the focus is (rulings-3 25: the part's own Escape only hears it from
+    // inside the file's column); then it leaves an expanded day; where the day is open always it leaves the day alone
+    // (onKey may still put out a count)
+    if (e.key === 'Escape' && !typing) {
+      const ev = view.at.xday && view.at.xday.querySelector('[data-part="evidence"]');
+      const openBtn = ev && ev.querySelector('[data-act="check"][aria-expanded="true"]');
+      if (openBtn) {
+        e.preventDefault();
+        const a = doc.activeElement, lost = !a || a === doc.body || !a.isConnected;
+        openBtn.click();
+        if (lost || ev.contains(a)) openBtn.focus({ preventScroll: true });
+        return true;
+      }
+      if (view.whole) return false;
+      e.preventDefault(); collapse(); return true;
+    }
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !(t && t.closest && t.closest(ARROW_OWNERS))) {
       e.preventDefault();
       stepDay(e.key === 'ArrowLeft' ? -1 : 1);
@@ -2490,7 +2600,18 @@
           // the expanded day: drawn again where the room calls for another form or another count of columns, else its
           // frame fitted to the view's height again
           // the room crossing WHOLE_MIN goes between the open form and the month with its panel, the day and the file kept
-          if (wholeRoom() !== !!view.whole) { draw(); return; }
+          if (wholeRoom() !== !!view.whole) {
+            // narrower than the always-open form, on the day the page opened on: where someone is at work in the day (the
+            // focus in it, a check open) it stays open, and the address says so; else the month comes back with its panel
+            const xd = view.at.xday, a = doc.activeElement;
+            const busy = view.whole && !view.p.open && xd && xd.isConnected && ((a && xd.contains(a)) || xd.querySelector('[data-part="evidence"] [data-act="check"][aria-expanded="true"]'));
+            if (busy) {
+              const p = Object.assign({}, view.p, { chosen: true, ym: null, open: view.openFile && !(dayOf(view.p.day).cause && dayOf(view.p.day).cause.file === view.openFile) ? 'file:' + view.openFile : 'day' });
+              App.go('overview', paramsOf(p), { replace: true });
+              return;
+            }
+            draw(); return;
+          }
           if (isOpen()) { const fm = openForm(roomOf()); if (!view.form || fm.form !== view.form.form || fm.cols !== view.form.cols) draw(); else placeOpen(false); return; }
           if (narrow() !== view.narrow || stacked() !== view.stacked) draw(); else placeLine(false);
         });
@@ -2533,18 +2654,17 @@
       if (isOpen()) {
         const moved = change || was.day !== view.p.day || was.open !== view.p.open || was.ym !== view.p.ym || was.mode !== view.p.mode;
         if (moved) {
-          const act = view.at.xday && doc.activeElement && view.at.xday.contains(doc.activeElement) ? doc.activeElement.getAttribute('data-act') : null;
           draw();
-          // a step to another day keeps the keyboard where it was (the day before or after), else on the day's title
-          const again = act && view.at.xday ? view.at.xday.querySelector('[data-act="' + act + '"]:not([disabled])') : null;
-          if (again) again.focus({ preventScroll: true });
-          else if (!change && view.at.xtitle && (!doc.activeElement || doc.activeElement === doc.body)) view.at.xtitle.focus({ preventScroll: true });
+          // a step to another day keeps the keyboard where it was, found by its hooks (draw: the day before or after, a
+          // check, a file), else on the day's title
+          if (!change && view.at.xtitle && (!doc.activeElement || doc.activeElement === doc.body)) view.at.xtitle.focus({ preventScroll: true });
         }
         if (moved || was.tab !== view.p.tab) revealTab();
         return;
       }
       if (change || was.ym !== view.p.ym) { draw(); return; }
       if (was.mode !== view.p.mode) redrawSlot();
+      view.refocus = null;                             // the arrows' pick: the cell kept its focus, nothing redrawn
       if (was.day !== view.p.day || faceOf(was) !== faceOf(view.p)) retell();
       else if (was.mode !== view.p.mode) placeLine(false);
     },
@@ -2573,7 +2693,10 @@
       if (!m) return null;
       const day = dayOf(m[1]);
       if (!day || !arrived(day)) return null;
-      return { day: m[1], open: m[2] ? 'file:' + m[2] : 'day' };
+      // a file the record does not know opens the day on its cause (rulings-3 24)
+      let known = false;
+      if (m[2]) { try { known = !!State.file(m[2], m[1]); } catch (e) { known = false; } }
+      return { day: m[1], open: m[2] && known ? 'file:' + m[2] : 'day' };
     },
 
     unmount() {

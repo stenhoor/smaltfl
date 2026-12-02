@@ -5,7 +5,7 @@
   --cm-band: rgb(var(--lk-data-rgb) / .16);                    /* the band a file's day was judged by, in its hover card */
   --cm-line: rgb(var(--lk-data-rgb) / .55);                    /* a file's rows over its 28 days */
   --cm-ring: color-mix(in srgb, var(--ink) 14%, transparent);  /* the light inside the closest call's ring */
-  --cm-bar: rgb(var(--lk-data-rgb) / .5);                      /* a file's room, in the ranked list */
+  --cm-bar: rgb(var(--lk-data-rgb) / .74);                     /* a file's room, in the ranked list (3:1 on the card) */
 }
 
 .cm { display: grid; gap: var(--s-2); min-width: 0; }
@@ -16,13 +16,11 @@
 .cm-ok { color: var(--ink-2); }
 .cm-nj { color: var(--muted); }
 
-/* the lane, and the ranked list beside it in a wide room */
+/* the lane (beside the month) */
 .cm-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); min-width: 0; }
-.cm[data-wide] .cm-body { grid-template-columns: minmax(0, 1.35fr) minmax(200px, 1fr); align-items: start; }
 .cm-main { display: grid; gap: var(--s-2); align-content: start; min-width: 0; }
 .cm[data-form="compact"] .cm-main { gap: var(--s-1); }
 .cm[data-form="tight"] .cm-main { gap: 0; }
-.cm-side:empty { display: none; }
 .cm-lane { position: relative; min-width: 0; }
 .cm-svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
 .cm-hits { position: absolute; inset: 0; }
@@ -50,6 +48,10 @@
 .cm-what { font-family: var(--sans); font-size: 12px; font-weight: 400; fill: var(--ink-2); paint-order: stroke; stroke: var(--raise-bg); stroke-width: 3px; stroke-linejoin: round; }
 .cm-num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .cm-val { font-weight: 500; fill: var(--ink); }
+/* the closest call's raw value against its line, in the label face; the next two closest named in ink */
+.cm-svg .cm-raw { font-family: var(--lk-label); font-size: 11px; font-weight: 500; fill: var(--ink-2); paint-order: stroke; stroke: var(--raise-bg); stroke-width: 3px; stroke-linejoin: round; }
+.cm-name2 { font-family: var(--sans); font-size: 12px; font-weight: 500; fill: var(--ink); paint-order: stroke; stroke: var(--raise-bg); stroke-width: 3px; stroke-linejoin: round; }
+.cm-lead2 { stroke: var(--muted); }
 
 /* what ran, when, what is coming: a number with its glyph, a short label under it */
 .cm-facts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-2) var(--s-5); min-width: 0; }
@@ -79,35 +81,100 @@ button.cm-fact:focus-visible { outline: 2px solid var(--lk-focus); outline-offse
 .cm[data-form="compact"] .cm-fact-n { font-size: var(--t-13); min-height: 18px; line-height: 18px; }
 .cm[data-form="tight"] { gap: 2px; }
 
-/* the files ranked, the closest first: a thin bar of each one's room, its name and its number */
-.cm-rank { display: grid; gap: 1px; min-width: 0; }
+/* ------------------------------------------------------------------------------------------ the ranked list ----
+   The expanded day's one picture: the files ranked across the column, a row a file (its name, a bar of the room it used,
+   its room as a percentage), every bar toward ONE line drawn once down all the rows (.cm-rline). The name and number
+   columns are fixed widths the part measures from the words (--cm-nw, --cm-vw), so the line stands a fixed distance
+   from the right and nothing is laid out by the part's own width. A row's height follows the window's height alone
+   (vh): on a tall window the list takes the column's room, and a scrollbar cannot change it */
+.cm-rank {
+  --cm-gap: 14px; --cm-pl: 10px; --cm-pr: 8px;
+  --cm-rh: clamp(22px, calc((100vh - 660px) / 20), 40px);              /* a row */
+  --cm-bh: clamp(6px, calc(var(--cm-rh) / 3.4), 11px);                 /* a bar */
+  display: grid; gap: 4px; min-width: 0;
+}
+.cm-rhead, .cm-row {
+  display: grid; grid-template-columns: min(var(--cm-nw, 9em), 38%) minmax(0, 1fr) var(--cm-vw, 7em); column-gap: var(--cm-gap);
+  align-items: center; min-width: 0; padding: 0 var(--cm-pr) 0 var(--cm-pl);
+}
+/* the scale's head: the currency named once ("room used"), the bar's left end "usual", the line named at its place */
+.cm-rhead {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; line-height: 14px;
+  color: var(--muted); white-space: nowrap;
+}
+.cm-rh-bar { display: flex; justify-content: space-between; gap: var(--s-2); min-width: 0; }
+.cm-rh-line { color: var(--ink-2); transform: translateX(calc(var(--cm-gap) / 2)); }
+.cm-rh-v { justify-self: end; }
+.cm-rbody { position: relative; display: grid; gap: 0; min-width: 0; }
+/* the line where a check would speak, drawn once down every row: dashed, as the lane's (a threshold, never a band) */
+.cm-rline {
+  position: absolute; top: -2px; bottom: 0; width: 0; right: calc(var(--cm-pr) + var(--cm-vw, 7em) + var(--cm-gap) / 2);
+  border-left: 1.5px dashed var(--ink-2); pointer-events: none;
+}
 .cm-row {
-  display: grid; grid-template-columns: minmax(64px, 8.5em) minmax(40px, 1fr) 3.2em; align-items: center; gap: var(--s-2);
-  min-width: 0; height: 18px; padding: 0 4px; border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink-2);
-  font: inherit; font-size: var(--t-12); line-height: 14px; text-align: left; cursor: pointer;
+  position: relative; box-sizing: border-box; height: var(--cm-rh); border: 0; border-radius: var(--r-1); background: transparent; color: var(--ink-2);
+  font: inherit; font-size: var(--t-13); line-height: 16px; text-align: left; cursor: pointer;
 }
 .cm-row:hover { background: var(--tint-1); }
-.cm-row:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 0; }
-.cm-row[data-top] { color: var(--ink); font-weight: 600; }
-.cm-row-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* the bar's track ends where a check would speak: a tick there, as the lane's line */
-.cm-row-bar, .cm-hc-bar { position: relative; height: 6px; border-radius: 3px; background: var(--tint-1); }
-.cm-row-bar::after, .cm-hc-bar::after { content: ""; position: absolute; right: -1px; top: -3px; bottom: -3px; width: 1.5px; background: var(--ink-2); }
+.cm-row:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 0; z-index: 1; }
+.cm-row-n { display: grid; min-width: 0; }
+.cm-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-row-bar, .cm-hc-bar { position: relative; height: var(--cm-bh, 6px); border-radius: 3px; background: var(--tint-2); }
+.cm-row-bar { margin-right: calc(var(--cm-gap) / -2); }               /* the track reaches the line */
+.cm-hc-bar::after { content: ""; position: absolute; right: -1px; top: -3px; bottom: -3px; width: 1.5px; background: var(--ink-2); }
 .cm-row-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--cm-bar); }
+.cm-row-none { background: transparent; display: flex; align-items: center; height: auto; }
+.cm-row-v { display: grid; justify-items: end; min-width: 0; }
+.cm-row-pc { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; font-size: var(--t-13); line-height: 16px; }
+/* the closest call, first and in ink: its name, its check in the label face under it; its bar in ink; its room large,
+   its raw value against its line under it in the label face (ruling 17) */
+.cm-row[data-top] { height: max(var(--cm-rh), 40px); color: var(--ink); }
+.cm-row[data-top] .cm-row-name { font-weight: 600; font-size: var(--t-15); line-height: 18px; }
 .cm-row[data-top] .cm-row-bar > i { background: var(--ink); }
-.cm-row-none { background: transparent; display: flex; align-items: center; height: 14px; }
-.cm-row-none::after { display: none; }
-.cm-row-v { justify-self: end; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; }
+.cm-row[data-top] .cm-row-pc { font-size: var(--t-17); line-height: 20px; font-weight: 600; color: var(--ink); }
+.cm-row-k, .cm-raw {
+  font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .02em; line-height: 14px; color: var(--ink-2); white-space: nowrap;
+}
+.cm-row-k { text-transform: uppercase; letter-spacing: .06em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.cm-raw { font-variant-numeric: tabular-nums; }
+/* a tall window: the words a step larger with the rows */
+@media (min-height: 1150px) {
+  .cm-row { font-size: var(--t-15); line-height: 18px; }
+  .cm-row-pc { font-size: var(--t-15); line-height: 18px; }
+  .cm-row[data-top] { height: max(var(--cm-rh), 50px); }
+  .cm-row[data-top] .cm-row-name { font-size: var(--t-17); line-height: 20px; }
+  .cm-row[data-top] .cm-row-pc { font-size: var(--t-20); line-height: 24px; }
+}
+.cm[data-form="list"] { gap: var(--s-3); container: cm / inline-size; }
+/* a narrow column (a phone): the number column holds the percentages alone; the closest call's raw value stands on a
+   second line under its bar, right-aligned to the number. The line is drawn row by row there (each row's own stretch,
+   rows touching, so it reads as one), stopping above the raw value so that it never crosses its words; the scale's
+   head keeps the line's name and the currency, the bar's left end is plain */
+@container cm (max-width: 520px) {
+  .cm-rank { --cm-gap: 10px; --cm-pl: 8px; --cm-pr: 4px; }
+  .cm-rhead, .cm-row { grid-template-columns: min(var(--cm-nw, 9em), 34%) minmax(0, 1fr) var(--cm-vwn, 4.5em); }
+  .cm-rline { display: none; }
+  .cm-row::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 0; right: calc(var(--cm-pr) + var(--cm-vwn, 4.5em) + var(--cm-gap) / 2);
+    border-left: 1.5px dashed var(--ink-2); pointer-events: none;
+  }
+  .cm-row[data-top]::after { bottom: 21px; }
+  .cm-rh-bar { justify-content: flex-end; }
+  .cm-rh-bar > span:first-child { display: none; }
+  .cm-row[data-top] { grid-template-rows: auto auto; height: auto; padding-top: 5px; padding-bottom: 5px; row-gap: 2px; }
+  .cm-row[data-top] .cm-row-n { grid-row: 1 / 3; align-self: center; }
+  .cm-row[data-top] .cm-row-bar { grid-row: 1; grid-column: 2; }
+  .cm-row[data-top] .cm-row-v { display: contents; }
+  .cm-row[data-top] .cm-row-pc { grid-row: 1; grid-column: 3; justify-self: end; }
+  .cm-row[data-top] .cm-raw { grid-row: 2; grid-column: 2 / 4; justify-self: end; }
+}
+.cm[data-form="list"] .cm-facts { padding-left: var(--cm-pl, 10px); }
 
-/* the expanded day: the list's rows a step larger */
-.cm[data-x] .cm-rank { gap: 2px; }
-.cm[data-x] .cm-row { height: 22px; padding: 0 6px 0 9px; font-size: var(--t-13); line-height: 16px; grid-template-columns: minmax(72px, 9em) minmax(40px, 1fr) 3.4em; }
-
-/* the file open beside the lane (aria-current, set by views/home.js): on the lane a ring round its mark; in the list a bar
-   at the row's left edge, its name in ink and bold. A shape as well as the here-mark's colour, never colour alone */
+/* the file open beside the lane or the list (aria-current, set by views/home.js): on the lane a ring round its mark; in
+   the list a bar at the row's left edge and a wash. A shape as well as the here-mark's colour, never colour alone */
 .cm-mk[aria-current="true"] { box-shadow: 0 0 0 2px var(--raise-bg), 0 0 0 4px var(--lk-here-mark); background: var(--wa-here-wash, transparent); }
-.cm-row[aria-current="true"] { position: relative; background: var(--wa-here-wash, var(--tint-2)); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--lk-here-mark); }
-.cm-row[aria-current="true"] .cm-row-bar > i { background: var(--lk-here-mark); }
+.cm-row[aria-current="true"] { background: var(--wa-here-wash, var(--tint-2)); color: var(--ink); box-shadow: inset 3px 0 0 var(--lk-here-mark); }
+.cm-row[aria-current="true"] .cm-row-name { font-weight: 600; }
 
 /* a list of checks by name, in its popover */
 .cm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--t-13); }

@@ -78,6 +78,10 @@
   --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(var(--lk-shade-rgb) / .3), 0 8px 18px -8px rgb(0 51 153 / .6);
   /* data ink: the smalt grind, its strong form and its rgb */
   --lk-data: rgb(0 51 153 / .55); --lk-data-strong: rgb(0 51 153 / .55); --lk-data-rgb: 0 51 153;
+  /* marks that stand for a quantity on a panel (a bar of a month, a lane's fill): solid, each at least 3:1 against the
+     panel and the card (round 5 page-round1 "look": the room-used bars, the amber and the Pairs bars were about 1.7:1
+     in light) */
+  --lk-mark: #6685c2; --lk-mark-warn: #a7834d; --lk-mark-bad: #c36a94; --lk-mark-ink: #85898f;
   --lk-tile: #ffffff;
   --lk-lit: inset 0 1px 0 rgb(255 255 255 / .9);
   --lk-tile-lift: 0 0 0 1px rgb(var(--lk-shade-rgb) / .085), 0 1px 2px rgb(var(--lk-shade-rgb) / .05), 0 4px 10px -8px rgb(var(--lk-shade-rgb) / .16);
@@ -135,6 +139,7 @@
   --lk-do: #3a68d8; --lk-do-hi: #3d6bdd; --lk-on-do: #ffffff;
   --lk-do-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 rgb(var(--lk-shade-rgb) / .3), 0 1px 2px rgb(var(--lk-shade-rgb) / .55), 0 4px 10px -6px rgb(58 104 216 / .45);
   --lk-data: rgb(152 184 253 / .55); --lk-data-strong: rgb(152 184 253 / .72); --lk-data-rgb: 152 184 253;
+  --lk-mark: #6276a1; --lk-mark-warn: #8f764c; --lk-mark-bad: #9c6b83; --lk-mark-ink: #7c8087;
   --lk-tile: linear-gradient(180deg, #2a2f3a, #252a34 60%);
   --lk-lit: inset 0 1px 0 rgb(223 230 246 / .09);
   --lk-tile-lift: inset 0 1px 0 rgb(223 230 246 / .1), 0 0 0 1px rgb(180 197 229 / .06), 0 1px 2px rgb(var(--lk-shade-rgb) / .4), 0 4px 10px -8px rgb(var(--lk-shade-rgb) / .6);
@@ -321,20 +326,22 @@
    outline of it on the tile. An ordinary day stays flat (no lift, no state mark: picked, not raised); a raised day keeps
    its tile under the wash; the day that waits keeps its rose field and edge, the outline outside them. And while
    another day is picked, the day that waits gives up its glow and lift (its rose field and edge stay, so its state is
-   still said), so that two days never both look picked. */
+   still said), so that two days never both look picked. (rulings-3 18: the wash a clear step stronger than the week's
+   band, .26 of the here colour where it was .14, and a 2 px outline in the here mark, so that a picked day with
+   nothing in it stands out of its week.) */
 :root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]),
 :root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]):hover,
-:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]).is-on { --ov-edge: inset 0 0 0 1.5px rgb(var(--lk-here-rgb) / .8); }
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-tone="bad"]).is-on { --ov-edge: inset 0 0 0 2px var(--lk-here-mark); }
 :root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]),
 :root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]):hover,
-:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]).is-on { --ov-tile: rgb(var(--lk-here-rgb) / .14); }
+:root[data-look="night"] .ov-day[aria-pressed="true"]:not([data-raised]):not([data-tone="bad"]).is-on { --ov-tile: rgb(var(--lk-here-rgb) / .26); }
 :root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]),
 :root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]):hover,
-:root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]).is-on { --ov-tile: linear-gradient(rgb(var(--lk-here-rgb) / .12), rgb(var(--lk-here-rgb) / .12)), var(--lk-tile); }
+:root[data-look="night"] .ov-day[aria-pressed="true"][data-raised]:not([data-tone="bad"]).is-on { --ov-tile: linear-gradient(rgb(var(--lk-here-rgb) / .2), rgb(var(--lk-here-rgb) / .2)), var(--lk-tile); }
 :root[data-look="night"] .ov-day[aria-pressed="true"][data-tone="bad"],
 :root[data-look="night"] .ov-day[aria-pressed="true"][data-tone="bad"]:hover { --ov-edge: var(--lk-rose-edge), 0 0 0 2px var(--lk-here-mark); }
 :root[data-look="night"] .ov-grid:has(> .ov-day[aria-pressed="true"]:not([data-tone="bad"])) > .ov-day[data-tone="bad"]:not(:hover):not(.is-on) { --ov-tile: var(--lk-rose); --ov-lift: 0 0 0 0 transparent; }
-:root[data-look="night"] .ov-wk-day[aria-pressed="true"]:not([data-tone="bad"]) { --ov-tile: rgb(var(--lk-here-rgb) / .14); --ov-edge: inset 0 0 0 1.5px rgb(var(--lk-here-rgb) / .8); }
+:root[data-look="night"] .ov-wk-day[aria-pressed="true"]:not([data-tone="bad"]) { --ov-tile: rgb(var(--lk-here-rgb) / .26); --ov-edge: inset 0 0 0 2px var(--lk-here-mark); }
 :root[data-look="night"] .ov-day[aria-pressed="true"] .ov-day-n { color: var(--ink); font-weight: 600; }
 /* the keyboard's place: a solid ring hugging the tile, inside the brackets (never like them) */
 /* the keyboard's place: a solid ring outside the tile with ground between (graphite's), so on the rose cell it
@@ -876,3 +883,9 @@
 /* What waits' boxes and the quiet morning's plot keep a firm edge too */
 :root[data-look="night"][data-contrast="high"] .wd-box { box-shadow: inset 0 0 0 1px var(--lk-hc-edge); }
 :root[data-look="night"][data-contrast="high"] .ov-sc-plot { stroke: var(--lk-hc-edge); }
+
+/* The open file's month and lanes take the solid marks (3:1 in dark and in light): the part's own fills were tints of
+   the data ink at a third of its strength, too faint on the light panel. The part's variables, set by the look. */
+:root[data-look="night"] .ov-ev[data-part="evidence"][data-file] {
+  --evx-fill: var(--lk-mark); --evx-fill-warn: var(--lk-mark-warn); --evx-fill-bad: var(--lk-mark-bad); --evx-fill-ink: var(--lk-mark-ink);
+}

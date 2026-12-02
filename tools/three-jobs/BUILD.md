@@ -61,9 +61,9 @@ on show), so on the overview a file's panel never docks; every other view (Pipel
 palette from another view) has no `claims` and docks the panel as before. A view may also say its params in the
 address (`address(params)`, a string after `#scenario/`) and read them back on a reload (`fromAddress(rest)`, the
 home view's, when a scenario lands); `App.before()` is the step before the one on screen.
-`window.Panels.fileEvidence(subject)` (panel.js) is a file's evidence as one column of parts for a view to place: its
-checks (each one's state from `State.tests`: a check with nothing to judge is "not judged"), its rows, its history and
-what it is (folded); no head, tabs or foot, its own open checks.
+The overview's open file is its own part (`OverviewParts.evidence`, parts/evidence.js; round 5 rulings-3 15): the page
+draws it in `section.ov-ev[data-part=evidence][data-file]` and has no other way to draw a file's column. A table's or a
+step's day takes `window.Panels.subjectEvidence(subject)` (panel.js).
 
 **Sheets**, `App.openSheet(name, params)`, each a promise of its result:
 

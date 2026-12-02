@@ -40,6 +40,11 @@
  * screen where it reads them, no row counts (they are in each row's title), the day's finding marked with the day's
  * glyph where the record names an output drawn (wentOut, below).
  *
+ * A WIDE COLUMN (the whole page's ruling 19): where the part is 640 px wide or more (the expanded day's story column),
+ * the style sheet alone grows it before room is left empty under it: the product's box across the column; in a window
+ * 1150 px tall or more, larger tiles and names, a day decided naming every table of the product in columns
+ * (.wd-wnamed), and a day that went out drawing its roomy form (never on a day with no finding: data-calm on .wd-out).
+ *
  * THE COMPACT FORM (rulings 11 and 17): where the section (the element with data-part="waits" that holds this part)
  * carries data-fit="compact", the smallest honest form: the pipeline's sections as fractions (every one, a quiet one
  * too), the ring on the product, its name whole, the share that waits on the held tiles' row, nothing named. The style
@@ -211,7 +216,9 @@
       const all = out === list.length;
       const said = fmt.n(out) + ' of ' + fmt.n(list.length) + (product ? ' product tables' : ' outputs') + ' published on ' + day.label + '; ' + fmt.n(o.published) + ' of ' + fmt.plural(o.of, 'output') + ' in all.';
       const roomy = product ? wentOut(ctx, o, product, all) : null;
-      const el = h('div.' + ID + '.' + ID + '-out', null,
+      // a day with no finding (State.calm has it) keeps the one line in a wide column: its ranked list takes the height
+      let calm = null; try { calm = State.calm ? State.calm(date) : null; } catch (e) { calm = null; }
+      const el = h('div.' + ID + '.' + ID + '-out', { 'data-calm': calm ? '' : null },
         h('button.' + ID + '-one', { type: 'button', 'data-act': 'hold-outputs', 'aria-label': said + ' Open the outputs', onclick: () => go(App, 'outputs', { date }) },
           Kit.icon(all ? 's-normal' : 's-notpublished', { size: 14, cls: ID + '-g' + (all ? ' ' + ID + '-ok' : '') }),
           h('span.' + ID + '-frac', null, h('b', null, fmt.n(out)), h('span.' + ID + '-sl', null, '/'), fmt.n(list.length)),
@@ -333,12 +340,30 @@
           : h('span.' + ID + '-dash', { title: t, role: 'img', 'aria-label': t }, kids);
       }
 
-      cells.push(h('div.' + ID + '-prod' + (named ? '.' + ID + '-has-named' : ''), { role: 'group', 'aria-label': said },
+      // a day decided and gone out since, in a wide column of a tall window (ruling 19: it grows before room is left
+      // empty): every table of the product named, the held ones first with their ticked tile, then those that went
+      // out, in columns, under the tag of the day readers had meanwhile. The style sheet shows it only there, in place of
+      // the band and the line of what went out; one Tab stop (the arrow keys inside)
+      let wide = null;
+      if (!now && tables.length) {
+        wide = roving(h('div.' + ID + '-wnamed', { role: 'group', 'aria-label': said },
+          readers ? h('span.' + ID + '-tag', { title: tagTitle }, readers.short) : null,
+          h('div.' + ID + '-wlist', null, held.concat(fresh).map((x) => {
+            const isH = waitingIds.has(x.id);
+            const t = x.name + ': ' + (isH ? (kept ? 'kept back' : 'held, then went out') : 'went out') + (onDash.has(x.id) ? '; the posture dashboard reads it' : '');
+            return h('button.' + ID + '-nrow.' + ID + '-wrow', { type: 'button', 'data-act': 'wd-output', 'data-output': x.id, 'data-rove': '', 'data-held': isH ? '' : null, title: t, 'aria-label': t + '. Open it in Outputs',
+              onclick: (e) => { e.stopPropagation(); go(App, 'outputs', { date, output: x.id }); } },
+            tileMark(h, Kit, isH ? heldState : 'out'),
+            h('span.' + ID + '-nname', { 'aria-hidden': 'true' }, breakable(h, x.id), onDash.has(x.id) ? dashGlyph(Kit) : null));
+          }))));
+      }
+
+      cells.push(h('div.' + ID + '-prod' + (named ? '.' + ID + '-has-named' : '') + (wide ? '.' + ID + '-has-wide' : ''), { role: 'group', 'aria-label': said },
         h('div.' + ID + '-phead', null,
           h('button.' + ID + '-pname', { type: 'button', tabindex: '-1', 'data-act': 'hold-outputs', 'data-sec': prod.name, title: said, 'aria-label': said + ' Open the outputs on ' + day.label,
             onclick: () => go(App, 'outputs', { date }) }, h('span', null, prodName || prod.name)),
           h('span.' + ID + '-pfrac', { 'aria-hidden': 'true' }, heldGlyph(Kit, heldState, 13), h('b', null, fmt.n(held.length)), h('span.' + ID + '-sl', null, '/'), fmt.n(tables.length))),
-        named, tiles, went, dashLine));
+        named, wide, tiles, went, dashLine));
     }
 
     // the tiles' key with its totals, at the right of the section's head row (ruling 13 of the third look): the held tile
@@ -365,7 +390,7 @@
     // the went-out group's stop given again once laid (a group hidden at first has none shown); the totals set on the
     // line of the section's own label (its head row), wherever the page's form puts it
     return watchFit(el, (sec) => {
-      el.querySelectorAll('.' + ID + '-went').forEach((g) => g.rove && g.rove());
+      el.querySelectorAll('.' + ID + '-went, .' + ID + '-wnamed').forEach((g) => g.rove && g.rove());
       const lab = sec.querySelector(':scope > .ov-sec-h, :scope > .ov-sec-top');
       if (sum && lab) {
         const r = lab.getBoundingClientRect(), o = (sum.offsetParent || el).getBoundingClientRect();

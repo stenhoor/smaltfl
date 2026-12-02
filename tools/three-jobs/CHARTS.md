@@ -100,11 +100,14 @@ not flatten the shape of a month.
 **The marks every picture of a day wears (round 5 ruling 1).** The hero and the card draw the day as a ring holding
 its state's glyph (pause bars while its day waits, the ticked box once decided, the triangle where unusual, a dot as
 usual; `opts.ring` names it, else the file's own state) on a stem from its value on the axis, so it has the shape's
-height; the mini keeps a line and a dot. The hero also draws the usual as **one soft band behind the lower half of the
-plot** (at most half its height, its ends hairlines; a usual of one value, TLS's 815 on Thu Mar 21, at least 3 px wide)
-and, where the day stands outside its usual, **the gap from the day before as a bracket on the axis with its number**
-("−1,438" on Wed Mar 27: the fall the rows over time measure, so the two agree), its number in the empty stretch
-between the day and the shape. The scale holds the usual where it is near the days (it ran out of the picture on Sat
+height; the mini keeps a line and a dot. The hero draws the usual as **a thin band on the axis** (7 px under the
+baseline, the data ink at 3:1 in both schemes, named under it "usual 1,433–1,441"; a usual of one value, TLS's 815 on
+Thu Mar 21, at least 3 px wide) and tints the shape's own stretch between the usual's edges: **nothing filled stands over
+the curve** (round 5, rulings-3 ruling 7; it was a rectangle half the plot's height, read as one more histogram bar).
+Where the day stands outside its usual, **the gap is a bracket on the axis from the usual's near edge to the day**, with
+its number and what its far end is ("−1,433 to usual" on Wed Mar 27): the picture's reference is the usual, so the gap is
+measured from it (the rows over time beside it measure the fall from the day before, "−1,438"). The number stands in the
+empty stretch between the day and the shape. The axis's numbers stand under the band. The scale holds the usual where it is near the days (it ran out of the picture on Sat
 Feb 3), never so far that the shape becomes a sliver. **A young month** (`past.few`, fewer than seven days before) draws
 its days as dots on the axis, stacked where two would touch, never a shape. `opts.guess` is the width a caller knows the
 drawing will have, for its first paint.

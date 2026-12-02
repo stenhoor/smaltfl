@@ -61,6 +61,16 @@
 // the address, and another mark pressed opens and marks that file; Thu Mar 7 expanded has no column under 40% filled
 // at 1920x1080 and 3440x1270; the rail's card ends within 24 px of its month while the day keeps the view's height.
 //
+// The page's rulings of the fourth set (rulings-3 18, 20, 22, 23, 24, 25), scrollbars taking room, dark: at 3440x1270
+// the month's left edge and the day's right edge stand at the masthead's (24 px and more inside the view); after
+// ArrowLeft twice in the always-open form the address names the day, in place, and the day picked is the focused day; at
+// 1920x1080 the rail lists the month's days that needed a look (it replaces rulings E's "card as tall as its month") and
+// a press on one opens that day; at 1366x768, 1024x768 and 390x844 on the paused morning expanded, Why's pictures (its
+// ring and its axis) end above the pinned choice; the story column does not scroll at 1920x1080 on Wed Mar 27; a resize
+// from 2560 to 1920 with a check open keeps the focus on the check and Escape closes it; Back after Escape returns to the
+// expanded day and Forward undoes it; a file the record does not know opens the day's cause. The second set's case of a
+// day pressed at 3440 and 2560 now wants the address to name that day.
+//
 // The open file's column (the fifth look's third set, rulings-2; js/parts/evidence.js), in a browser whose scrollbars
 // take room, dark: on the five days the column was judged on (Wed Mar 27 Access reviews, Tue Mar 19 Findings, Mon Mar
 // 11 Backups, Tue Mar 26 Pen tests, Sun Mar 17 CMDB) at 1920x1080 and 3440x1270, the column does not scroll, no run of
@@ -580,15 +590,18 @@ const wordsInView = () => {
             const glyphs = [...cm.querySelectorAll('[class*="unusual"], [class*="warn"], use[href*="unusual"], use[href*="alert"], use[href*="triangle"]')].length;
             return { marks: cm.querySelectorAll('.cm-mk').length, thresh: cm.querySelectorAll('.cm-thresh').length, sparks: document.querySelectorAll('.cm-spark').length,
               closest: (cm.querySelector('.cm-closest') || {}).textContent || '', top: top ? top.getAttribute('data-file') : null, amber: amber.slice(0, 4), glyphs,
-              stops: cm.querySelectorAll('.cm-mk[tabindex="0"]').length };
+              stops: cm.querySelectorAll('.cm-mk[tabindex="0"]').length, named: [...cm.querySelectorAll('.cm-name2')].map((t) => t.textContent), rows: cm.querySelectorAll('.cm-row').length };
           }).catch(() => null);
           await page.hover('.cm-mk[data-top]').catch(() => {});
           await page.waitForTimeout(600);
           const hovered = await page.evaluate(() => { const c = document.getElementById('k-hovercard'); return c && c.hasAttribute('data-open') ? c.querySelectorAll('.cm-spark').length : 0; }).catch(() => 0);
           sayCase(`today-empty     1410x990-dark Tue Mar 26: 20 marks, one threshold line, no 28-day picture until a mark is hovered${m ? ' · ' + m.marks + ', ' + m.thresh + ', ' + m.sparks + ' then ' + hovered : ''}`,
             !!m && m.marks === 20 && m.thresh === 1 && m.sparks === 0 && hovered === 1, m);
-          sayCase(`today-empty     1410x990-dark Tue Mar 26: the closest call named on screen${m ? ' · “' + m.closest + '”' : ''}`,
-            !!m && /Pen tests/.test(m.closest) && /Whole day/.test(m.closest) && /61%/.test(m.closest) && m.top === 'pentest_schedule', m);
+          sayCase(`today-empty     1410x990-dark Tue Mar 26: the closest call named on screen, its room and its raw value against its line${m ? ' · “' + m.closest + '”' : ''}`,
+            !!m && /Pen tests/.test(m.closest) && /Whole day/.test(m.closest) && /61%/.test(m.closest) && /0\.60 · line 0\.68/.test(m.closest) && m.top === 'pentest_schedule', m);
+          // ruling 16: beside the month the lane alone (no list of the same files), its three closest named
+          sayCase(`today-empty     1410x990-dark Tue Mar 26: the lane alone, its three closest named${m ? ' · ' + ['Pen tests'].concat(m.named).join(', ') + '; ' + m.rows + ' rows' : ''}`,
+            !!m && m.rows === 0 && m.named.length === 2 && m.named.includes('EDR') && m.named.includes('WAF'), m);
           sayCase(`today-empty     1410x990-dark Tue Mar 26: no amber and no triangle in the calm section${m ? ' · ' + m.amber.length + ' amber, ' + m.glyphs + ' glyphs' : ''}`,
             !!m && !m.amber.length && !m.glyphs, m);
           await page.mouse.move(5, 5);
@@ -606,11 +619,49 @@ const wordsInView = () => {
           const seen = await atRest(page).catch(() => null);
           const form = await page.evaluate(() => { const cm = document.querySelector('.cm'); return cm ? { wide: cm.hasAttribute('data-wide'), rows: cm.querySelectorAll('.cm-row').length, form: cm.getAttribute('data-form') } : null; }).catch(() => null);
           const where = `${w}x${hh}${room ? ' in an ' + room + ' px room' : ''}`;
-          sayCase(`today-empty     ${where}-dark ${d.slice(5)}: the calm section comes to rest, scrollbars taking room${seen ? ' · ' + seen.changes + ' changes' : ''}${form ? ' · ' + form.form + (form.wide ? ', wide, ' + form.rows + ' rows' : '') : ''}`,
-            !!seen && !seen.changes && seen.first === seen.last && !!form && (!room || (form.wide && form.rows === 20)), { seen, form });
+          // (beside the month the lane alone, however wide its room: ruling 16)
+          sayCase(`today-empty     ${where}-dark ${d.slice(5)}: the calm section comes to rest, scrollbars taking room${seen ? ' · ' + seen.changes + ' changes' : ''}${form ? ' · ' + form.form + ', ' + form.rows + ' rows' : ''}`,
+            !!seen && !seen.changes && seen.first === seen.last && !!form && form.form !== 'list' && form.rows === 0, { seen, form });
           if (room || (w === 1366 && d === '2024-03-26')) {
             const wrong = await page.evaluate(look, { w, sizes: SIZES, weights: WEIGHTS }).catch((e) => ['the page could not be read: ' + String(e.message).split('\n')[0]]);
             sayCase(`today-empty     ${where}-dark ${d.slice(5)}: the calm section's type within the system${wrong.length ? ' · ' + wrong.join('; ') : ''}`, !wrong.length, wrong.length ? wrong : null);
+          }
+          await ctx.close();
+        }
+        // 8 to 10: the open day (rulings 16, 17): the ranked list alone across the story column, twenty rows, one line
+        // drawn once, no lane beside it, the closest call first with its room and its raw value; at rest; its type
+        for (const [w, hh, d] of [[1920, 1080, '2024-03-26'], [3440, 1270, '2024-03-26'], [1920, 1080, '2024-03-20'], [390, 844, '2024-02-19']]) {
+          const ctx = await real.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC', isMobile: w < 600, hasTouch: w < 600 });
+          const page = await ctx.newPage();
+          await page.goto(base + file + '#today-empty/day/' + d, { waitUntil: 'load' });
+          await page.waitForTimeout(1300);
+          const q = await page.evaluate(() => {
+            const cm = document.querySelector('.ov-xday [data-part="extra"] .cm');
+            if (!cm) return null;
+            const rows = [...cm.querySelectorAll('.cm-row')];
+            const top = rows[0];
+            const amber = (() => { const probe = document.createElement('i'); probe.style.color = getComputedStyle(document.documentElement).getPropertyValue('--warn').trim(); document.body.appendChild(probe); const c = getComputedStyle(probe).color; probe.remove();
+              return [...cm.querySelectorAll('*')].filter((e) => { const cs = getComputedStyle(e); return [cs.fill, cs.stroke, cs.color, cs.backgroundColor].includes(c); }).length; })();
+            const box = cm.getBoundingClientRect();
+            const spill = [...cm.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > box.right + 1 || r.left < box.left - 1); }).length;
+            return { form: cm.getAttribute('data-form'), rows: rows.length, lines: cm.querySelectorAll('.cm-rline').length, marks: cm.querySelectorAll('.cm-mk').length,
+              top: top && top.hasAttribute('data-top') ? top.getAttribute('data-file') : null, topText: top ? top.textContent : '', amber, spill, side: document.documentElement.scrollWidth > innerWidth };
+          }).catch(() => null);
+          const want = { '2024-03-26': ['pentest_schedule', /61%/, /0\.60 · line 0\.68/], '2024-03-20': ['findings', /92%/, /68 · line 70/], '2024-02-19': [null, /%/, /line/] }[d];
+          const where = `${w}x${hh}-dark ${d.slice(5)} expanded`;
+          sayCase(`today-empty     ${where}: the ranked list alone, 20 rows, one line, the closest call first with its room and raw value${q ? ' · ' + q.form + ', ' + q.rows + ' rows, ' + q.lines + ' line, ' + q.marks + ' marks, “' + q.topText + '”' : ''}`,
+            !!q && q.form === 'list' && q.rows === 20 && q.lines === 1 && q.marks === 0 && (!want[0] || q.top === want[0]) && want[1].test(q.topText) && want[2].test(q.topText) && !q.amber, q);
+          sayCase(`today-empty     ${where}: nothing past the column's edge, no sideways scroll${q ? ' · ' + q.spill + ' past' : ''}`, !!q && !q.spill && !q.side, q);
+          const seen = await page.evaluate(() => new Promise((done) => {
+            const cm = document.querySelector('.ov-xday [data-part="extra"] .cm'); if (!cm) return done(null);
+            let changes = 0; const first = cm.getBoundingClientRect().height;
+            const mo = new MutationObserver((ms) => { changes += ms.length; }); mo.observe(cm, { subtree: true, attributes: true, childList: true });
+            setTimeout(() => { mo.disconnect(); done({ changes, first, last: cm.getBoundingClientRect().height }); }, 400);
+          })).catch(() => null);
+          sayCase(`today-empty     ${where}: the list comes to rest, scrollbars taking room${seen ? ' · ' + seen.changes + ' changes' : ''}`, !!seen && !seen.changes && seen.first === seen.last, seen);
+          if (w === 1920 && d === '2024-03-26') {
+            const wrong = await page.evaluate(look, { w, sizes: SIZES, weights: WEIGHTS }).catch((e) => ['the page could not be read: ' + String(e.message).split('\n')[0]]);
+            sayCase(`today-empty     ${where}: the list's type within the system${wrong.length ? ' · ' + wrong.join('; ') : ''}`, !wrong.length, wrong.length ? wrong : null);
           }
           await ctx.close();
         }
@@ -656,8 +707,9 @@ const wordsInView = () => {
           return { tallest: Math.max(0, ...fills), bars: why.querySelectorAll('.wa-bar').length, gap: (why.querySelector('.ch-gapnum') || {}).textContent || null,
             ring: !!why.querySelector('.ch-dayring'), band: !!why.querySelector('.ch-uband') };
         });
-        verdict('today-empty     1410x990-dark Spread draws the curve, no histogram (Wed Mar 27) · ' + m.tallest + ' px, ' + m.gap,
-          !(m.tallest >= 30 && m.bars === 0 && m.gap === '−1,438' && m.ring && m.band), m);
+        // (rulings-3, 7: the usual a thin band on the axis, nothing filled over the curve; the gap measured to the usual)
+        verdict('today-empty     1410x990-dark Spread draws the curve, no histogram, the usual a band on the axis (Wed Mar 27) · ' + m.tallest + ' px, ' + m.gap,
+          !(m.tallest >= 30 && m.bars === 0 && m.gap === '−1,433' && m.ring && m.band), m);
         // (2) a young month: dots, nothing out of its box
         const y = await page.evaluate(() => {
           const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:460px;z-index:99999';
@@ -687,12 +739,42 @@ const wordsInView = () => {
         });
         verdict('today-empty     1410x990-dark Tue Mar 19 shows values: a lane with three comparison ticks, Feb 20 named · ' + (m ? m.three + ' lanes' : '?'),
           !(m && m.three >= 1 && m.feb20 && /compared with a day in capitals/.test(m.head)), m);
+        // (rulings-3, 1 to 5) one true axis from 0 to 100%: Open's ring about twice as far right as Fixed's, ACTIVE's Feb 20
+        // tick at Open's place; Scanner one row; the score said once, against "warns 70" or as "71 · line 70"; no
+        // "chance", "noise" or "in 100" at rest
+        const ax = await page.evaluate(() => {
+          const why = [...document.querySelectorAll('[data-part=why]')].find((e) => e.getClientRects().length);
+          const svg = why && why.querySelector('svg.wa-svg');
+          if (!svg) return null;
+          // a text's own words, without the title a picture hangs on it
+          const own = (e) => [...e.childNodes].filter((n) => n.nodeName !== 'title').map((n) => n.textContent).join('');
+          const lab = (t) => [...svg.querySelectorAll('text.wa-lab')].find((e) => own(e) === t);
+          const rowY = (t) => { const e = lab(t); return e ? +e.getAttribute('y') - 4 : null; };
+          const near = (y) => (e) => Math.abs((+e.getAttribute('cy') || (+e.getAttribute('y1') + +e.getAttribute('y2')) / 2) - y) < 2;
+          const ring = (t) => { const c = [...svg.querySelectorAll('circle.wa-dayring')].find(near(rowY(t))); return c ? +c.getAttribute('cx') : null; };
+          const odd = (t) => { const k = [...svg.querySelectorAll('.wa-tick-odd')].find(near(rowY(t))); return k ? +k.getAttribute('x1') : null; };
+          const zero = [...svg.querySelectorAll('text.wa-ax')].find((e) => e.textContent === '0');
+          const x0 = zero ? +zero.getAttribute('x') : null;
+          const text = [...svg.querySelectorAll('text')].map(own).join(' ');
+          return { open: ring('Open'), fixed: ring('Fixed'), active: odd('ACTIVE'), x0, ticks: ['0', '25', '50', '75', '100%'].every((t) => [...svg.querySelectorAll('text.wa-ax')].some((e) => e.textContent === t)),
+            scannerRows: [...svg.querySelectorAll('text.wa-lab')].filter((e) => /^scn-|^Blank$/.test(own(e))).length, same: /same every day/.test(text),
+            score: /warns 70/.test(text) || /line 70/.test(text), words: /chance|noise|in 100/.test(text) };
+        });
+        const ratio = ax && ax.open && ax.fixed ? (ax.open - ax.x0) / (ax.fixed - ax.x0) : 0;
+        verdict('today-empty     1410x990-dark Tue Mar 19 on one axis 0-100%: Open ' + ratio.toFixed(2) + 'x Fixed, ACTIVE\'s Feb 20 at Open, Scanner one row, the score once',
+          !(ax && ratio > 1.9 && ratio < 2.4 && Math.abs(ax.active - ax.open) < 3 && ax.ticks && ax.scannerRows === 0 && ax.same && ax.score && !ax.words), ax);
         const shares = [];
+        // (a second press on the picked day opens it: each day from the month afresh)
+        const fresh = async (d) => { await page.goto(base + file + '#today-empty', { waitUntil: 'load' }); await page.waitForTimeout(600); await pick(page, d); };
         for (const d of ['2024-03-19', '2024-03-17', '2024-03-10']) {
-          await pick(page, d);
+          await fresh(d);
           if (await page.evaluate(() => /share of difference/i.test((document.querySelector('[data-part=why]') || {}).textContent || ''))) shares.push(d);
         }
         verdict('today-empty     1410x990-dark no "Share of difference" in Why (Mar 19, 17, 10)', shares.length > 0, shares);
+        // (rulings-3, 6) no histogram anywhere in Why: the whole day is a curve, its gap "+0.001" (Sun Mar 17)
+        await fresh('2024-03-17');
+        const wd = await page.evaluate(() => { const why = [...document.querySelectorAll('[data-part=why]')].find((e) => e.getClientRects().length); return why ? { bars: why.querySelectorAll('.wa-bar').length, curve: why.querySelectorAll('.wa-hump').length, gap: /\+0\.001/.test(why.textContent) } : null; });
+        verdict('today-empty     1410x990-dark the whole day is a curve, no histogram bars (Sun Mar 17)', !(wd && wd.bars === 0 && wd.curve === 1 && wd.gap), wd);
         await ctx.close();
       }
       // (5) Why comes to rest: Spread chosen at 1410x990, and in an 820 px room (side by side, no switch)
@@ -865,7 +947,8 @@ const wordsInView = () => {
         await page.click('.ov-xday [data-part="why"] [data-act="hold-cause"]', { timeout: 3000 }).catch(() => wrong.push('no file name to press in Why'));
         await page.waitForTimeout(700);
         const at2 = await monthAt();
-        if (d1.day !== '2024-03-19' || d1.open !== 'whole' || /\/day\//.test(d1.hash)) wrong.push('a day pressed: ' + JSON.stringify(d1));
+        // (rulings-3 24) the address follows the day picked, in place
+        if (d1.day !== '2024-03-19' || d1.open !== 'whole' || d1.hash !== '#today-empty/day/2024-03-19') wrong.push('a day pressed: ' + JSON.stringify(d1));
         if (at1 !== at0 || at2 !== at0) wrong.push('the month moved: ' + [at0, at1, at2].join(' → '));
         [...new Set(errors)].slice(0, 3).forEach((e) => wrong.unshift('page error: ' + e));
         say(`today-empty     ${w}x${hh}-dark open at load, no flash, two columns, one Decide in view, the month still · ${m.forms.join(' → ')}`, wrong);
@@ -874,21 +957,22 @@ const wordsInView = () => {
       {
         const ctx = await real.newContext({ viewport: { width: 1920, height: 1080 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
         const page = await ctx.newPage();
-        // a day with no finding: its closest call's file open and marked on the lane, not put in the address
+        // a day with no finding: its closest call's file open and marked where the files are drawn (the ranked list's row in
+        // the open day, the lane's mark beside the month), not put in the address
         await page.goto(base + file + '#today-empty/day/2024-03-26', { waitUntil: 'load' });
         await page.waitForTimeout(1300);
         const q = await page.evaluate(() => {
           const ev = document.querySelector('[data-part="evidence"]');
           const marked = [...document.querySelectorAll('.ov-xday [data-act="calm-file"][aria-current="true"]')];
-          return { file: ev && ev.getAttribute('data-file'), marked: marked.map((b) => b.getAttribute('data-file')), onLane: marked.some((b) => b.classList.contains('cm-mk')), hash: location.hash,
-            other: (document.querySelector('.ov-xday .cm-mk[data-act="calm-file"]:not([aria-current])') || { getAttribute: () => null }).getAttribute('data-file') };
+          return { file: ev && ev.getAttribute('data-file'), marked: marked.map((b) => b.getAttribute('data-file')), onLane: marked.some((b) => b.matches('.cm-mk, .cm-row')), hash: location.hash,
+            other: (document.querySelector('.ov-xday [data-act="calm-file"]:not([aria-current])') || { getAttribute: () => null }).getAttribute('data-file') };
         });
         const wrong = [];
         if (q.file !== 'pentest_schedule') wrong.push('the file open is ' + q.file + ', not the closest call (Pen tests)');
         if (!q.onLane || q.marked.some((f) => f !== 'pentest_schedule')) wrong.push('marked on the lane: ' + q.marked.join(', '));
         if (q.hash !== '#today-empty/day/2024-03-26') wrong.push('the closest file was put in the address: ' + q.hash);
         if (q.other) {
-          await page.click('.ov-xday .cm-mk[data-act="calm-file"][data-file="' + q.other + '"]', { timeout: 3000 }).catch(() => {});
+          await page.click('.ov-xday [data-act="calm-file"][data-file="' + q.other + '"]', { timeout: 3000 }).catch(() => {});
           await page.waitForTimeout(900);
           const r = await page.evaluate(() => ({ file: (document.querySelector('[data-part="evidence"]') || { getAttribute: () => null }).getAttribute('data-file'),
             marked: [...document.querySelectorAll('.ov-xday [data-act="calm-file"][aria-current="true"]')].map((b) => b.getAttribute('data-file')) }));
@@ -908,18 +992,151 @@ const wordsInView = () => {
           const empty = c.length > 1 ? c.filter((x) => x.filled < 40) : [];
           say(`today-empty     ${w}x${hh}-dark Thu Mar 7 expanded: no mostly empty column · ${c.map((x) => x.col + ' ' + x.w + ' px ' + x.filled + '%').join(', ')}`, empty.map((x) => 'the ' + x.col + ' column is ' + x.filled + '% filled'));
         }
-        // the rail's card as tall as its month
+        // (rulings-3 22, in place of rulings E's case) the rail earns its height: under the small month, the month's days
+        // that needed a look, a row each, the open day marked; it fills the rail; a press on a row opens that day
         await page.setViewportSize({ width: 1920, height: 1080 });
         await page.goto(base + file + '#today-empty/day/2024-03-27', { waitUntil: 'load' });
         await page.waitForTimeout(1000);
         const rail = await page.evaluate(() => {
-          const card = document.querySelector('.ov-xmonth[data-form="rail"]'), cal = card && card.querySelector('.ov-cal, .ov-slot');
-          const day = document.querySelector('.ov-xday');
-          return card && cal ? { gap: Math.round(card.getBoundingClientRect().bottom - cal.getBoundingClientRect().bottom), dayH: Math.round(day.getBoundingClientRect().height), view: innerHeight } : null;
+          const card = document.querySelector('.ov-xmonth[data-form="rail"]'), day = document.querySelector('.ov-xday');
+          if (!card) return null;
+          const rows = [...card.querySelectorAll('[data-act="rail-day"]')];
+          const want = State.month('2024-03').days.filter((d) => ['unusual', 'decided', 'waiting', 'kept', 'unjudged', 'failed'].indexOf(d.outcome) >= 0).map((d) => d.d);
+          const cal = card.querySelector('.ov-slot'), list = card.querySelector('.ov-xrail-list');
+          return { rows: rows.map((r) => r.getAttribute('data-day')), want, current: rows.filter((r) => r.getAttribute('aria-current') === 'true').map((r) => r.getAttribute('data-day')),
+            under: !!(cal && list && list.getBoundingClientRect().top >= cal.getBoundingClientRect().bottom - 1),
+            cardH: Math.round(card.getBoundingClientRect().height), dayH: Math.round(day.getBoundingClientRect().height),
+            figures: rows.every((r) => r.querySelector('.ov-glyph') && r.querySelector('.ov-rl-d') && r.querySelector('.ov-rl-n')) };
         });
-        say(`today-empty     1920x1080-dark the rail's card ends within 24 px of its month${rail ? ' · ' + rail.gap + ' px, the day ' + rail.dayH + ' px tall' : ''}`,
-          !rail ? ['no rail'] : [rail.gap > 24 ? 'the card runs ' + rail.gap + ' px past its month' : null, rail.dayH < rail.view * 0.8 ? 'the day is ' + rail.dayH + ' px tall, not the view\'s height' : null].filter(Boolean));
+        const railWrong = [];
+        if (!rail) railWrong.push('no rail');
+        else {
+          if (rail.rows.join(' ') !== rail.want.join(' ')) railWrong.push('the rows are ' + rail.rows.join(' ') + ', not the days that needed a look: ' + rail.want.join(' '));
+          if (rail.current.join(' ') !== '2024-03-27') railWrong.push('marked as open: ' + rail.current.join(' '));
+          if (!rail.under) railWrong.push('the list does not stand under the month');
+          if (!rail.figures) railWrong.push('a row lacks its glyph, its date or its file');
+          if (Math.abs(rail.cardH - rail.dayH) > 2) railWrong.push('the rail is ' + rail.cardH + ' px tall beside a day of ' + rail.dayH);
+          await page.click('.ov-xmonth [data-act="rail-day"][data-day="2024-03-11"]', { timeout: 3000 }).catch(() => railWrong.push('no row for Mon Mar 11'));
+          await page.waitForTimeout(700);
+          const to = await page.evaluate(() => ({ day: App.route().params.day, title: (document.querySelector('.ov-xdate-n') || {}).textContent, current: [...document.querySelectorAll('[data-act="rail-day"][aria-current="true"]')].map((r) => r.getAttribute('data-day')) }));
+          if (to.day !== '2024-03-11' || to.title !== '11' || to.current.join(' ') !== '2024-03-11') railWrong.push('a press on Mon Mar 11: ' + JSON.stringify(to));
+        }
+        say(`today-empty     1920x1080-dark the rail lists the days that needed a look; a press opens one${rail ? ' · ' + rail.rows.length + ' rows' : ''}`, railWrong);
         await ctx.close();
+      }
+      // The page's rulings of the fourth set (rulings-3 20, 18, 23, 24, 25), scrollbars taking room, dark.
+      {
+        const ctx = await real.newContext({ viewport: { width: 3440, height: 1270 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(String(e.message).split('\n')[0]));
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(1200);
+        // 20: the open form fills the window: the month's left edge and the day's right edge stand where the masthead's
+        // content does (24 px and more inside the view's edges), within 8 px
+        const edges = await page.evaluate(() => {
+          const bar = document.getElementById('sh-bar'), cs = getComputedStyle(bar), b = bar.getBoundingClientRect();
+          const v = document.getElementById('sh-view').getBoundingClientRect();
+          const m = document.querySelector('.ov-xmonth').getBoundingClientRect(), d = document.querySelector('.ov-xday').getBoundingClientRect();
+          return { barL: Math.round(b.left + parseFloat(cs.paddingLeft)), barR: Math.round(b.right - parseFloat(cs.paddingRight)), viewL: Math.round(v.left), viewR: Math.round(v.right), monthL: Math.round(m.left), dayR: Math.round(d.right), monthW: Math.round(m.width) };
+        });
+        const ew = [];
+        if (Math.abs(edges.monthL - edges.barL) > 8) ew.push('the month starts at ' + edges.monthL + ', the masthead at ' + edges.barL);
+        if (Math.abs(edges.dayR - edges.barR) > 8) ew.push('the day ends at ' + edges.dayR + ', the masthead at ' + edges.barR);
+        if (edges.monthL - edges.viewL < 24 || edges.viewR - edges.dayR < 24) ew.push('closer than 24 px to the view\'s edges');
+        if (edges.monthW > 700) ew.push('the width went to the month (' + edges.monthW + ' px)');
+        say(`today-empty     3440x1270-dark the open form fills the window to the masthead's edges · month ${edges.monthL - edges.viewL} px in, day ${edges.viewR - edges.dayR} px in`, ew);
+        // 18 and 24: the arrow keys move the day picked, the address follows in place, the focus and the pick one day
+        const histBefore = await page.evaluate(() => history.length);
+        await page.focus('.ov-grid:not(.ov-bgrid) [data-act=day][data-day="2024-03-27"]');
+        await page.keyboard.press('ArrowLeft');
+        await page.waitForTimeout(400);
+        await page.keyboard.press('ArrowLeft');
+        await page.waitForTimeout(600);
+        const ar = await page.evaluate(() => {
+          const a = document.activeElement, picked = [...document.querySelectorAll('.ov-grid:not(.ov-bgrid) .ov-day[aria-pressed="true"]')].map((c) => c.getAttribute('data-day'));
+          return { hash: location.hash, focus: a && a.getAttribute('data-day'), picked, title: (document.querySelector('.ov-xdate-n') || {}).textContent, hist: history.length };
+        });
+        const aw = [];
+        if (ar.hash !== '#today-empty/day/2024-03-25') aw.push('the address is ' + ar.hash);
+        if (ar.focus !== '2024-03-25' || ar.picked.join(' ') !== '2024-03-25') aw.push('focus on ' + ar.focus + ', picked ' + ar.picked.join(' '));
+        if (ar.title !== '25') aw.push('the day on show is the ' + ar.title);
+        if (ar.hist !== histBefore) aw.push('the arrows added steps of history (' + histBefore + ' → ' + ar.hist + ')');
+        say(`today-empty     3440x1270-dark ArrowLeft twice: the day picked, the focused day and the address are Mon Mar 25, in place`, aw);
+        // 25: a resize from 2560 to 1920 with a check open keeps the focus on the check; Escape closes it
+        await page.setViewportSize({ width: 2560, height: 1440 });
+        await page.goto(base + file + '#today-empty/day/2024-03-11', { waitUntil: 'load' });
+        await page.waitForTimeout(1200);
+        const fw = [];
+        const chk = '[data-part="evidence"] [data-act="check"][data-check="pairs"]';
+        await page.click(chk, { timeout: 3000 }).catch(() => fw.push('no Pairs check to press'));
+        await page.waitForTimeout(400);
+        await page.setViewportSize({ width: 1920, height: 1080 });
+        await page.waitForFunction(() => document.querySelector('.ov[data-open="rail"]'), null, { timeout: 3000 }).catch(() => fw.push('the day did not take the rail form'));
+        await page.waitForFunction((s) => { const a = document.activeElement; return a && a.matches(s); }, chk, { timeout: 2000 }).catch(() => {});
+        const f1 = await page.evaluate((s) => { const a = document.activeElement; const b = document.querySelector(s); return { on: a && a.matches(s), what: a ? (a.getAttribute('data-act') || a.tagName) + ' ' + (a.getAttribute('data-check') || '') : null, open: b && b.getAttribute('aria-expanded') }; }, chk);
+        if (!f1.on) fw.push('after the resize the focus is on ' + f1.what);
+        if (f1.open !== 'true') fw.push('the check did not stay open across the resize');
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+        const f2 = await page.evaluate((s) => ({ open: (document.querySelector(s) || { getAttribute: () => null }).getAttribute('aria-expanded'), day: !!document.querySelector('.ov[data-open]') }), chk);
+        if (f2.open !== 'false') fw.push('Escape did not close the check');
+        if (!f2.day) fw.push('the first Escape closed the day too');
+        say('today-empty     2560→1920-dark a check open across a resize keeps the focus, and Escape closes it', fw);
+        // 24: Back after Escape returns to the expanded day, and Forward undoes it; an unknown file opens the day's cause
+        const bw = [];
+        await page.goto(base + file + '#today-empty', { waitUntil: 'load' });
+        await page.waitForTimeout(800);
+        await page.click('.ov-grid:not(.ov-bgrid) [data-act=day][data-day="2024-03-11"]').catch(() => bw.push('no Mon Mar 11'));
+        await page.waitForTimeout(500);
+        await page.evaluate(() => { const el = document.querySelector('.ov-panel [data-act="hold-cause"]'); if (el) el.click(); });
+        await page.waitForTimeout(700);
+        const e0 = await page.evaluate(() => !!document.querySelector('.ov[data-open]'));
+        if (!e0) bw.push('the day did not expand');
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(500);
+        const e1 = await page.evaluate(() => ({ open: !!document.querySelector('.ov[data-open]'), hash: location.hash }));
+        if (e1.open) bw.push('Escape left the day expanded');
+        await page.goBack();
+        await page.waitForTimeout(600);
+        const e2 = await page.evaluate(() => ({ open: !!document.querySelector('.ov[data-open]'), day: App.route().params.day, hash: location.hash }));
+        if (!e2.open || e2.day !== '2024-03-11') bw.push('Back after Escape: ' + JSON.stringify(e2));
+        await page.goForward();
+        await page.waitForTimeout(600);
+        const e3 = await page.evaluate(() => ({ open: !!document.querySelector('.ov[data-open]'), day: App.route().params.day }));
+        if (e3.open || e3.day !== '2024-03-11') bw.push('Forward did not undo it: ' + JSON.stringify(e3));
+        await page.goto(base + file + '#today-empty/day/2024-03-11/backups_nope', { waitUntil: 'load' });
+        await page.waitForTimeout(900);
+        const un = await page.evaluate(() => (document.querySelector('[data-part="evidence"]') || { getAttribute: () => null }).getAttribute('data-file'));
+        if (un !== 'backup_jobs') bw.push('an unknown file opened ' + un + ', not the day\'s cause');
+        say('today-empty     1920x1080-dark Back after Escape returns to the expanded day, Forward undoes it; an unknown file opens the cause', bw);
+        // 23: the story column does not scroll at 1920x1080 on Wed Mar 27
+        await page.goto(base + file + '#today-empty/day/2024-03-27', { waitUntil: 'load' });
+        await page.waitForTimeout(1200);
+        const sc = await page.evaluate(() => { const c = document.querySelector('.ov-xcol[data-col="story"]'); return c ? c.scrollHeight + '/' + c.clientHeight : null; });
+        say('today-empty     1920x1080-dark Wed Mar 27: the story column does not scroll · ' + sc, !sc ? ['no story column'] : (+sc.split('/')[0] > +sc.split('/')[1] ? ['it scrolls: ' + sc] : []));
+        [...new Set(errors)].slice(0, 3).forEach((e) => console.log('        page error: ' + e));
+        await ctx.close();
+        // 23: the choice never covers a picture: on the paused morning expanded, the day's ring and the axis under Why
+        // stand wholly above the pinned choice
+        for (const [w, hh] of [[1366, 768], [1024, 768], [390, 844]]) {
+          const phone = w < 600;
+          const c2 = await real.newContext({ viewport: { width: w, height: hh }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC', isMobile: phone, hasTouch: phone });
+          const p2 = await c2.newPage();
+          await p2.goto(base + file + '#today-empty/day/2024-03-27', { waitUntil: 'load' });
+          await p2.waitForTimeout(1300);
+          const cov = await p2.evaluate(() => {
+            const why = document.querySelector('.ov-xday [data-part="why"]'), act = document.querySelector('.ov-xday .ov-act');
+            if (!why || !act) return null;
+            // the lowest thing Why draws: its pictures' boxes (svg), which hold the day's ring and the axis's labels
+            const pics = [...why.querySelectorAll('svg')].filter((s) => s.getBoundingClientRect().height > 40);
+            const bottom = pics.length ? Math.max(...pics.map((s) => s.getBoundingClientRect().bottom)) : why.getBoundingClientRect().bottom;
+            return { bottom: Math.round(bottom), act: Math.round(act.getBoundingClientRect().top), sticky: getComputedStyle(act).position };
+          });
+          say(`today-empty     ${w}x${hh}-dark the paused morning expanded: Why's ring and axis wholly above the pinned choice${cov ? ' · ' + cov.bottom + ' / ' + cov.act : ''}`,
+            !cov ? ['no Why or no choice'] : cov.bottom > cov.act ? ['Why ends at ' + cov.bottom + ', the choice starts at ' + cov.act] : []);
+          await c2.close();
+        }
       }
       // Pipeline keeps the docked panel; the expanded day in the address survives a reload, and Back leaves it
       {
@@ -1049,6 +1266,24 @@ const wordsInView = () => {
           if (!off.open || !off.route) wrong.push('Escape closed the day too: ' + JSON.stringify(off));
           if (!off.focus) wrong.push('the focus is not back on the check');
           say('today-empty     1920x1080-dark the file\'s column: a press opens a check, Escape closes it and leaves the day open', wrong);
+          // an opened check is one picture and no contradiction (rulings-3 8); a day that spoke stands past the line in
+          // the month, in its state's colour (9)
+          const once = [];
+          await page.click(sel).catch(() => once.push('no Pairs to press'));
+          await page.waitForTimeout(250);
+          const o = await page.evaluate(() => {
+            const ev = document.querySelector('[data-part="evidence"][data-file]');
+            const seen = (e) => !!e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+            const det = ev.querySelector('.evx-detail');
+            const bar = ev.querySelector('[data-act="ev-day"][data-d="2024-03-11"]');
+            const line = ev.querySelector('.evx-mline'), mb = bar && bar.querySelector('.evx-mbar');
+            return { pictures: [...ev.querySelectorAll('.evx-bars')].filter(seen).length, said: det ? det.textContent : '',
+              spoke: bar && bar.getAttribute('data-spoke'), past: !!(mb && line && mb.getBoundingClientRect().top < line.getBoundingClientRect().top) };
+          });
+          if (o.pictures !== 1) once.push('Pairs open draws its picture ' + o.pictures + ' times');
+          if (/as usual/i.test(o.said)) once.push('the open Pairs says “as usual”');
+          if (o.spoke !== 'true' || !o.past) once.push('Mon Mar 11 does not stand past the line in the month: ' + JSON.stringify(o));
+          say('today-empty     1920x1080-dark the file\'s column: Pairs opened is one picture; Mon Mar 11 stands past the line in its month', once);
         }
         await ctx.close();
       }
@@ -1065,6 +1300,34 @@ const wordsInView = () => {
           if (x.over > 0) wrong.push(d.slice(5) + ': the page scrolls sideways by ' + x.over + ' px');
         }
         say('today-empty     390x844-dark the file\'s column: nothing scrolls sideways on the five days', wrong);
+        await ctx.close();
+      }
+      {
+        // Mon Mar 11 does not scroll at 1410x990 (rulings-3 14); Thu Mar 7, a table's day, in the file's grammar (15)
+        const ctx = await real.newContext({ viewport: { width: 1410, height: 990 }, colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC' });
+        const page = await ctx.newPage();
+        const wrong = [];
+        await page.goto(base + file + '#today-empty/day/2024-03-11/backup_jobs', { waitUntil: 'load' });
+        await page.waitForTimeout(900);
+        const m = await page.evaluate(column, ['2024-03-11', 'backup_jobs']).catch(() => null);
+        if (!m) wrong.push('no file column on Mon Mar 11');
+        else if (m.scroll > 0) wrong.push('Mon Mar 11 scrolls by ' + m.scroll + ' px');
+        await page.goto('about:blank');
+        await page.goto(base + file + '#today-empty/day/2024-03-07', { waitUntil: 'load' });
+        await page.waitForTimeout(900);
+        const t = await page.evaluate(() => {
+          const ev = document.querySelector('[data-part="evidence"][data-subject]');
+          if (!ev) return null;
+          return { why: ev.querySelectorAll('.evx-whyrow[data-act="check"]').length, secs: [...ev.querySelectorAll('[data-sec]')].map((s) => s.getAttribute('data-sec')).join(' '),
+            bars: ev.querySelectorAll('[data-sec="history"] .evx-day').length, files: ev.querySelectorAll('[data-sec="from"] [data-act="link"][data-kind="file"]').length };
+        });
+        if (!t) wrong.push('Thu Mar 7: no column for the table');
+        else {
+          if (t.why !== 1) wrong.push('Thu Mar 7: the check Why draws is not one compact row (' + t.why + ')');
+          if (!/checks/.test(t.secs) || !/from/.test(t.secs) || !/history/.test(t.secs)) wrong.push('Thu Mar 7: its parts are ' + t.secs);
+          if (!t.bars || !t.files) wrong.push('Thu Mar 7: its month or its files are missing: ' + JSON.stringify(t));
+        }
+        say('today-empty     1410x990-dark the file\'s column: Mon Mar 11 does not scroll; Thu Mar 7 in the same grammar', wrong);
         await ctx.close();
       }
     } finally { await real.close(); }
