@@ -38,7 +38,6 @@
     if (x === null || x === undefined) return '';
     const a = Math.abs(x);
     if (a >= 10000) return fmt.n(x);
-    if (a >= 100) return String(Math.round(x * 10) / 10);
     if (a >= 1) return String(Math.round(x * 100) / 100);
     return String(Math.round(x * 10000) / 10000);
   };
@@ -114,7 +113,7 @@
   function plan(days, tail, r) {
     const gap = 24;
     // (a laptop's stage is narrow: there the folder may take half of it, so that the newest day keeps its rows)
-    const most = r.split ? Math.floor((r.stage - gap) * (r.stage < 1500 ? 0.5 : 0.45)) : r.stage;
+    const most = r.split ? Math.floor((r.stage - gap) * (r.stage < 1700 ? 0.5 : 0.45)) : r.stage;
     const least = r.split ? Math.floor((r.stage - gap) * 0.22) : r.stage;
     const lab = most < 560 ? (r.split ? 150 : 124) : most < 900 ? 196 : 236;
     const gutter = r.split ? (V.gutter === null ? 15 : V.gutter) : 0;
@@ -125,13 +124,15 @@
     if (n && avail >= n * SLIM_MIN) {
       // it fits: the newest days widen, wide first (as many as there is room for, up to three), then mid
       let left = avail - n * SLIM_MIN, i = n - 1, wide = 0;
+      // the newest day first: wide, with room for its file's size and the time it came where there is any
+      const comfy = r.stage >= 1500 ? 300 : 200;
+      if (left >= comfy - SLIM_MIN) { cols[i].size = 'wide'; cols[i].w = comfy; left -= comfy - SLIM_MIN; i--; wide++; }
       while (i >= 0 && wide < MAX_WIDE && left >= WIDE - SLIM_MIN) { cols[i].size = 'wide'; cols[i].w = WIDE; left -= WIDE - SLIM_MIN; i--; wide++; }
       while (i >= 0 && left >= MID - SLIM_MIN) { cols[i].size = 'mid'; cols[i].w = MID; left -= MID - SLIM_MIN; i--; }
       // the slim ones that are left take what remains, up to their own most
       const slim = cols.filter((c) => c.size === 'slim');
       if (slim.length) { const each = Math.min(SLIM_MAX, SLIM_MIN + Math.floor(left / slim.length)); slim.forEach((c) => { c.w = each; }); left -= slim.length * (each - SLIM_MIN); }
-      // the newest day, where it is wide, takes room for its file's size and the time it came
-      if (cols[n - 1].size === 'wide') { const more = Math.max(0, Math.min(left, (r.stage >= 1500 ? 300 : 200) - WIDE)); cols[n - 1].w += more; left -= more; }
+
       const need = lab + cols.reduce((m, c) => m + c.w, 0) + tail.length * TAIL;
       const box = r.split ? Math.max(least, Math.min(most, need + 2 * PAD + gutter)) : null;
       return { box, label: lab, cols, tailW: TAIL, scroll: false };
@@ -180,7 +181,7 @@
     const share = rowsShare(f.rows, largest);
     const bar = () => (largest === undefined ? null : h('span.cf-tile-bar', { 'data-zero': share ? null : '', style: { '--r': share.toFixed(3) } }, h('i')));
     const b = h('button.cf-tile', { type: 'button', 'data-act': 'cf-tile', 'data-file': f.name, 'data-size': size, 'data-open': open ? '' : null,
-      'data-taken': f.taken ? '' : null, 'data-fresh': f.fresh ? '' : null, 'aria-pressed': String(open), tabindex: '-1',
+      'data-taken': f.taken ? '' : null, 'data-fresh': f.fresh ? '' : null, 'data-zero': f.rows ? null : '', 'aria-pressed': String(open), tabindex: '-1',
       'aria-label': f.name + ', ' + fmt.plural(f.rows, 'row') + ', ' + kb(f.bytes) + (f.taken ? ', taken in' : ', waiting') + (f.fresh ? ', new' : '') + (!f.onTime ? ', late' : '') + (f.version > 1 ? ', sent again' : ''),
       onclick: () => { V.refocus = true; V.reveal = true; openFile(f.name); } },
     h('span.cf-tile-mark', null, paper(f.taken), f.fresh && size !== 'slim' ? h('span.cf-new-dot', { 'aria-hidden': 'true' }) : null,
@@ -190,13 +191,14 @@
     size === 'mid' ? bar() : null,
     size === 'wide' ? h('span.cf-tile-at', { 'data-late': f.onTime ? null : '' }, Kit.icon('clock', { size: 12 }), h('span', null, cameAt(f))) : null,
     badges(f, size));
-    Kit.hovercard(b, () => [
+    // a small tile's facts on hover (a wide one says them itself, and the open file's head has the sender's reason)
+    if (size !== 'wide') Kit.hovercard(b, () => [
       h('div.k-hc-top', null, h('span.cf-mono', null, f.name)),
       h('div.cf-hc-facts', null,
-        h('span', null, h('b', null, fmt.n(f.rows)), ' rows'), h('span', null, h('b', null, kb(f.bytes))),
+        h('span', null, h('b', null, fmt.n(f.rows)), f.rows === 1 ? ' row' : ' rows'), h('span', null, h('b', null, kb(f.bytes))),
         h('span', null, Kit.icon('clock', { size: 12 }), ' ', fmt.moment(f.arrived))),
       f.why ? Kit.quote(f.why, { who: State.source(f.source).from }) : null,
-    ], { placement: 'bottom' });
+    ], { placement: 'top' });
     return b;
   }
 
@@ -206,7 +208,7 @@
     const attrs = { 'data-day': d, 'data-size': size, 'data-weekend': dow === 0 || dow === 6 ? '' : null, 'data-fresh': fresh ? '' : null };
     const top = fresh ? h('span.cf-dayh-new', null, h('span.cf-new-dot', { 'aria-hidden': 'true' }), size === 'slim' || size === 'tail' ? null : label('New', 'cf-new-word')) : h('span.cf-dayh-new');
     if (size === 'wide') return h('div.cf-dayh', attrs, top, h('span.cf-dayh-l.cf-daylab', null, label(wd), h('span.cf-dayn', null, n)));
-    if (size === 'mid') return h('div.cf-dayh', attrs, top, h('span.cf-daylab.cf-dayh-wd', null, label(wd)), h('span.cf-dayn.cf-daylab', null, n));
+    if (size === 'mid') return h('div.cf-dayh', attrs, top, h('span.cf-dayh-l.cf-daylab', null, label(wd), h('span.cf-dayn', null, n)));
     return h('div.cf-dayh', attrs, top, showNum ? h('span.cf-dayn.cf-daylab', null, n) : h('span.cf-tick', { 'aria-hidden': 'true' }));
   }
 
@@ -218,9 +220,10 @@
     const days = [...new Set(arrived.map((f) => f.day))].sort();
     const lastIn = days.length ? days[days.length - 1] : date.add(window.COFFEE.from, -1);
     // each source's largest file so far: what its files' bars are measured against
-    const largest = {}, sent = {};
-    arrived.forEach((f) => { if (!(largest[f.source] >= f.rows)) largest[f.source] = f.rows; sent[f.source] = (sent[f.source] || 0) + 1; });
-    Object.keys(sent).forEach((id) => { if (sent[id] < 2) delete largest[id]; });      // one file: nothing to measure it against
+    const largest = {}, least = {}, sent = {};
+    arrived.forEach((f) => { if (!(largest[f.source] >= f.rows)) largest[f.source] = f.rows; if (!(least[f.source] <= f.rows)) least[f.source] = f.rows; sent[f.source] = (sent[f.source] || 0) + 1; });
+    // one file, or every file the same: nothing to measure a file against, so no bar
+    Object.keys(sent).forEach((id) => { if (sent[id] < 2 || largest[id] === least[id]) delete largest[id]; });
     const anyBar = Object.keys(largest).length > 0;
     // the tail: three days to come at least, and as far as the first file of a source that has sent none yet
     const firstOf = {};
@@ -258,6 +261,7 @@
     p.cols.forEach((c) => grid.appendChild(dayHead(c.day, c.size, !!freshDay[c.day], !!numShown[c.day])));
     tail.forEach((d) => { const el = dayHead(d, 'tail', false, !!numShown[d]); el.setAttribute('data-tail', ''); grid.appendChild(el); });
 
+    let missing = 0;
     GROUPS.forEach(function ([gid, gname]) {
       const rows = sources.filter((x) => x.group === gid);
       if (!rows.length) return;
@@ -274,9 +278,15 @@
           const cell = h('div.cf-cell', { 'data-day': d, 'data-size': size, 'data-weekend': dow === 0 || dow === 6 ? '' : null, 'data-n': here.length > 1 ? String(here.length) : null });
           if (here.length) here.forEach((f) => cell.appendChild(tile(f, size, largest[src.id])));
           else if (State.expects(src.id, d)) {
-            const first = firstOf[src.id] === d;
-            cell.appendChild(h('span.cf-place', { 'data-first': first ? '' : null, 'data-due': size !== 'tail' && d < today ? '' : null, 'data-later': size === 'tail' && !first ? '' : null, 'aria-hidden': 'true' },
-              first ? Kit.icon('calendar', { size: 12 }) : null));
+            const first = firstOf[src.id] === d, due = size !== 'tail' && d < today && !first;
+            if (due) {
+              // its morning has passed and no file has come: a paper that is not there, where its tile would stand
+              missing += 1;
+              cell.appendChild(h('span.cf-miss', { 'data-size': size, role: 'img', 'aria-label': 'No file for ' + fmt.day(d) }, paper(false, 'cf-paper-miss'), size === 'wide' ? label('Not come', 'cf-miss-t') : null));
+            } else {
+              cell.appendChild(h('span.cf-place', { 'data-first': first ? '' : null, 'data-later': size === 'tail' && !first ? '' : null, 'aria-hidden': 'true' },
+                first ? Kit.icon('calendar', { size: 12 }) : null));
+            }
           }
           return cell;
         };
@@ -286,12 +296,13 @@
     });
 
     const total = arrived.reduce((n, f) => n + f.rows, 0), bytes = arrived.reduce((n, f) => n + f.bytes, 0);
-    const anyFresh = arrived.some((f) => f.fresh);
+    const fresh = arrived.filter((f) => f.fresh).length;
     const legend = h('div.cf-legend', null,
       h('span.cf-key', null, paper(false, 'cf-paper-key'), label('Waiting')),
       h('span.cf-key', null, paper(true, 'cf-paper-key'), label('Taken in')),
+      missing ? h('span.cf-key.cf-key-miss', null, paper(false, 'cf-paper-key cf-paper-miss'), h('b', null, String(missing)), label('Not come')) : null,
       h('span.cf-key', null, h('span.cf-place', { 'data-later': '', 'aria-hidden': 'true' }), label('To come')),
-      anyFresh ? h('span.cf-key', null, h('span.cf-new-dot', { 'aria-hidden': 'true' }), label('New')) : null,
+      fresh ? h('span.cf-key.cf-key-new', null, h('span.cf-new-dot', { 'aria-hidden': 'true' }), h('b', null, String(fresh)), label('New')) : null,
       anyBar ? h('span.cf-key', null, h('span.cf-tile-bar.cf-bar-key', { 'aria-hidden': 'true', style: { '--r': '.62' } }, h('i')), label('Of its largest')) : null);
     const head = h('div.cf-sec-h', null,
       h('span.cf-sec-t', null, Kit.icon('folder-open', { size: 16 }), h('span', null, 'Folder')),
@@ -397,7 +408,7 @@
     }
     if (c.distinct === 1) {
       const said = c.top && c.top[0] ? c.top[0][0] : num(c.min);
-      return [h('div.cf-big.cf-one', null, h('b.cf-mono', null, said)), foot(label('One value'), fig(fmt.n(filled), 'rows'))];
+      return [h('div.cf-big.cf-one', null, h('b.cf-mono', null, said)), foot(label('One value'), fig(fmt.n(filled), filled === 1 ? 'row' : 'rows'))];
     }
     if (c.top && c.distinct <= 12) {
       const top = c.top.slice().sort((a, b) => +a[0] - +b[0] || (a[0] < b[0] ? -1 : 1));
@@ -557,7 +568,6 @@
     let flag = null;
     if (!f.onTime || f.version > 1) {
       flag = h('span.cf-flag', { tabindex: '0' }, Kit.icon(f.version > 1 ? 'refresh-cw' : 'clock', { size: 12 }), label(f.version > 1 ? 'v' + f.version + ' · Sent again' : 'Late'));
-      if (f.why) Kit.tip(flag, f.why);
     }
     const done = h('span.cf-done', { 'data-act': 'cf-done' },
       h('span.cf-done-in', null, Kit.icon('check', { size: 16 }), h('span', null, 'Taken in')),
@@ -565,11 +575,14 @@
       h('span.cf-done-not', null, Kit.state('notJudged', { thing: true, word: 'not checked' })));
     const act = f.taken ? done : Kit.button('Take it in', { kind: 'primary', icon: 'download', act: 'cf-take', onClick: () => { V.refocus = true; takeIn(f.name); } });
     act.classList.add('cf-act');
+    // the sender's own reason for a late or repeated file, read where the file is named (their words, not the page's)
+    const why = flag && f.why ? h('div.cf-file-why', { title: f.why }, f.why) : null;
     return h('div.cf-file-top', null,
       Kit.tile(src.format === 'ndjson' ? 'file-text' : 'file-spreadsheet', { size: 'lg' }),
       h('div.cf-file-id', null,
         h('div.cf-file-name.cf-mono', null, f.name),
-        h('div.cf-file-src', null, h('span.cf-file-srcname', null, src.name), label(src.from), flag)),
+        h('div.cf-file-src', null, h('span.cf-file-srcname', null, src.name), label(src.from), flag),
+        why),
       act);
   }
 
@@ -580,7 +593,7 @@
     const shape = State.shape(f.name);
     const top = fileHead(f, src);
     const facts = h('div.cf-facts', null,
-      h('span.cf-fact', null, h('b', null, fmt.n(f.rows)), label('rows')),
+      h('span.cf-fact', { 'data-zero': f.rows ? null : '' }, h('b', null, fmt.n(f.rows)), label(f.rows === 1 ? 'row' : 'rows')),
       h('span.cf-fact', null, h('b', null, kb(f.bytes)), label('size')),
       h('span.cf-fact', null, h('b', null, shape ? String(shape.columns.length) : String(src.columns.length)), label('columns')),
       h('span.cf-fact', null, h('b', null, fmt.dayShort(f.day)), label('day')),
@@ -599,6 +612,9 @@
       Kit.icon('key-round', { size: 12 }), mono(key.columns.join(' + ')),
       h('b', null, fmt.n(shape.rows - key.repeats) + ' of ' + fmt.n(shape.rows)),
       key.repeats ? h('span.cf-keyrep', null, Kit.icon('alert-triangle', { size: 12 }), h('b', null, fmt.n(key.repeats)), label('repeat')) : null) : null;
+    // the key its source's first file had no longer holds here: what does name every row of this file, said beside it
+    const instead = key.repeats && key.instead ? h('span.cf-keyline.cf-keyline-instead', null, Kit.icon('key-round', { size: 12 }), mono(key.instead.join(' + ')),
+      h('b', null, fmt.n(shape.rows) + ' of ' + fmt.n(shape.rows))) : null;
     // a file with its header alone: one picture, the paper empty, its columns named in their order
     const cols = !shape.rows
       ? h('div.cf-norows', null, h('span.cf-norows-pic', null, paper(false), h('b', null, '0'), label('rows')),
@@ -608,7 +624,7 @@
     const nRows = shape.first ? shape.first.rows.length : Math.max(0, shape.head.filter(Boolean).length - 1);
     return h('section.cf-file', { 'aria-label': 'File ' + f.name },
       top, facts,
-      h('div.cf-sub-h', null, label('Columns'), h('span.cf-sub-n', null, String(shape.columns.length)), keyLine),
+      h('div.cf-sub-h', null, label('Columns'), h('span.cf-sub-n', null, String(shape.columns.length)), keyLine, instead),
       cols,
       table ? h('div.cf-sub-h', null, label('First rows'), h('span.cf-sub-n', null, String(nRows))) : null,
       table ? h('div.cf-rows', null, table) : null);
@@ -693,8 +709,20 @@
       const rowH = Math.max(grid.hasAttribute('data-roomy') ? 48 : 40, Math.min(80, Math.floor(spare / Math.max(1, rowsN))));
       grid.style.setProperty('--cf-row', rowH + 'px');
       if (rowH >= 60 && grid.hasAttribute('data-roomy')) grid.setAttribute('data-tall', '');
+      // a cell taller than its row (two files in one day) pushed the last row out: the rows give that back, once
+      const least = grid.hasAttribute('data-roomy') ? 48 : 40;
+      let fit = rowH;
+      for (let turn = 0; turn < 3; turn++) {
+        const over = sc.scrollHeight - sc.clientHeight;
+        if (over <= 0 || fit <= least) break;
+        fit = Math.max(least, fit - Math.ceil(over / Math.max(1, rowsN)));
+        grid.style.setProperty('--cf-row', fit + 'px');
+        if (fit < 60) grid.removeAttribute('data-tall');
+      }
     }
     layCards(page);
+    const rowsBox = page.querySelector('.cf-rows');
+    if (rowsBox) { const tw = rowsBox.querySelector('.k-table-wrap, .k-table') || rowsBox; if ((tw.scrollWidth || 0) > rowsBox.clientWidth + 1 || rowsBox.scrollWidth > rowsBox.clientWidth + 1) rowsBox.setAttribute('data-more', ''); }
     const fp = page.querySelector('.cf-file');
     if (fp && keep.file === V.open) fp.scrollTop = keep.fy;
     V.shown = V.open;

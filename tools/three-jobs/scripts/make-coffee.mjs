@@ -33,7 +33,7 @@ const PIN = JSON.parse(fs.readFileSync(path.join(ROOT, 'coffee.json'), 'utf8'));
 const OUT = path.join(ROOT, 'app', 'coffee');
 const arg = (name, dflt) => { const i = process.argv.indexOf('--' + name); return i < 0 ? dflt : process.argv[i + 1]; };
 const has = (name) => process.argv.includes('--' + name);
-const DAYS = Number(arg('days', 14));
+const DAYS = arg('days', null) === null ? Infinity : Number(arg('days'));     // how many days' files are counted: every one, unless told
 const CHECK = has('check');
 
 // ------------------------------------------------------------------------------------------- the dataset ----
@@ -105,7 +105,7 @@ const TIME = [
 ];
 const DATE = /^\d{4}-\d\d-\d\d$/;
 // a column whose name says it names a thing: a whole number under such a name is an id, never a quantity
-const NAMES_A_THING = /(^|_)(id|no|number|member|loyalty|code|key|gtin|sku|ticket|receipt|txn|register|till|pos|store|shop|account|po|article|item|dc|crm)(_|$)/i;
+const NAMES_A_THING = /(^|_)(id|no|number|member|loyalty|code|key|gtin|sku|ticket|receipt|txn|register|till|pos|store|shop|account|po|article|item|dc|crm|subscription|order|customer|invoice)(_|$)/i;
 const round = (x, p = 4) => { const f = 10 ** p; return Math.round(x * f) / f; };
 const quantile = (sorted, q) => { if (!sorted.length) return null; const i = (sorted.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo); };
 
@@ -204,9 +204,13 @@ function shapeOf(name, values, decimal) {
   return Object.assign(out, base, { kind: pattern ? 'id' : 'text', top: top(3) });
 }
 
-/** The fewest columns that name a row: one, then two, then three, in the file's own column order. */
+/** How many rows repeat a value of these columns that an earlier row has. */
+function repeatsOf(cols, rows) { const seen = new Set(); let rep = 0; for (const r of rows) { const k = cols.map((c) => r[c]).join('\u0001'); if (seen.has(k)) rep++; else seen.add(k); } return rep; }
+
+/** The fewest columns that name a row: one, then two, then three, in the file's own column order. A column with
+ *  blanks, a number with decimals and a nested value never name a row; a whole number may (a line's place). */
 function keyOf(header, rows, shapes) {
-  const usable = header.map((h, i) => i).filter((i) => shapes[i].blanks === 0 && shapes[i].kind !== 'number' && shapes[i].kind !== 'empty');
+  const usable = header.map((h, i) => i).filter((i) => shapes[i].blanks === 0 && !['empty', 'list', 'object'].includes(shapes[i].kind) && !(shapes[i].kind === 'number' && !shapes[i].whole));
   const unique = (cols) => { const seen = new Set(); for (const r of rows) { const k = cols.map((c) => r[c]).join('\u0001'); if (seen.has(k)) return false; seen.add(k); } return true; };
   const repeats = (cols) => { const seen = new Set(); let rep = 0; for (const r of rows) { const k = cols.map((c) => r[c]).join('\u0001'); if (seen.has(k)) rep++; else seen.add(k); } return rep; };
   if (!rows.length) return null;
@@ -260,7 +264,19 @@ function cellOf(raw) {
 }
 
 /** A file's first lines as they are and its shape. NDJSON: one object a line, its top-level keys as the columns. */
-function describe(buf, format) {
+function describe(buf, format, carried) {
+  // What names a row is found once, in a source's first file with rows, and every later file is measured by it: where
+  // it no longer holds, the file says so (its repeats), and names what does hold in it (instead), if anything does.
+  const keyed = (header, rows, shapes) => {
+    const own = keyOf(header, rows, shapes);
+    if (!carried || !rows.length) return own;
+    const at = carried.map((c) => header.indexOf(c));
+    if (at.some((i) => i < 0)) return own ? Object.assign(own, { carried: false }) : own;      // a column of it is not in this file
+    const repeats = repeatsOf(at, rows);
+    const key = { columns: carried.slice(), repeats };
+    if (repeats && own && !own.repeats && own.columns.join('\u0001') !== carried.join('\u0001')) key.instead = own.columns;
+    return key;
+  };
   const d = dialectOf(buf, format);
   const lines = d.text.split(/\r?\n/);
   const head = lines.slice(0, 9).filter((l, i) => i < 9 && (l !== '' || i === 0)).map((l) => (l.length > 400 ? l.slice(0, 400) + '…' : l));
@@ -285,7 +301,7 @@ function describe(buf, format) {
     // its first rows, each line read whole (the head above cuts a long line): a cell a key, as the line writes it
     const whole = lines.filter(Boolean).slice(0, 8);
     const first = { columns: keys, rows: whole.map((l) => { const got = new Map(topLevel(l)); return keys.map((k) => cellOf(got.get(k))); }) };
-    return { head, dialect, rows: objs.length, bad, columns: shapes, key: keyOf(keys, rows, shapes), first };
+    return { head, dialect, rows: objs.length, bad, columns: shapes, key: keyed(keys, rows, shapes), first };
   }
   let recs = records(d.text, d.delimiter === ',' && / ?, /.test(lines[0]) && d.trailing ? ',' : d.delimiter);
   if (d.trailing) recs = recs.map((r) => (r.length && r[r.length - 1].trim() === '' ? r.slice(0, -1) : r));
@@ -296,7 +312,7 @@ function describe(buf, format) {
   const rows = recs.slice(1).filter((r) => r.length > 1 || (r.length === 1 && r[0] !== ''));
   const ragged = rows.filter((r) => r.length !== header.length).length;
   const shapes = header.map((h, i) => shapeOf(h, rows.map((r) => (r[i] === undefined ? '' : r[i])), d.decimal));
-  return { head, dialect, rows: rows.length, ragged, columns: shapes, key: keyOf(header, rows, shapes) };
+  return { head, dialect, rows: rows.length, ragged, columns: shapes, key: keyed(header, rows, shapes) };
 }
 
 // -------------------------------------------------------------------------------------------------- words ----
@@ -325,7 +341,7 @@ const loads = JSON.parse(fs.readFileSync(path.join(feeds, 'loads.json'), 'utf8')
 const about = table(fs.readFileSync(path.join(feeds, 'feed_sources.csv'), 'utf8'));
 const order = Object.keys(loads.sources);
 const days = [...new Set(deliveries.map((d) => d.day))].sort();
-const firstDays = new Set(days.slice(0, DAYS));
+const firstDays = new Set(DAYS === Infinity ? days : days.slice(0, DAYS));
 
 const sources = order.map((id) => {
   const a = about.find((x) => x.source === id) || {};
@@ -337,12 +353,16 @@ const sources = order.map((id) => {
 const files = deliveries.slice().sort((a, b) => (a.arrived_at < b.arrived_at ? -1 : a.arrived_at > b.arrived_at ? 1 : a.file < b.file ? -1 : 1))
   .map((d) => [order.indexOf(d.source), d.day, d.version, path.basename(d.file), d.bytes, d.rows, d.exported_at, d.arrived_at, d.on_time ? 1 : 0, d.why || '']);
 
-const perSource = {};
-for (const d of deliveries) {
+// each source's files in the order of their days (a file sent again after its first): the first with rows says what
+// names a row, and the later ones are measured by that
+const perSource = {}, keyOfSource = {};
+for (const d of deliveries.slice().sort((a, b) => (a.source < b.source ? -1 : a.source > b.source ? 1 : a.day < b.day ? -1 : a.day > b.day ? 1 : a.version - b.version))) {
   if (!firstDays.has(d.day)) continue;
   const buf = fs.readFileSync(path.join(feeds, d.file));
   if (createHash('sha256').update(buf).digest('hex') !== d.sha256) throw new Error(d.file + ' is not the file the list names (sha256)');
-  (perSource[d.source] = perSource[d.source] || {})[path.basename(d.file)] = describe(buf, loads.sources[d.source].format);
+  const shape = describe(buf, loads.sources[d.source].format, keyOfSource[d.source]);
+  if (!keyOfSource[d.source] && shape.key && !shape.key.repeats) keyOfSource[d.source] = shape.key.columns.slice();
+  (perSource[d.source] = perSource[d.source] || {})[path.basename(d.file)] = shape;
 }
 // how each source writes its files, as its first file counted shows it (the folder's chips: ";" "1,5" "CRLF" "BOM")
 for (const s of sources) {
@@ -365,6 +385,6 @@ for (const [name, text] of Object.entries(outputs)) {
   fs.writeFileSync(file, text);
 }
 const kb = (t) => Math.round(Buffer.byteLength(t) / 1024);
-console.log(`coffee: ${sources.length} sources, ${files.length} files over ${days.length} days (${days[0]} to ${days[days.length - 1]}); shapes for the first ${Math.min(DAYS, days.length)} days`);
+console.log(`coffee: ${sources.length} sources, ${files.length} files over ${days.length} days (${days[0]} to ${days[days.length - 1]}); shapes for ${DAYS === Infinity || DAYS >= days.length ? 'every day' : 'the first ' + DAYS + ' days'}`);
 console.log(Object.entries(outputs).map(([n, t]) => `${n} ${kb(t)} KB`).join(', '));
 if (CHECK) { if (wrong) process.exit(1); console.log('app/coffee/ is what this makes'); }

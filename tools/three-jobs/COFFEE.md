@@ -14,7 +14,7 @@ keeps its own state, data and views in `app/coffee/`:
 |---|---|
 | `index.html` | The page: the frame's skeleton, the shared styles and scripts by `../` paths, `data-company="coffee"` on `<html>` |
 | `waiting.js` | `window.COFFEE`: the sources and every file of the window as it arrives (made by the script, below) |
-| `files/<source>.js` | `window.COFFEE_FILES[source]`: each file of the first 14 days, its first lines and its shape, column by column |
+| `files/<source>.js` | `window.COFFEE_FILES[source]`: every file of the source, its first lines and its shape, column by column (loaded when one of its files is first opened) |
 | `state.js` | `window.State` for this page (below) |
 | `views/start.js` | `overview`, "Let's get started": the folder and one file opened as a picture of its shape (below) |
 | `views/empty.js` | Pipeline, Data model, Outputs, Access, Audit log, Status page and New flow while nothing is taken in |
@@ -69,14 +69,17 @@ been found sound.
 (`plan()`): the newest days wide (the paper, the rows, the size, the time it came), then narrower (the paper and the
 rows), then slim marks; the days to come are a faint tail, with the place where a source's first file will stand.
 From a source's second file on, each of its files has a bar: its rows against that source's largest so far, on an even
-scale, so a short file among full ones shows at a glance. The folder takes the width it needs (22 to 45% of the page,
+scale, so a short file among full ones shows at a glance (no bar while every file of a source has the same rows). A
+file with its header alone has an empty paper and an amber nought. A file that was due by its source's cadence and has
+not come is an amber paper struck through, where its tile would stand, and the folder's key counts them. The folder takes the width it needs (22 to 45% of the page,
 half on a laptop) and the open file the rest. Over the first fourteen mornings it never scrolls sideways; past what
 fits, and on a phone, the days scroll inside its box, which opens on the newest, the names fixed. The arrow keys move
 across the tiles (one tab stop); Enter opens.
 
 **The open file**: its name with *Take it in* beside it (the head stays in view while the panel scrolls); its facts as
-large numbers, how it is written among them; what names a row, said once at the head of the columns and drawn on its
-own cards (amber with its repeats where it does not hold); a card a column in the file's order, its kind one of seven
+large numbers, how it is written among them, and the sender's own reason where it came late or again; what names a
+row, said once at the head of the columns and drawn on its own cards (amber with its repeats where it does not hold,
+with what does hold in this file beside it); a card a column in the file's order, its kind one of seven
 words (id, values, number, time, date, text, list) and its picture drawn from "A column's shape" below; then its first
 rows as they are in the file. *Take it in* takes the file's source in for the session: the toast and the folder say
 "taken in" and "not checked yet", since nothing is judged.
@@ -93,7 +96,7 @@ column's kind (number, count, code, name, id, time, date, list, object, text) wi
 24 hours, the lines a row carries, the blanks), and the fewest columns that name a row. The page draws those counts and
 guesses nothing.
 
-    node scripts/make-coffee.mjs --data DIR          # a dataset generated already (DIR/views/feeds/)
+    node scripts/make-coffee.mjs --data DIR          # a dataset generated already (DIR/views/feeds/); --days N counts only the first N days' files
     node scripts/make-coffee.mjs --data DIR --check  # write nothing; fail if app/coffee/ is not what it makes
 
 ### A column's shape
@@ -113,8 +116,11 @@ Every column has `name`, `kind`, `blanks` (rows with nothing in it) and `distinc
 | `list`, `object` | NDJSON only: `inner` (the keys inside), `sizes` (rows with 0, 1, … 7 or more inside), `total` |
 | `empty` | Nothing in any row |
 
-A file's `key` is `{ columns, repeats }`: the fewest columns that name a row (`repeats: 0`), else the column that comes
-closest with the rows that repeat it. `head` is its first nine lines as they are (a line over 400 characters cut). An
+A file's `key` is `{ columns, repeats }`. What names a row is found once, in a source's first file with rows (the
+fewest columns that do, in the file's column order: one, then two, then three; a column with blanks, a number with
+decimals and a nested value never do), and every later file of the source is measured by those columns: `repeats` is
+the rows of this file that repeat them, and `instead` the columns that do name every row of this file, where the
+source's own no longer do. A first file that nothing names has the column that comes closest, with its repeats. `head` is its first nine lines as they are (a line over 400 characters cut). An
 NDJSON file also has `first`: `{ columns, rows }`, its first eight lines read whole, a cell a key with its value as
 the line writes it (a nested value as what it holds: `{id, email}`, `3 × {sku, qty, …}`).
 
@@ -129,6 +135,6 @@ see it arrive.
 ## Checks
 
     node scripts/coffee-smoke.cjs          # the page at five windows, dark and light, scrollbars hidden and taking room;
-                                           # its acts, the folder over fourteen and thirty mornings, the keyboard, the phone (56 cases)
-    node scripts/coffee-search-smoke.cjs   # Search or ask: focus, keys, what it finds, what it opens (19 cases)
+                                           # its acts, the folder over fourteen and thirty mornings, the keyboard, the phone (59 cases)
+    node scripts/coffee-search-smoke.cjs   # Search or ask: focus, keys, what it finds, what it opens (20 cases)
     node scripts/served.cjs                # opens coffee/index.html with the rest of the folder

@@ -56,10 +56,12 @@
     return h('span.cfs-strip', { 'aria-hidden': 'true' }, shown.map((f) => h('i.cfs-strip-f', { 'data-state': f.taken ? 'taken' : 'waiting', 'data-new': f.fresh ? '' : null })));
   }
 
-  /** Rows as a bar against the biggest file that has arrived (by area, so that a one-row file is a sliver), and the number. */
-  function rowsBar(rows, most) {
-    const fill = !rows ? 0 : most > 1 ? Math.max(0.03, Math.sqrt(rows / most)) : 1;
-    return h('span.cfs-rows', null, h('span.cfs-rows-bar', { 'aria-hidden': 'true' }, h('i', { style: { width: (fill * 100).toFixed(1) + '%' } })), h('b', null, fmt.n(rows)));
+  /** Rows as the folder draws them: the number, and from a source's second file a bar of the rows against that source's
+   *  largest so far, on an even scale (none where every file of the source has the same rows). */
+  function rowsBar(rows, largest) {
+    const bar = largest === undefined ? h('span.cfs-rows-bar', { 'aria-hidden': 'true', 'data-none': '' })
+      : h('span.cfs-rows-bar', { 'aria-hidden': 'true' }, h('i', { style: { width: (rows > 0 && largest > 0 ? Math.max(3, Math.min(100, (100 * rows) / largest)) : 0).toFixed(1) + '%' } }));
+    return h('span.cfs-rows', null, bar, h('b', null, fmt.n(rows)));
   }
 
   // ----------------------------------------------------------------------------------------------- days ----
@@ -202,7 +204,11 @@
   function filesBySource() {
     const all = State.arrived(), by = {};
     all.forEach((f) => { (by[f.source] = by[f.source] || []).push(f); });
-    return { all: all, by: by, most: all.reduce((m, f) => Math.max(m, f.rows), 1) };
+    // each source's largest file so far, where its files differ in rows and it has sent two or more
+    const most = {}, least = {}, sent = {};
+    all.forEach((f) => { if (!(most[f.source] >= f.rows)) most[f.source] = f.rows; if (!(least[f.source] <= f.rows)) least[f.source] = f.rows; sent[f.source] = (sent[f.source] || 0) + 1; });
+    Object.keys(sent).forEach((id) => { if (sent[id] < 2 || most[id] === least[id]) delete most[id]; });
+    return { all: all, by: by, most: most };
   }
 
   function emptyGroups() {
@@ -230,7 +236,7 @@
     const hits = want.text;
     const views = hits.length && !want.dated ? viewRows().filter((v) => score(hits, [{ text: v.title, weight: 1 }]) > 0) : [];
     const commands = want.dated ? [] : App.commands(text).filter(notMine).sort((a, b) => rank(a) - rank(b));
-    const fileGroup = { id: 'files', label: 'Files', best: files.length ? files[0].sc : 0, total: files.length, rows: files.slice(0, MOST).map((x) => fileRow(x.f, got.most, x.src)) };
+    const fileGroup = { id: 'files', label: 'Files', best: files.length ? files[0].sc : 0, total: files.length, rows: files.slice(0, MOST).map((x) => fileRow(x.f, got.most[x.f.source], x.src)) };
     const sourceGroup = { id: 'sources', label: 'Sources', best: found.length ? found[0].sc : 0, total: found.length, rows: found.slice(0, MOST).map((x) => sourceRow(x.src, got.by[x.src.id] || [])) };
     const firstFiles = want.dated || fileGroup.best > sourceGroup.best;
     return (firstFiles ? [fileGroup, sourceGroup] : [sourceGroup, fileGroup]).concat([

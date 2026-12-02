@@ -12,7 +12,8 @@
 // file waiting; Next brings Thu Oct 2's files (a second column); every other view draws its empty state with no error;
 // the menu at the rail's top left goes to Larkspur and back; the toast after a take says "not checked"; no file has a
 // bar on the first morning and each has one against its source's largest once a second file comes; web orders' first
-// rows are read whole; after Next the
+// rows are read whole; after thirteen mornings the folder marks the file that did not come and the files with no rows,
+// and a source's key is its first file's on every later file; a file past the first fortnight opens as a picture; after Next the
 // open file is one that just arrived and its column says NEW. The folder over days: over the first fourteen mornings at
 // 3440, 1920, 1410 and 1366 it never scrolls sideways (scrollbars hidden and taking room) and every source's name is in
 // view; after thirty at 1410 and thirteen on the phone the names stay and no tile is cut at their edge; no two labels
@@ -267,6 +268,35 @@ const look = ({ w, sizes, weights, home }) => {
           await settle(page);
           wrong.push(...await page.evaluate(folderLook, { mayScroll: w < 500 || n > 13 }));
           say(`the folder after ${n} mornings at ${w}x${hh}, scrollbars ${bars}`, errs.concat([...new Set(wrong)].slice(0, 6)));
+          if (bars === 'room' && w === 3440) {
+            // what the days brought, said by the folder alone: a file that did not come, files with no rows, the time the
+            // newest came, no bar where a source's files never differ; and the folder's ten rows whole in its box
+            const seen = await page.evaluate(() => {
+              const cell = (src, day) => { const row = [...document.querySelectorAll('.cf-src')].findIndex((x) => x.dataset.source === src); const cells = [...document.querySelectorAll('.cf-cell[data-day="' + day + '"]')]; return cells[row]; };
+              const miss = [...document.querySelectorAll('.cf-miss')], sc = document.querySelector('.cf-grid-scroll');
+              const eu = cell('pos_europe', '2025-10-10');
+              return { miss: miss.length, missLabel: miss[0] && miss[0].getAttribute('aria-label'), europe: !!(eu && eu.querySelector('.cf-miss')), key: (document.querySelector('.cf-key-miss') || {}).textContent,
+                zero: document.querySelectorAll('.cf-tile[data-zero]').length, zeroFile: (document.querySelector('.cf-tile[data-zero]') || { dataset: {} }).dataset.file,
+                times: [...document.querySelectorAll('.cf-cell[data-day="2025-10-14"] .cf-tile-at')].filter((e) => e.getClientRects().length).length,
+                fxBars: [...document.querySelectorAll('[data-act=cf-tile][data-file^="fx_rates"] .cf-tile-bar')].length, hourlyBars: [...document.querySelectorAll('[data-act=cf-tile][data-file^="pos_hourly"] .cf-tile-bar')].length,
+                tall: sc.scrollHeight - sc.clientHeight };
+            });
+            say('after 13 mornings the folder says what came and what did not: one file not come (Tills, Europe, Fri Oct 10), four with no rows, the newest with their times, no bar where a source never differs, its rows whole',
+              seen.miss === 1 && seen.europe && /Fri Oct 10/.test(seen.missLabel || '') && /1/.test(seen.key || '') && seen.zero === 4 && /^wholesale_orders/.test(seen.zeroFile || '') && seen.times >= 8 && seen.fxBars === 0 && seen.hourlyBars > 0 && seen.tall <= 1 ? [] : [JSON.stringify(seen)]);
+            // a source's key is its first file's, measured on every later one: the late wholesale file names its rows as the first did
+            await page.click('[data-act=cf-tile][data-file="wholesale_orders_2025-10-10.csv"]'); await settle(page);
+            await page.waitForSelector('.cf-keyline', { timeout: 10000 });
+            const late = await page.evaluate(() => ({ key: document.querySelector('.cf-keyline').textContent.replace(/\s+/g, ' ').trim(), amber: document.querySelector('.cf-keyline').hasAttribute('data-repeats'), why: (document.querySelector('.cf-file-why') || {}).textContent,
+              keyed: [...document.querySelectorAll('.cf-col[data-key]')].map((c) => c.dataset.col) }));
+            say('the late wholesale file is named as its source’s first file was (account + line, 231 of 231), with the sender’s reason in its head',
+              /account \+ line/.test(late.key) && /231 of 231/.test(late.key) && !late.amber && late.keyed.join() === 'account,line' && /gateway/.test(late.why || '') ? [] : [JSON.stringify(late)]);
+          }
+          if (n === 30) {
+            // every day's files are counted: a file past the first fortnight opens as a picture too
+            await page.waitForSelector('.cf-cols .cf-col, .cf-norows', { timeout: 15000 }).catch(() => {});
+            const far = await page.evaluate(() => ({ file: (document.querySelector('.cf-file-name') || {}).textContent, cards: document.querySelectorAll('.cf-cols .cf-col').length, none: !!document.querySelector('.cf-file .k-empty') }));
+            say('a file of the thirty-first morning opens as a picture of its shape', far.cards > 3 && !far.none ? [] : [JSON.stringify(far)]);
+          }
           await ctx.close();
         }
         await browser.close();

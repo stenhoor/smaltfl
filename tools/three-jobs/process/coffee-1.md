@@ -245,6 +245,56 @@ Where it departs from the rulings: the folder's least width is 22% of the page, 
 morning's tiles need less); on a laptop it may take half (so that the newest day keeps its rows after a fortnight);
 Next on a phone stays in More, as on Larkspur's page.
 
+### The second look
+
+The same three lenses went over the rebuilt page (`process/workflows/coffee-judge.js`, with the fix round's pictures):
+
+| Lens | First look | Second look |
+|---|---|---|
+| The owner's eyes | 5.5 | 6.5 |
+| A first morning | 6 | 7 |
+| The craft | 5 | 6.5 |
+
+No blocker, and all three would start the morning on it. In their words: "about 20 words in all, a big improvement";
+"polished, not yet exciting"; "the first morning is now one designed thing, and it clearly belongs beside Larkspur's
+overview. It stops holding when the owner presses Next and keeps going." What they found was past the first morning:
+
+- **What names a row was worked out again for every file**, so one source's key changed from file to file, and one
+  late file showed a column that was never the key, in amber, with 65 repeats. (The cause was small: a line's number
+  with more than a dozen values that day was typed as a quantity, and a quantity was never tried as part of a key.)
+- **A file that did not come was the quietest mark in the folder**: a faint dotted square, not in the key.
+- **A file with its header alone was drawn as plainly as a sound one.**
+- **After the first fortnight a file opened as an empty panel** that said "Not counted", with the button still on it.
+- The time a file came showed on the first morning only; the sender's reason for a late file was a hover tip; a tile
+  under keyboard focus opened its hover card over the row below; with two files in one day the folder's last row was
+  pushed out of its box; the search drew a bar for a first file on a scale of its own.
+
+### The second fix pass
+
+Done by the lead, in the script and the page:
+
+- **A source's key is its first file's.** `make-coffee.mjs` finds what names a row once, in a source's first file with
+  rows, and measures every later file by those columns: where they no longer name every row the file says so, in
+  amber with its repeats, and names what does hold in it beside that. A whole number may be part of a key.
+- **Every day is counted** (737 files, 3.2 MB of shapes, a script a source loaded when one of its files is first
+  opened): a file of any morning opens as a picture.
+- **A file that did not come** is an amber paper struck through where its tile would stand, as large as a tile, and
+  the folder's key counts them ("1 not come"). **A file with no rows** has an empty paper and an amber nought.
+- **The newest day** is sized first, so its tiles keep their size and the time they came on every morning; on a
+  window under 1,700 px the folder may take half the page.
+- **The sender's reason** for a late or repeated file is read under the file's name, in the sender's words.
+- A wide tile opens no hover card (it says its facts itself); the folder's rows give back the height a taller cell
+  took; a day's head is one line in a wide or a middle column; a taken-in source's row has a solid edge at its name;
+  no bar is drawn while every file of a source has the same rows; the key counts what came this morning ("8 new");
+  a number's ends keep two decimals (110.07); the search's bar is the folder's own; the first rows fade at the right
+  where they are cut.
+
+Left from the second look, by choice: an amber mark on the first morning's tiles for an odd dialect (the chips stand in
+the same row); a column whose values are written two ways ("0" and "0.00"); one kind for a column of the same name
+across sources (a product code is values in the tills' files and an id in the wholesale file, by what each file
+holds); the themes other than Cobalt, where the look's own "where you are" colour is not a blue; the phone's legend on
+one line.
+
 ### A first flow, tried in a scratch folder
 
 Nothing in the page is loaded from this. So that the first flow can be added with the owner without hitting a wall,
@@ -271,11 +321,12 @@ These are for the maintainers to weigh once the walk has shown which matter; non
 
 ### Checks
 
-`node scripts/coffee-smoke.cjs` (56 cases): the page at 3440x1270, 1920x1080, 1410x990, 1366x768 and 390x844, dark and
+`node scripts/coffee-smoke.cjs` (59 cases): the page at 3440x1270, 1920x1080, 1410x990, 1366x768 and 390x844, dark and
 light, with scrollbars hidden and taking room: no page error, nothing past the window's edge, the type scale, one
 filled button, no sentence at rest but the headline; then its acts, the folder after fourteen and thirty mornings,
-the colours' jobs, the bars, the keyboard, the phone, and that nothing in `app/coffee/` names what the generator puts
-in on purpose. `node scripts/coffee-search-smoke.cjs` (19 cases): the search's focus, keys, what it finds and opens.
+the colours' jobs, the bars, the file that did not come, the key carried from a source's first file, a file past the
+first fortnight, the keyboard, the phone, and that nothing in `app/coffee/` names what the generator puts in on
+purpose. `node scripts/coffee-search-smoke.cjs` (20 cases): the search's focus, keys, what it finds and opens.
 `node scripts/make-coffee.mjs --data DIR --check`: `app/coffee/` is what the pin makes. Larkspur's own checks are as
 they were (`state-test.cjs` 55, `smoke.cjs` 409, `served.cjs`, which now opens the coffee page too).
 
@@ -305,12 +356,13 @@ Decisions left for the owner, each built one way for now:
 | Does the company get an accent of its own? | No: the look and themes are Larkspur's |
 | Is the bar "against its source's largest so far" the right measure? | Yes, from a source's second file |
 | Should this morning's column carry a wash as well as its NEW mark? | No: colour is kept rare |
-| Should the files after the first fortnight be counted too? | No: `make-coffee.mjs --days 14`; a later file opens as "Not counted" |
+| Is a file with no rows always something to look at? | Yes, an amber nought every time, until a source can be told that some days are empty |
+| Is a file "not come" once its morning has passed? | Yes: by its source's cadence alone, from 10:00 UTC the day after |
 
 ## What is left
 
-- The page was judged once before the fix round and looked at by the lead after it; a second look by the same three
-  lenses is the next step if the owner wants one before building on.
+- A third look was not taken: the second found no blocker, and what it named is fixed and held by the checks.
 - A unit on money columns, what a row is in words, and a time's zone wait for the screen that describes a source.
 - In a slim column a file is a small paper mark; a bar a day there would turn each row into its own small chart.
-- No walkthrough is recorded for the coffee company yet.
+- One walkthrough is recorded for the coffee company (`scripts/journeys/d1.cjs`, the first morning); the moments
+  after it are to be captured as they are built.

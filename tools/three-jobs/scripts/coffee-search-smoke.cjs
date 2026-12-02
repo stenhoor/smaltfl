@@ -184,6 +184,15 @@ const look = ({ w, sizes, weights }) => {
     await page.keyboard.type('zzz'); await page.waitForTimeout(200);
     const none = await page.evaluate(() => ({ rows: document.querySelectorAll('.ask [data-act=ask-row]').length, said: (document.querySelector('.ask .ask-none') || {}).textContent || '' }));
     say('"zzz" shows that nothing was found, in three words', none.rows === 0 && none.said.trim() === 'Nothing found' ? [] : [JSON.stringify(none)]);
+    // a file's bar is the folder's own: none for a source's first file; from its second, each against its largest so far
+    const barsOf = () => page.evaluate(() => [...document.querySelectorAll('.ask [data-act=ask-row][data-kind=file] .cfs-rows-bar')].map((b) => (b.hasAttribute('data-none') ? 'none' : ((b.querySelector('i') || {}).style || {}).width || '')));
+    await page.keyboard.press('Control+a'); await page.keyboard.type('apac'); await page.waitForTimeout(300);
+    const firstBars = await barsOf();
+    await page.evaluate(() => State.advance()); await page.waitForTimeout(300);
+    await page.keyboard.press('Control+a'); await page.keyboard.type('apac'); await page.waitForTimeout(300);
+    const nextBars = await barsOf();
+    say('a file’s bar in the search is the folder’s: none for a first file, then each against its source’s largest so far',
+      firstBars.length === 1 && firstBars[0] === 'none' && nextBars.length === 2 && nextBars.some((x) => parseFloat(x) === 100) && nextBars.some((x) => /%$/.test(x) && parseFloat(x) < 100) ? [] : [JSON.stringify({ firstBars, nextBars })]);
     await page.keyboard.press('Control+k'); await settled(page);
 
     // the frame's own ways in: the rail's field

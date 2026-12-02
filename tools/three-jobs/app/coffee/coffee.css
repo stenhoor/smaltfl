@@ -96,7 +96,10 @@
   min-height: var(--cf-row); padding: 4px var(--s-3) 4px 0; background: var(--lk-card, var(--well)); box-shadow: inset 0 -1px 0 var(--hair), -12px 0 0 var(--lk-card, var(--well)), 6px 0 8px -8px rgb(var(--lk-shade-rgb, 0 0 0) / .6); }
 .cf-src-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-13); font-weight: 500; line-height: 18px; color: var(--ink); white-space: nowrap; }
 .cf-src-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.cf-src-done { display: inline-flex; align-items: center; gap: 2px; flex: none; color: var(--ink-2); }
+.cf-src-done { display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--ink-2); }
+.cf-src[data-taken] { padding-left: 10px; }
+.cf-src[data-taken]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--lk-data-strong); }
+.cf-src[data-taken] .cf-src-tick { width: 14px; height: 14px; }
 .cf-src-tick { color: var(--ink); }
 .cf-src-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .cf-src-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -128,6 +131,10 @@
 .cf-paper[data-taken] .cf-paper-body { fill: var(--lk-data-strong); stroke: var(--lk-data-strong); stroke-dasharray: none; }
 .cf-paper[data-taken] .cf-paper-fold { stroke: var(--lk-card, var(--surface)); }
 .cf-tile-mark > .cf-new-dot { position: absolute; top: -3px; left: -4px; }
+/* a file with its header alone: the paper empty, the nought amber */
+.cf-tile[data-zero] .cf-paper:not([data-taken]) .cf-paper-body { fill: none; }
+.cf-tile[data-zero] .cf-tile-nums > b { color: var(--warn); }
+.cf-fact[data-zero] > b { color: var(--warn); }
 .cf-tile-tick { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: var(--r-full); background: var(--ink); color: var(--lk-card, var(--surface)); }
 
 /* wide: the paper, a bar of its rows (one scale for the folder), its rows and its size */
@@ -198,7 +205,25 @@
 
 /* a day still to come, or one that came without a file: a faint place where a file would stand */
 .cf-place { display: inline-grid; place-items: center; width: 11px; height: 14px; border-radius: 2px; color: var(--muted); }
-.cf-place[data-due] { outline: 1.5px dashed var(--edge-control); outline-offset: -1.5px; }
+/* a file that was due and has not come: its paper in amber, empty, where its tile would stand (never colour alone:
+   the paper is struck through) */
+.cf-miss { position: relative; display: inline-flex; align-items: center; gap: 8px; color: var(--warn); }
+.cf-miss[data-size="wide"] { width: 100%; padding: 4px 8px 4px 6px; }
+.cf-paper-miss .cf-paper-body { fill: none; stroke: var(--warn); stroke-dasharray: 2 2.5; }
+.cf-paper-miss .cf-paper-fold { stroke: var(--warn); }
+.cf-miss::after { content: ""; position: absolute; left: 1px; top: 50%; width: 16px; height: 1.5px; background: var(--warn); transform: rotate(-38deg); transform-origin: 8px 0; }
+.cf-miss[data-size="mid"] .cf-paper { width: 15px; height: 19px; }
+.cf-miss[data-size="mid"]::after { width: 13px; transform-origin: 6.5px 0; }
+.cf-miss[data-size="slim"] .cf-paper { width: 11px; height: 14px; }
+.cf-miss[data-size="slim"]::after { left: 0; width: 11px; transform-origin: 5.5px 0; }
+.cf-grid[data-tall] .cf-miss[data-size="wide"] .cf-paper { width: 26px; height: 33px; }
+.cf-grid[data-tall] .cf-miss[data-size="wide"]::after { left: 6px; width: 26px; transform-origin: 13px 0; }
+.cf-miss[data-size="wide"]::after { left: 6px; width: 18px; transform-origin: 9px 0; }
+.cf-miss-t { color: var(--warn); }
+.cf-key-miss { color: var(--warn); }
+.cf-key-miss > .cf-label { color: var(--warn); }
+.cf-key > b { font-family: var(--mono); font-size: var(--t-12); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cf-key-miss > b { color: var(--warn); }
 .cf-place[data-later] { width: 4px; height: 4px; border-radius: var(--r-full); background: var(--edge-control); opacity: .6; }
 .cf-place[data-first] { width: 13px; height: 18px; color: var(--ink-2); }
 .cf-key > .cf-place[data-later] { margin: 0 3px; }
@@ -250,6 +275,8 @@
 .cf-keyline > b { font-family: var(--mono); font-weight: 600; }
 .cf-keyline[data-repeats] { box-shadow: inset 0 0 0 1.5px var(--warn); background: var(--warn-wash); }
 .cf-keyrep { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); }
+.cf-keyline-instead { box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink-2); }
+.cf-file-why { max-width: 64ch; margin-top: 2px; font-size: var(--t-13); line-height: 18px; color: var(--warn); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-keyrep > .cf-label { color: var(--warn); }
 
 /* every column as what it holds, the cards filling their rows (start.js's layCards: --cf-n a row) */
@@ -355,6 +382,8 @@
 
 /* the first rows, as they are in the file */
 .cf-rows { min-width: 0; }
+/* wider than its box: it scrolls inside it, and its right edge fades to say there is more */
+.cf-rows[data-more] { -webkit-mask-image: linear-gradient(to right, currentColor calc(100% - 40px), transparent); mask-image: linear-gradient(to right, currentColor calc(100% - 40px), transparent); }
 .cf-rows .k-table td { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 
 /* the toast after a take: the source, taken in, not checked yet */

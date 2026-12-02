@@ -59,7 +59,8 @@
 .cfs-rows { display: inline-flex; align-items: center; gap: 6px; }
 .cfs-rows > b { min-width: 38px; text-align: right; font-family: var(--mono); font-size: var(--t-12); font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
 .cfs-rows-bar { display: none; width: 56px; height: 6px; border-radius: 3px; background: var(--tint-2); overflow: hidden; }
-.cfs-rows-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--lk-mark-ink, var(--ink-2)); }
+.cfs-rows-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--lk-data-strong, var(--ink-2)); }
+.cfs-rows-bar[data-none] { background: none; }
 
 /* What to look at before trusting a file: amber, with its glyph, beside its name. */
 .cfs-flags { display: inline-flex; align-items: center; gap: var(--s-2); flex: none; }
