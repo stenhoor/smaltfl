@@ -971,7 +971,7 @@ journey('O9', 'month-end', 'a told-apart day said by values: Mar 19 compared wit
   assert.ok(scanner.note && /text column/.test(scanner.note));
   // Feb 20 itself: its own values are the ones only it has
   const b = State.apart('2024-02-20', 'findings');
-  same([b.sure.per100, b.odd, b.reading.kind, b.reading.head], [100, null, 'values', 'Findings: Status written in capitals']);
+  same([b.sure.per100, b.odd, b.reading.kind, b.reading.head], [100, null, 'values', 'Findings: status in capitals'], 'the same words as the day’s headline (ruling 20)');
   same(b.like.map((l) => [l.d, l.inRecord, l.rows]), [['2024-01-19', false, 8088], ['2024-01-20', false, 8108], ['2024-01-21', false, 8097]], 'January like days, from the history the judge read');
   assert.ok(b.columns[0].values.filter((v) => v.only === 'today').length === 4, 'ACTIVE, FIXED, NEW, RE-OPENED on Feb 20 only');
   // no told-apart finding: null
@@ -1063,9 +1063,9 @@ journey('O13', 'month-end', 'a learned finding’s headline from the record’s 
   assert.equal(brief('2024-03-17'), 'CMDB: a hair over its line', 'Sun Mar 17: 0.001 over its cut');
   // well over its cut: as it was
   assert.equal(brief('2024-03-10'), 'Access reviews: day unlike earlier days', 'Sun Mar 10: 0.041 over, not a hair');
-  // every other day's headline as it was (the ones a share or a rule leads)
+  // every other day's headline as it was (the ones a share or a rule leads); Feb 20 in capitals since ruling 20 (O17)
   same(['2024-02-20', '2024-03-11', '2024-03-18', '2024-03-27'].map(brief),
-    ['Findings: status Fixed almost gone', 'Backups: Completed down 30 points', 'TLS: Pass down 2.8 points', 'Access reviews arrived empty']);
+    ['Findings: status in capitals', 'Backups: Completed down 30 points', 'TLS: Pass down 2.8 points', 'Access reviews arrived empty']);
   State.start('today-empty');
   return `${brief('2024-03-19')}; ${brief('2024-03-17')}`;
 });
@@ -1156,6 +1156,60 @@ journey('O16', 'month-end', 'a test’s state and its room say one thing on ever
   // the control catalogue on Thu Mar 28: 15 rows against 14 is one row, under its count's floor (2.5 rows)
   assert.ok(State.room('control_catalog', '2024-03-28').find((x) => x.check === 'amount').used < 1);
   return `the whole-day test stood aside on ${asides.join(', ')}; new values beside a calm band: ${newValues.join(', ')}`;
+});
+
+journey('O17', 'month-end', 'values that went to nothing and came back spelled another way are said as that: Feb 20, status in capitals', () => {
+  const d = '2024-02-20';
+  const toks = (s) => s.split(/\s+/).filter(Boolean);
+  const c = State.day(d).cause;
+  assert.equal(c.brief, 'Findings: status in capitals', 'the headline’s second half says what happened, not the smaller fall');
+  assert.ok(toks(c.brief.slice('Findings: '.length)).length <= 6, 'six words at most after the file’s name');
+  assert.equal(c.human, 'Findings: status arrived in capitals');
+  const lead = State.cell(d).lead;
+  assert.equal(lead.said, 'status in capitals');
+  assert.equal(lead.human, c.human);
+  assert.equal(lead.numbers.did, 'vanished', 'the picture the share finding draws stays drawable');
+  same(lead.numbers.renamed.map((r) => [r.from, r.to, r.label]), [['active', 'ACTIVE', 'Open'], ['fixed', 'FIXED', 'Fixed'], ['new', 'NEW', 'New'], ['re-opened', 'RE-OPENED', 'Re-opened']], 'each status beside the spelling that took its rows');
+  lead.numbers.renamed.forEach((r) => assert.ok(Math.abs(r.share - r.usual) <= 0.02, `${r.to} ${(r.share * 100).toFixed(1)}% carries ${r.from}’s usual ${(r.usual * 100).toFixed(1)}%`));
+  // from the day's own values: each value that arrived is one that went to nothing
+  const st = State.file('findings', d).values.find((x) => x.column === 'status').values;
+  same(st.filter((v) => v.n > 0).map((v) => v.value).sort(), lead.numbers.renamed.map((r) => r.to).sort());
+  same(st.filter((v) => v.n === 0 && v.usual && v.usual[1] > 0).map((v) => v.value).sort(), lead.numbers.renamed.map((r) => r.from).sort());
+  // State.apart says the same, by the same test
+  const a = State.apart(d, 'findings');
+  same([a.reading.kind, a.reading.head], ['values', 'Findings: status in capitals']);
+  same(a.reading.renamed.map((r) => r.to), ['ACTIVE', 'FIXED', 'NEW', 'RE-OPENED']);
+  assert.equal(State.apart('2024-03-19', 'findings').reading.head, 'Findings: compared with a day in capitals', 'Mar 19 keeps its words');
+  // the verdict tells a day by the same cause: on every scenario its brief and sentence are the day's
+  State.scenarios().forEach((s) => {
+    State.start(s.id);
+    const v = State.verdict();
+    if (v.cause) { assert.equal(v.cause.brief, State.day(v.day.d).cause.brief, `${s.id}: the verdict’s brief`); assert.equal(v.cause.human, State.day(v.day.d).cause.human); }
+  });
+  State.start('month-end');
+  // no other day reads this way: the only day of the record so said
+  const said = DATA.meta.days.filter((x) => { const cx = State.cell(x); return cx.lead && cx.lead.numbers && cx.lead.numbers.renamed && cx.lead.numbers.renamed.length; });
+  same(said, [d], 'Feb 20 alone');
+  // a general rule: the same day with its statuses arrived with spaces around them reads so; with one status's rows
+  // gone elsewhere it is no longer a spelling and the record's own words come back
+  const fresh = () => { const w = {}; new Function('window', fs.readFileSync(path.join(JS, 'data.js'), 'utf8'))(w); return w.DATA; };
+  const respell = (data, to) => {
+    const vals = data.files.find((f) => f.id === 'findings').values.status;
+    ['ACTIVE', 'FIXED', 'NEW', 'RE-OPENED'].forEach((v) => { vals[to(v)] = vals[v]; delete vals[v]; });
+    return data;
+  };
+  let spaced, moved;
+  try {
+    State.load(respell(fresh(), (v) => ` ${v.toLowerCase()} `)); State.start('month-end');
+    spaced = State.day(d).cause.brief;
+    const m = fresh(); const vals = m.files.find((f) => f.id === 'findings').values.status; const ix20 = m.meta.days.indexOf(d);
+    vals.FIXED = vals.FIXED.slice(); vals.ACTIVE = vals.ACTIVE.slice(); vals.ACTIVE[ix20] += vals.FIXED[ix20]; vals.FIXED[ix20] = 0;
+    State.load(m); State.start('month-end');
+    moved = State.day(d).cause.brief;
+  } finally { State.load(DATA); State.start('month-end'); }
+  assert.equal(spaced, 'Findings: status with stray spaces');
+  assert.equal(moved, 'Findings: status Fixed almost gone', 'Fixed’s rows under Active: not a spelling');
+  return `${c.brief}; ${lead.numbers.renamed.length} statuses each beside its capitals; apart: ${a.reading.said}; spaced: ${spaced}`;
 });
 
 // ----------------------------------------------------------------------------------------------------------- run ----

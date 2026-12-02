@@ -422,6 +422,12 @@ failing checks.
   hosting cloud with lifecycle build" is "CMDB: the day as a whole looks unlike earlier days". `data.js` carries the
   newer `human` since it was made again on 2026-12-01; `State.load` says both kinds plainly either way, the finding's own
   `said` included, keeping the record's sentence as `app` (STATE.md, "Plain words for a learned test").
+- **A value spelled another way is no value gone** (STATE.md, ruling 20). On Tue Feb 20 the record's `cause` and lead
+  finding say "status fixed almost gone" (`numbers.part.did` `vanished`), and `also[]` lists the new values ACTIVE,
+  FIXED, NEW and RE-OPENED apart: the same rows under names in capitals, as `files[findings].values.status` shows on
+  that day (every lower-case status 0, each capital on about its usual share, none on any earlier day). The record never
+  says the two are one: State finds it from those counts and tells the day as "Findings: status in capitals", keeping
+  the record's sentence as it is in the data.
 - **A choice's share** (STATE.md, State.day's `choices[].share`): where a share held a day, the value's share on the
   day a choice gives readers is `files[f].values[column][value][i] / files[f].rows[i]` for that day, the band the held
   finding's own (`numbers.cause.usual`, or a part's `usual / rows.expected`).

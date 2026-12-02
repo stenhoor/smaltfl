@@ -599,9 +599,18 @@
     const isFile = !!c.file && !!ix.file[c.file];
     const id = isFile ? c.file : c.file || c.of;
     const kind = isFile ? 'file' : ix.output[id] ? 'output' : 'step';
-    return { of: c.of, file: isFile ? c.file : null, kind, id, name: nameOf(id), short: shortOf(id), flow: c.flow, flowName: flowName(c.flow), said: c.said, human: c.human, more: c.more || 0,
+    return { of: c.of, file: isFile ? c.file : null, kind, id, name: nameOf(id), short: shortOf(id), flow: c.flow, flowName: flowName(c.flow), said: c.said, human: humanOf(rec), more: c.more || 0,
       brief: briefOf(rec, id), subject: { kind, id, date: rec.d } };
   };
+  /**
+   * A day's cause as one sentence: the record's, except where its file's values went to nothing and came back spelled
+   * another way (ruling 20): that is said, not the fall ("Findings: status arrived in capitals").
+   */
+  function humanOf(rec) {
+    const c = rec.cause;
+    const ren = c.file && ix.file[c.file] ? renamedLead(rec, c.file) : null;
+    return ren ? `${nameOf(c.file)}: ${lowerFirst(ren.title)} arrived ${ren.said}` : c.human;
+  }
 
   /**
    * A cause said short, for the second half of a headline (rulings 5 of the page's second round): what moved and which
@@ -616,8 +625,88 @@
   const HAIR = 0.005;
   const plainLabel = (t) => String(t || '').replace(/[,\s]+/g, ' ').trim().toLowerCase();
   const briefFits = (t) => { const toks = String(t).split(/\s+/).filter(Boolean); return toks.filter((x) => !/^[\d.,%–-]+$/.test(x)).length <= BRIEF_WORDS && toks.filter((x) => /\d/.test(x)).length <= 1; };
+
+  // ------------------------------------------------------------------ values written another way (round 5, ruling 20) ----
+
+  /** Two spellings of one value: the same once case and the spaces around it are put aside. */
+  const spelledAlike = (a, b) => a !== b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  /** How a share of rows may differ between two spellings of one value and still be read as the same rows. */
+  const TWIN_SHARE = 0.02;
+  /**
+   * The values seen on one side only, each matched to the value it spells another way on the other side, carrying
+   * about the same share of rows: [{ from, to, share, usual }], `to` the spelling seen on one side only (its share
+   * there), `from` its twin (its share on the other side). Null unless every value of `only` has such a twin. Both
+   * lists are [{ value, share }]. The one test behind "in capitals": State.apart's odd comparison day, State.apart's
+   * reading of a day's own new values, and a day whose values went to nothing and came back spelled another way.
+   */
+  function twinsOf(only, other) {
+    if (!only.length) return null;
+    const pairs = only.map((v) => {
+      const twin = other.find((w) => spelledAlike(w.value, v.value) && Math.abs((w.share || 0) - (v.share || 0)) <= TWIN_SHARE);
+      return twin ? { from: twin.value, to: v.value, share: v.share, usual: twin.share } : null;
+    });
+    return pairs.every(Boolean) ? pairs : null;
+  }
+  /** How the new spellings differ from the old, in three words at most: "in capitals", "in small letters", "with stray spaces". */
+  function spellingSaid(pairs) {
+    const tos = pairs.map((p) => String(p.to));
+    if (pairs.every((p) => String(p.to).trim() === String(p.from).trim())) return 'with stray spaces';
+    if (tos.every((v) => v === v.toUpperCase() && v !== v.toLowerCase())) return 'in capitals';
+    if (tos.every((v) => v === v.toLowerCase())) return 'in small letters';
+    return 'in another case';
+  }
+
+  /**
+   * A share finding whose values went to nothing and came back the same day spelled another way (Tue Feb 20: Findings'
+   * statuses arrived in capitals). From the day's own values (the counts State.file's values are drawn from): every value of the finding's column that
+   * arrived that day and was never seen on an earlier day of the record is one that went to nothing, spelled another
+   * way, on about the same share of rows; and the finding's own value is among those that went. Null otherwise.
+   * { column, title, said ("in capitals"), reading ("status in capitals"), pairs: [{ from, to, label, share, usual }] },
+   * `share` the new spelling's share that day, `usual` the old one's usual share (the middle of its last 28 days).
+   */
+  function renamedOf(id, d, column, value) {
+    const f = ix.file[id], i = dayIx(d);
+    if (!f || i === undefined || !column || !f.values || !f.values[column]) return null;
+    // each value's count and share that day and its usual share over the 28 days before (valueOver: State.file's last28)
+    const counts = f.values[column];
+    const col = Object.keys(counts).map((value) => Object.assign({ value }, valueOver(f, column, value, i)));
+    const neverBefore = (v) => counts[v].slice(0, i).every((n) => !n);
+    const mid = (u) => (Array.isArray(u) ? (u[0] + u[1]) / 2 : 0);
+    const gone = col.filter((x) => x.n === 0 && Array.isArray(x.usual) && x.usual[1] > 0).map((x) => ({ value: x.value, share: mid(x.usual) }));
+    const arrived = col.filter((x) => x.n > 0 && neverBefore(x.value)).map((x) => ({ value: x.value, share: x.share }));
+    const pairs = twinsOf(arrived, gone);
+    if (!pairs || (value !== undefined && value !== null && !pairs.some((p) => p.from === value))) return null;
+    const said = spellingSaid(pairs);
+    const title = columnTitle(id, column);
+    return { column, title, said, reading: `${lowerFirst(title)} ${said}`,
+      pairs: pairs.map((p) => ({ from: p.from, to: p.to, label: valueLabel(id, column, p.from), share: p.share, usual: p.usual })) };
+  }
+  /** The share finding a day's record leads with about a file: its column and value, or null. */
+  function shareLead(rec, id) {
+    const all = rec ? (rec.held || []).concat(rec.unusual || []) : [];
+    for (const x of all) {
+      if (!((x.kind === 'file' && x.of === id) || x.on === id) || !x.numbers) continue;
+      const n = x.numbers;
+      if (n.part && n.part.did === 'vanished') return { column: n.part.column, value: n.part.value };
+      if (n.cause && n.cause.check === 'shares' && n.cause.scale === 'share') return { column: (n.cause.columns || [])[0], value: (n.cause.values || [])[0] };
+      return null;
+    }
+    return null;
+  }
+  /** A day's file whose share finding is values spelled another way: renamedOf for the finding the record leads with. */
+  function renamedLead(rec, id) {
+    const s = rec && ix.file[id] ? shareLead(rec, id) : null;
+    return s ? renamedOf(id, rec.d, s.column, s.value) : null;
+  }
+
   function briefOf(rec, id) {
     const c = rec.cause, name = nameOf(id), human = String(c.human || '');
+    // values that went to nothing and came back spelled another way: what happened, not the fall ("Findings: status in capitals")
+    const ren = renamedLead(rec, id);
+    if (ren) {
+      const said = `${name}: ${ren.reading}`;
+      return briefFits(said) ? said : `${name}: values ${ren.said}`;
+    }
     const about = (x) => x.of === c.of || (c.file && (x.of === c.file || x.on === c.file));
     const lead = (rec.held || []).concat(rec.unusual || []).find((x) => about(x) && x.numbers && x.numbers.cause) || null;
     const n = lead ? lead.numbers.cause : null;
@@ -721,7 +810,7 @@
     const rec = recOf(m.day);
     if (m.kind === 'arrive') {
       const un = it.unusualIn || [];
-      if (it.kind === 'held') { out.text = `${out.dayLabel}’s files arrive, and ${nameOf(rec.cause.file || rec.cause.of)} pauses the day`; out.detail = rec.cause.human; }
+      if (it.kind === 'held') { out.text = `${out.dayLabel}’s files arrive, and ${nameOf(rec.cause.file || rec.cause.of)} pauses the day`; out.detail = humanOf(rec); }
       else if (un.length) out.text = `${out.dayLabel}’s files arrive: published, with something unusual in ${un.length === 1 ? nameOf(un[0]) : fmt.n(un.length) + ' datasets'}`;
       else out.text = `${out.dayLabel}’s files arrive and go out on their own`;
     } else if (m.kind === 'sent') {
@@ -1754,7 +1843,7 @@
     held.forEach((x) => evidenceOf(x).forEach((e) => evidence.push(Object.assign({ level: 'held' }, e))));
     unusual.forEach((x) => evidenceOf(x).forEach((e) => evidence.push(Object.assign({ level: 'unusual' }, e))));
     const leads = rec && rec.cause && rec.cause.file === f.id && (held.length || unusual.length);
-    out.issue = out.found.length ? { level: held.length ? 'held' : 'unusual', said: leads ? rec.cause.human : `${f.name}: ${lowerFirst(out.found[0].said)}`, app: out.found[0].said, evidence } : null;
+    out.issue = out.found.length ? { level: held.length ? 'held' : 'unusual', said: leads ? humanOf(rec) : `${f.name}: ${lowerFirst(out.found[0].said)}`, app: out.found[0].said, evidence } : null;
     const judgedRows = held.concat(unusual).map((x) => x.numbers && x.numbers.rows).filter(Boolean)[0];
     if (judgedRows && judgedRows.usual) out.judged = { usual: [Math.round(judgedRows.usual[0]), Math.round(judgedRows.usual[1])], means: 'The range the day’s check judges by: a day like it' };
     out.checks = checksOf(f, out.state, held, evidence, d);
@@ -2004,7 +2093,7 @@
         // another flow's card is on the way only where that flow held the day too, or gives something that waits
         const touched = (id) => { const fl = ix.flow[id.slice(5)]; return !!fl && (flowCell(fl, d) === 'held' || fl.gives.some((x) => waitedNames.indexOf(x) >= 0)); };
         const tree = treeTo(g, cause, waits, touched);
-        hold = { open: k.holds, cause, causeIsFlow: cause.indexOf('flow:') === 0, file: rec.cause.file || null, name: nameOf(rec.cause.file || rec.cause.of), short: shortOf(rec.cause.file || rec.cause.of), said: rec.cause.human,
+        hold = { open: k.holds, cause, causeIsFlow: cause.indexOf('flow:') === 0, file: rec.cause.file || null, name: nameOf(rec.cause.file || rec.cause.of), short: shortOf(rec.cause.file || rec.cause.of), said: humanOf(rec),
           path: tree.edges, nodes: tree.nodes, waits, elsewhere: waitedNames.length - waits.length, total: waitedNames.length };
       }
     }
@@ -2030,7 +2119,7 @@
     let heldAt = null;
     if (arrived && rec.cause && (rec.held || []).length && (k.outcome === 'waiting' || k.outcome === 'decided' || k.outcome === 'kept')) {
       const at = levelOfFlow(rec.cause.flow || '');
-      heldAt = { level: at, name: DATA.canvas[at] ? DATA.canvas[at].name : flowName(rec.cause.flow), here: at === level, file: rec.cause.file || null, fileName: nameOf(rec.cause.file || rec.cause.of), said: rec.cause.human, open: k.holds };
+      heldAt = { level: at, name: DATA.canvas[at] ? DATA.canvas[at].name : flowName(rec.cause.flow), here: at === level, file: rec.cause.file || null, fileName: nameOf(rec.cause.file || rec.cause.of), said: humanOf(rec), open: k.holds };
     }
     return {
       level, flow: c.flow, name: c.name, date: d, label: k.label, day: { outcome: k.outcome, how: k.how, word: k.word, tone: k.tone, isToday: k.isToday },
@@ -3365,11 +3454,17 @@
       if (n && n.part) {
         const p = n.part, of = n.rows ? n.rows.value : null, exp = n.rows ? n.rows.expected : null;
         out.numbers = { column: p.column, title: columnTitle(about.id, p.column), value: p.value, label: valueLabel(about.id, p.column, p.value), did: p.did,
-          share: of ? p.today / of : null, usual: exp ? [p.usual / exp, p.usual / exp] : null, with: p.today, usualWith: Math.round(p.usual), rows: of };
+          share: of ? p.today / of : null, usual: exp ? [p.usual / exp, p.usual / exp] : null, with: p.today, usualWith: Math.round(p.usual), rows: of, renamed: null };
       } else if (c) {
         const col = (c.columns || [])[0] || null, val = (c.values || [])[0];
         out.numbers = { column: col, title: col ? columnTitle(about.id, col) : null, value: val === undefined ? null : val, label: col && val !== undefined ? valueLabel(about.id, col, val) : null, did: null,
-          share: typeof c.value === 'number' ? c.value : null, usual: Array.isArray(c.usual) ? c.usual.slice() : null, with: c.rows === undefined ? null : c.rows, usualWith: null, rows };
+          share: typeof c.value === 'number' ? c.value : null, usual: Array.isArray(c.usual) ? c.usual.slice() : null, with: c.rows === undefined ? null : c.rows, usualWith: null, rows, renamed: null };
+      }
+      // values that went to nothing and came back spelled another way (ruling 20): each pair, and the day said as that
+      const ren = about.kind === 'file' && out.numbers ? renamedLead(rec, about.id) : null;
+      if (ren && ren.column === out.numbers.column) {
+        out.numbers.renamed = ren.pairs.map((x) => ({ from: x.from, to: x.to, label: x.label, share: x.share, usual: x.usual }));
+        out.said = ren.reading;
       }
     } else if (picture === 'pair') {
       const l = State.learned(about.id, d);
@@ -3909,12 +4004,10 @@
       return base;
     });
 
-    // values seen on one side only, the same as values on the other side when case is ignored: "in capitals"
-    const caseSaid = (vs) => (vs.every((v) => v === v.toUpperCase() && v !== v.toLowerCase()) ? 'in capitals' : vs.every((v) => v === v.toLowerCase()) ? 'in small letters' : 'in another case');
-    const sameIgnoringCase = (only, other, onlyTotal, otherTotal) => only.length > 0 && only.every((v) => {
-      const twin = Object.keys(other).find((w) => w !== v && w.toLowerCase() === v.toLowerCase());
-      return twin && Math.abs(other[twin] / otherTotal - (onlyTotal[v] || 0) / sumOf(onlyTotal)) <= 0.02;
-    });
+    // values seen on one side only, each the same as a value on the other side spelled another way ("in capitals"):
+    // twinsOf, the one test the day's headline uses too (ruling 20). `onlyCounts` and `otherCounts` are counts by value.
+    const sharesOf = (counts, values) => { const t = sumOf(counts); return values.map((value) => ({ value, share: t ? (counts[value] || 0) / t : 0 })); };
+    const twinsAcross = (only, otherCounts, onlyCounts) => twinsOf(sharesOf(onlyCounts, only), sharesOf(otherCounts, Object.keys(otherCounts)));
 
     // which comparison day is the odd one: values only it has, among the columns the test credits, on a tenth of its rows or more
     let odd = null;
@@ -3930,8 +4023,9 @@
       const o = oddOnes[0], hit = o.hits.sort((a, b) => b.share - a.share)[0];
       const there = countsOn(hit.c.column, o.l.d), here = countsOn(hit.c.column, d);
       const onlyVals = hit.only.map((v) => v.value);
-      const caseOnly = sameIgnoringCase(onlyVals, here, there, sumOf(here));
-      const said = caseOnly ? caseSaid(onlyVals) : 'with other values';
+      const twins = twinsAcross(onlyVals, here, there);
+      const caseOnly = !!twins;
+      const said = twins ? spellingSaid(twins) : 'with other values';
       odd = { d: o.l.d, label: o.l.label, short: o.l.short, column: hit.c.column, title: hit.c.title, values: onlyVals, share: hit.share,
         why: caseOnly ? 'equal when case is ignored' : 'values not seen today', said };
       o.l.odd = true;
@@ -3949,8 +4043,10 @@
         const vs = todayOnly.vs.map((v) => v.value);
         const allLike = like.map((l) => countsOn(todayOnly.c.column, l.d)).filter(Boolean).reduce((a, p) => { Object.keys(p).forEach((w) => { a[w] = (a[w] || 0) + p[w]; }); return a; }, {});
         const here = countsOn(todayOnly.c.column, d);
-        const caseOnly = sameIgnoringCase(vs, allLike, here, sumOf(allLike));
-        reading = { kind: 'values', said: caseOnly ? `${todayOnly.c.title} written ${caseSaid(vs)}` : `${todayOnly.c.title} has new values` };
+        const twins = twinsAcross(vs, allLike, here);
+        // the same words as the day's headline (ruling 20): "status in capitals"
+        reading = { kind: 'values', said: twins ? `${lowerFirst(todayOnly.c.title)} ${spellingSaid(twins)}` : `${todayOnly.c.title} has new values` };
+        if (twins) reading.renamed = twins.map((p) => ({ from: p.from, to: p.to, share: p.share, usual: p.usual }));
       } else if (moved) {
         const pts = Math.round(((moved.v.share || 0) - (moved.v.share > moved.v.usual[1] ? moved.v.usual[1] : moved.v.usual[0])) * 1000) / 10;
         reading = { kind: 'values', said: `${moved.c.title} ${moved.v.label} ${pts >= 0 ? 'up' : 'down'} ${Math.abs(pts)} points` };
