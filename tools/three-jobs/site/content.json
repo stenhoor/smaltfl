@@ -1,6 +1,206 @@
 {
  "passes": [
   {
+   "id": "coffee-1",
+   "form": "pictures",
+   "tag": "A second company \u00b7 from nothing",
+   "title": "Let's get started",
+   "lead": "A new company, its first morning. Nothing loaded yet.",
+   "page": "coffee/index.html",
+   "scenario": "start",
+   "open": "Open the coffee company",
+   "video": "d1",
+   "exhibits": [
+    {
+     "id": "cf-first",
+     "title": "The first morning",
+     "quote": "\u2026a nice lets get started page\u2026",
+     "wide": true,
+     "main": {
+      "shot": "coffee-page",
+      "alt": "Smalt Coffee & Tea on Thu Oct 2 at 3440 by 1270, dark: one headline, the folder of eight waiting files at the left, the Americas tills' file open as a picture at the right with Take it in beside its name, Next at the rail's foot and the company's name at its top.",
+      "key": {
+       "headline": "The one sentence",
+       "folder": "The folder",
+       "file": "One file, open",
+       "take": "Take it in",
+       "next": "Next morning",
+       "company": "To Larkspur and back"
+      }
+     }
+    },
+    {
+     "id": "cf-folder",
+     "title": "The folder",
+     "quote": "\u2026data coming in over time that changes\u2026",
+     "main": {
+      "shot": "coffee-folder",
+      "alt": "The folder on the first morning, twice the density: a row a source, the day's files as dashed cerulean papers with their rows, size and the time each came; amber chips beside three sources; two calendar marks where the Monday sources' first files will stand.",
+      "key": {
+       "waiting": "Waiting: dashed",
+       "newWord": "New this morning",
+       "amber": "How it is written",
+       "nums": "Rows \u00b7 size",
+       "at": "Time it came",
+       "monday": "First Monday files"
+      }
+     },
+     "more": [
+      {
+       "shot": "coffee-next1",
+       "label": "After one Next",
+       "alt": "The folder the next morning: each file of the second day with a bar, its rows against its source's largest so far, and the legend's Of its largest.",
+       "key": {
+        "barFull": "Its largest so far",
+        "barShort": "A shorter file",
+        "barKey": "Of its largest"
+       },
+       "half": true
+      },
+      {
+       "shot": "coffee-laptop",
+       "label": "On a laptop \u00b7 1410",
+       "alt": "The first morning at 1410 by 990: the folder at the left, the open file at the right.",
+       "half": true
+      }
+     ]
+    },
+    {
+     "id": "cf-file",
+     "title": "One file, as a picture",
+     "quote": "\u2026don't actually load anything up yet\u2026",
+     "main": {
+      "shot": "coffee-file",
+      "alt": "The Americas tills' file open, twice the density: its name with Take it in, its facts with how it is written, ticket + line 895 of 895 over its two key cards, a card a column, then its first rows.",
+      "key": {
+       "name": "Name \u00b7 Take it in",
+       "facts": "Facts \u00b7 how written",
+       "keyline": "What names a row",
+       "logNum": "True ends \u00b7 log",
+       "zeros": "Zeros apart",
+       "blanks": "Blanks: amber",
+       "time": "Time as written"
+      }
+     },
+     "more": [
+      {
+       "shot": "coffee-web",
+       "label": "Web orders",
+       "wide": true,
+       "alt": "Web orders open: order 256 of 259 with 3 repeat in amber, and the lines column a nested list.",
+       "key": {
+        "keyline": "Key repeats",
+        "nested": "A nested list"
+       }
+      },
+      {
+       "shot": "coffee-europe",
+       "label": "Tills, Europe",
+       "wide": true,
+       "alt": "The European tills open: semicolon, decimal comma and CRLF in amber among the facts.",
+       "key": {
+        "written": "; \u00b7 1,5 \u00b7 CRLF"
+       }
+      },
+      {
+       "shot": "coffee-customers",
+       "label": "Customers",
+       "wide": true,
+       "alt": "Customers open: created_at drawn over its years, 2012 to 2025.",
+       "key": {
+        "years": "First day, by year"
+       }
+      },
+      {
+       "shot": "coffee-fx",
+       "label": "Exchange rates",
+       "wide": true,
+       "alt": "Exchange rates open: one row, each rate as the file writes it.",
+       "key": {
+        "rates": "One row, as written"
+       }
+      }
+     ],
+     "wide": true
+    },
+    {
+     "id": "cf-press",
+     "title": "After a press",
+     "quote": "\u2026starting from scratch\u2026",
+     "wide": true,
+     "main": {
+      "shot": "coffee-taken",
+      "alt": "At 1920 by 1080 after Take it in on the European tills: the toast says taken in, not checked yet, with Undo; the source's row has a check and the not-judged mark; its tile is solid; the headline reads seven of eight files waiting.",
+      "key": {
+       "toast": "Taken in \u00b7 not checked",
+       "srcDone": "Check \u00b7 not judged",
+       "solid": "Tile now solid",
+       "count": "Count drops"
+      }
+     },
+     "more": [
+      {
+       "shot": "coffee-search",
+       "label": "Search \u00b7 \u201ctills\u201d",
+       "alt": "Control K with tills typed: the input, the sources and the files that have arrived.",
+       "key": {
+        "input": "Typed here",
+        "hit": "A file found"
+       },
+       "half": true
+      },
+      {
+       "shot": "coffee-light",
+       "label": "Light \u00b7 1410",
+       "alt": "The first morning in the light scheme at 1410 by 990.",
+       "half": true
+      },
+      {
+       "shot": "coffee-phone",
+       "label": "Phone",
+       "narrow": true,
+       "alt": "The first morning on a phone."
+      }
+     ]
+    },
+    {
+     "id": "cf-judged",
+     "title": "Judged",
+     "judged": {
+      "lenses": [
+       "owner",
+       "first",
+       "craft"
+      ],
+      "round1": [
+       5.5,
+       6,
+       5
+      ],
+      "round2": [
+       6.5,
+       7,
+       6.5
+      ],
+      "round3": [
+       7,
+       7.5,
+       7.5
+      ]
+     },
+     "line": "Three looks, a fix round after each. No blocker since the second."
+    }
+   ],
+   "overrule": [
+    "A taken-in source's next file arrives taken in.",
+    "No accent of its own: Larkspur's look.",
+    "The bar: against its source's largest so far, from its second file.",
+    "This morning's column: a NEW mark, no wash.",
+    "A file with no rows: an amber nought, every time.",
+    "A file counts as not come from 10:00 the next morning."
+   ]
+  },
+  {
    "id": "overview-5",
    "form": "pictures",
    "tag": "Fifth pass \u00b7 the overview",
@@ -249,7 +449,8 @@
     "The file's month counts room used, not rows.",
     "An empty file shows the rows readers still see.",
     "A day published as unusual stays a comparison day: a question for the maintainers."
-   ]
+   ],
+   "stay": true
   },
   {
    "id": "overview-4",
@@ -1291,6 +1492,11 @@
    "id": "c",
    "title": "Answering a question from leadership",
    "said": "From a question in someone's own words to a number that can be quoted, the reason behind a move, and the rows underneath it."
+  },
+  {
+   "id": "d",
+   "title": "Starting a company from nothing",
+   "said": "Smalt Coffee & Tea on its first morning: the files waiting, one opened as a picture, one taken in, the next morning."
   }
  ],
  "scenarios": [

@@ -1,0 +1,89 @@
+/* coffee/search.css: the coffee company's "Search or ask" (views/search.js). Prefix .cfs-.
+
+   The bar itself is Larkspur's (css/ask.css, loaded beside this file and never changed): its overlay, box, input,
+   groups, rows and foot. What is here is what this page's rows carry: a file as the folder draws it (a paper, hollow
+   and dashed in cerulean while it waits, solid in the data ink with a check once taken in, a dot for NEW), a source's
+   files in small, a file's rows as a bar, its day, size and state, and amber only for what to look at (late, sent
+   again). Tokens only: the kit's surfaces and the look's own (--lk-here, --lk-here-mark, --lk-here-rgb, --lk-label). */
+
+/* The box holds a file's facts on one line: a little wider than Larkspur's list; 840 px in a wide window. */
+@media (min-width: 720px) {
+  .cfs > .ask-box { width: min(760px, 100%); }
+  .cfs .ask-list-frame { max-height: min(600px, calc(100vh - 14vh - 160px)); }
+}
+@media (min-width: 1100px) { .cfs > .ask-box { width: 840px; } }
+.cfs .ask-list { overflow-x: hidden; }
+
+.cfs-label {
+  font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: .06em;
+  text-transform: uppercase; white-space: nowrap;
+}
+.cfs-mono { font-family: var(--mono); font-size: var(--t-13); letter-spacing: 0; }
+.ask-row-sub.cfs-from { font-family: var(--lk-label, var(--mono)); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ------------------------------------------------------------------------------------------------ the paper ---- */
+
+.cfs-paper { display: block; overflow: visible; }
+.cfs-paper-body, .cfs-paper-fold { fill: none; stroke-width: 1.4; stroke-linejoin: round; }
+.cfs-paper[data-state="waiting"] .cfs-paper-body { fill: rgb(var(--lk-here-rgb) / .16); stroke: var(--lk-here-mark); stroke-dasharray: 2.6 1.8; }
+.cfs-paper[data-state="waiting"] .cfs-paper-fold { stroke: var(--lk-here-mark); }
+.cfs-paper[data-state="taken"] .cfs-paper-body { fill: var(--ink-2); stroke: var(--ink-2); }
+.cfs-paper[data-state="taken"] .cfs-paper-fold { stroke: var(--float-bg); }
+.cfs-paper-tick { fill: none; stroke: var(--float-bg); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cfs-paper[data-state="none"] .cfs-paper-body { stroke: var(--edge-control); stroke-dasharray: 1 2.2; stroke-linecap: round; }
+.cfs-paper[data-state="none"] .cfs-paper-fold { stroke: var(--edge-control); stroke-dasharray: 1 2.2; stroke-linecap: round; }
+.cfs-paper-new { fill: var(--lk-here-mark); stroke: var(--float-bg); stroke-width: 1.6; }
+.ask-row[aria-selected="true"] .cfs-paper-new { stroke: var(--float-bg); }
+
+/* A source's files in small: one a paper, the newest at the right. */
+.cfs-strip { display: none; align-items: flex-end; gap: 3px; height: 14px; }
+.cfs-strip-f { position: relative; width: 8px; height: 11px; border-radius: 1.5px; }
+.cfs-strip-f[data-state="waiting"] { background: rgb(var(--lk-here-rgb) / .16); box-shadow: inset 0 0 0 1px var(--lk-here-mark); }
+.cfs-strip-f[data-state="taken"] { background: var(--ink-2); }
+.cfs-strip-f[data-new]::after { content: ""; position: absolute; top: -3px; right: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--lk-here-mark); box-shadow: 0 0 0 1px var(--float-bg); }
+
+/* ------------------------------------------------------------------------------------------ a row's end ---- */
+
+.cfs .ask-row-end { gap: var(--s-3); max-width: 58%; }
+.cfs-state { display: inline-flex; align-items: center; gap: 4px; }
+.cfs-state > b { font-size: var(--t-13); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cfs-state[data-state="waiting"] > .cfs-label { color: var(--lk-here); }
+.cfs-state[data-state="taken"] { color: var(--ink-2); }
+.cfs-state[data-state="taken"] > .cfs-label { color: var(--ink-2); }
+.cfs-day { color: var(--ink-2); }
+.cfs-size { display: none; min-width: 48px; text-align: right; color: var(--muted); font-family: var(--mono); font-size: var(--t-12); }
+.cfs-due { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.cfs-here > .cfs-label { color: var(--lk-here); }
+
+/* Rows: a bar against the biggest file, and the number. */
+.cfs-rows { display: inline-flex; align-items: center; gap: 6px; }
+.cfs-rows > b { min-width: 38px; text-align: right; font-family: var(--mono); font-size: var(--t-12); font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cfs-rows-bar { display: none; width: 56px; height: 6px; border-radius: 3px; background: var(--tint-2); overflow: hidden; }
+.cfs-rows-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--lk-data-strong, var(--ink-2)); }
+.cfs-rows-bar[data-none] { background: none; }
+
+/* What to look at before trusting a file: amber, with its glyph, beside its name. */
+.cfs-flags { display: inline-flex; align-items: center; gap: var(--s-2); flex: none; }
+.cfs-flag { display: inline-flex; align-items: center; gap: 3px; color: var(--warn); }
+.cfs-row .ask-row-text { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-2); }
+.cfs-row .ask-row-sub { grid-column: 1 / -1; }
+.cfs-flag > .cfs-label { color: var(--warn); }
+
+/* On a phone a file's row keeps its day, its rows and its state: the bar, size and words come from 720 px. */
+.cfs-row[data-kind="file"] .cfs-state > .cfs-label, .cfs-row[data-kind="file"] .cfs-flag > .cfs-label, .cfs-row[data-kind="file"] .cfs-day { display: none; }
+
+/* Nothing found: the bar's own furniture, three words. */
+.cfs-none { padding-bottom: var(--s-6); }
+
+@media (min-width: 720px) {
+  .cfs-strip { display: inline-flex; }
+  .cfs-rows-bar { display: block; }
+  .cfs-size { display: inline-block; }
+  .cfs-row[data-kind="file"] .cfs-state > .cfs-label, .cfs-row[data-kind="file"] .cfs-flag > .cfs-label, .cfs-row[data-kind="file"] .cfs-day { display: inline; }
+  .cfs-row[data-kind="file"] .cfs-state { min-width: 74px; }
+  .cfs-row[data-kind="source"] .cfs-state { min-width: 74px; }
+  /* A file's name is never cut: its source's name gives way first. */
+  .cfs-row[data-kind="file"] .ask-row-title { flex: none; }
+  .cfs-row[data-kind="file"] .ask-row-sub { flex: 0 1 auto; min-width: 0; max-width: none; }
+}
+@media (min-width: 720px) and (max-width: 1099px) { .cfs-row[data-kind="file"] .cfs-flag > .cfs-label { display: none; } }

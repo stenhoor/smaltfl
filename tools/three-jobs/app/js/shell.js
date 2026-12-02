@@ -561,11 +561,16 @@
 
   function flowMenu(anchor) {
     const own = ownFlow();
+    // the other companies of the prototype, where a page lists them (js/companies.js): each one press away
+    const companies = Array.isArray(window.COMPANIES) && window.COMPANIES.length > 1 ? window.COMPANIES : null;
+    const others = companies ? ['-', { head: 'Companies' }].concat(companies.filter((c) => !c.here).map((c) => ({
+      id: 'company-' + c.id, label: c.name, icon: 'building-2', act: 'company-' + c.id, onSelect: after(() => { window.location.href = c.href; }) }))) : [];
     Kit.menu(anchor, [
       { id: 'own', label: own.name, sub: own.has, checked: true },
+    ].concat(others, [
       '-',
       { id: 'new', label: 'New flow…', icon: 'plus', keys: 'N', act: 'new-flow', onSelect: after(() => App.go('new')) },
-    ], { label: 'Flows', placement: 'bottom-start' });
+    ]), { label: 'Flows', placement: 'bottom-start' });
   }
 
   /** Go to the day that waits (the oldest, where there are several). */
@@ -615,6 +620,8 @@
     rail.flowsSig = sig;
     rail.strips = [];
     App.put(rail.flows, flows.map((f) => h('li', null, flowRow(f, waits.filter((w) => w.flow === f.id)))));
+    // a company with no flow yet says so where its flows would stand
+    if (!flows.length) App.put(rail.flows, h('li.sh-flows-none', null, ico('circle-dot', 14), h('span', null, 'None yet')));
     lightFlow(App.get('hover:flow'));
     lightDay(App.get('hover:day'));
     lightSelected();
@@ -1260,9 +1267,11 @@
     if (!publicAddress()) return;
     try { if (localStorage.getItem(TOLD_KEY)) return; } catch (e) { /* no storage here: it is said each time */ }
     const ok = h('button.sh-b.sh-told-ok', { type: 'button', 'data-act': 'told-ok' }, 'Got it');
+    // a page may name what it shows and where the working demo is from it (window.__told: { what, demo })
+    const asked = window.__told || {};
     const told = h('div.sh-told', { role: 'note', 'aria-label': 'What this page is' },
-      h('span.sh-told-t', null, h('b', null, 'Design prototype'), ' · made-up data, a fictional estate'),
-      Kit.link('The working demo', { href: '../app/', act: 'told-demo', arrow: 'out' }), ok);
+      h('span.sh-told-t', null, h('b', null, 'Design prototype'), ' · made-up data, ' + (asked.what || 'a fictional estate')),
+      Kit.link('The working demo', { href: asked.demo || '../app/', act: 'told-demo', arrow: 'out' }), ok);
     ok.onclick = function () {
       try { localStorage.setItem(TOLD_KEY, '1'); } catch (e) { /* said again next time */ }
       told.remove();

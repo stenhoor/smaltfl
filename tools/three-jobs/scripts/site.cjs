@@ -12,7 +12,10 @@
 //
 // A pass with "form": "pictures" is told in pictures (picturesOf below): run scripts/site-shots.cjs first, which takes
 // the numbered pictures and writes site/shots/overview-<n>.json (one a pass), the callouts each carries; its key is
-// printed from those.
+// printed from those. The coffee company's pass (site/shots/coffee-1.json) is read the same way. A pass may name its
+// page of the prototype ("page": "coffee/index.html"; else index.html), its own walkthrough ("video": "d1", shown under
+// its title with its poster and its captions), and "stay": true to stand open beside the latest; a walkthrough's page
+// is site/videos.json's "page".
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 
 const a = process.argv.slice(2);
@@ -73,7 +76,7 @@ const card = (v) => `<article class="vid" id="${v.id}">
         <h4>${esc(v.title)}</h4>
         <p>${esc(v.sub)}</p>
         <details><summary>The steps</summary><ol>${v.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></details>
-        <a class="try" href="app/index.html#${v.scenario}">Try this scenario</a>
+        <a class="try" href="app/${v.page || 'index.html'}#${v.scenario}">Try this scenario</a>
       </article>`;
 const jobs = content.jobs.map((j) => `<div class="job" id="job-${j.id}">
     <div class="job-h"><span class="tag">${j.id.toUpperCase()}</span><h3>${esc(j.title)}</h3><p>${esc(j.said)}</p></div>
@@ -119,7 +122,7 @@ const passOf = (p) => `<section class="wrap pass" id="pass-${p.id}">
 // picture carries, in their order, and what they measured), the page before it small, the owner's words it answers,
 // and a key of a few words a number. Then small galleries of what was tried, and what is the owner's to overrule.
 // every pass's manifest (site/shots/overview-<n>.json), merged: the pictures' names do not repeat across passes
-const marksOf = (() => { const all = {}; try { for (const f of fs.readdirSync(path.join(here, 'site/shots'))) if (/^overview-\d+\.json$/.test(f)) Object.assign(all, JSON.parse(fs.readFileSync(path.join(here, 'site/shots', f), 'utf8'))); } catch (e) { /* no pictures yet */ } return all; })();
+const marksOf = (() => { const all = {}; try { for (const f of fs.readdirSync(path.join(here, 'site/shots'))) if (/^(overview|coffee)-\d+\.json$/.test(f)) Object.assign(all, JSON.parse(fs.readFileSync(path.join(here, 'site/shots', f), 'utf8'))); } catch (e) { /* no pictures yet */ } return all; })();
 const shotFile = (name) => `shots/${name}.jpg`;
 const img = (name, alt, cls) => `<a class="zoom${cls ? ' ' + cls : ''}" href="${shotFile(name)}" target="_blank" rel="noopener" aria-label="${esc(alt || name)}: open full size"><img src="${shotFile(name)}" alt="${esc(alt || '')}" loading="lazy"></a>`;
 // The key of a picture: only the callouts the picture carries, numbered as on it; "{h}" is a measure of the callout.
@@ -219,7 +222,7 @@ function wheel(numbers) {
 // The judges' scores, a line a lens: the first round a hollow dot, the last a filled one, a round between them a small
 // quiet dot (rounds are given as round1, round2, round3: draw those that are there).
 function judgedChart(j) {
-  const NAMES = { glance: 'By looking', seven: 'At seven', signal: 'Evidence', craft: 'Craft', holds: 'Holds' };
+  const NAMES = { glance: 'By looking', seven: 'At seven', signal: 'Evidence', craft: 'Craft', holds: 'Holds', owner: 'Owner’s eyes', first: 'First morning' };
   const rounds = ['round1', 'round2', 'round3'].map((k) => j[k]).filter(Boolean);
   const W = 640, row = 34, top = 30, H = top + j.lenses.length * row + 8, x0 = 130, x1 = 610;
   const X = (v) => x0 + (x1 - x0) * v / 10, f = (v) => Math.round(v * 10) / 10;
@@ -234,7 +237,8 @@ function judgedChart(j) {
     if (b != null) p.push(`<circle cx="${f(X(b))}" cy="${y}" r="8" class="jd-r2"/><text x="${f(X(b))}" y="${y - 12}" text-anchor="middle" class="jd-v jd-v2">${b}</text>`);
   });
   const said = j.lenses.map((id, i) => `${NAMES[id] || id}: ` + rounds.map((r) => r[i]).join(', then ')).join('; ');
-  return `<svg class="judged" viewBox="0 0 ${W} ${H}" role="img" aria-label="The five judges' scores out of ten, round by round: ${esc(said)}."><title>Judged out of ten</title>${p.join('')}</svg>`;
+  const many = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][j.lenses.length] || String(j.lenses.length);
+  return `<svg class="judged" viewBox="0 0 ${W} ${H}" role="img" aria-label="The ${many} judges' scores out of ten, round by round: ${esc(said)}."><title>Judged out of ten</title>${p.join('')}</svg>`;
 }
 
 function exhibitOf(x, i) {
@@ -246,7 +250,8 @@ function exhibitOf(x, i) {
   // wide: a very wide window (3440 px), shown across the whole column; the key and the before stand under it side by side
   const body = main || wh ? `<div class="ex-body${x.wide ? ' ex-wide' : x.full ? ' ex-wide ex-full' : ''}">${main}${wh}<div class="ex-side">${key}${before}</div></div>` : '';
   // a wide one (a close-up cut from a very wide window) stands across the column before the small ones
-  const fig = (m) => `<figure${m.narrow ? ' class="narrow"' : m.wide ? ' class="wide"' : ''}><figcaption>${esc(m.label)}</figcaption>${img(m.shot, m.alt)}${keyOf(m.shot, m.key)}</figure>`;
+  // half: a small picture shown larger, two to a row (a tall folder cut out, a window)
+  const fig = (m) => `<figure${m.narrow ? ' class="narrow"' : m.wide ? ' class="wide"' : m.half ? ' class="half"' : ''}><figcaption>${esc(m.label)}</figcaption>${img(m.shot, m.alt)}${keyOf(m.shot, m.key)}</figure>`;
   const wideMore = (x.more || []).filter((m) => m.wide), smallMore = (x.more || []).filter((m) => !m.wide);
   const more = (wideMore.length ? `<div class="ex-more ex-more-wide">${wideMore.map(fig).join('')}</div>` : '')
     + (smallMore.length ? `<div class="ex-more">${smallMore.map(fig).join('')}</div>` : '');
@@ -261,20 +266,33 @@ function exhibitOf(x, i) {
   </article>`;
 }
 
+// A pass's own walkthrough, under its title: the video with its poster, and its captions numbered as the cards' steps.
+function passVideo(p) {
+  const v = p.video && videos.find((x) => x.id === p.video);
+  if (!v) return '';
+  return `<div class="pv" id="pv-${v.id}">
+    <div class="pv-frame">${v.missing ? '' : `<video controls preload="metadata" playsinline muted poster="posters/${v.id}.jpg" src="videos/${v.id}.mp4"></video>`}</div>
+    <div class="pv-side"><div class="vid-top"><span class="chip">${esc(v.variation)}</span><span class="num">${v.seconds ? clock(v.seconds) : ''}</span></div>
+      <ol class="pv-steps">${v.steps.map((t, i) => `<li><span class="kn" aria-hidden="true">${i + 1}</span>${esc(t)}</li>`).join('')}</ol>
+      <a class="try" href="app/${v.page || 'index.html'}#${v.scenario}">Try this scenario</a></div>
+  </div>`;
+}
 const picturesOf = (p) => `<section class="wrap pass pics" id="pass-${p.id}">
   <div class="sect-h"><span class="tag">${esc(p.tag)}</span><h2>${esc(p.title)}</h2><p>${esc(p.lead)}</p></div>
-  <div class="after"><a class="btn" href="app/index.html#${p.scenario}">${esc(p.open)} ${arrow}</a></div>
+  ${passVideo(p)}
+  <div class="after"><a class="btn" href="app/${p.page || 'index.html'}#${p.scenario}">${esc(p.open)} ${arrow}</a></div>
   ${p.exhibits.map(exhibitOf).join('\n  ')}
-  <h3 class="sub tried-h">What was tried</h3>
+  ${p.tried && p.tried.length ? '<h3 class="sub tried-h">What was tried</h3>' : ''}
   ${(p.tried || []).map((g) => `<div class="tg"><h4>${esc(g.title)}</h4>${g.lead ? `<p class="tg-lead">${esc(g.lead)}</p>` : ''}<div class="tried${g.tall ? ' tall' : ''}${g.items.length <= 3 ? ' three' : ''}">
     ${g.items.map((x) => `<figure${x.picked ? ' class="picked"' : ''}><div class="shot">${img(x.shot, x.name, 'flat')}</div><figcaption><b>${esc(x.name)}</b>${x.round ? `<span class="rd">Round ${x.round}</span>` : x.rank ? `<span class="rd">${esc(x.rank)}</span>` : ''}${x.tag ? `<span class="chip pick">${esc(x.tag)}</span>` : ''}${x.try ? `<a class="open" href="app/index.html?try=${encodeURIComponent(x.try)}#${p.scenario}">Open it</a>` : ''}</figcaption></figure>`).join('\n    ')}
   </div></div>`).join('\n  ')}
   ${p.overrule ? `<div class="overrule"><h3>Yours to overrule</h3><ol>${p.overrule.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}
 </section>`;
 
-// The latest pass stands open; each earlier one is folded under its title, so the page leads with what is new.
+// The latest pass stands open, and any that says "stay" (new to the owner the same morning); each earlier one is folded
+// under its title, so the page leads with what is new.
 const passOrPics = (p) => (p.form === 'pictures' ? picturesOf(p) : passOf(p));
-const passes = (content.passes || []).map((p, i) => (i === 0 ? passOrPics(p)
+const passes = (content.passes || []).map((p, i) => (i === 0 || p.stay ? passOrPics(p)
   : `<details class="wrap older" id="older-${p.id}"><summary><span class="tag">${esc(p.tag)}</span><b>${esc(p.title)}</b><span class="more">Open</span></summary>\n${passOrPics(p)}\n</details>`)).join('\n\n');
 const html = read('site/index.html').replace('{{passes}}', passes).replace('{{changes}}', changes).replace('{{jobs}}', jobs).replace('{{scenarios}}', scenarios)
   .replace('{{real}}', li(content.real)).replace('{{acted}}', li(content.acted)).replace('{{asks}}', asks);

@@ -38,6 +38,14 @@ open, on a laptop the day's week a strip on top, on a phone the day is the page.
 `index.html#today-empty/day/2024-03-19/findings` opens Tue Mar 19 with Findings' column, `#today-empty/on/2024-03-26`
 picks a day beside the month.
 
+A second company starts from nothing beside Larkspur: `app/coffee/index.html` is Smalt Coffee & Tea, the company
+[stenhoor/SampleDatasets](https://github.com/stenhoor/SampleDatasets) generates, on its first morning (Thu Oct 2 2025):
+nothing taken in, no flow, its files waiting in a folder. Its overview is *Let's get started*: the folder as a picture
+(a row a source, a column a day), one file opened as a picture of its shape, and one button, *Take it in*. *Next* at
+the rail's foot brings the next morning's files. The menu at the rail's top left goes from one company to the other.
+It is built up with the owner a screen at a time ([COFFEE.md](COFFEE.md) says what it is made of,
+[process/coffee-1.md](process/coffee-1.md) how it began); on the site it is at `/three-jobs/coffee/`.
+
 The fourth pass ([process/overview-4.md](process/overview-4.md)) put pictures first on the overview and added
 themes. `index.html?palette=verdigris` (or `walnut`, `pewter`; Cobalt is the default) opens a theme, each with its own
 action colour, selection and data ink; `?accent=brand` puts the brand's smalt and cerulean back over a theme's ground;
@@ -64,8 +72,9 @@ starts a new flow; `T` changes light and dark; `?` lists the keys. `app/gallery.
 | [DATA.md](DATA.md), `scripts/make-data.mjs` | The data (`app/js/data.js`): the tour's recorded two months, checked against the record |
 | [STATE.md](STATE.md) | The runtime (`App`, `app/js/core.js`) and every fact (`State`, `app/js/state.js`): scenarios, selectors, acts; §6 lists what the record cannot support, which is acted and marked *Illustration* on screen |
 | [BUILD.md](BUILD.md), [KIT.md](KIT.md), [CHARTS.md](CHARTS.md), [SHELL.md](SHELL.md) | Whose file is whose, the shared controls, the shared drawings, the frame |
+| [COFFEE.md](COFFEE.md), `coffee.json`, `scripts/make-coffee.mjs`, `app/coffee/` | The second company: its page, state and views (`app/coffee/`), and its data: the generator pinned in `coffee.json` (repository, commit, tier, seed), from which `make-coffee.mjs` writes the folder's files as they arrive (`waiting.js`) and each file's shape counted from the whole file (`files/`). What the generator puts in on purpose stays out of `app/` |
 | `scripts/journeys/` | One walkthrough a journey (`a1` to `c4`), on the video kit below |
-| `site/`, `scripts/captions.cjs`, `scripts/site-shots.cjs`, `scripts/annotate.cjs`, `scripts/tried-shots.cjs`, `scripts/site.cjs` | The page that presents the prototype and its videos, and what builds it (captions from the scripts, pictures from the prototype, then the page with the videos in `out/site/`). The passes told in pictures (the fourth and fifth on the overview) are retaken with `node scripts/site-shots.cjs --only ov4` or `--only ov5` (numbered callouts named by selectors; a callout that finds nothing fails the run), then `node scripts/site.cjs`; `site/before/` and `site/tried/` keep what cannot be taken again |
+| `site/`, `scripts/captions.cjs`, `scripts/site-shots.cjs`, `scripts/annotate.cjs`, `scripts/tried-shots.cjs`, `scripts/site.cjs` | The page that presents the prototype and its videos, and what builds it (captions from the scripts, pictures from the prototype, then the page with the videos in `out/site/`). The passes told in pictures (the fourth and fifth on the overview, the coffee company's first) are retaken with `node scripts/site-shots.cjs --only ov4`, `--only ov5` or `--only coffee` (numbered callouts named by selectors; a callout that finds nothing fails the run), then `node scripts/site.cjs`; `site/before/` and `site/tried/` keep what cannot be taken again |
 | `process/` | The design record: the four directions with their screenshots, the judges' verdicts, the briefs the pieces were built from; a file a pass on a page (`overview-2.md` its layout, `overview-3.md` its look, `overview-4.md` its pictures and themes, `overview-5.md` its day opened in place); `looks/night/` the sources of the look in force |
 
 Check it with `node scripts/state-test.cjs` (the eleven journeys and 26 regressions in the engine),
@@ -78,6 +87,9 @@ outside its own folder, nothing kept in the browser outside its own keys, and th
 address. `node scripts/walk.cjs` drives the page and takes screenshots with measures (words,
 `cellWords`, `cellNames`, sentences); `node scripts/try-shots.cjs none OUT` takes the overview's standard pictures
 (`--palette`, `--sources N --off K`, `--only`); `node process/looks/night/palettes.cjs` checks the themes.
+The coffee company's page has its own: `node scripts/coffee-smoke.cjs` (61 cases: every size, its acts, the folder over
+a fortnight of mornings, the keyboard, the phone), `node scripts/coffee-search-smoke.cjs` (20) and
+`node scripts/make-coffee.mjs --data DIR --check` (`app/coffee/` is what the pin makes).
 
 ## Walkthrough videos
 
@@ -93,7 +105,8 @@ from Google Fonts, so the machine has to reach them; where a page declares no Ge
 ### Writing one
 
 One file a journey ([BRIEF.md](BRIEF.md) §7), in `scripts/journeys/`, named for it (`b1.cjs`): the eleven there are
-the examples to copy from. The shape, with made-up selectors:
+the examples to copy from. A twelfth, `d1.cjs`, is the second company's first morning: it opens the coffee page with
+the session's `page: 'coffee/index.html'`. The shape, with made-up selectors:
 
 ```js
 // B1, quick: today is paused, one line says why, Decide, keep the last good day.

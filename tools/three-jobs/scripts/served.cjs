@@ -115,7 +115,7 @@ function files(dir, base = dir) { return fs.readdirSync(dir, { withFileTypes: tr
     if (await page.$('.sh-told')) problems.push('the line for a public address shows on a local one');
     const rail = await page.evaluate(() => { const e = document.querySelector('.sh-demo-h'), r = e && e.getBoundingClientRect(); return e ? { text: e.textContent, hidden: e.getAttribute('aria-hidden'), lines: Math.round(r.height / parseFloat(getComputedStyle(e).lineHeight)) } : null; });
     if (!rail || !/^Prototype\b/.test(rail.text) || rail.hidden || rail.lines > 1) problems.push('the rail does not say what this is, on one line, to everyone: ' + JSON.stringify(rail));
-    for (const rel of ['index.html', 'gallery.html', 'charts.html', 'icons.html']) {
+    for (const rel of ['index.html', 'gallery.html', 'charts.html', 'icons.html', 'coffee/index.html']) {
       await open(rel);
       const head = await page.evaluate(() => ({ title: document.title, robots: (document.querySelector('meta[name=robots]') || {}).content || '' }));
       if (!/prototype/.test(head.title)) problems.push(rel + ': the title does not say prototype: ' + head.title);

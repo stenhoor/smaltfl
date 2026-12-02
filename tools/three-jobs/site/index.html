@@ -154,6 +154,15 @@ section { padding-block: 56px 8px; }
 .ex-q::before { content: "\201C"; } .ex-q::after { content: "\201D"; }
 .ex-ask { display: flex; align-items: center; gap: 10px; }
 .ex-ask svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
+/* a pass's own walkthrough, under its title: the video large, its captions numbered beside it */
+.pv { display: grid; gap: 16px 28px; margin-top: 22px; align-items: start; }
+@media (min-width: 900px) { .pv { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); } }
+.pv-frame { border-radius: 14px; overflow: hidden; background: #0b0e13; box-shadow: var(--raise); aspect-ratio: 16 / 10; }
+.pv-frame video { display: block; width: 100%; height: 100%; object-fit: contain; background: #0b0e13; }
+.pv-side { display: grid; gap: 14px; align-content: start; }
+.pv-steps { display: grid; gap: 10px; }
+.pv-steps li { display: grid; grid-template-columns: 26px 1fr; align-items: start; gap: 10px; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.pv .try { font-size: 14px; font-weight: 500; }
 .ex-body { display: grid; gap: 18px 24px; margin-top: 18px; align-items: start; }
 @media (min-width: 900px) { .ex-body { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); } }
 /* a very wide window (3440 px): across the whole column, the key and the before under it side by side */
@@ -187,6 +196,10 @@ section { padding-block: 56px 8px; }
 .ex-more figure.wide { max-width: none; }
 .ex-more figure.wide .key { display: flex; flex-wrap: wrap; gap: 10px 28px; }
 .ex-more figure { display: grid; gap: 10px; align-content: start; max-width: 560px; }
+@media (min-width: 760px) { .ex-more:has(> figure.half) { grid-template-columns: repeat(auto-fill, minmax(280px, 540px)); } .ex-more:has(> figure.half) figure.narrow { max-width: 300px; } }
+.ex-more figure.half { max-width: 540px; }
+/* a wide picture with no "before" beside its key: the key runs along under it */
+@media (min-width: 900px) { .ex-wide .ex-side:not(:has(.ex-before)) { grid-template-columns: minmax(0, 1fr); } .ex-wide .ex-side:not(:has(.ex-before)) .key { display: flex; flex-wrap: wrap; gap: 10px 32px; } }
 .ex-more .key li { font-size: 14px; }
 .ex-wheel { padding: 8px; border-radius: 14px; background: var(--surface); box-shadow: var(--raise); }
 .wheel { display: block; width: 100%; height: auto; }

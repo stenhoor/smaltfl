@@ -6,6 +6,7 @@
     "title": "A new flow, from the catalogue",
     "sub": "Tue Mar 26 · a flow made already, added in three taps",
     "scenario": "new-catalogue",
+    "page": "index.html",
     "steps": [
       "A quiet morning: today went out on its own, every check passed.",
       "Each cell is a small picture of what its day found. Pointing shows it larger.",
@@ -27,6 +28,7 @@
     "title": "A new flow, from three files",
     "sub": "Tue Mar 26 · from files to a published output, each step shown on a sample first",
     "scenario": "new-files",
+    "page": "index.html",
     "steps": [
       "A quiet Tuesday: everything went out. Time to build something new.",
       "The access team sent three files. Start a flow from them.",
@@ -62,6 +64,7 @@
     "title": "Building a flow when something is off",
     "sub": "Tue Mar 26 · a column under another name, and a check that is too tight",
     "scenario": "new-mismatch",
+    "page": "index.html",
     "steps": [
       "A calm day. I want a flow that follows up access reviews.",
       "I start from the three files the teams send me.",
@@ -90,6 +93,7 @@
     "title": "A paused day, decided in two taps",
     "sub": "Wed Mar 27, 05:40 · a file arrived empty",
     "scenario": "today-empty",
+    "page": "index.html",
     "steps": [
       "Today is paused: access reviews arrived empty.",
       "1,438 rows yesterday, none today. The fall is ringed and measured.",
@@ -109,6 +113,7 @@
     "title": "Finding what went wrong, and fixing it twice",
     "sub": "Mon Mar 11, 08:00 · Backups looks wrong; first a fill, then the corrected file",
     "scenario": "today-mislabel",
+    "page": "index.html",
     "steps": [
       "Today is paused: Completed fell 30 points to 64%, and Partial rose to 33%.",
       "See why opens the day wide: the story, and the Backups file beside it.",
@@ -140,6 +145,7 @@
     "title": "When the data is fine",
     "sub": "Tue Mar 5, 08:25 · a learned check held the day; the business had changed",
     "scenario": "today-shift",
+    "page": "index.html",
     "steps": [
       "Today is paused: in the Logging file, log-dc fell 35 points and log-east rose 20.",
       "Someone wrote down what was going on: log pipelines move to the cloud.",
@@ -167,6 +173,7 @@
     "title": "When the rule should change",
     "sub": "Fri Mar 22 · the control board’s standard: hold WAF at a tenth, not 15%",
     "scenario": "today-rule",
+    "page": "index.html",
     "steps": [
       "A quiet Friday: every file arrived and nothing waits for us.",
       "The control board tightened WAF’s standard. Let’s find its rule.",
@@ -191,6 +198,7 @@
     "title": "“Can I quote March’s number?”",
     "sub": "Mon Apr 1 · a question from leadership, answered in two taps",
     "scenario": "month-end",
+    "page": "index.html",
     "steps": [
       "March is over, but Wed Mar 27 still waits for a decision.",
       "Not keen on the blue? The user menu swaps the theme. Verdigris, then back.",
@@ -207,6 +215,7 @@
     "title": "“Why did coverage fall on the 28th?”",
     "sub": "Mon Apr 1 · a why, answered with its evidence",
     "scenario": "month-end",
+    "page": "index.html",
     "steps": [
       "The panel’s Month tab holds the month’s score.",
       "March’s score held steady: 93.8, up 0.3 since the first.",
@@ -228,6 +237,7 @@
     "title": "“Which unit drags the score, and which applications?”",
     "sub": "Mon Apr 1 · from a score down to a row",
     "scenario": "month-end",
+    "page": "index.html",
     "steps": [
       "The group scores 93.8 this month. Who drags it down?",
       "Five segments, the lowest first. Retail Banking sits at 92.9.",
@@ -248,6 +258,7 @@
     "title": "“Access reviews shows nothing. Did everyone fail?”",
     "sub": "Wed Mar 27 · a leader asks, the engineer checks the number",
     "scenario": "today-empty",
+    "page": "index.html",
     "steps": [
       "Today is paused: the Access reviews file arrived empty this morning.",
       "A leader asks if everyone failed. I ask the same question here.",
@@ -259,6 +270,25 @@
       "The CMDB lists 1,438 applications to review. Here: none.",
       "From the day’s pipeline, its brief puts the cause first, ready for my reply.",
       "Copied as text. It goes straight back to the leader."
+    ]
+  },
+  {
+    "id": "d1",
+    "job": "d",
+    "variation": "The first morning",
+    "title": "A new company, from nothing",
+    "sub": "Smalt Coffee & Tea · Thu Oct 2 · eight files, nothing taken in",
+    "scenario": "start",
+    "page": "coffee/index.html",
+    "steps": [
+      "Eight files arrived this morning. Nothing is taken in yet.",
+      "The folder: a row a source, a tile a file, with its rows and when it came.",
+      "Amber marks what to look at first: here, how four of the files are written.",
+      "One file is open as a picture: every column drawn as what it holds.",
+      "Ticket and line name a row: 895 of 895. Both cards carry the key.",
+      "The European tills: semicolons and decimal commas, said before anything reads it.",
+      "Take it in is one press. It is taken in, and not checked yet.",
+      "The next morning brings eight more. Each file now has a bar: its rows against its source’s largest."
     ]
   }
 ]
