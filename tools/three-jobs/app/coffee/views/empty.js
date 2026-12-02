@@ -1,7 +1,7 @@
 // coffee/views/empty.js: the coffee company's other views while it has nothing taken in (COFFEE.md): Pipeline, Data
 // model, Outputs, Access, Audit log, Status page and New flow. Each is the product's own furniture with nothing in it
-// yet: one picture drawn in dashed lines, three words, and one quiet way back to the folder. Also Search or ask (Ctrl K,
-// /): with nothing taken in there is nothing to search, and it says so in the same way.
+// yet: one picture drawn in dashed lines, three words, and one quiet way back to the folder. Search or ask (Ctrl K, /)
+// is views/search.js.
 //
 // Hooks for the walkthroughs (data-act): cf-back (the way back to the overview), on every one of them.
 (function () {
@@ -46,12 +46,11 @@
     // a file and a flow card, the arrow between them still to draw
     new: () => [s('path', { class: 'cf-e-card cf-e-first', d: 'M44,48H92L108,64V132H44Z' }), s('path', { class: 'cf-e-line', d: 'M92,48V64H108' }),
       line(122, 90, 176, 90, 'cf-e-line cf-e-dash'), s('path', { class: 'cf-e-line', d: 'M170,84l6,6-6,6' }), dash(card(190, 60, 96, 60))],
-    ask: () => [dash(s('circle', { class: 'cf-e-card', cx: 146, cy: 82, r: 34 })), line(170, 106, 200, 136, 'cf-e-line')],
   };
 
   const SAID = {
     pipeline: 'No flow yet', model: 'No kinds yet', outputs: 'No outputs yet', access: 'No owners yet',
-    audit: 'Nothing recorded yet', status: 'Nothing published yet', new: 'Nothing taken in', ask: 'Nothing to search',
+    audit: 'Nothing recorded yet', status: 'Nothing published yet', new: 'Nothing taken in',
   };
 
   function picture(name) {
@@ -74,15 +73,4 @@
       },
     });
   });
-
-  // Search or ask: nothing taken in, nothing to search
-  App.sheet('ask', {
-    render(el, params, close) {
-      App.put(el, Kit.sheet({ title: 'Search or ask', size: 'narrow', close: close,
-        body: emptyOf('ask', Kit.link('The folder', { act: 'cf-back', icon: 'folder-open', arrow: true, onClick: () => { close(); App.go('overview'); } })) }));
-    },
-  });
-  const ask = () => { if (!App.route().sheet) App.openSheet('ask'); };
-  App.command({ id: 'ask', title: 'Search or ask', keys: 'Ctrl K', run: ask });
-  App.command({ id: 'ask.slash', title: 'Search or ask', keys: '/', run: ask });
 })();
