@@ -65,8 +65,9 @@
 
   /** Where the masthead and the state would touch, in steps, keeping ONE row as long as it can (rulings 22 of the
    *  second round: one row at 1180 px, with room for the page's way back to the day that waits beside the pill):
-   *  1 a tighter masthead; 2 the Month tab its calendar glyph alone (its word kept for the tab's accessible name);
-   *  3 the minutes beside a pill folded away (kept in the pill's title), and beside the way back a past day's state its glyph alone; only then 4, the state on its own line above.
+   *  1 a tighter masthead; 2 the minutes beside a pill folded away (kept in the pill's title); 3 beside the way back a
+   *  past day's state its glyph alone; only then 4, the state on its own line above. The Month tab keeps its glyph and
+   *  its word at every level (rulings-4 17: one form; the glyph alone only on a phone, by width in the look's CSS).
    *  The right side is whatever the head holds beside its tabs (the state, and any mark the page puts next to it). */
   function tighten(head) {
     if (!head || !head.getClientRects().length) return;
@@ -85,11 +86,11 @@
       head.setAttribute('data-lk-tight', level);
       if (!clash()) break;
     }
-    // the minutes folded at 3 stay in the pill's title
+    // the minutes folded at 2 and 3 stay in the pill's title
     const pill = head.querySelector('.ov-p-pill'), clock = head.querySelector('.ov-p-clock');
     if (pill && clock) {
       if (pill.dataset.lkTitle == null) pill.dataset.lkTitle = pill.getAttribute('title') || '';
-      pill.setAttribute('title', head.getAttribute('data-lk-tight') === '3' ? (pill.dataset.lkTitle + ' · ' + clock.textContent).replace(/^ · /, '') : pill.dataset.lkTitle);
+      pill.setAttribute('title', /^[23]$/.test(head.getAttribute('data-lk-tight') || '') ? (pill.dataset.lkTitle + ' · ' + clock.textContent).replace(/^ · /, '') : pill.dataset.lkTitle);
     }
   }
 

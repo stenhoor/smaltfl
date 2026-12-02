@@ -962,20 +962,50 @@
     return [top, h('div.' + X + '-hc', { 'data-tone': tone, 'data-kind': t.kind }, head, body, foot)];
   };
 
-  // A day's figure, for a list of days (home.js's rail, rulings-3 22): the lead's short name and its one number, the same
-  // as the hover card says, so that the list, the card and the cell never disagree. Null where the day has no lead.
+  // A day's figure, for a list of days (home.js's rail; rulings-4 14): the short name of what the day's headline is about
+  // and the one figure that headline is about, taken from the same lead (State.cell's), never from a fallback picture.
+  // One kind of thing a row: a count as its number and noun ("0 rows", "815 repeats"), a share as how far it stands from
+  // its usual in points, as the headline says it ("−32 pt", "+20 pt"; a share just at its edge as the share itself), a
+  // learned test as its short name ("told apart", "whole day"). Never a raw score; null where the lead holds no figure,
+  // rather than a figure the record does not hold. Null where the day has no lead.
+  const LEARNED_SHORT = { classifier: 'told apart', forest: 'whole day' };
+  function pointsOf(App, share, usual) {
+    if (!known(share) || !usual || !known(usual[0]) || !known(usual[1])) return null;
+    if (share >= usual[0] && share <= usual[1]) return null;
+    const below = share < usual[0], pts = Math.abs(share - (below ? usual[0] : usual[1])) * 100;
+    // under a twentieth of a point the headline says "just under usual": the share itself is the figure
+    if (pts < 0.05) return App.fmt.pct(share, share < 0.01 ? 2 : 1);
+    return (below ? '−' : '+') + (pts >= 10 ? App.fmt.n(Math.round(pts)) : App.fmt.n1(pts)) + ' pt';
+  }
   P.figure = function (ctx) {
     const { State, App, day } = ctx;
     if (!day || !LOOKED[day.outcome]) return null;
     const cell = ctx.cell || cellOf(State, day.d);
-    const t = thumbOf(State, day, cell);
-    if (!t) return null;
-    const num = numberOf(t, App), m = t.model || {};
-    // a list's figure is one short number with its unit: the learned tests' scores as scores, never a sentence
-    let short = num[0] || null;
-    if (t.kind === 'apart' && known(m.auc)) short = 'score ' + Math.round(m.auc * 100);
-    else if (t.kind === 'whole' && known(m.score)) short = 'score ' + m.score.toFixed(3);
-    return { name: t.name, num: short, against: num[1] || null, kind: t.kind, tone: TONE(day) };
+    const lead = cell && cell.lead;
+    if (!lead) return null;
+    const about = lead.about || {}, check = lead.check || {}, n = lead.numbers || {}, F = App.fmt;
+    const name = about.short || about.name || '';
+    let num = null;
+    if (Array.isArray(n.renamed) && n.renamed.length) {
+      // values that came back spelled another way (Tue Feb 20: the statuses in capitals): the row says how, as the
+      // day's headline does, never the share that only seemed to go
+      const said = String(lead.said || ''), col = String(n.title || n.column || '');
+      num = col && said.toLowerCase().indexOf(col.toLowerCase() + ' ') === 0 ? said.slice(col.length + 1) : said;
+    }
+    else if (LEARNED_SHORT[check.id]) num = LEARNED_SHORT[check.id];
+    else if (check.id === 'amount' && known(n.rows)) num = F.n(n.rows) + ' rows';
+    else if (check.id === 'reconcile' && known(n.rows) && known(n.keys)) num = F.n(n.rows - n.keys) + ' repeats';
+    else if (known(n.share) && n.usual) num = pointsOf(App, n.share, n.usual);
+    if (!num) {
+      // what the headline itself counts: "4 rows break …", "(4 rows)", "up 20 points"
+      const said = String(lead.said || '') + ' ' + String(lead.human || '');
+      const rows = /\(([\d,]+) rows?\)|: ([\d,]+) rows? break/.exec(said);
+      let brief = ''; try { const dd = State.day(day.d); brief = (dd && dd.cause && dd.cause.brief) || ''; } catch (e) { brief = ''; }
+      const pts = /\b(up|down) ([\d.,]+) points?\b/.exec(brief);
+      if (pts) num = (pts[1] === 'down' ? '−' : '+') + pts[2] + ' pt';
+      else if (rows) num = (rows[1] || rows[2]) + ' rows';
+    }
+    return { name, num, kind: check.id || null, tone: TONE(day) };
   };
 
   // While a day's card is open over the calendar, the cells it covers only in part fade, so that no word of theirs

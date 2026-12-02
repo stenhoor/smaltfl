@@ -9,7 +9,7 @@
  *
  *   THE LIST      in the expanded day (ctx.expanded: the story column), the files ranked, the closest first, across the
  *                 column: a row a file, its name, a bar of the room it used toward ONE line drawn once down all the rows
- *                 and named ("would flag"), its room as a percentage. The scale's head names the currency once ("room
+ *                 and named ("speaks"), its room as a percentage. The scale's head names the currency once ("room
  *                 used", "usual" at the bar's left end). The closest call is marked in ink (its bar, its name, its
  *                 number) and says, under its name, its check in the label face, and under its number its raw value
  *                 against its line ("61%" over "0.60 · line 0.68": ruling 17, the numbers the open file's column gives).
@@ -18,7 +18,7 @@
  *   THE LANE      beside the month (the day's panel, a narrow room), every daily file as a mark on one line by how
  *                 much of its room toward speaking the day used (State.calm().files[].used: 0 at the middle of what is
  *                 usual for it, 1 where one of its checks would have spoken). The line where a check would speak is drawn
- *                 and named ("would flag"): a threshold is a line, never a band. Marks that would touch are piled upward.
+ *                 and named ("speaks"): a threshold is a line, never a band. Marks that would touch are piled upward.
  *                 The closest call is named where it stands by a leader, in INK (nothing on this day needed anyone, so
  *                 nothing here is amber or a triangle): its file, its check with the room, and under them its raw value
  *                 against its line in the label face; the next two closest are named too, each by a leader where it
@@ -28,7 +28,8 @@
  *                 The marks (or the rows) are one Tab stop; the arrow keys, Home and End walk them.
  *   WHAT RAN      the checks by kind as counts, not sixteen ticks: written rules and learned tests, each how many ran
  *                 as usual, "not judged" apart with its dotted glyph. Pressing a group lists its checks by name.
- *   WHEN          one mark on a short line with the usual time as a tick ("On time", or the difference in minutes).
+ *   WHEN          one mark on a short line with the usual time as a tick, the time it went out beside it ("05:25"),
+ *                 over "On time" or the difference ("+12 min").
  *   COMING        a flag with its date and two words for a rule change, an event going on or a named day within a week;
  *                 nothing where the record names nothing.
  *
@@ -145,7 +146,7 @@
     svg.appendChild(s('line', { x1: x0, x2: x0, y1: axis - 4, y2: axis + 4, class: X + '-axis' }));
     svg.appendChild(s('line', { x1: x1, x2: x1, y1: labTop - 2, y2: axis + 5, class: X + '-thresh' }));
     svg.appendChild(s('text', { x: x0, y: base, class: X + '-end' }, ['usual']));
-    svg.appendChild(s('text', { x: Math.min(W - 2, x1 + 30), y: base, class: X + '-end', 'text-anchor': 'end' }, ['would flag']));
+    svg.appendChild(s('text', { x: Math.min(W - 2, x1 + 22), y: base, class: X + '-end', 'text-anchor': 'end' }, ['speaks']));
     // a file with no room figure: a dotted ring apart, at the left (counted in the head)
     none.forEach((f, i) => svg.appendChild(s('circle', { cx: 9, cy: axis - 2 - r - i * (r * 2 + 2), r, class: X + '-none' })));
     // the marks; the closest call ringed and named
@@ -260,7 +261,7 @@
     const k = f.checks && f.checks[0];
     const raw = k ? rawSaid(k.check, k.numbers, fmt) : null;
     return `${f.name}: ${fmt.n(f.rows)} rows` + (f.usual ? `, usually ${fmt.range(f.usual[0], f.usual[1])}` : '') +
-      (k ? `. Closest to flagging: ${k.short.toLowerCase()}, ${pc(k.used)} of the room toward where it would speak` + (raw ? ` (${raw})` : '') : '') + '. Open the file.';
+      (k ? `. Closest to speaking: ${k.short.toLowerCase()}, ${pc(k.used)} of the room toward where it would speak` + (raw ? ` (${raw})` : '') : '') + '. Open the file.';
   }
 
   /** Buttons a keyboard can walk: one Tab stop, the arrow keys (by `keys`), Home and End move inside. */
@@ -329,7 +330,7 @@
         s('circle', { cx: at, cy: 7, r: 3.5, class: X + '-dot ' + X + '-dot-top' })]);
       const said = `Went out at ${w.time}; it usually goes out at ${w.usual.time} (${w.usual.days} of ${w.usual.of} days that went out on their own)` + (late ? `, ${fmt.spanShort(Math.abs(late))} ${late > 0 ? 'later' : 'earlier'}.` : '.');
       App.add(box, h('span.' + X + '-fact.' + X + '-when-f', { role: 'img', 'aria-label': said, title: said },
-        h('span.' + X + '-fact-n', null, svg), h('span.' + X + '-fact-l', null, word)));
+        h('span.' + X + '-fact-n', null, svg, w.time ? h('span.num', null, w.time) : null), h('span.' + X + '-fact-l', null, word)));
     }
     // coming: a flag a thing the record names, in date order; nothing where it names nothing
     const co = c.coming || {}, flags = [];
@@ -352,7 +353,9 @@
   // ------------------------------------------------------------------------------------------ the ranked list ----
   /**
    * The files ranked, the closest first, across the column (the expanded day's one picture). The bars stand on one
-   * scale toward one line drawn once down all the rows (.cm-rline, named "would flag" in the scale's head). The columns
+   * scale toward one line drawn once down all the rows (.cm-rline, named "speaks" in the scale's head). A bar is the
+   * look's data ink, stronger the more of its room the file used against the most any file used (--cm-u), so the
+   * closest rows draw the eye before the rest; a file whose room rounds to 0% draws no bar, only its track. The columns
    * are fixed widths measured from the words once (the names, the closest call's raw value), so nothing is laid out by
    * the part's own width and nothing is measured again.
    */
@@ -362,13 +365,15 @@
     const list = c.files.slice().sort((a, b) => (known(b.used) ? b.used : -1) - (known(a.used) ? a.used : -1));
     const cl = c.closest || null;
     const raw = cl ? rawSaid(cl.check, cl.numbers, fmt) : null;
+    // the most room any file used: a bar's strength is its room against it, so the ramp spans the list
+    const most = Math.max(.01, Math.max.apply(null, list.map((f) => (known(f.used) ? f.used : 0))));
     // the name column as wide as the longest name at the list's largest size, the number column as wide as the closest
     // call's raw value (the label face at 11 px) or a percentage at the largest size
     const nameW = Math.ceil(Math.max.apply(null, list.map((f) => widthOf(f.short || f.name, '600 15px ' + fonts.sans)))) + 4;
     const valW = Math.ceil(Math.max(raw ? widthOf(raw, '500 11px ' + fonts.label) : 0, widthOf('100%', '600 17px ' + fonts.mono), widthOf('ROOM USED', '500 11px ' + fonts.label) + 8)) + 4;
     const head = h('div.' + X + '-rhead', { 'aria-hidden': 'true' },
       h('span.' + X + '-rh-n'),
-      h('span.' + X + '-rh-bar', null, h('span', null, 'usual'), h('span.' + X + '-rh-line', null, 'would flag')),
+      h('span.' + X + '-rh-bar', null, h('span', null, 'usual'), h('span.' + X + '-rh-line', null, 'speaks')),
       h('span.' + X + '-rh-v', null, 'room used'));
     // the Tab stop on the file open beside the list (ctx.openFile, views/home.js), else on the first row
     const stop = list.some((f) => f.id === ctx.openFile) ? ctx.openFile : list[0].id;
@@ -376,14 +381,14 @@
       const top = !!cl && f.id === cl.file;
       const b = h('button.' + X + '-row', { type: 'button', 'data-act': 'calm-file', 'data-file': f.id, 'data-walk': '', tabindex: f.id === stop ? '0' : '-1', 'aria-label': saidOf(f, fmt), 'data-top': top ? '' : null },
         h('span.' + X + '-row-n', null, h('span.' + X + '-row-name', null, f.short || f.name), top && cl.checkShort ? h('span.' + X + '-row-k', null, cl.checkShort) : null),
-        known(f.used) ? h('span.' + X + '-row-bar', { 'aria-hidden': 'true' }, h('i', { style: { width: Math.max(.5, Math.min(100, f.used * 100)) + '%' } }))
+        known(f.used) ? h('span.' + X + '-row-bar', { 'aria-hidden': 'true' }, Math.round(f.used * 100) > 0 ? h('i', { style: { width: Math.min(100, f.used * 100) + '%', '--cm-u': Math.min(1, f.used / most).toFixed(2) } }) : null)
           : h('span.' + X + '-row-bar.' + X + '-row-none', { 'aria-hidden': 'true' }, Kit.icon('s-notjudged', { size: 14, cls: X + '-nj' })),
         h('span.' + X + '-row-v', null, h('span.' + X + '-row-pc.num', null, known(f.used) ? pc(f.used) : DASH), top && raw ? h('span.' + X + '-raw', null, raw) : null));
       b.addEventListener('click', () => onFile(f));
       return b;
     });
     const body = h('div.' + X + '-rbody', null, h('i.' + X + '-rline', { 'aria-hidden': 'true' }), rows);
-    const box = h('div.' + X + '-rank', { role: 'group', 'aria-label': 'The files, the closest to flagging first', style: { '--cm-nw': nameW + 'px', '--cm-vw': valW + 'px' } }, head, body);
+    const box = h('div.' + X + '-rank', { role: 'group', 'aria-label': 'The files, the closest to speaking first', style: { '--cm-nw': nameW + 'px', '--cm-vw': valW + 'px' } }, head, body);
     walkable(box, { next: ['ArrowDown', 'ArrowRight'], back: ['ArrowUp', 'ArrowLeft'] });
     return box;
   }
@@ -403,7 +408,7 @@
     const listForm = !!ctx.expanded;
 
     const el = h('div.' + X, { 'data-form': listForm ? 'list' : 'full', 'data-x': listForm ? '' : null });
-    const said = `${inside} of ${measured} files inside the line where a check would flag them` + (none ? `; ${none} not measured` : '') +
+    const said = `${inside} of ${measured} files inside the line where a check would speak` + (none ? `; ${none} not measured` : '') +
       (c.closest ? `. Closest: ${c.closest.name}, ${c.closest.checkShort.toLowerCase()}, ${pc(c.closest.used)} of the room` + (rawSaid(c.closest.check, c.closest.numbers, fmt) ? ` (${rawSaid(c.closest.check, c.closest.numbers, fmt)})` : '') + '.' : '.');
     const head = h('h3.ov-sec-h.' + X + '-h', null, h('span', null, 'How close'),
       h('span.' + X + '-count', { title: said }, Kit.icon('check', { size: 12, cls: X + '-ok' }), h('span.num', null, inside + ' of ' + measured), h('span', null, 'inside'),

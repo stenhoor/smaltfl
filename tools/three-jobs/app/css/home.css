@@ -20,7 +20,9 @@
 .ov {
   container: ov / inline-size;
   display: flex; flex-direction: column; gap: var(--s-4);
-  max-width: 1240px; margin: 0 auto;
+  /* the month and its panel fill their view up to 1,600 px (rulings-4 16: no dead band either side of a 1920 window);
+     the panel takes up to 560 of it, the month the rest */
+  max-width: 1600px; margin: 0 auto;
 }
 .ov-keep { white-space: nowrap; }
 .ov-dot { flex: none; display: inline-block; width: 3px; height: 3px; border-radius: var(--r-full); background: var(--muted); opacity: .6; }
@@ -135,6 +137,9 @@
 
 /* an ordinary day: no tile until it is pointed at */
 .ov-day:hover, .ov-day.is-on { --ov-tile: var(--tint-2); }
+/* just back from the expanded day, under a pointer that has not moved (home.js quietPointer, rulings-4 15): no day is
+   pointed at until it moves, so that the day picked is the one day that stands out */
+.ov[data-quiet] :is(.ov-grid, .ov-tl) { pointer-events: none; }
 .ov-grid[data-lit] .ov-day.is-lit { --ov-tile: var(--tint-3); }
 /* a day that needed someone: raised */
 .ov-day[data-raised] { --ov-tile: var(--raise-bg); --ov-lift: var(--raise); }
@@ -652,7 +657,7 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 
 @container ov (min-width: 860px) {
   .ov-stage {
-    grid-template-columns: minmax(0, 1fr) clamp(360px, 42%, 480px);
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 42%, 560px);
     grid-template-rows: auto 1fr;
     column-gap: var(--ov-gap); row-gap: var(--s-4);
   }
@@ -728,12 +733,14 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 .ov-xrail-list { order: 1; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; margin: var(--s-2) calc(var(--s-3) * -1) 0; padding: var(--s-3) var(--s-3) 0; box-shadow: inset 0 1px 0 var(--hair); }
 .ov-xrail-list > .ov-sec-h { flex: none; display: flex; justify-content: space-between; margin-bottom: var(--s-2); }
 .ov-xrail-list > ul { flex: 1 1 auto; min-height: 0; margin: 0 calc(var(--s-2) * -1); padding: 0 0 var(--s-3); list-style: none; overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; }
-.ov-rl { display: grid; grid-template-columns: 16px 52px minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); width: 100%; min-height: 36px; padding: 2px var(--s-2); border-radius: var(--r-2); text-align: left; font-size: var(--t-13); line-height: 18px; color: var(--ink-2); transition: background-color var(--d-1) var(--ease); }
+/* one kind of thing a row (rulings-4 14): glyph, date, the short name, the figure, on one line; nothing is cut (the name
+   and the figure keep their whole width; the gaps are the give) */
+.ov-rl { display: grid; grid-template-columns: 16px 48px minmax(min-content, 1fr) auto; align-items: center; gap: 6px; width: 100%; min-height: 36px; padding: 2px 6px; border-radius: var(--r-2); text-align: left; font-size: var(--t-13); line-height: 18px; color: var(--ink-2); transition: background-color var(--d-1) var(--ease); }
 .ov-rl:hover { background: var(--tint-2); color: var(--ink); }
 .ov-rl:focus-visible { outline: 2px solid var(--lk-focus, var(--action)); outline-offset: -2px; }
-.ov-rl-d { font-weight: 500; color: var(--ink); }
-.ov-rl-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-rl-v { font-weight: 600; color: var(--ink); }
+.ov-rl-d { font-weight: 500; color: var(--ink); white-space: nowrap; }
+.ov-rl-n { white-space: nowrap; }
+.ov-rl-v { font-weight: 600; color: var(--ink); white-space: nowrap; text-align: right; }
 .ov-rl[data-tone="bad"] .ov-rl-v { color: var(--bad); }
 .ov-rl[aria-current="true"] { background: rgb(var(--lk-here-rgb, var(--ink-rgb)) / .16); box-shadow: inset 2px 0 0 var(--lk-here, var(--action)); color: var(--ink); }
 .ov-xrail-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-1); min-height: 32px; }
@@ -759,6 +766,13 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
 .ov-xdate-dm { display: grid; font-family: var(--lk-label, var(--mono)); font-size: var(--t-12); font-weight: 500; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
 .ov-xdate-dm > [data-tone="bad"] { color: var(--ink); }
 .ov-xhead > .ov-p-state { position: static; margin-left: auto; }
+/* the way back to the month: one control in one form (rulings-4 17), the calendar glyph and "Month" in the 13 px sans
+   as the panel's Month tab says it; the glyph alone only on a phone */
+.ov-xhead > [data-act="day-collapse"] { height: 28px; padding: 0 12px 0 10px; font-family: var(--sans); font-size: var(--t-13); font-weight: 500; letter-spacing: 0; text-transform: none; }
+@container ov (max-width: 559.98px) {
+  .ov-xhead > [data-act="day-collapse"] { width: 32px; padding: 0; justify-content: center; }
+  .ov-xhead > [data-act="day-collapse"] > :not(.ico) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .ov-xbody { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
 .ov[data-framed] .ov-xbody { grid-template-rows: minmax(0, 1fr); }
 /* two columns, never three (rulings B of the second set): about half and half on a wide day; where the day's width
@@ -787,6 +801,10 @@ p.ov-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2
    spacer after it (931 in 913 at 1920x1080 before) */
 .ov-xcol[data-col="story"]::after { height: 0; }
 @media (max-height: 1099px) { .ov[data-open] .ov-xcol[data-col="story"] { gap: var(--s-4); } }
+/* a story a sliver too tall for its column (home.js snugStory, rulings-4 17): its gaps a step closer, never a scrollbar
+   for a few pixels */
+.ov[data-open] .ov-xcol[data-col="story"][data-fit="snug"] { gap: var(--s-3); }
+.ov[data-open] .ov-xcol[data-col="story"][data-fit="snug"] > .ov-sofar { padding-top: 0; }
 /* (rulings-3 23) the choice never covers a picture: in a low window (1366x768, 1024x768, a phone) the pinned choice
    would stand over Why's foot at rest, its ring at 0 and its axis cut. There the frame gives up what repeats or is only
    air before Why's picture moves under it: the week strip on one line (the weekday beside its numeral), a closer

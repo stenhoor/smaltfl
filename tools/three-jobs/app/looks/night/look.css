@@ -518,11 +518,10 @@
 :root[data-look="night"] .ov-p-head .k-tab[data-tab="day"]:has(.lk-date) { padding: 12px 18px 12px 6px; }
 /* the Month tab is a tab (rulings 25): a face of its own with a small calendar before the month's name, so it reads as
    a place to go and not as a second label of the date; where it is chosen its face is where you are */
-:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"] { position: relative; isolation: isolate; margin-left: 6px; padding: 0 12px 0 31px; }
-:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]::before {
-  content: ""; position: absolute; left: 13px; top: calc(50% - 6px); width: 12px; height: 12px; border-radius: 2px;
-  box-shadow: inset 0 0 0 1.5px currentColor; background: linear-gradient(currentColor, currentColor) 0 0 / 100% 4px no-repeat;
-}
+/* one control in one form (rulings-4 17): the calendar glyph and "Month" in the 13 px sans, as the expanded day's Month
+   button says it (home.css); the glyph alone only on a phone */
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"] { position: relative; isolation: isolate; gap: 6px; margin-left: 6px; padding: 0 12px 0 12px;
+  font-family: var(--sans); font-size: var(--t-13); font-weight: 500; letter-spacing: 0; text-transform: none; }
 :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]::after {
   content: ""; position: absolute; left: 2px; right: 0; top: calc(50% - 14px); height: 28px; z-index: -1; border-radius: var(--r-1);
   background: rgb(var(--ink-rgb) / .04); box-shadow: inset 0 0 0 1px var(--hair-2);
@@ -530,7 +529,7 @@
 }
 :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]:hover::after { background: var(--tint-2); box-shadow: inset 0 0 0 1px var(--edge-control); }
 :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"][aria-selected="true"]::after { background: rgb(var(--lk-here-rgb) / .12); box-shadow: inset 0 0 0 1px rgb(var(--lk-here-rgb) / .6); }
-:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"][aria-selected="true"]::before { color: var(--lk-here); }
+:root[data-look="night"] .ov-p-head .k-tab[data-tab="month"][aria-selected="true"] > .ico { color: var(--lk-here); }
 :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"]:focus-visible { outline-offset: -1px; }
 :root[data-look="night"] .ov-p-head .k-tab[aria-selected="true"] { color: var(--ink); }
 :root[data-look="night"] .ov-p-head .k-tab:hover { color: var(--ink); }
@@ -626,7 +625,8 @@
 @container ov (min-width: 860px) {
   :root[data-look="night"] .ov-stage {
     flex: 1 1 auto; max-height: var(--lk-max, none);
-    grid-template-columns: minmax(0, 1fr) clamp(380px, 41%, 492px);
+    /* the panel up to 560 px, the month the rest (rulings-4 16; the view is up to 1,600 wide, home.css) */
+    grid-template-columns: minmax(0, 1fr) clamp(380px, 41%, 560px);
     column-gap: var(--s-5); row-gap: var(--s-3); isolation: isolate;
   }
   /* the month's card: the calendar's one rounded field, from the month's head to its foot; a trace of the light */
@@ -857,18 +857,20 @@
 /* a masthead with less room: tighter, then the state on its own line above the tabs (look.js measures) */
 :root[data-look="night"] .ov-p-head[data-lk-tight] > .k-tabs { gap: var(--s-1); }
 :root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="day"]:has(.lk-date) { padding-right: 12px; padding-left: 4px; }
-:root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="month"] { padding-left: 27px; padding-right: 9px; }
-:root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="month"]::before { left: 10px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight] .k-tab[data-tab="month"] { padding-left: 9px; padding-right: 9px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight] .lk-date { column-gap: 16px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight] .lk-date .lk-dm, :root[data-look="night"] .ov-p-head[data-lk-tight] .lk-date .lk-tail { font-size: 11px; letter-spacing: .01em; }
 /* 2 and 3 (rulings 22 of the second round: one row at 1180 px): the Month tab its calendar glyph alone, a square tab of
    36 px with its word kept for its accessible name; at 3 the minutes beside the pill fold away too (look.js tighten) */
-:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .k-tab[data-tab="month"] { width: 38px; min-width: 38px; padding: 0; }
-:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .k-tab[data-tab="month"]::before { left: calc(50% - 5px); }
-:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .k-tab[data-tab="month"] > span {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+/* (rulings-4 17) the Month tab keeps its word at every level: the glyph alone is a phone's (below), so 2 folds the
+   minutes beside a pill away first and 3 then makes a past day's state its glyph */
+:root[data-look="night"] .ov-p-head:is([data-lk-tight="2"], [data-lk-tight="3"]) .ov-p-clock { display: none; }
+@container ov (max-width: 559.98px) {
+  :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"] { width: 38px; min-width: 38px; padding: 0 0 0 2px; justify-content: center; }
+  :root[data-look="night"] .ov-p-head .k-tab[data-tab="month"] > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
 }
-:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-clock { display: none; }
 /* 3, beside the way back to the day that waits (.ov-p-back): a past day's state is its glyph in its pill, its word kept
    for a screen reader and in its title (the page draws no width rule of its own under this look: one rule, measured) */
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) > span:not(.k-state-how) {
@@ -876,7 +878,7 @@
 }
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] .ov-p-state:has(> .ov-p-back) > .ov-p-pill:not([data-wash]) { padding: 0 6px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] .k-tab[data-tab="day"]:has(.lk-date) { padding-right: 4px; }
-:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .k-tab[data-tab="month"] { margin-left: 2px; }
+:root[data-look="night"] .ov-p-head[data-lk-tight="3"] .k-tab[data-tab="month"] { gap: 5px; margin-left: 2px; padding: 0 7px; }
 :root[data-look="night"] .ov-p-head[data-lk-tight="3"] > .ov-p-state { gap: 6px; right: var(--s-4); }
 :root[data-look="night"] .ov-p-head[data-lk-tight="4"] { display: flex; flex-direction: column-reverse; }
 :root[data-look="night"] .ov-p-head[data-lk-tight="4"] > .ov-p-state { position: static; align-self: flex-end; height: 28px; padding: 6px 0 0; }
@@ -946,9 +948,3 @@
 /* What waits' boxes and the quiet morning's plot keep a firm edge too */
 :root[data-look="night"][data-contrast="high"] .wd-box { box-shadow: inset 0 0 0 1px var(--lk-hc-edge); }
 :root[data-look="night"][data-contrast="high"] .ov-sc-plot { stroke: var(--lk-hc-edge); }
-
-/* The open file's month and lanes take the solid marks (3:1 in dark and in light): the part's own fills were tints of
-   the data ink at a third of its strength, too faint on the light panel. The part's variables, set by the look. */
-:root[data-look="night"] .ov-ev[data-part="evidence"][data-file] {
-  --evx-fill: var(--lk-mark); --evx-fill-warn: var(--lk-mark-warn); --evx-fill-bad: var(--lk-mark-bad); --evx-fill-ink: var(--lk-mark-ink);
-}

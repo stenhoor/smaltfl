@@ -5,7 +5,7 @@
   --cm-band: rgb(var(--lk-data-rgb) / .16);                    /* the band a file's day was judged by, in its hover card */
   --cm-line: rgb(var(--lk-data-rgb) / .55);                    /* a file's rows over its 28 days */
   --cm-ring: color-mix(in srgb, var(--ink) 14%, transparent);  /* the light inside the closest call's ring */
-  --cm-bar: rgb(var(--lk-data-rgb) / .74);                     /* a file's room, in the ranked list (3:1 on the card) */
+  --cm-bar: rgb(var(--lk-data-rgb) / .74);                     /* a check's room, in a file's hover card (3:1 on the card) */
 }
 
 .cm { display: grid; gap: var(--s-2); min-width: 0; }
@@ -122,7 +122,13 @@ button.cm-fact:focus-visible { outline: 2px solid var(--lk-focus); outline-offse
 .cm-row-bar, .cm-hc-bar { position: relative; height: var(--cm-bh, 6px); border-radius: 3px; background: var(--tint-2); }
 .cm-row-bar { margin-right: calc(var(--cm-gap) / -2); }               /* the track reaches the line */
 .cm-hc-bar::after { content: ""; position: absolute; right: -1px; top: -3px; bottom: -3px; width: 1.5px; background: var(--ink-2); }
-.cm-row-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--cm-bar); }
+/* a file's room in the look's data ink (the page's blue), stronger the more room it used against the most any file
+   used (--cm-u, 0 to 1): .6 at the least (3:1 on its track in dark and in light), whole at the most; never under 3 px,
+   and no bar at all where the room rounds to 0% */
+.cm-row-bar > i {
+  position: absolute; left: 0; top: 0; bottom: 0; min-width: 3px; border-radius: 3px;
+  background: rgb(var(--lk-data-rgb) / calc(.6 + .4 * var(--cm-u, 1)));
+}
 .cm-row-none { background: transparent; display: flex; align-items: center; height: auto; }
 .cm-row-v { display: grid; justify-items: end; min-width: 0; }
 .cm-row-pc { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; font-size: var(--t-13); line-height: 16px; }
@@ -161,6 +167,12 @@ button.cm-fact:focus-visible { outline: 2px solid var(--lk-focus); outline-offse
   .cm-row[data-top]::after { bottom: 21px; }
   .cm-rh-bar { justify-content: flex-end; }
   .cm-rh-bar > span:first-child { display: none; }
+  /* (the line's name ends just short of the line, so it never runs into the currency's name beside it) */
+  .cm-rh-line { transform: translateX(-4px); }
+  /* a file with no figure: its name may run over the empty bar's room, never cut; its dotted ring stands at the line */
+  .cm-row:has(> .cm-row-none) > .cm-row-n { grid-row: 1; grid-column: 1 / 3; }
+  .cm-row:has(> .cm-row-none) > .cm-row-none { grid-row: 1; grid-column: 2; justify-self: end; margin-right: 6px; }
+  .cm-row:has(> .cm-row-none) .cm-row-name { overflow: visible; text-overflow: clip; }
   .cm-row[data-top] { grid-template-rows: auto auto; height: auto; padding-top: 5px; padding-bottom: 5px; row-gap: 2px; }
   .cm-row[data-top] .cm-row-n { grid-row: 1 / 3; align-self: center; }
   .cm-row[data-top] .cm-row-bar { grid-row: 1; grid-column: 2; }

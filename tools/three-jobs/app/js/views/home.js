@@ -581,7 +581,7 @@
   /** Pointing at a day, the arrow keys, and a press: the same for the calendar's cells and the timeline's. */
   function wireDays(host) {
     const dayAt = (target) => { const c = target && target.closest ? target.closest('[data-day]') : null; return c && host.contains(c) ? c : null; };
-    host.addEventListener('pointerover', (e) => { const c = dayAt(e.target); if (e.pointerType !== 'touch') App.set('hover:day', c ? c.dataset.day : null); });
+    host.addEventListener('pointerover', (e) => { if (view.quiet) return; const c = dayAt(e.target); if (e.pointerType !== 'touch') App.set('hover:day', c ? c.dataset.day : null); });
     host.addEventListener('pointerleave', () => App.set('hover:day', null));
     host.addEventListener('focusin', (e) => { const c = dayAt(e.target); if (c) App.set('hover:day', c.dataset.day); });
     host.addEventListener('focusout', (e) => { if (!host.contains(e.relatedTarget)) App.set('hover:day', null); });
@@ -668,6 +668,8 @@
    * planned on it (an event, a rule change). The selected day, told in the panel, has none.
    */
   function dayCard(el, anchor) {
+    // just back from the expanded day, the pointer still resting where it pressed: no card until it moves (rulings-4 15)
+    if (view.quiet) return null;
     const d = anchor.dataset.day, day = dayOf(d);
     if (!day || (d === view.p.day && anchor.matches('.ov-day, .ov-tl-day, .ov-wk-day'))) return null;
     if (!arrived(day)) {
@@ -1522,11 +1524,12 @@
     let t = null; try { t = State.today(); } catch (e) { t = null; }
     const dayLabel = face === 'month' && t && t.label ? t.label + ' · Today' : day ? dayTitle(day) : 'Day';
     const tabs = Kit.tabs({ label: 'The panel shows', value: face,
-      tabs: [{ id: 'day', label: dayLabel }, { id: 'month', label: 'Month' }],
+      tabs: [{ id: 'day', label: dayLabel }, { id: 'month', label: 'Month', icon: 'calendar-days' }],
       onChange: (side) => show({ side }) });
     tabs.querySelectorAll('[data-tab]').forEach((b) => { b.setAttribute('data-act', 'side-' + b.dataset.tab); b.setAttribute('data-seg', b.dataset.tab); });
-    // the Month tab says "Month" (rulings 17 of the third round: the masthead's date already names the month); its
-    // accessible name keeps the month's name
+    // the Month tab says "Month" (rulings 17 of the third round: the masthead's date already names the month), with the
+    // calendar glyph the expanded day's Month button carries (rulings-4 17: one control in one form); its accessible
+    // name keeps the month's name
     const monthTab = tabs.querySelector('[data-tab="month"]');
     if (monthTab) monthTab.setAttribute('aria-label', 'Month: ' + (view.month.name || fmt.monthName(view.month.month)));
     const dayTab = tabs.querySelector('[data-tab="day"]');
@@ -2031,10 +2034,26 @@
     const sel = Object.keys(k).map((n) => '[' + n + '="' + String(k[n]).replace(/"/g, '\\"') + '"]').join('');
     try { return Array.prototype.find.call(view.root.querySelectorAll(sel), (el) => el.getClientRects().length && !el.disabled) || null; } catch (e) { return null; }
   }
+  /** The thing that has the focus, in view after a redraw (rulings-4 17: a resize to 1024 or a phone left an opened
+   *  check off screen): its scroller brought to it, the least it must (and its opened box with it where it has one).
+   *  Once, where it is not in view already; never smoothly, so nothing moves twice. */
+  function reveal(el) {
+    if (!el || !el.isConnected || !el.getClientRects().length) return;
+    const box = el.getAttribute('aria-controls') ? doc.getElementById(el.getAttribute('aria-controls')) : null;
+    const seen = (x) => {
+      const r = x.getBoundingClientRect();
+      let sc = x.parentElement;
+      while (sc && sc !== doc.body && !/(auto|scroll)/.test(root.getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+      const b = sc && sc !== doc.body ? sc.getBoundingClientRect() : { top: 0, bottom: root.innerHeight };
+      return r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
+    };
+    if (box && box.getClientRects().length && !seen(box)) box.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+    if (!seen(el)) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+  }
   function refocusKey(k) {
     if (!k) return;
     const now = byKey(k);
-    if (now) { now.focus({ preventScroll: true }); if (!root.requestAnimationFrame) return; }
+    if (now) { now.focus({ preventScroll: true }); reveal(now); if (!root.requestAnimationFrame) return; }
     if (!root.requestAnimationFrame) return;
     // for a few frames: a part that draws its buttons anew takes the focused one off the page; it is found again
     let frames = 0;
@@ -2042,8 +2061,11 @@
     const later = () => {
       if (seq !== view.focusSeq || !view.root || !view.root.isConnected) return;
       const a = doc.activeElement, lost = !a || a === doc.body || !a.isConnected;
-      if (lost) { const el = byKey(k); if (el) el.focus({ preventScroll: true }); }
+      if (lost) { const el = byKey(k); if (el) { el.focus({ preventScroll: true }); reveal(el); } }
       else if (!now && !view.root.contains(a)) return;
+      // the parts lay themselves out by their width a frame or more after the draw: the focused thing is brought into
+      // view again as they settle (a scroll only where it is not in view, so a still page never moves)
+      else if ((frames === 6 || frames === 20 || frames === 50) && a === byKey(k)) reveal(a);
       if (++frames < 60) root.requestAnimationFrame(later);
     };
     root.requestAnimationFrame(later);
@@ -2071,6 +2093,7 @@
     }
     view.form = null;
     view.openFile = null;
+    if (view.snugWatch) { view.snugWatch.disconnect(); view.snugWatch = null; }
     view.root.removeAttribute('data-open');
     view.root.removeAttribute('data-framed');
     if (root.Shell) root.Shell.panelMode('side');
@@ -2261,9 +2284,32 @@
     // address only follows what is on show (rulings-3 24)
     App.go('overview', paramsOf(p), { replace: !!view.p.open || !!view.whole });
   }
+  /** One day is current after Escape too (rulings-4 15): the month comes back under a pointer that has not moved, and a
+   *  day under it would light up and open its card as if pointed at. Until the pointer really moves (its place changes;
+   *  the browser's own move after a change of layout keeps it), no day lights and no card opens. */
+  function quietPointer() {
+    view.quiet = true;
+    if (view.root) view.root.setAttribute('data-quiet', '');
+    App.set('hover:day', null);
+    let at = null;
+    const moved = (e) => {
+      if (at === null) { at = [e.clientX, e.clientY]; return; }
+      if (Math.abs(e.clientX - at[0]) + Math.abs(e.clientY - at[1]) < 3) return;
+      view.quiet = false;
+      if (view.root) view.root.removeAttribute('data-quiet');
+      doc.removeEventListener('pointermove', moved, true);
+    };
+    if (view.quietOff) view.quietOff();
+    doc.addEventListener('pointermove', moved, true);
+    view.quietOff = () => { doc.removeEventListener('pointermove', moved, true); view.quietOff = null; };
+  }
   /** The focus back on what opened the expanded day, once the month is drawn again; it may be drawn a frame or two
    *  later (the calm lane's marks are laid out by their width), and the day's cell holds the focus until it is there. */
   function restoreFocus() {
+    // what opened the day was another day (a cell, a tile of the week, a row of the rail: the arrows walked on from it):
+    // the focus goes to the day picked, the one day current (rulings-4 15), never back to the day it started from
+    const o = view.opener;
+    if (o && o.day && o.day !== view.p.day && /^(day|week-day|rail-day|note)$/.test(o.act || '')) view.opener = null;
     const want = view.opener;
     const to = findOpener();
     if (to) to.focus({ preventScroll: true });
@@ -2289,6 +2335,7 @@
   function collapse() {
     if (!view.p.open || view.whole) return;
     const d = view.p.day;
+    quietPointer();
     view.collapsing = true;
     try {
       // a step of its own, as expanding was (rulings-3 24): Back after Escape returns to the expanded day, and Forward
@@ -2433,9 +2480,11 @@
     if (focus) row.focus({ preventScroll: true });
   }
 
-  /** The rail earns its height (rulings-3 22): under the small month, the month's days that needed a look, a row each:
-   *  the day's glyph, its date, the file's short name and its number (State.cell's lead, in the hover card's figure,
-   *  OverviewParts.figure), the open day marked, a press away. The list fills the rail and scrolls inside it. */
+  /** The rail earns its height (rulings-3 22): under the small month, the month's days that needed a look, a row each,
+   *  one kind of thing a row (rulings-4 14): the day's glyph, its date, the short name of what its headline is about
+   *  (never a check's sentence, never cut) and the one figure that headline is about (OverviewParts.figure: a count, a
+   *  share's points, a learned test's short name; never a raw score), the open day marked, a press away. The list fills
+   *  the rail and scrolls inside it. */
   function railList(month) {
     const figure = root.OverviewParts && typeof root.OverviewParts.figure === 'function' ? root.OverviewParts.figure : null;
     const days = month.days.filter((day) => arrived(day) && needed(day));
@@ -2445,7 +2494,8 @@
       const lead = cell && cell.lead, about = lead && lead.about;
       let fig = null;
       if (figure) { try { fig = figure({ State, App, day, cell }); } catch (e) { fig = null; } }
-      const name = (fig && fig.name) || (about && (about.short || about.name)) || (cell && cell.say) || day.word;
+      // the file's (or table's, step's) short name, never a check's sentence; its figure the headline's (rulings-4 14)
+      const name = (fig && fig.name) || (about && (about.short || about.name)) || (day.cause && (day.cause.short || day.cause.name)) || '';
       const num = fig && fig.num ? fig.num : null;
       const on = day.d === view.p.day;
       return h('li', null, h('button.ov-rl', { type: 'button', 'data-act': 'rail-day', 'data-day': day.d, 'data-tone': toneOf(day), 'aria-current': on ? 'true' : null,
@@ -2489,6 +2539,14 @@
     App.put(view.root, el);
     if (root.Shell) root.Shell.panelMode('float');
     fitOpen();
+    // the story's sections draw their pictures a frame or two later: the sliver is judged again when one of them
+    // changes its own size (the gaps closing moves them, never resizes them, so this cannot call itself)
+    if (view.snugWatch) { view.snugWatch.disconnect(); view.snugWatch = null; }
+    const story = el.querySelector('.ov-xcol[data-col="story"]');
+    if (story && root.ResizeObserver && view.form.framed) {
+      view.snugWatch = new root.ResizeObserver(() => { if (story.isConnected) snugStory(el); });
+      Array.prototype.forEach.call(story.children, (k) => view.snugWatch.observe(k));
+    }
   }
 
   /** The frame: as tall as the view (its padding kept), each column scrolling on its own; the phone's page scrolls. */
@@ -2507,6 +2565,21 @@
       const v = c.clientHeight + 'px';
       if (c.style.getPropertyValue('--ov-col-h') !== v) c.style.setProperty('--ov-col-h', v);
     });
+    snugStory(st);
+  }
+  /** The story column never scrolls for a sliver (rulings-4 17; Sun Mar 17 at 1366x768 stood 4 px over): where its
+   *  sections run past its foot by 24 px or less, their gaps close a step (data-fit="snug"). Measured with the gaps open
+   *  each time, in the same frame (no paint between), so the answer is the same however often it is asked and nothing
+   *  flips; the column's width never changes with it (its scrollbar's room is kept). */
+  const SLIVER = 24;
+  function snugStory(st) {
+    const c = st.querySelector('.ov-xcol[data-col="story"]');
+    if (!c) return;
+    const was = c.getAttribute('data-fit') === 'snug';
+    if (was) c.removeAttribute('data-fit');
+    const over = c.scrollHeight - c.clientHeight;
+    const snug = over > 0 && over <= SLIVER;
+    if (snug) c.setAttribute('data-fit', 'snug');
   }
 
   /** The binding in the expanded form: the look's brackets and week band round the picked day where the month shows its
@@ -2685,10 +2758,14 @@
     /** What the address says of the page after the scenario: the expanded day, and its open file. */
     address(params) {
       const p = params || {};
+      // a day picked beside the month (after Escape, or a press): 'on/<day>', so that a reload keeps it (rulings-4 15)
+      if (!p.open && /^\d{4}-\d\d-\d\d$/.test(p.day || '')) return 'on/' + p.day;
       if (!p.open || !/^\d{4}-\d\d-\d\d$/.test(p.day || '')) return '';
       return 'day/' + p.day + (String(p.open).indexOf('file:') === 0 ? '/' + String(p.open).slice(5) : '');
     },
     fromAddress(rest) {
+      const on = /^on\/(\d{4}-\d\d-\d\d)\/?$/.exec(String(rest || ''));
+      if (on) { const dd = dayOf(on[1]); return dd && arrived(dd) ? { day: on[1] } : null; }
       const m = /^day\/(\d{4}-\d\d-\d\d)(?:\/([A-Za-z0-9_.-]+))?\/?$/.exec(String(rest || ''));
       if (!m) return null;
       const day = dayOf(m[1]);
@@ -2701,7 +2778,10 @@
 
     unmount() {
       doc.removeEventListener('keydown', onKey);
+      if (view.quietOff) view.quietOff();
+      view.quiet = false;
       if (view.markWatch) { view.markWatch.disconnect(); view.markWatch = null; }
+      if (view.snugWatch) { view.snugWatch.disconnect(); view.snugWatch = null; }
       if (view.watch) view.watch.disconnect();
       view.watch = null;
       view.line = null;

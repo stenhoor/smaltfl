@@ -12,7 +12,7 @@
  *             column's foot. Under it the facts about the file as a whole that passed, each a check to press with a
  *             short label: Columns (how many), Fresh (its export time), Scope (how many in scope). One that spoke leaves
  *             this line and stands among the checks that spoke.
- *   CHECKS    one scale, named once: "room used", the usual at the left, one line where a check speaks, solid and named
+ *   CHECKS    what spoke first, above the scale's head, the one that held leading (rulings-4 4); then one scale, named once: "room used", the usual at the left, one line where a check speaks, solid and named
  *             "holds" where crossing it holds the day, dashed and named "warns" where it only warns.
  *             The check Why draws beside the column (the file is the day's cause and the check is the day's lead check,
  *             State.cell(d).lead.check) first, as one compact row: its glyph, its name, an arrow toward Why, its number.
@@ -26,20 +26,18 @@
  *             Then two groups: the checks that passed with no figure in the record, one tick a check (one tab stop, the
  *             arrow keys between them, the name on hover, on focus and for a screen reader); the checks with nothing to
  *             judge, one button with the dotted ring, "11 not judged" and its reason ("file empty") where they share one.
- *   COLUMNS   the file's coded columns that Why does not draw, one line each: today's shares as one stacked bar on a
- *             true 0 to 100% scale with the usual's shares a thinner bar under it in the same order, every segment named
- *             (its label, its first letters where narrow, a key under the bar for the smallest), a bad value hatched, a
- *             written band's limit a tick, and the checks that judge the column pinned to its line. An empty file's
- *             line draws the usual at full strength and today's as a thin outline, "0 rows".
+ *   VALUES    every coded column, the finding's first, as many as the column holds (at most four, then "+N"): today
+ *             the thick bar, the usual the thin bar under it, each named at its left; every segment named over it where
+ *             it fits, else in the key under the bars; the checks that judge the column pinned to its row, one a check.
+ *             An empty file's today is a rose outline, "0 rows" (rulings-4 2, 3, 7).
  *   ROWS      only where the data carries rows for the day: the first rows in the file's own column order, a glyph for
  *             what each column is in its head, the cells of the finding marked (td[data-mark=bad]): a value that rose
  *             past its usual, the two cells of a pair found; never a value that fell. Two rows at the least, three at
  *             1920x1080, more where the column has room (whole rows only).
- *   MONTH     this file's month as bars of room used: a bar a day as high as the room its closest check used, the
- *             line across and named, a day that spoke past the line in its state's colour under its glyph (whatever
- *             check has a figure), days to come hollow, the day on show ringed; one tab stop, the arrow keys between the
- *             days, Enter or a press opens that day with this file. At most 180 px tall; its scale tops at the larger of
- *             1.25 times the line and the tallest bar (a bar further than 1.6 is cut at the top with a break).
+ *   MONTH     this file's month as bars of room used, the line across ("speaks"); a day that spoke runs to the top of
+ *             the scale and ends in the break, in its state's colour under its glyph (rulings-4 1); a day not judged
+ *             has its ring at the foot; the day on show framed, its neighbours' numerals hidden. One tab stop, the arrow
+ *             keys between the days, Enter or a press opens that day with this file.
  *   ABOUT     the panel's facts and details about the file (Panels.fileFacts, Panels.fileDetails), at the foot, opened
  *             from the head.
  *
@@ -93,12 +91,6 @@
   const GLYPH = { held: 's-paused', unusual: 's-unusual', notJudged: 's-notjudged', passed: 's-normal' };
   const spoke = (t) => t.state === 'held' || t.state === 'unusual';
   const rank = (t) => (t.state === 'held' ? 0 : t.state === 'unusual' ? 1 : 2);
-  /** A value's label in its first letters, for a segment too narrow for the whole: "Not assessed" NA, "Medium" Med. */
-  const lettersOf = (s) => { const w = String(s || '').trim().split(/\s+/).filter(Boolean); return w.length > 1 ? w.map((x) => x.charAt(0).toUpperCase()).join('').slice(0, 3) : w[0] && w[0].length <= 5 ? w[0] : String(s || '').slice(0, 3); };
-  // a segment names itself where it is wide enough; the width it needs, in steps the style sheet knows (evidence.css)
-  const FW = [40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 232, 264];
-  const SW = [28, 36, 44, 52, 60, 68];
-  const stepUp = (list, px) => list.find((x) => x >= px) || list[list.length - 1];
 
   /**
    * What the file's column and a table's column share: the open check, the rows of the checks, the groups, the scale's
@@ -115,16 +107,27 @@
       was.btn.setAttribute('aria-expanded', 'false');
       was.btn.removeAttribute('aria-controls');
       was.el.remove();
+      thaw(was.btn);
       open = null;
       opened[env.key] = null;
       if (focus) was.btn.focus({ preventScroll: true });
       return true;
     }
+    // opening a check never changes the pitch of the rows: each row keeps the height it had at rest while a box is open
+    // (read once, on the press; a redraw lays the rows out afresh)
+    const rowsOf = (btn) => { const sec = btn.closest('.' + X + '-checks'); return sec ? [...sec.querySelectorAll('.' + X + '-lanes > button, .' + X + '-spokes > button')] : []; };
+    function freeze(btn) {
+      if (!btn.isConnected) return;
+      const list = rowsOf(btn).filter((b) => b !== btn), hs = list.map((b) => b.offsetHeight);
+      list.forEach((b, i) => { if (hs[i] > 0) { b.style.height = hs[i] + 'px'; b.style.flex = 'none'; b.setAttribute('data-frozen', ''); } });
+    }
+    function thaw(btn) { rowsOf(btn).forEach((b) => { if (b.hasAttribute('data-frozen')) { b.style.height = ''; b.style.flex = ''; b.removeAttribute('data-frozen'); } }); }
     let seq = 0;
     function wire(btn, cid, make, anchorOf) {
       btn.setAttribute('aria-expanded', 'false');
       const show = () => {
         close(false);
+        freeze(btn);
         const el = make();
         el.id = X + '-d-' + String(env.key).replace(/[^a-z0-9]+/gi, '-') + '-' + (++seq);
         (anchorOf ? anchorOf() : btn).after(el);
@@ -137,32 +140,40 @@
       btn.addEventListener('click', () => { if (open && open.btn === btn) close(false); else show(); });
     }
     const checkBtn = (cls, t, attrs, kids) => h('button.' + X + '-' + cls, Object.assign({ type: 'button', 'data-act': 'check', 'data-check': t.id, 'data-state': t.state, 'data-tone': env.tone(t) }, attrs), kids);
-    const nameOf = (t, glyph) => h('span.' + X + '-name', null,
-      h('span.' + X + '-nmline', null, glyph ? h('span.' + X + '-g', null, Kit.icon(env.glyph(t), { size: 14 })) : null, h('span.' + X + '-nm', null, t.short)));
+    const nameOf = (t, glyph, tag) => h('span.' + X + '-name', null,
+      h('span.' + X + '-nmline', null, glyph ? h('span.' + X + '-g', null, Kit.icon(env.glyph(t), { size: 14 })) : null, h('span.' + X + '-nm', null, t.short), tag || null));
     const numOf = (v, ref) => h('span.' + X + '-num', null, h('b', null, v), ref ? h('span.' + X + '-ref', null, ref) : null);
 
     /** The check Why draws beside the column: one compact row, its glyph, its name, an arrow toward Why, its number. */
-    function whyRow(t, v, ref) {
-      return checkBtn('whyrow', t, { 'aria-label': t.short + ': ' + v + (ref ? ' ' + ref : '') + ', ' + (t.word || t.state) + '. Drawn in Why' },
+    function whyRow(t, v, ref, more) {
+      return checkBtn('whyrow', t, { 'aria-label': t.short + ': ' + v + (ref ? ' ' + ref : '') + (more ? ', and ' + more + ' more' : '') + ', ' + (t.word || t.state) + '. Drawn in Why' },
         [nameOf(t, true), h('span.' + X + '-towhy', { 'aria-hidden': 'true' }, Kit.icon('arrow-left', { size: 12 }), h('span', null, 'Why')),
-          h('span.' + X + '-num.' + X + '-num1', null, h('b', null, v), ref ? h('span.' + X + '-ref', null, ref) : null)]);
+          h('span.' + X + '-num.' + X + '-num1', null, h('b', null, v), ref ? h('span.' + X + '-ref', null, ref) : null, more ? h('span.' + X + '-plus', null, '+' + more) : null)]);
     }
-    /** A measured check on the shared scale: the room it used from the usual to its mark, the line, a break past it. */
+    /** A measured check on the shared scale: the room it used from the usual to its mark, the line, a break past it. A
+     *  whole-day test that stood aside (State's `aside`: past its line while louder checks named its columns) is drawn
+     *  past the line in ink, with no glyph. */
     function laneTrack(t, used, big) {
       const pos = at(used), far = used > 1.5, sp = spoke(t);
-      return h('span.' + X + '-track' + (big ? '.' + X + '-bigtrack' : ''), { 'aria-hidden': 'true' },
+      return h('span.' + X + '-track' + (big ? '.' + X + '-bigtrack' : ''), { 'aria-hidden': 'true', 'data-aside': t.aside ? 'true' : null },
         h('i.' + X + '-fill', { style: { width: Math.min(pos, PAST) + '%' } }),
         far ? h('i.' + X + '-fill.' + X + '-fill-far', { style: { left: FAR0 + '%', width: Math.max(0, pos - FAR0) + '%' } }) : null,
         far ? h('i.' + X + '-brk', { style: { left: BREAK + '%' } }) : null,
         h('i.' + X + '-line', { 'data-mode': t.mode, style: { left: LINE + '%' } }),
         h('i.' + X + '-mk', { style: { left: pos + '%' }, 'data-spoke': sp ? 'true' : null }, sp ? Kit.icon(env.glyph(t), { size: 12 }) : null));
     }
-    /** A lane: the check's name (and a band's subject under it), its track, the room used and the raw value under it. */
+    /** A lane: the check's name (and a band's subject under it), its track, the room used and the raw value against its
+     *  line on one line beside it; in a column under 520 px the raw value stands under the name, whole. */
     function laneRow(t, used, f) {
-      return checkBtn('lane' + (f.sub ? '.' + X + '-lane-sub' : ''), t, { 'aria-label': t.short + (f.sub ? ' ' + f.sub : '') + ': ' + roomPct(used) + ' of its room, ' + f.v + (f.ref ? ', ' + f.ref : '') + ', ' + (t.word || t.state) },
-        [nameOf(t, spoke(t)), h('span.' + X + '-trackbox', null, laneTrack(t, used, false)), f.sub ? h('span.' + X + '-subj', null, f.sub) : null,
-          h('span.' + X + '-num', null, h('b', null, roomPct(used)), h('span.' + X + '-ref', null, h('span', null, f.v), f.ref ? [' · ', h('span', null, f.ref)] : null))]);
+      const ref = () => h('span.' + X + '-ref', null, h('span', null, f.v), f.ref ? [' · ', h('span', null, f.ref)] : null);
+      return checkBtn('lane' + (f.sub ? '.' + X + '-lane-sub' : ''), t, { 'data-aside': t.aside ? 'true' : null,
+        'aria-label': t.short + (f.sub ? ' ' + f.sub : '') + ': ' + roomPct(used) + ' of its room, ' + f.v + (f.ref ? ', ' + f.ref : '') + ', ' + (t.aside ? 'stood aside' : (t.word || t.state)) },
+        [nameOf(t, spoke(t)), h('span.' + X + '-trackbox', null, laneTrack(t, used, false)),
+          h('span.' + X + '-under', null, f.sub ? h('span.' + X + '-subj', null, f.sub) : null, h('span.' + X + '-ulref', null, t.aside ? h('span.' + X + '-aside', null, 'aside') : null, ref())),
+          h('span.' + X + '-num', null, h('span.' + X + '-pctline', null, t.aside ? h('span.' + X + '-aside', null, 'aside') : null, h('b', null, roomPct(used))), ref())]);
     }
+    /** The longest raw value a lane says, in characters: the lanes' number column is as wide as it (one line each). */
+    const refChars = (f) => (f.v + (f.ref ? ' · ' + f.ref : '')).length;
     /** The open box's larger lane, with both ends of its scale in the check's unit. */
     function bigLane(t, used, ends) {
       return h('div.' + X + '-biglane', { 'data-tone': env.tone(t) }, laneTrack(t, used, true),
@@ -170,11 +181,16 @@
           known(ends[2]) ? h('span.' + X + '-endr', null, ends[2]) : null));
     }
     /** The scale's head: what the lanes measure, where the usual is, and what crossing the line does. */
+    /** The scale's head, directly over the first lane: "room used", the usual at the track's left, the one line named
+     *  "speaks" at its place, and one key for its two styles (solid through a check that holds, dashed through one
+     *  that warns) at the right. */
     function scaleHead(modes) {
       const legend = ['hold', 'warn'].filter((mo) => modes.has(mo)).map((mo) => h('span.' + X + '-key', { 'data-mode': mo }, h('i'), mo === 'hold' ? 'holds' : 'warns'));
       if (!legend.length) return null;
       return h('div.' + X + '-scale', { 'aria-hidden': 'true' },
-        h('span.' + X + '-eyebrow', null, 'Room used'), h('span.' + X + '-axis', null, h('span.' + X + '-usual', null, 'usual'), h('span.' + X + '-keys', { style: { '--at': LINE + '%' } }, legend)), h('span'));
+        h('span.' + X + '-eyebrow', null, 'Room used'),
+        h('span.' + X + '-axis', null, h('span.' + X + '-usual', null, 'usual'), h('span.' + X + '-speaks', { style: { left: LINE + '%' } }, 'speaks')),
+        h('span.' + X + '-keys', null, legend));
     }
     /** The checks that passed with no figure (a tick each) and those with nothing to judge (one button). */
     function groups(ticks, none, detailOf) {
@@ -221,29 +237,31 @@
         const top = s.state === 'toCome' ? null : o.usedOf(s);
         return { s, held, tone, top, spoke: held || s.state === 'unusual' };
       });
-      // the scale tops at the larger of 1.25 times the line and the tallest bar; a bar past 1.6 is cut with a break
-      const tallest = days.reduce((m, x) => Math.max(m, x.top && known(x.top.used) && x.top.used <= 1.6 ? x.top.used : x.spoke ? 1.15 : 0), 0);
+      // the scale tops at the larger of 1.25 times the line and the tallest bar of a day that did not speak (a bar past
+      // 1.6 is cut with a break). A day that spoke, held or unusual, runs to the top and ends in the break, whatever its
+      // figure: neither height is the holding check's figure, so two holds never read as a near and a far miss.
+      const tallest = days.reduce((m, x) => Math.max(m, !x.spoke && x.top && known(x.top.used) && x.top.used <= 1.6 ? x.top.used : 0), 0);
       const TOP = Math.max(1.25, tallest);
       const dayEls = days.map((x) => {
         const { s, tone, top } = x;
-        let used = top && known(top.used) ? top.used : null;
-        // a day that spoke stands past the line though no figure it has says so (a check with no figure spoke)
-        const lifted = x.spoke && !(used > 1);
-        if (x.spoke) used = Math.max(used || 0, 1.15);
-        const far = used !== null && used > TOP;
-        const hgt = used === null ? 0 : Math.max(2.5, Math.min(used, TOP) / TOP * 100);
+        const nj = s.state === 'notJudged';
+        let used = top && known(top.used) && !nj ? top.used : null;
+        const lifted = x.spoke && !(used > TOP);
+        const far = x.spoke || (used !== null && used > TOP);
+        const hgt = far ? 100 : used === null ? 0 : Math.max(2.5, Math.min(used, TOP) / TOP * 100);
         const g = glyph[s.state];
-        // a Monday's numeral, and the first's, unless it stands beside the day on show (whose numeral it would touch)
+        // a Monday's numeral, and the first's; the day on show's two neighbours never carry one (it would touch its frame)
         const near = Math.abs(Date.parse(s.d) - Date.parse(o.d)) === 864e5;
         const mon = !near && (new Date(s.d + 'T12:00:00Z').getUTCDay() === 1 || s.dom === 1);
-        const said = fmt.day(s.d) + (s.word ? ', ' + s.word : '') + (top && known(top.used) ? ', ' + (top.short || 'closest check') + ' used ' + Math.round(top.used * 100) + '% of its room' : '');
+        const said = fmt.day(s.d) + (s.word ? ', ' + s.word : '') + (top && known(top.used) && !nj ? ', ' + (top.short || 'closest check') + ' used ' + Math.round(top.used * 100) + '% of its room' : '');
         const b = h('button.' + X + '-day', { type: 'button', 'data-act': 'ev-day', 'data-d': s.d, 'data-tone': tone, 'data-here': s.d === o.d ? 'true' : null, 'data-mon': mon ? 'true' : null,
-          'data-spoke': x.spoke ? 'true' : null, 'data-lifted': lifted ? 'true' : null,
+          'data-near': near ? 'true' : null, 'data-spoke': x.spoke ? 'true' : null, 'data-lifted': lifted ? 'true' : null,
           tabindex: s.d === o.d ? '0' : '-1', disabled: s.state === 'toCome' ? true : null, 'aria-current': s.d === o.d ? 'date' : null, 'aria-label': said },
           h('span.' + X + '-plot', null,
-            s.state === 'toCome' ? h('i.' + X + '-come') : used === null ? h('i.' + X + '-nofig')
+            s.state === 'toCome' ? h('i.' + X + '-come') : used === null && !x.spoke ? (nj ? null : h('i.' + X + '-nofig'))
               : [h('i.' + X + '-mbar', { 'data-far': far ? 'true' : null, style: { height: hgt + '%' } }), far ? h('i.' + X + '-mcut') : null],
-            g ? h('span.' + X + '-mg', { style: { bottom: 'calc(' + Math.max(hgt, 0) + '% + 3px)' } }, Kit.icon(g, { size: 12 })) : null),
+            // a glyph over its bar; a day not judged has no bar, its ring at the foot
+            g ? h('span.' + X + '-mg', { 'data-foot': nj ? 'true' : null, style: { bottom: nj ? '0' : far ? 'calc(100% + 3px)' : 'calc(' + Math.max(hgt, 0) + '% + 3px)' } }, Kit.icon(g, { size: 12 })) : null),
           h('span.' + X + '-dom', null, String(s.dom)));
         Kit.tip(b, said);
         b.addEventListener('click', () => { if (s.d !== o.d && typeof o.openDay === 'function') o.openDay(s.d); });
@@ -307,15 +325,32 @@
       // the caps of evidence.css, which are larger in a tall window
       const tall = !!(root.matchMedia && root.matchMedia('(min-height: 1200px)').matches);
       [...sec.children].forEach((el) => {
-        if (el.classList.contains(X + '-whyrow')) cap += 36;
-        else if (el.classList.contains(X + '-scale')) cap += 32;
-        else if (el.classList.contains(X + '-groups')) cap += 48 + 40 * Math.max(0, el.children.length - 1);
-        else if (el.classList.contains(X + '-lanes')) [...el.children].forEach((b) => { cap += b.classList.contains(X + '-spoke-bare') ? 44 : b.classList.contains(X + '-spoke') ? (tall ? 210 : 150) : (tall ? 76 : 60); });
+        if (el.classList.contains(X + '-scale')) cap += 24;
+        else if (el.classList.contains(X + '-groups')) {
+          // one line where the two groups fit side by side (about 480 px in the narrowest column; any in a very wide
+          // window), else two: never less than they take, or the next part would be drawn over
+          const ticksN = el.querySelectorAll('.' + X + '-tick').length, why = el.querySelector('.' + X + '-gwhy');
+          const px = (ticksN ? 110 + 17 * ticksN : 0) + (el.querySelector('.' + X + '-nj') ? 170 + (why ? why.textContent.length * 8 : 0) : 0) + 12;
+          const wide = !!(root.matchMedia && root.matchMedia('(min-width: 2400px)').matches);
+          cap += 4 + (el.children.length > 1 && !wide && px > 480 ? 78 : 38);
+        }
+        // what spoke stands at its own height (a row and its picture's rows); the lanes grow, each to its cap
+        else if (el.classList.contains(X + '-spokes')) cap += 12, [...el.children].forEach((b) => { cap += b.classList.contains(X + '-whyrow') ? 34 : 40 + 30 * b.querySelectorAll('.' + X + '-bar, .' + X + '-mv').length + (b.querySelector('.' + X + '-ptrack') ? 16 : 0); });
+        else if (el.classList.contains(X + '-lanes')) [...el.children].forEach(() => { cap += tall ? 76 : 60; });
       });
       sec.style.setProperty('--cap', cap + 'px');
       return sec;
     }
-    return { capped, wire, close, checkBtn, nameOf, numOf, whyRow, laneTrack, laneRow, bigLane, scaleHead, groups, month, finish, rove, big, about };
+    /** The checks' section: what spoke (above the head), the head, the lanes, the groups; the lanes' number column as
+     *  wide as their longest raw value in the label face, so that none wraps. */
+    function checksSection(label, spokes, lanes, chars, modes, groupsEl) {
+      const sec = h('section.' + X + '-sec.' + X + '-checks', { 'data-sec': 'checks', 'aria-label': label,
+        style: chars ? { '--evx-num-w': Math.max(96, Math.min(260, Math.round(chars * 7.2 + 16))) + 'px' } : null },
+        spokes.length ? h('div.' + X + '-spokes', null, spokes) : null,
+        lanes.length ? scaleHead(modes) : null, lanes.length ? h('div.' + X + '-lanes', null, lanes) : null, groupsEl);
+      return capped(sec);
+    }
+    return { capped, wire, close, checkBtn, nameOf, numOf, whyRow, laneTrack, laneRow, refChars, bigLane, scaleHead, groups, month, finish, rove, big, about, checksSection };
   }
 
   // ======================================================================================== a file's column ====
@@ -365,6 +400,26 @@
     }
     /** A share moved, in points, signed: "−30 pt". */
     const pts = (g) => (g.share < g.expected ? MINUS : '+') + Math.round(Math.abs(known(g.by) ? g.by : g.share - g.expected) * 100) + ' pt';
+    /**
+     * The value Why leads with for a shares check, read as Why reads it (js/parts/why.js shareModel): the column the
+     * day's finding names (else the first the check found), the value the finding names first, else the one furthest
+     * from its usual; and how many other columns the check spoke of ("+1"). Tue Feb 20: Status, Open, −65 pt, +1.
+     */
+    function whyShare(t) {
+      const all = foundOf(t).filter((g) => known(g.share) && g.usual);
+      if (!all.length) return null;
+      const list = file.found || [];
+      const fnd = list.find((x) => x.of === id) || list[0] || null;
+      const cz = fnd && fnd.numbers && fnd.numbers.cause;
+      const part = fnd && fnd.numbers && fnd.numbers.part;
+      let col = cz && cz.columns ? cz.columns[0] : part && part.column ? part.column : null;
+      if (!col || !all.some((g) => g.column === col)) col = all[0].column;
+      const leadV = cz && cz.values ? String(cz.values[0]).toLowerCase() : null;
+      const gap = (g) => Math.abs(g.share < g.usual[0] ? g.share - g.usual[0] : g.share > g.usual[1] ? g.share - g.usual[1] : 0);
+      const isLead = (g) => (leadV !== null && String(g.value).toLowerCase() === leadV ? 1 : 0);
+      const inCol = all.filter((g) => g.column === col).sort((p, q) => isLead(q) - isLead(p) || gap(q) - gap(p));
+      return { g: inCol[0], more: new Set(all.map((g) => g.column)).size - 1 };
+    }
     const scopeHere = (s) => Math.max(0, s.inScope - s.missing) + (s.out || 0);
     /** The pair a pairs check found, by the values' labels: "Pass × Partial". */
     const pairName = (g) => (g.labels && g.labels[0] ? g.labels[0].join(' ' + TIMES + ' ') : (g.cells && g.cells[0] ? g.cells[0].join(' ' + TIMES + ' ') : ''));
@@ -495,7 +550,8 @@
         c.overruled && c.why ? h('p.' + X + '-why', null, c.why) : null,
         band ? null : pic,
         band,
-        lines.length ? h('ul.' + X + '-lines', null, lines.slice(0, 2).map(([k, s]) => h('li', { 'data-k': k }, s))) : null);
+        // an opened band is the band and its Change: no sentence after it
+        lines.length && !band ? h('ul.' + X + '-lines', null, lines.slice(0, 2).map(([k, s]) => h('li', { 'data-k': k }, s))) : null);
     }
 
     // ------------------------------------------------------------------------------------------ the head ----
@@ -528,7 +584,7 @@
       if (r) lanes.push({ t, r });
       else ticks.push(t);
     });
-    spokeTs.sort((a, b) => (a.t.id === whyCheck ? -1 : b.t.id === whyCheck ? 1 : 0) || rank(a.t) - rank(b.t) || (b.r ? b.r.used : -1) - (a.r ? a.r.used : -1));
+    spokeTs.sort((a, b) => rank(a.t) - rank(b.t) || (a.t.id === whyCheck ? -1 : b.t.id === whyCheck ? 1 : 0) || (b.r ? b.r.used : -1) - (a.r ? a.r.used : -1));
     lanes.sort((a, b) => b.r.used - a.r.used);
     // a check measured more than once (a band on each of two values) is pressed by its first lane; the others open the same
     const laneKey = (x) => 'lane:' + x.t.id + ':' + ((x.r.numbers && x.r.numbers.rule) || '');
@@ -548,158 +604,208 @@
     }
 
     // ------------------------------------------------------------------------------------ the checks ----
-    const rows = [];
+    // what spoke stands above the scale's head, the one that held first; a check that spoke on the room scale (a band,
+    // the whole day, told apart) is the first of the lanes under the head
+    const spokes = [], laneEls = [];
+    let chars = 0;
     spokeTs.forEach((x) => {
       const t = x.t, r = x.r, cid = 'spoke:' + t.id;
-      let btn;
+      let btn, into = spokes;
       if (t.id === whyCheck) {
-        let v = '', ref = '';
-        if (t.id === 'shares') { const g = foundOf(t).find((y) => known(y.share) && y.usual); v = g ? pts(g) : ''; ref = g ? g.label || g.value : ''; }
+        let v = '', ref = '', more = 0;
+        if (t.id === 'shares') { const w = whyShare(t); if (w) { v = pts(w.g); ref = w.g.label || w.g.value; more = w.more; } }
         else if (t.id === 'pairs') { const g = foundOf(t).find((y) => known(y.rows)); v = g ? fmt.n(g.rows) : ''; ref = g ? pairName(g) : ''; }
         else if (t.id === 'scope' && file.scope) { v = fmt.n(file.scope.missing); ref = 'missing'; }
         else if (t.id === 'amount') { v = fmt.n(file.rows); ref = noun; }
         else if (r) { const f = figOf(r); v = f.v; ref = f.ref; }
-        btn = B.whyRow(t, v, ref);
+        btn = B.whyRow(t, v, ref, more);
       } else if (t.id === 'amount' || t.id === 'scope' || t.id === 'pairs' || t.id === 'shares') {
-        // a check with its own honest picture
+        // a check with its own honest picture, on the lanes' columns: its name, its picture in the track's place, its
+        // number at the right edge with the others
         const pic = t.id === 'amount' ? rowsPic(t, false) : t.id === 'scope' ? scopePic(t, false) : t.id === 'pairs' ? pairPic(t, false) : sharesPic(t, false);
         let v = '', ref = '';
         if (t.id === 'amount') { v = fmt.n(file.rows); ref = noun; }
         else if (t.id === 'scope' && file.scope) { v = fmt.n(file.scope.missing); ref = 'missing'; }
         else if (t.id === 'pairs') { const g = foundOf(t).find((y) => known(y.rows)); v = g ? fmt.n(g.rows) : ''; ref = g ? pairName(g) : noun; }
         else { v = String(foundOf(t).filter((g) => g.kind === 'share').length); ref = 'moved'; }
-        btn = B.checkBtn('spoke' + (t.id === 'pairs' ? '.' + X + '-spoke-in' : ''), t, { 'aria-label': t.short + ': ' + v + ' ' + ref + ', ' + (t.word || t.state) },
-          [h('span.' + X + '-shead', null, B.nameOf(t, true), B.numOf(v, ref)), pic]);
+        btn = B.checkBtn('spoke.' + X + '-spoke-' + t.id, t, { 'aria-label': t.short + ': ' + v + ' ' + ref + ', ' + (t.word || t.state) },
+          t.id === 'amount' ? [B.nameOf(t, true), h('span.' + X + '-picbox', null, pic), B.numOf(v, ref)] : [B.nameOf(t, true), B.numOf(v, ref), pic]);
       } else if (r) {
-        btn = B.laneRow(t, r.used, figOf(r));
+        const f = figOf(r);
+        btn = B.laneRow(t, r.used, f);
+        chars = Math.max(chars, B.refChars(f));
+        into = laneEls;
       } else {
         // spoke, and the record has no figure: its glyph and its count
         const ev = checkOf(t.id).evidence || [];
         const g = foundOf(t)[0];
         const v = g && known(g.rows) ? fmt.n(g.rows) : String(ev.length || 1), ref = g && known(g.rows) ? noun : ev.length === 1 ? 'finding' : 'found';
         btn = B.checkBtn('spoke.' + X + '-spoke-bare', t, { 'aria-label': t.short + ': ' + v + ' ' + ref + ', ' + (t.word || t.state) },
-          [h('span.' + X + '-shead', null, B.nameOf(t, true), B.numOf(v, ref))]);
+          [B.nameOf(t, true), B.numOf(v, ref)]);
       }
       B.wire(btn, cid, () => detailOf(t, r));
-      rows.push(btn);
+      into.push(btn);
     });
+    // the first that held carries the largest number in the column
+    const firstHeld = spokes.find((b) => b.getAttribute('data-state') === 'held');
+    if (firstHeld) firstHeld.setAttribute('data-first', 'true');
     lanes.forEach((x) => {
-      const btn = B.laneRow(x.t, x.r.used, figOf(x.r));
+      const f = figOf(x.r);
+      const btn = B.laneRow(Object.assign({}, x.t, x.r.aside || x.t.aside ? { aside: x.r.aside || x.t.aside } : null), x.r.used, f);
+      chars = Math.max(chars, B.refChars(f));
       B.wire(btn, laneKey(x), () => detailOf(x.t, x.r));
-      rows.push(btn);
+      laneEls.push(btn);
     });
     // every check of State.tests once as its own button: a check measured twice keeps data-check on its first lane alone
     const seen = new Set();
-    rows.forEach((b) => { const c = b.getAttribute('data-check'); if (seen.has(c)) { b.setAttribute('data-act', 'check-also'); } seen.add(c); });
+    spokes.concat(laneEls).forEach((b) => { const c = b.getAttribute('data-check'); if (seen.has(c)) { b.setAttribute('data-act', 'check-also'); } seen.add(c); });
 
     const modes = new Set(spokeTs.filter((x) => x.r && x.t.id !== whyCheck).concat(lanes).map((x) => x.t.mode));
-    const scaleHead = B.scaleHead(modes);
     const groupsEl = B.groups(ticks, none, detailOf);
-    const checksSec = B.capped(h('section.' + X + '-sec.' + X + '-checks', { 'data-sec': 'checks', 'aria-label': 'Checks' },
-      rows.length && rows[0].classList.contains(X + '-whyrow') ? rows.shift() : null,
-      scaleHead, rows.length ? h('div.' + X + '-lanes', null, rows) : null, groupsEl));
+    const checksSec = B.checksSection('Checks', spokes, laneEls, chars, modes, groupsEl);
 
     // ----------------------------------------------------------------------------------- the columns ----
-    // a column Why draws beside it for this file is left out: never the same picture twice
-    const drawn = new Set();
+    // the file's values: every coded column, the ones the finding is about first (the column Why draws, the columns the
+    // told-apart test credits, the columns a check that spoke names), at most four, then "+N". A column the told-apart
+    // test credits that is not coded (Scanner) is drawn from what the test counted: today against the days compared.
+    const about = [];
+    const aboutAdd = (c) => { if (c && about.indexOf(c) < 0) about.push(c); };
+    let ap = null;
     if (ctx.cause) {
-      if (file.picture && file.picture.kind === 'mix' && file.picture.column) drawn.add(file.picture.column);
-      let ap = null;
-      try { ap = State.apart ? State.apart(d, id) : null; } catch (e) { ap = null; }
-      if (ap && ap.columns) ap.columns.forEach((c) => drawn.add(c.column));
-      if (lead && lead.numbers) {
-        if (lead.numbers.column) drawn.add(lead.numbers.column);
-        (lead.numbers.columns || []).forEach((c) => drawn.add(c.column || c));
-        (lead.numbers.top || []).forEach((tp) => (tp.columns || []).forEach((c) => drawn.add(c)));
+      if (file.picture && file.picture.kind === 'mix' && file.picture.column) aboutAdd(file.picture.column);
+      if (lead && lead.numbers) { aboutAdd(lead.numbers.column); (lead.numbers.columns || []).forEach((c) => aboutAdd(c.column || c)); }
+    }
+    try { ap = State.apart ? State.apart(d, id) : null; } catch (e) { ap = null; }
+    if (ap && ap.columns) ap.columns.forEach((c) => aboutAdd(c.column));
+    tests.forEach((t) => { if (spoke(t)) foundOf(t).forEach((f) => { aboutAdd(f.column); (f.columns || []).forEach(aboutAdd); }); });
+    const valueCols = (file.values || []).filter((c) => c.values && c.values.length).slice();
+    if (ap && ap.columns) ap.columns.forEach((c) => {
+      if (valueCols.some((x) => x.column === c.column) || !c.values || !c.values.length) return;
+      // today's share, and the days compared as its usual (their lowest to their highest share)
+      valueCols.push({ column: c.column, title: c.title, compared: true, values: c.values.filter((v) => known(v.share)).map((v) => {
+        const on = (v.on || []).map((x) => x.share).filter(known);
+        return { value: v.value, label: v.label, share: v.share, shareSaid: fmt.pct(v.share), usual: on.length ? [Math.min(...on), Math.max(...on)] : null };
+      }) });
+    });
+    // the checks that judge a column, pinned to its row, one a check: a band by its closest value, a value that may not
+    // stand (bad) by its share, a share that moved, a pair found
+    const pinsOf = {};
+    const pin = (col, t, v, lab) => { const l = pinsOf[col] = pinsOf[col] || []; if (!l.some((p) => p.t.id === t.id)) l.push({ t, v, lab }); };
+    const valuesT = tests.find((x) => x.id === 'values');
+    tests.forEach((t) => {
+      if (t.id === 'shares' && spoke(t)) {
+        const w = whyShare(t);
+        if (w) pin(w.g.column, t, pts(w.g), w.g.label || w.g.value);
+        foundOf(t).forEach((g) => { if (g.column && known(g.share) && g.usual) pin(g.column, t, pts(g), g.label || g.value); });
       }
-      tests.forEach((t) => {
-        if (t.id !== whyCheck || !t.numbers) return;
-        (t.numbers.top || []).forEach((tp) => (tp.columns || []).forEach((c) => drawn.add(c)));
-        (t.numbers.columns || []).forEach((c) => drawn.add(c.column));
-        foundOf(t).forEach((f) => { if (f.column) drawn.add(f.column); });
+      if (t.id === 'pairs' && spoke(t)) {
+        const g = foundOf(t).find((y) => y.columns && known(y.rows));
+        if (g) pin(g.columns.find((c) => !(pinsOf[c] || []).length) || g.columns[g.columns.length - 1], t, fmt.n(g.rows));
+      }
+    });
+    if (valuesT) {
+      room.filter((r) => r.check === 'values' && r.numbers && r.numbers.column).sort((p, q) => q.used - p.used)
+        .forEach((r) => pin(r.numbers.column, valuesT, fmt.pct(r.numbers.share), r.numbers.label));
+      (file.rules || []).filter((r) => r.kind === 'bad' && r.column && r.values).forEach((r) => {
+        const c = valueCols.find((x) => x.column === r.column);
+        if (!c) return;
+        const vs = c.values.filter((v) => r.values.indexOf(v.value) >= 0);
+        const share = vs.reduce((s, v) => s + (v.share || 0), 0);
+        pin(r.column, valuesT, fmt.pct(share), vs.length === 1 ? vs[0].label : 'bad');
       });
     }
-    // the checks that judge a column, pinned to its line: a band by its value, a share that moved, a pair found
-    const pinsOf = {};
-    const pin = (col, t, v, lab) => { (pinsOf[col] = pinsOf[col] || []).push({ t, v, lab }); };
-    const valuesT = tests.find((x) => x.id === 'values');
-    room.forEach((r) => { if (r.check === 'values' && r.numbers && r.numbers.column && valuesT) pin(r.numbers.column, valuesT, fmt.pct(r.numbers.share), r.numbers.label); });
-    tests.forEach((t) => {
-      if (t.id === 'shares' && spoke(t)) { const g = foundOf(t).find((y) => y.column && known(y.share)); if (g) pin(g.column, t, pts(g), g.label || g.value); }
-      if (t.id === 'pairs' && spoke(t)) { const g = foundOf(t).find((y) => y.columns && known(y.rows)); if (g) pin(g.columns.find((c) => !drawn.has(c)) || g.columns[0], t, fmt.n(g.rows)); }
-    });
     const mid = (v) => (Array.isArray(v.usual) ? (v.usual[0] + v.usual[1]) / 2 : 0);
-    const cols = (file.values || []).filter((c) => !drawn.has(c.column) && c.values && c.values.length).map((c) => {
+    // the room a segment's name needs, as the width of the values' section at which it fits: the bar is the section less
+    // the column's name and the words "today" and "usual" (evidence.css: 96 px names, 140 from 760 px, 76 under 440)
+    const NEED = [320, 360, 400, 440, 480, 520, 560, 600, 640, 680, 720, 760, 800, 880, 960, 1040, 1120, 1200, 1300, 1400];
+    const needOf = (px, w) => {
+      if (!(w > 0)) return 'never';
+      let c = px / w + 76 + 68;
+      if (c > 440) c = px / w + 96 + 68;
+      if (c >= 760) c = Math.max(760, px / w + 140 + 68);
+      const s = NEED.find((x) => x >= c);
+      return s ? String(s) : 'never';
+    };
+    const colsAll = valueCols.map((c) => {
       const col = columns.find((x) => x.name === c.column) || {};
-      const vals = c.values.filter((v) => (v.share || 0) > 0 || mid(v) > 0.0005).slice().sort((a, b) => mid(b) - mid(a));
+      const vals = c.values.filter((v) => (v.share || 0) > 0 || mid(v) > 0.0005).slice().sort((a, b) => mid(b) - mid(a) || (b.share || 0) - (a.share || 0));
       if (!vals.length) return null;
       const todaySum = vals.reduce((s, v) => s + (v.share || 0), 0), usualSum = vals.reduce((s, v) => s + mid(v), 0) || 1;
       const bad = new Set((col.bad || []).concat(vals.filter((v) => v.bad).map((v) => v.value)));
       const tone = file.tone === 'bad' ? 'bad' : file.tone === 'warn' ? 'warn' : 'ink';
       const empty = !(todaySum > 0);
-      // the bar that is named: today's shares, or the usual's where the file is empty
-      const shareOf = (v) => (empty ? mid(v) / usualSum : (v.share || 0) / todaySum);
+      // the segments named are today's; on an empty file, the usual's (today has none)
+      const nameShare = (v) => (empty ? mid(v) / usualSum : (v.share || 0) / todaySum);
       const saidOf = (v) => (empty ? fmt.pct(mid(v) / usualSum) : (v.shareSaid || fmt.pct(v.share)));
-      const small = [];
-      let x0 = 0;
-      const segs = vals.map((v, i) => {
-        const w = shareOf(v);
-        if (!(w > 0)) return null;
+      let x0 = 0, n0 = 0, u0 = 0;
+      const names = [], keys = [], segs = [], usual = [];
+      vals.forEach((v) => {
+        const w = (v.share || 0) / (todaySum || 1), wu = mid(v) / usualSum, wn = nameShare(v);
         const said = saidOf(v);
-        const full = v.label + ' ' + said, short = lettersOf(v.label) + ' ' + said;
-        // a value under a tenth has no room in the bar at a phone's width: it is named in the key under the bar
-        const inKey = w < 0.1;
-        if (inKey) small.push({ v, said, i });
-        const seg = h('div.' + X + '-seg.' + X + '-s' + Math.min(i, 4), { 'data-bad': bad.has(v.value) ? 'true' : null, 'data-off': !empty && v.off ? tone : null, 'data-fw': stepUp(FW, full.length * 7 + 12), 'data-sw': stepUp(SW, short.length * 7 + 10),
-          style: { left: pc(x0), width: pc(w) }, title: v.label + ': ' + said + (v.usualSaid ? ' · usual ' + v.usualSaid : '') },
-          inKey ? null : [h('span.' + X + '-segfull', null, v.label + ' ', h('b', null, said)), h('span.' + X + '-segshort', null, lettersOf(v.label) + ' ', h('b', null, said)), h('span.' + X + '-segtiny', null, lettersOf(v.label))]);
-        v._at = x0; x0 += w;
-        return seg;
+        // an empty file's names are the usual's: in the key under the usual's bar, never over today's outline
+        const need = empty ? 'never' : needOf((v.label.length + said.length + 1) * 7 + 14, wn);
+        const k = { 'data-bad': bad.has(v.value) ? 'true' : null };
+        if (!empty && w > 0) segs.push(h('i.' + X + '-seg', Object.assign({ 'data-off': v.off ? tone : null, style: { left: pc(x0), width: pc(w) }, title: v.label + ': ' + said + (v.usualSaid ? ' · usual ' + v.usualSaid : '') }, k)));
+        if (wu > 0) usual.push(h('i.' + X + '-useg', Object.assign({ style: { left: pc(u0), width: pc(wu) } }, k)));
+        if (wn > 0) {
+          // its name over its segment where the section is wide enough; else in the key under the bars
+          names.push(h('div.' + X + '-sname', { 'data-need': need, style: { left: pc(n0), width: pc(wn) } }, v.label + ' ', h('b', null, said)));
+          keys.push(h('div.' + X + '-sk', { 'data-need': need }, h('i', k), v.label + ' ', h('b', null, said)));
+        }
+        v._at = empty ? null : x0;
+        x0 += w; u0 += wu; n0 += wn;
       });
-      let u0 = 0;
-      const usual = empty ? null : vals.map((v, i) => { const w = mid(v) / usualSum; const seg = w > 0 ? h('i.' + X + '-useg.' + X + '-s' + Math.min(i, 4), { 'data-bad': bad.has(v.value) ? 'true' : null, style: { left: pc(u0), width: pc(w) } }) : null; u0 += w; return seg; });
       // a written band's limit: a tick where that value's share would reach it
       const limits = !empty ? (file.rules || []).filter((r) => r.kind === 'band' && r.column === c.column && r.numbers && r.values).map((r) => {
         const v = vals.find((y) => r.values.indexOf(y.value) >= 0);
         return v && known(v._at) && v._at + r.numbers.high <= 1 ? h('i.' + X + '-limit', { style: { left: pc(v._at + r.numbers.high) }, title: r.says }) : null;
       }) : [];
-      const mine = pinsOf[c.column] || [];
-      const twice = (p) => mine.filter((q) => q.t.id === p.t.id).length > 1;
-      const pins = mine.map((p) => {
+      // a check with nothing to judge (an empty file's) pins nothing: there is no figure to pin
+      const pins = (pinsOf[c.column] || []).filter((p) => p.t.state !== 'notJudged' && p.t.state !== 'notArrived').map((p) => {
         const b = h('button.' + X + '-pin.' + X + '-chip', { type: 'button', 'data-act': 'check-pin', 'data-check': p.t.id, 'data-tone': toneOf(p.t), tabindex: '-1', 'aria-label': p.t.short + (p.lab ? ' ' + p.lab : '') + ' ' + p.v },
-          Kit.icon(GLYPH[p.t.state] || 's-normal', { size: 12 }), h('span.' + X + '-flab', null, p.t.short), p.lab && twice(p) ? h('span.' + X + '-plab', null, p.lab) : null, h('b', null, p.v));
+          Kit.icon(GLYPH[p.t.state] || 's-normal', { size: 12 }), p.lab && p.t.id === 'values' ? h('span.' + X + '-plab', null, p.lab) : h('span.' + X + '-flab', null, p.t.short), h('b', null, p.v));
         b.addEventListener('click', () => { const main = checksSec.querySelector('[data-act="check"][data-check="' + p.t.id + '"]'); if (main) { main.click(); main.focus({ preventScroll: true }); } });
         return b;
       });
-      const score = vals.some((v) => v.off) ? 2 : pins.length ? 1 : 0;
-      // under the bar, one row: the smallest values named, then the checks pinned to the column
-      const key = small.length || pins.length ? h('div.' + X + '-segkey', null, small.map((s) => h('span.' + X + '-sk', { 'aria-hidden': 'true' }, h('i.' + X + '-s' + Math.min(s.i, 4), { 'data-bad': bad.has(s.v.value) ? 'true' : null }), s.v.label + ' ', h('b', null, s.said))), pins) : null;
       const said = c.title + ': ' + (empty ? '0 ' + noun + '; usually ' : '') + vals.map((v) => v.label + ' ' + saidOf(v)).join(', ');
-      const el = h('div.' + X + '-col', { 'data-col': c.column, 'data-empty': empty ? 'true' : null },
-        h('span.' + X + '-colname', { title: c.means || c.title }, h('span', null, c.title), empty ? null : h('span.' + X + '-ulab', { 'aria-hidden': 'true' }, 'usual')),
+      const el = h('div.' + X + '-col', { 'data-col': c.column, 'data-empty': empty ? 'true' : null, 'data-compared': c.compared ? 'true' : null },
+        h('span.' + X + '-colname', { title: col.means || c.title }, c.title),
+        h('div.' + X + '-names', { 'aria-hidden': 'true' }, names),
+        h('span.' + X + '-tag.' + X + '-tag-t', { 'aria-hidden': 'true' }, 'today'),
         empty
-          ? h('div.' + X + '-stack', null, h('div.' + X + '-today.' + X + '-uslab', { role: 'img', 'aria-label': said }, segs), key, h('div.' + X + '-zero', { 'data-tone': now ? 'bad' : null }, h('span', null, '0 ' + noun)))
-          : h('div.' + X + '-stack', null, h('div.' + X + '-today', { role: 'img', 'aria-label': said }, segs, limits), h('div.' + X + '-usualbar', { 'aria-hidden': 'true' }, usual), key),
-        null);
-      return { el, score };
-    }).filter(Boolean).map((x, i) => Object.assign(x, { i })).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 4);
-    const colsSec = cols.length ? h('section.' + X + '-sec.' + X + '-cols', { 'data-sec': 'columns', 'aria-label': 'Columns' },
-      // an empty file's line reads the other way up (the usual named, today an outline): its key says so
-      cols.some((x) => x.el.hasAttribute('data-empty')) ? h('div.' + X + '-eyebrow', null, 'Values', h('span.' + X + '-keyd', { 'aria-hidden': 'true' }, h('i.' + X + '-kz'), 'today', h('i.' + X + '-kt'), 'usual')) : null,
+          ? h('div.' + X + '-today.' + X + '-zero', { role: 'img', 'aria-label': said, 'data-tone': now ? 'bad' : null }, h('span', null, '0 ' + noun))
+          : h('div.' + X + '-today', { role: 'img', 'aria-label': said }, segs, limits),
+        h('span.' + X + '-tag.' + X + '-tag-u', { 'aria-hidden': 'true' }, c.compared ? 'days' : 'usual'),
+        h('div.' + X + '-usualbar', { 'aria-hidden': 'true' }, usual),
+        keys.length || pins.length ? h('div.' + X + '-segkey', null, h('div.' + X + '-sks', { 'aria-hidden': 'true' }, keys), pins) : null);
+      return { el, column: c.column };
+    }).filter(Boolean);
+    const rankCol = (x) => { const i = about.indexOf(x.column); return i < 0 ? 99 : i; };
+    const colsSorted = colsAll.map((x, i) => Object.assign(x, { i })).sort((a, b) => rankCol(a) - rankCol(b) || a.i - b.i);
+    const cols = colsSorted.slice(0, 4), restN = colsSorted.length - cols.length;
+    // "+N": the columns not drawn (a short window draws three, so it says one more there)
+    const colsSec = cols.length ? h('section.' + X + '-sec.' + X + '-cols', { 'data-sec': 'columns', 'aria-label': 'Values' },
+      h('div.' + X + '-eyebrow', null, 'Values', h('span.' + X + '-more.' + X + '-colmore', null, restN > 0 ? '+' + restN : '')),
       cols.map((x, i) => { x.el.setAttribute('data-n', String(i)); return x.el; })) : null;
 
     // --------------------------------------------------------------------------------- its first rows ----
     let rowsSec = null;
-    const sm = file.sample;
+    let sm = file.sample, kept = null;
+    // an empty file has no rows to show: the rows readers see meanwhile (the day's version they keep), named by its day
+    if (sm && sm.rows && !sm.rows.length && file.readers && file.readers.day && file.readers.day !== d) {
+      let was = null;
+      try { was = State.file(id, file.readers.day); } catch (e) { was = null; }
+      if (was && was.sample && was.sample.rows && was.sample.rows.length && was.sample.columns) { sm = was.sample; kept = file.readers; }
+    }
     if (sm && sm.rows && sm.rows.length && sm.columns) {
       // the cells of the finding: a value that rose past its usual, and the two cells of a pair found (never a value
       // that fell: it is what is missing, not what is wrong in a row)
       const hot = {};
       const add = (col, v) => { (hot[col] = hot[col] || new Set()).add(String(v)); };
-      (file.values || []).forEach((c) => c.values.forEach((v) => { if (v.off && Array.isArray(v.usual) && v.share > v.usual[1]) add(c.column, v.value); }));
+      if (!kept) (file.values || []).forEach((c) => c.values.forEach((v) => { if (v.off && Array.isArray(v.usual) && v.share > v.usual[1]) add(c.column, v.value); }));
       const pairs = [];
       tests.forEach((t) => {
-        if (!spoke(t)) return;
+        if (kept || !spoke(t)) return;
         foundOf(t).forEach((f) => {
           if (f.kind !== 'pair' && f.column && known(f.value) && !(known(f.share) && f.usual && f.share < f.usual[0])) add(f.column, f.value);
           if (f.kind === 'pair' && f.columns && f.cells) f.cells.slice(0, 1).forEach((cell) => pairs.push({ cols: f.columns, cell }));
@@ -709,14 +815,21 @@
       let take = sm.columns.map((name, k) => ({ k, c: columns.find((x) => x.name === name) || { name, title: name } }));
       if (take.length > 5) { const keep = take.filter((x) => x.c.role !== 'text'); take = (keep.length >= 4 ? keep : take).slice(0, 6); }
       const short = (v, c) => (c.role === 'date' && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v) ? v.slice(5, 10) + ' ' + v.slice(11, 16) : v);
-      const widthOf = (x) => Math.max(4, Math.min(16, Math.max(String(x.c.title).length + 2, ...sm.rows.slice(0, 8).map((r) => String(short(String(r[x.k]), x.c)).length))));
-      const tmpl = take.map((x) => 'minmax(0, ' + widthOf(x) + 'fr)').join(' ');
+      // each column as wide as what it holds (its head with its glyph, its widest cell), in characters of the mono face;
+      // what is left stands after the last column, so that no gap opens between two columns
+      const cellOf = (x) => Math.max(...sm.rows.slice(0, 8).map((r) => String(short(String(r[x.k]), x.c)).length + 1));
+      const widthOf = (x) => Math.max(4, Math.min(24, Math.max(String(x.c.title).length + 3, cellOf(x))));
+      // where the table is narrower than its columns ask for, a column gives way no further than its widest cell (a
+      // value is never cut: "2024-02-…" says nothing) and nine characters of its head
+      const floorOf = (x) => Math.min(widthOf(x), Math.max(cellOf(x), Math.min(String(x.c.title).length + 3, 9)));
+      const tracks = (list, least) => list.map((x) => 'minmax(' + (least ? least(x) + 'ch' : '0') + ', ' + widthOf(x) + 'ch)').join(' ') + ' minmax(0, 1fr)';
+      const tmpl = tracks(take, floorOf);
       // in a narrow column (a phone) four columns: the key, the ones a finding marks, then the rest in order
       const marked = new Set(Object.keys(hot).concat(...pairs.map((p) => p.cols)));
       const pick = take.filter((x) => x.c.role === 'key').concat(take.filter((x) => x.c.role !== 'key' && marked.has(x.c.name)), take.filter((x) => x.c.role !== 'key' && !marked.has(x.c.name))).slice(0, 4);
       const narrow = take.filter((x) => pick.indexOf(x) >= 0);
       const wide = (x) => (pick.indexOf(x) < 0 ? 'true' : null);
-      const tmplNarrow = narrow.map((x) => 'minmax(0, ' + widthOf(x) + 'fr)').join(' ');
+      const tmplNarrow = tracks(narrow);
       const tone = now ? 'bad' : file.tone === 'warn' ? 'warn' : 'ink';
       const rowEls = sm.rows.slice(0, 8).map((row) => h('tr', { role: 'row' }, take.map((x) => {
         const v = String(row[x.k]);
@@ -743,8 +856,8 @@
           if (said !== last && n) { last = said; count.textContent = said; }
         }).observe(box);
       }
-      rowsSec = h('section.' + X + '-sec.' + X + '-rowsec', { 'data-sec': 'rows', 'aria-label': 'First rows' },
-        h('div.' + X + '-eyebrow', null, 'Rows', count), box);
+      rowsSec = h('section.' + X + '-sec.' + X + '-rowsec', { 'data-sec': 'rows', 'data-seen': kept ? kept.day : null, 'aria-label': kept ? 'The rows readers see, ' + kept.label : 'First rows' },
+        h('div.' + X + '-eyebrow', null, 'Rows', kept ? h('span.' + X + '-seen', null, Kit.icon('eye', { size: 12 }), 'readers see ' + kept.label) : null, count), box);
     }
 
     // --------------------------------------------------------------------------------------- its month ----
@@ -761,8 +874,50 @@
     // --------------------------------------------------------------------------------------- together ----
     const all = h('div.' + X, { 'data-now': now ? 'true' : null, 'data-calm': tests.some(spoke) ? null : 'true' },
       head, factsEl, checksSec, colsSec, rowsSec, histSec, ab.sec);
+    if (colsSec) fitColumns(colsSec, cols.map((x) => x.el), restN, all);
     return B.finish(all);
   };
+
+  /**
+   * The file's values, as many as its column holds at rest: where the column would scroll, the last are left out (the
+   * finding's own stand first, so they stay) and "+N" says how many. Read when the column's size changes and only
+   * then: what is left out changes the values' height, never the column's, so it comes to rest at once. A check
+   * opened is not counted (the column may scroll while one is open).
+   */
+  function fitColumns(sec, els, restN, all) {
+    if (!root.ResizeObserver) return;
+    const more = sec.querySelector('.' + X + '-colmore');
+    let key = '', sc = null;
+    const fit = () => {
+      if (!sec.isConnected || !sc) return;
+      const k = sc.clientWidth + 'x' + sc.clientHeight;
+      if (k === key) return;
+      key = k;
+      els.forEach((e) => { e.hidden = false; });
+      const det = sc.querySelector('[data-part="evidence"] .' + X + '-detail');
+      let over = sc.scrollHeight - sc.clientHeight - (det ? det.offsetHeight + 14 : 0);
+      let n = els.length;
+      while (over > 0 && n > 1) { n--; over -= els[n].offsetHeight + 12; els[n].hidden = true; }
+      const left = restN + els.length - n;
+      if (more) more.textContent = left > 0 ? '+' + left : '';
+    };
+    const ro = new root.ResizeObserver(() => {
+      if (!sc) {
+        sc = sec.closest('.ov-xcol');
+        if (!sc) { ro.disconnect(); return; }
+        ro.disconnect();
+        ro.observe(sc);
+        return;
+      }
+      // drawn again since: this column is gone
+      if (!sec.isConnected) { ro.disconnect(); return; }
+      fit();
+    });
+    ro.observe(sec);
+    // the faces' widths and heights are known once they have loaded: fit once more then
+    if (root.document && root.document.fonts && root.document.fonts.ready) root.document.fonts.ready.then(() => { key = ''; fit(); });
+    void all;
+  }
 
   // ============================================================================ a table's or a step's column ====
   /**
@@ -806,10 +961,9 @@
     };
     let learned = [];
     try { learned = State.learned ? State.learned(node.id, date) || [] : []; } catch (e) { learned = []; }
-    const nothingHere = (t) => t.state === 'notJudged' || (t.state === 'passed' && !!t.why && !t.numbers);
     const tests = learned.filter((t) => t.state !== 'off' && t.mode !== 'off').map((t) => Object.assign({}, t, {
       short: State.checkShort(t.id) || upper(t.plain), mode: t.mode || 'warn',
-      state: nothingHere(t) ? 'notJudged' : t.state === 'refused' ? 'held' : t.state, nothing: nothingHere(t) ? (t.nothing || t.why) : null }));
+      state: t.state === 'refused' ? 'held' : t.state, nothing: t.state === 'notJudged' ? (t.nothing || t.why || null) : null }));
     ((step && step.rules) || []).forEach((r) => tests.push({ id: 'rule:' + (r.check || r.name), kind: 'written', mode: 'hold', state: 'passed', word: 'Passed',
       short: (r.name || r.check || 'Rule').split(/\s+/).slice(0, 3).join(' '), plain: r.check || r.name, code: r.check || null }));
     const foundOf = (t) => (t.numbers && t.numbers.found) || [];
@@ -847,30 +1001,30 @@
     });
     lanes.sort((a, b) => b.used - a.used);
     spokeTs.sort((a, b) => rank(a.t) - rank(b.t));
-    const rows = [];
+    // what spoke above the scale's head (the test Why draws first, as its compact row), the lanes under it
+    const spokes = [], laneEls = [];
+    let chars = 0;
     whyTs.forEach((t) => {
       const g = foundOf(t).find((x) => known(x.share) && x.usual);
       const f = known(roomOf(t)) ? figOf(t) : null;
       const btn = B.whyRow(t, g ? pts(g) : f ? f.v : '', g ? g.label || g.value : f ? f.ref : '');
       B.wire(btn, 'why:' + t.id, () => detailOf(t));
-      rows.push(btn);
+      spokes.push(btn);
     });
     spokeTs.concat(lanes).forEach((x) => {
       const t = x.t;
       let btn;
-      if (known(x.used)) btn = B.laneRow(t, x.used, figOf(t));
+      if (known(x.used)) { const f = figOf(t); btn = B.laneRow(t, x.used, f); chars = Math.max(chars, B.refChars(f)); laneEls.push(btn); }
       else {
         const g = foundOf(t).find((y) => known(y.share) && y.usual);
         btn = B.checkBtn('spoke.' + X + '-spoke-bare', t, { 'aria-label': t.short + ', ' + (t.word || t.state) },
-          [h('span.' + X + '-shead', null, B.nameOf(t, true), B.numOf(g ? pts(g) : String(foundOf(t).length || 1), g ? g.label || g.value : 'found'))]);
+          [B.nameOf(t, true), B.numOf(g ? pts(g) : String(foundOf(t).length || 1), g ? g.label || g.value : 'found')]);
+        spokes.push(btn);
       }
       B.wire(btn, 'lane:' + t.id, () => detailOf(t));
-      rows.push(btn);
     });
     const modes = new Set(spokeTs.filter((x) => known(x.used)).concat(lanes).map((x) => x.t.mode));
-    const why1 = rows.length && rows[0].classList.contains(X + '-whyrow') ? rows.shift() : null;
-    const checksSec = B.capped(h('section.' + X + '-sec.' + X + '-checks', { 'data-sec': 'checks', 'aria-label': 'Its checks' },
-      why1, B.scaleHead(modes), rows.length ? h('div.' + X + '-lanes', null, rows) : null, B.groups(ticks, none, detailOf)));
+    const checksSec = B.checksSection('Its checks', spokes, laneEls, chars, modes, B.groups(ticks, none, detailOf));
 
     // its state, and its facts: its rows against their usual (the record's own figure for it), its contract
     const rowsN = lead && lead.about && lead.about.id === node.id && lead.numbers ? lead.numbers : null;

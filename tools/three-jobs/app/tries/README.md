@@ -93,9 +93,12 @@ Every part: `h` (the page's element helper: `h('div.my-x', { 'data-x': 1 }, chil
   day (to the right of Monday to Thursday, to the left of Friday to Sunday, its top at the cell's top), so it never
   covers the week above.
 - `figure` (not a wrapper: a helper the page asks for its rail's list of the days that needed a look, at 1920): `{ State,
-  App, day, cell }`; return `{ name, num }`, the lead's short name and one short number with its unit. The page's own
-  day cell (`js/parts/cell.js`) gives the hover card's figure, so the list and the card never disagree. Null leaves the
-  file's short name alone, with no number.
+  App, day, cell }`; return `{ name, num }`: the short name of what the day's headline is about and the one figure that
+  headline is about, one kind of thing a row (round 5 rulings-4 14): a count as its number and noun (`0 rows`,
+  `815 repeats`), a share as how far it stands from its usual in points (`−32 pt`, `+20 pt`; just at its edge, the share
+  itself), a learned test as its short name (`told apart`, `whole day`). Never a raw score, never a check's sentence,
+  never a fallback picture's figure (Tue Feb 20 once read `0 rows` for a file of 7,847 rows). The page's own day cell
+  (`js/parts/cell.js`) gives it from State.cell's lead. A `num` of null leaves the short name alone.
 
 Every number you show comes from `State`, never typed in. A learned test's own figures are in `cause.file.found` (each
 finding's `checks` names the check, `cause.file.checks` says which are `learned` and their `state`).

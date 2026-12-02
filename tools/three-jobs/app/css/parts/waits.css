@@ -50,6 +50,8 @@ button.wd-t-held:hover { box-shadow: 0 0 0 1px var(--ink-2); }
 .wd-reach { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .wd-reach > .wd-prod { align-self: center; }
 .wd-arr { display: flex; align-items: center; flex: none; }
+/* the pipeline and its arrow as one piece: the arrow points from the pipeline's middle wherever the piece stands */
+.wd-lead { display: flex; align-items: center; gap: inherit; flex: none; min-width: 0; }
 .wd-arr-svg { display: block; fill: none; stroke: var(--muted); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
 
 .wd-pipe { display: flex; flex-direction: column; gap: 2px; flex: none; min-width: 0; }
@@ -306,13 +308,27 @@ button.wd-dash:hover .wd-dword { color: var(--ink-2); text-decoration: underline
    larger, the named tables at 15 px. Drawn from the part's own width by the style sheet alone (a container query), so
    nothing is measured and nothing can swing. Across the column at any height; larger only in a window tall enough
    (1150 px), where the column has the room under it */
-@container wd (min-width: 640px) {
-  .wd-reach { gap: 8px; }
+/* a column of 440 px or more (the open day's story column at 1410 px): the product's box takes the room the pipeline
+   leaves, its held tables named at 13 px in columns with air between them, and its foot clear of the dashboard's line */
+@container wd (min-width: 440px) {
   .wd-prod, .wd-past .wd-prod { flex: 1 1 auto; max-width: none; }
+  .wd-prod { padding-bottom: 8px; gap: 4px; }
+  .wd-named { padding: 4px 8px 6px; gap: 2px; }
+  .wd-named .wd-nlist { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); column-gap: 12px; row-gap: 4px; }
+  .wd-named .wd-nrow { grid-column: auto; grid-template-columns: 8px minmax(0, 1fr); column-gap: 6px; }
+  .wd-nname { font-size: var(--t-13); line-height: 16px; }
+  .wd-dash { line-height: 16px; }
+}
+/* 640 px or more (the open day's story column): the pipeline's boxes at the top of the reach, level with the product's
+   box, never centred against it with room above them */
+@container wd (min-width: 640px) {
+  .wd-reach { gap: 8px; align-items: flex-start; }
+  .wd-reach > .wd-prod { align-self: stretch; }
+  .wd-named .wd-nlist { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 }
 @media (min-height: 1150px) {
 @container wd (min-width: 640px) {
-  .wd-reach { gap: 10px; align-items: center; }
+  .wd-reach { gap: 10px; align-items: flex-start; }
   .wd-arr-svg { width: 22px; height: 14px; }
   .wd-pipe, .wd-two .wd-pipe { display: grid; grid-template-columns: auto auto; align-items: start; gap: 6px; }
   .wd-box, .wd-two .wd-box { gap: 6px; padding: 7px 10px 9px; }
@@ -333,6 +349,9 @@ button.wd-dash:hover .wd-dword { color: var(--ink-2); text-decoration: underline
   .wd-nrow .wd-t, .wd-band .wd-t, .wd-fresh .wd-t, .wd-rest .wd-t { width: 12px; height: 15px; }
   .wd-nname { font-size: var(--t-15); line-height: 20px; }
   .wd-dg { width: 14px; height: 14px; }
+  /* the held tables in columns across the box, as a day that went out names its tables */
+  .wd-named .wd-nlist { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 18px; row-gap: 6px; }
+  .wd-named .wd-nrow { grid-column: auto; grid-template-columns: 12px minmax(0, 1fr); column-gap: 10px; }
   .wd-band { gap: 5px; padding: 4px 8px; }
   .wd-went { gap: 8px; padding-left: 12px; }
   .wd-wcount .wd-g { width: 14px; height: 14px; }

@@ -31,6 +31,8 @@
 .wa-rows { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-12); color: var(--ink-2); }
 .wa-rows[hidden] { display: none; }
 .wa-rows b { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* its name, so that the number is never bare (rulings-4, 8) */
+.wa-rows-k { font-family: var(--lk-label); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .wa-spark { flex: none; display: block; }
 
 /* what is drawn: the check's short name, with its state's shape */
@@ -262,6 +264,8 @@
 .wa-uband { fill: var(--lk-data-strong, var(--ink-2)); }
 .wa-dayring { fill: none; stroke: var(--ink); stroke-width: 1.75; }
 .wa-cap-ink { fill: var(--ink-2); }
+/* a row that says nothing moved: a tick (rulings-4, 10) */
+.wa-ok { fill: none; stroke: var(--ink-2); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .wa-thresh-strong { stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 5 3; }
 .wa-hump { fill: rgb(var(--lk-data-rgb, var(--ink-rgb)) / .18); }
 .wa-hump-edge { fill: none; stroke: var(--lk-data-strong, var(--ink-2)); stroke-width: 1.25; stroke-linejoin: round; }

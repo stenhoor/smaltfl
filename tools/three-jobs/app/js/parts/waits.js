@@ -18,9 +18,10 @@
  * held tile and their count, the dim tile and the count of the rest, the second a button to what went out); they add up
  * to the forty tiles drawn. No count at the reach's end. Inside the product, what readers lose and who notices:
  *   - where the window is 940 px tall or more, the held tables NAMED: each a row, its pause tile, its name (the record's,
- *     12 px), a small screen after it where the posture dashboard reads it (State.impact(d).outputs[].dashboard); under
- *     the tag of the day readers still have ("Tue 26", titled "Readers still see Tue Mar 26"). No row counts on the screen
- *     (a table's size, not what readers lose): they stay in each row's title and accessible name;
+ *     12 px; larger in a wide column, below), a small screen after it where the posture dashboard reads it
+ *     (State.impact(d).outputs[].dashboard); under the tag of the day readers still have ("Tue 26", titled "Readers
+ *     still see Tue Mar 26"). No row counts on the screen (a table's size, not what readers lose): they stay in each
+ *     row's title and accessible name;
  *   - below that height, the held tables as tiles on one rose band, its tag (the readers' day) at its left;
  *   - under the band, on their own line, the tables that went out: a small tick, then their dim tiles, no number;
  *   - then one line of what the posture dashboard shows meanwhile, from the record only: the screen, "Dashboard", the
@@ -40,10 +41,13 @@
  * screen where it reads them, no row counts (they are in each row's title), the day's finding marked with the day's
  * glyph where the record names an output drawn (wentOut, below).
  *
- * A WIDE COLUMN (the whole page's ruling 19): where the part is 640 px wide or more (the expanded day's story column),
- * the style sheet alone grows it before room is left empty under it: the product's box across the column; in a window
- * 1150 px tall or more, larger tiles and names, a day decided naming every table of the product in columns
- * (.wd-wnamed), and a day that went out drawing its roomy form (never on a day with no finding: data-calm on .wd-out).
+ * A WIDE COLUMN (the whole page's rulings 19; round two's 19): the style sheet alone grows it by the part's own width
+ * before room is left empty under it. From 440 px (the expanded day at 1410 px) the product's box takes the room the
+ * pipeline leaves, its held tables named at 13 px in columns, its foot clear of the dashboard's line. From 640 px the
+ * pipeline (its boxes and arrow one piece, .wd-lead) stands at the top of the reach, level with the product's box; in
+ * a window 1150 px tall or more, larger tiles, the held tables named at 15 px in columns across the box, a day decided
+ * naming every table of the product in columns (.wd-wnamed), and a day that went out drawing its roomy form (never on
+ * a day with no finding: data-calm on .wd-out).
  *
  * THE COMPACT FORM (rulings 11 and 17): where the section (the element with data-part="waits" that holds this part)
  * carries data-fit="compact", the smallest honest form: the pipeline's sections as fractions (every one, a quiet one
@@ -92,6 +96,10 @@
   /** A straight arrow, a stroke the weight of the boxes' edges, its head no larger than a mark. */
   const arrow = (h) => h('span.' + ID + '-arr', { 'aria-hidden': 'true' },
     svg(14, 10, '<path d="M1 5H12" /><path d="M9 2L12.5 5L9 8" />', ID + '-arr-svg'));
+
+  /** The pipeline and its arrow as one piece (.wd-lead), so that in a wide column the pipeline's boxes stand at the top
+   *  of the reach, level with the product's box, and the arrow still points from their middle. */
+  const leadOf = (h, pipe) => h('div.' + ID + '-lead', null, pipe, arrow(h));
 
   /** The product's own tables: those with a contract, else every output. */
   const productOf = (o) => { const p = (o.list || []).filter((x) => x.contract); return p.length ? p : null; };
@@ -280,7 +288,7 @@
       }, (s) => (s.n ? h('span.' + ID + '-cnt', { 'aria-hidden': 'true' }, heldGlyph(Kit, heldState), h('b', null, fmt.n(s.n))) : null)));
     }
     if (prod) {
-      if (cells.length) cells.push(arrow(h));
+      if (cells.length) cells.push(leadOf(h, cells.pop()));
       // the product: its own tables, the held ones first
       const tables = product || prod.list;
       const held = tables.filter((x) => waitingIds.has(x.id));
@@ -429,7 +437,7 @@
         ? h('span.' + ID + '-tmark', { role: 'img', 'aria-label': x.name + ' · ' + stateWord, title: x.name + ' · ' + stateWord }, glyphOf())
         : tileMark(h, Kit, x.state === 'published' ? 'out' : 'kept', 'span', { title: x.name + ' · went out', role: 'img', 'aria-label': x.name + ' · went out' }, 7)),
       (s) => fmt.n(s.n) + ' of ' + fmt.n(s.of) + ' ' + s.name + ' outputs went out on ' + day.label + (s.list.some((x) => x.id === marked) ? '; the day’s finding was about ' + lead.name : '') + '.'));
-      cells.push(arrow(h));
+      cells.push(leadOf(h, cells.pop()));
     }
     // the product: its tables named, the marked one first, then the record's order; the dashboard's glyph after a table
     // it reads (DATA.flow.product.tables); no row counts on the screen (each row's title says them: ruling 14)
