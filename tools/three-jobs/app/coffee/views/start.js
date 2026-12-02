@@ -452,6 +452,16 @@
     V.shown = V.open;
   }
 
+  // Another part of the page asks for a file to be opened (Search or ask: App.emit('cf:open', { file })): it is the
+  // open file from then on, here or the next time the overview is drawn.
+  App.on('cf:open', function (o) {
+    if (!o || !o.file) return;
+    V.open = o.file;
+    if (V.el) draw();
+  });
+  // A press of Next names the first waiting file among those that just came (State.advance's opens): that file opens.
+  State.on('change', function (c) { if (c && c.type === 'advance' && c.opens) V.open = c.opens; });
+
   App.view('overview', {
     title: 'Let’s get started',
     icon: 'layout-dashboard',

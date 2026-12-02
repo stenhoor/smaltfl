@@ -33,8 +33,8 @@ The frame asks twelve things, in the shapes Larkspur's State gives them (SHELL.m
 | `start(name)` | The only scenario, `start`: the first morning, nothing taken in. Emits `{ type: 'start' }` |
 | `scenario()`, `scenarios()` | `{ id: 'start', title: 'The first morning', said, today, now, journeys: [] }` |
 | `today()` | `{ d, label, wd, short, now, time, clock, month, scenario }`: the clock's day. It opens on Thu Oct 2 2025, 10:00 UTC |
-| `later()` | Each morning still to come: `{ id, at, when, kind: 'arrive', day, dayLabel, text, said, files, quiet: false }`; `said` is "Thu Oct 2’s files arrive · Fri Oct 3, 10:00" |
-| `advance()` | The next morning (10:00 UTC a day later) and every file that arrived in between: `{ ok, happened, now, today, undoToken }`, or null at the end |
+| `later()` | Each morning still to come: `{ id, at, when, kind: 'arrive', day, dayLabel, covers, text, said, files, quiet: false }`. `day` and `dayLabel` are the morning itself (the rail's foot says "Next: Fri Oct 3" on Thu Oct 2), `covers` the day its files are for; `said` is "Thu Oct 2’s files arrive · Fri Oct 3, 10:00" |
+| `advance()` | The next morning (10:00 UTC a day later) and every file that arrived in between: `{ ok, happened, now, today, opens, undoToken }`, or null at the end. `opens` is the first file still waiting among those that just came (the change it emits carries it too) |
 | `undo(token)` | Takes back the last act: a morning, or a file taken in |
 | `on('change', fn)` | `start`, `advance`, `take`, `undo`, `actAs` |
 | `who()`, `people()`, `actAs(id)` | One person, the Owner |
@@ -44,7 +44,7 @@ And the page's own:
 
 | Call | What it gives |
 |---|---|
-| `arrived()` | The files that have arrived by the clock, in arrival order: `{ source, day, version, name, bytes, rows, exported, arrived, onTime, why, taken }` |
+| `arrived()` | The files that have arrived by the clock, in arrival order: `{ source, day, version, name, bytes, rows, exported, arrived, onTime, why, taken, fresh }`. `fresh`: it arrived since the morning before (on the first morning, every file) |
 | `sources()`, `source(id)` | `{ id, name, from, group, row, format, cadence, columns, dialect, about, taken }`: names as the company says them |
 | `expects(source, day)` | Whether a source sends a file that day by its cadence alone (daily; Mondays; business days). The folder's faint places |
 | `file(name)` | A promise of the file's facts with its `shape`; loads `files/<source>.js` by a script tag the first time (the app has no fetch, and opens from `file://`) |
@@ -64,6 +64,26 @@ guesses nothing.
 
     node scripts/make-coffee.mjs --data DIR          # a dataset generated already (DIR/views/feeds/)
     node scripts/make-coffee.mjs --data DIR --check  # write nothing; fail if app/coffee/ is not what it makes
+
+### A column's shape
+
+Every column has `name`, `kind`, `blanks` (rows with nothing in it) and `distinct` (its different values). By kind:
+
+| Kind | What else it carries |
+|---|---|
+| `number` | `min`, `max`: the true least and most. `bins`: 16 counts from `from` to `to` on `scale`. `scale: 'log'` where every value is above zero and the most is fifty times the least or more: the bins are equal steps of size, from the true least to the true most, and `zeros` counts the zeros, which stand apart from the bins. `scale: 'linear'`: from the true least to the true most, or, where a few values lie far out, from the 1st to the 99th hundredth with `under` and `over` counting the values outside the bins. `median`; `low`, `high` (the 1st and 99th hundredths); `negative` (values below zero); `whole` (no decimals); `top` (every value with its rows, where there are 12 or fewer); `scientific: true` with `top` where the values are written like `8.90E+12` (then no bins) |
+| `count` | A whole number with 12 values or fewer: the same fields; `top` is every value with its rows |
+| `id` | Names a row or a thing: `unique` (one a row), `top` (the three most repeated), and from a number its `min`, `max` |
+| `code` | 40 values or fewer, used again and again: `top` (the eight commonest with their rows); `ordered` (every value with its rows, in number order) where the values are digits alone, such as an hour written `00` to `23` |
+| `name` | A thing named on many rows (more values than a code): `top` (the five commonest) |
+| `text` | Nearly every row its own words: `top` (three), `minLen`, `maxLen` |
+| `time` | `written` (the pattern, such as `M/D/YYYY h:mm:ss AM`), `first` (its first value as written), `hours` (24 counts), `from`, `to` (the first and last calendar day, as written, no zone applied), `days` (how many calendar days), `onDays` (each day with its rows, where there are four or fewer), and `bins` (16 counts from `from` to `to`) where the days run over more than a week |
+| `date` | `min`, `max`, `top` (each day with its rows, where there are eight or fewer) |
+| `list`, `object` | NDJSON only: `inner` (the keys inside), `sizes` (rows with 0, 1, … 7 or more inside), `total` |
+| `empty` | Nothing in any row |
+
+A file's `key` is `{ columns, repeats }`: the fewest columns that name a row (`repeats: 0`), else the column that comes
+closest with the rows that repeat it.
 
 ## What is not in app/, and why
 

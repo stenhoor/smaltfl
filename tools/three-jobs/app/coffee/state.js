@@ -120,11 +120,12 @@
     return true;
   };
 
+  // fresh: it arrived since the morning before (on the first morning, every file there is)
   const factsOf = (f) => ({ source: f.source, day: f.day, version: f.version, name: f.name, bytes: f.bytes, rows: f.rows,
-    exported: f.exported, arrived: f.arrived, onTime: f.onTime, why: f.why, taken: !!S.taken[f.source] });
+    exported: f.exported, arrived: f.arrived, onTime: f.onTime, why: f.why, taken: !!S.taken[f.source], fresh: f.at > S.nowMs - DAY_MS });
 
   /** The files that have arrived by the clock, in the order they arrived: { source, day, version, name, bytes, rows,
-   *  exported, arrived, onTime, why, taken }. */
+   *  exported, arrived, onTime, why, taken, fresh }. */
   State.arrived = function () { need(); return FILES.filter((f) => f.at <= S.nowMs).map(factsOf); };
 
   // A file's shape and first lines, as scripts/make-coffee.mjs counted them (files/<source>.js, loaded on demand: the
@@ -204,26 +205,32 @@
     for (let t = S.nowMs + DAY_MS; t - DAY_MS < LAST_ARRIVAL; t += DAY_MS) out.push(t);
     return out;
   }
+  // The morning is named by its own day (the rail's foot says "Next: Fri Oct 3" on Thu Oct 2, the morning a press
+  // brings); the files it brings are for the day before (covers), which the sentence says.
   function laterItem(t) {
-    const day = date.of(iso(t - DAY_MS)), files = FILES.filter((f) => f.at > t - DAY_MS && f.at <= t);
-    const text = fmt.day(day) + '’s files arrive';
-    return { id: 'morning-' + date.of(iso(t)), at: iso(t), when: fmt.moment(iso(t)), kind: 'arrive', day: day, dayLabel: fmt.day(day),
+    const morning = date.of(iso(t)), covers = date.of(iso(t - DAY_MS)), files = FILES.filter((f) => f.at > t - DAY_MS && f.at <= t);
+    const text = fmt.day(covers) + '’s files arrive';
+    return { id: 'morning-' + morning, at: iso(t), when: fmt.moment(iso(t)), kind: 'arrive', day: morning, dayLabel: fmt.day(morning), covers: covers,
       text: text, said: text + ' · ' + fmt.moment(iso(t)), files: files.length, quiet: false, why: null };
   }
-  /** What is still to come, in order: [{ id, at, when, kind, day, dayLabel, text, said, files, quiet }]. */
+  /** What is still to come, in order: [{ id, at, when, kind, day, dayLabel, covers, text, said, files, quiet }]. */
   State.later = function () { need(); return mornings().map(laterItem); };
 
   /** The next morning: the clock moves to it, and every file that arrived in between is in the folder.
-   *  { ok, happened, now, today, undoToken }, or null when nothing is left. */
+   *  { ok, happened, now, today, opens, undoToken }, or null when nothing is left. opens is the first file still
+   *  waiting among those that just arrived, in the company's order of its sources (null where every one of them is
+   *  of a source taken in already, or none came). */
   State.advance = function () {
     need();
     const next = mornings()[0];
     if (!next) return null;
     const token = snapshot();
     const happened = [laterItem(next)];
+    const came = FILES.filter((f) => f.at > S.nowMs && f.at <= next && !S.taken[f.source])
+      .sort((a, b) => BY_ID[a.source].i - BY_ID[b.source].i || (a.day < b.day ? -1 : a.day > b.day ? 1 : a.version - b.version));
     S.nowMs = next;
-    const out = { ok: true, happened: happened, now: iso(S.nowMs), today: todayD(), undoToken: token };
-    emit({ type: 'advance', happened: happened, now: out.now, today: out.today });
+    const out = { ok: true, happened: happened, now: iso(S.nowMs), today: todayD(), opens: came.length ? came[0].name : null, undoToken: token };
+    emit({ type: 'advance', happened: happened, now: out.now, today: out.today, opens: out.opens });
     return out;
   };
 

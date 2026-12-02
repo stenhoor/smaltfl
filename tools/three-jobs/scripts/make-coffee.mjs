@@ -98,10 +98,10 @@ function dialectOf(buf, format) {
 
 // ------------------------------------------------------------------------------------------------ shapes ----
 const TIME = [
-  [/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d\d):(\d\d) (AM|PM)$/, (m) => (Number(m[4]) % 12) + (m[7] === 'PM' ? 12 : 0), 'M/D/YYYY h:mm:ss AM'],
-  [/^(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d):(\d\d)$/, (m) => Number(m[4]), 'DD.MM.YYYY HH:MM:SS'],
-  [/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)$/, (m) => Number(m[4]), 'YYYY-MM-DD HH:MM:SS'],
-  [/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.\d+)?Z$/, (m) => Number(m[4]), 'ISO 8601, UTC'],
+  [/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d\d):(\d\d) (AM|PM)$/, (m) => (Number(m[4]) % 12) + (m[7] === 'PM' ? 12 : 0), 'M/D/YYYY h:mm:ss AM', (m) => [m[3], m[1], m[2]]],
+  [/^(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d):(\d\d)$/, (m) => Number(m[4]), 'DD.MM.YYYY HH:MM:SS', (m) => [m[3], m[2], m[1]]],
+  [/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)$/, (m) => Number(m[4]), 'YYYY-MM-DD HH:MM:SS', (m) => [m[1], m[2], m[3]]],
+  [/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.\d+)?Z$/, (m) => Number(m[4]), 'ISO 8601, UTC', (m) => [m[1], m[2], m[3]]],
 ];
 const DATE = /^\d{4}-\d\d-\d\d$/;
 // a column whose name says it names a thing: a whole number under such a name is an id, never a quantity
@@ -124,9 +124,24 @@ function shapeOf(name, values, decimal) {
   const time = TIME.find(([re]) => filled.every((v) => re.test(v)));
   if (time) {
     const hours = new Array(24).fill(0);
-    for (const v of filled) hours[time[1](time[0].exec(v))]++;
-    const sorted = filled.slice().sort();
-    return Object.assign(out, { kind: 'time', written: time[2], hours, first: filled[0], unique: distinct === n });
+    const dayCounts = new Map();
+    for (const v of filled) {
+      const m = time[0].exec(v);
+      hours[time[1](m)]++;
+      const [y, mo, d] = time[3](m);
+      const day = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      dayCounts.set(day, (dayCounts.get(day) || 0) + 1);
+    }
+    // the calendar days its values fall on: one or two for a day's file, years for a customer's first day. Where they
+    // run over more than a week the picture is the days themselves (16 bins from the first to the last), not the hours
+    const dayList = [...dayCounts.keys()].sort();
+    const from = dayList[0], to = dayList[dayList.length - 1];
+    const dayNo = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000;
+    const span = dayNo(to) - dayNo(from);
+    let bins = null;
+    if (span > 7) { bins = new Array(16).fill(0); for (const [day, c] of dayCounts) bins[Math.min(15, Math.floor(((dayNo(day) - dayNo(from)) / span) * 16))] += c; }
+    return Object.assign(out, { kind: 'time', written: time[2], hours, first: filled[0], unique: distinct === n, from, to, days: dayList.length,
+      onDays: dayList.length <= 4 ? dayList.map((d) => [d, dayCounts.get(d)]) : null, bins });
   }
   if (filled.every((v) => DATE.test(v))) {
     const sorted = [...counts.keys()].sort();
@@ -141,17 +156,34 @@ function shapeOf(name, values, decimal) {
   // as what it is used for: the picture of a number only where the numbers spread
   if (allInt || allNum) {
     const nums = filled.map((v) => Number(decimal === ',' ? v.replace(',', '.') : v)).sort((a, b) => a - b);
+    const min = nums[0], max = nums[nums.length - 1];
     const lo = quantile(nums, 0.01), hi = quantile(nums, 0.99);
+    // The picture: 16 bins from `from` to `to`, and what stands outside them said, never hidden.
+    //   log     every value above zero and the largest fifty times the smallest or more: the bins are equal steps of
+    //           size (3, 30, 300), from the true least to the true most; zeros, where there are any, stand apart
+    //   linear  from the true least to the true most; or, where a few values lie far out (the whole span more than
+    //           four times the span of the middle 98 in 100), from the 1st to the 99th hundredth, with the count
+    //           below (`under`) and above (`over`): min and max are still the true ends
+    const negative = nums.filter((x) => x < 0).length, zeros = nums.filter((x) => x === 0).length;
+    const pos = nums.filter((x) => x > 0);
+    let scale = 'linear', from = min, to = max, under = 0, over = 0, apart = 0;
+    if (!negative && pos.length > 1 && pos[pos.length - 1] / pos[0] >= 50) { scale = 'log'; from = pos[0]; to = max; apart = zeros; }
+    else if (hi > lo && max - min > 4 * (hi - lo)) { from = lo; to = hi; under = nums.filter((x) => x < lo).length; over = nums.filter((x) => x > hi).length; }
     const bins = new Array(16).fill(0);
-    const span = hi - lo || 1;
-    for (const x of nums) bins[Math.max(0, Math.min(15, Math.floor(((x - lo) / span) * 16)))]++;
+    const place = scale === 'log' ? (x) => (Math.log(x) - Math.log(from)) / ((Math.log(to) - Math.log(from)) || 1) : (x) => (x - from) / ((to - from) || 1);
+    for (const x of nums) {
+      if (scale === 'log' && x === 0) continue;
+      if (x < from || x > to) continue;
+      bins[Math.max(0, Math.min(15, Math.floor(place(x) * 16)))]++;
+    }
     // a whole number that names a thing (a member, an account) is no quantity: by its column's name, or nearly every
     // row its own value
     const idLike = allInt && distinct > 12 && (NAMES_A_THING.test(name) || (distinct > 0.9 * filled.length && distinct > 50));
     return Object.assign(out, {
       kind: idLike ? 'id' : distinct <= 12 && allInt ? 'count' : 'number', whole: allInt,
-      min: nums[0], max: nums[nums.length - 1], median: round(quantile(nums, 0.5)), low: round(lo), high: round(hi), bins,
-      top: distinct <= 12 ? top(12) : null, negative: nums[0] < 0 ? nums.filter((x) => x < 0).length : 0, unique: distinct === n,
+      min, max, median: round(quantile(nums, 0.5)), low: round(lo), high: round(hi),
+      scale, from: round(from), to: round(to), bins, zeros: apart, under, over,
+      top: distinct <= 12 ? top(12) : null, negative, unique: distinct === n,
     });
   }
   if (filled.some((v) => sciRe.test(v)) && filled.every((v) => sciRe.test(v) || intRe.test(v))) {
@@ -161,7 +193,12 @@ function shapeOf(name, values, decimal) {
   const base = { minLen: Math.min(...lens), maxLen: Math.max(...lens), unique: distinct === n };
   // a few words used again and again are a code; a thing named on many rows (a café, a product) is a name; nearly every
   // row its own value is the row's own id, or free text
-  if (distinct <= 40 && distinct <= Math.max(2, filled.length / 4)) return Object.assign(out, base, { kind: 'code', top: top(8) });
+  if (distinct <= 40 && distinct <= Math.max(2, filled.length / 4)) {
+    // values written in digits alone (an hour, "00" to "23") have an order of their own: every value in it, with its rows
+    const digits = filled.every((v) => /^\d+$/.test(v));
+    const ordered = digits ? [...counts.entries()].sort((a, b) => Number(a[0]) - Number(b[0]) || (a[0] < b[0] ? -1 : 1)).map(([v, c]) => [v, c]) : null;
+    return Object.assign(out, base, { kind: 'code', top: top(8), ordered });
+  }
   if (distinct <= 0.5 * filled.length) return Object.assign(out, base, { kind: 'name', top: top(5) });
   const pattern = filled.every((v) => /^[A-Za-z0-9._:@+-]+$/.test(v));
   return Object.assign(out, base, { kind: pattern ? 'id' : 'text', top: top(3) });
